@@ -357,7 +357,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
             <Col md={3} className="d-flex justify-content-end mt-2 mt-md-0 flex-wrap gap-2">
               {permissions.canAuditViewModel && (
                 <Button variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
-                  <IconifyIcon icon="solar:history-bold-duotone" />
+                  <IconifyIcon icon="solar:history-broken" />
                   Model History
                 </Button>
               )}
@@ -369,7 +369,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     onClick={() => handleExport('pdf')}
                     disabled={exportLoading || groupedProjects.length === 0}
                     className="d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:file-text-bold-duotone" />
+                    <IconifyIcon icon="solar:file-text-broken" />
                     PDF Export
                   </Button>
                   <Button
@@ -378,7 +378,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     onClick={() => handleExport('excel')}
                     disabled={exportLoading || groupedProjects.length === 0}
                     className="d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:document-bold-duotone" />
+                    <IconifyIcon icon="solar:document-broken" />
                     Excel Export
                   </Button>
                 </>
@@ -391,7 +391,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       {permissions.canCreate && (
         <div className="d-flex justify-content-end mb-3">
           <Button variant="primary" size="sm" onClick={() => setShowCreateModal(true)} className="d-flex align-items-center gap-1">
-            <IconifyIcon icon="solar:add-circle-bold" />
+            <IconifyIcon icon="solar:add-circle-broken" />
             Add Requisition
           </Button>
         </div>

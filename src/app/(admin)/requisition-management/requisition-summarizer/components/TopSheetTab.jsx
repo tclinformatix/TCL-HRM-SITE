@@ -311,7 +311,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
             <div className="d-flex align-items-center gap-2 flex-wrap justify-content-end">
               {permissions.canAuditViewModel && (
                 <Button variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
-                  <IconifyIcon icon="solar:history-bold-duotone" />
+                  <IconifyIcon icon="solar:history-broken" />
                   Model History
                 </Button>
               )}
@@ -323,7 +323,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                     onClick={() => handleExport('pdf')}
                     disabled={exportLoading || headers.length === 0}
                     className="d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:file-text-bold-duotone" />
+                    <IconifyIcon icon="solar:file-text-broken" />
                     PDF Export
                   </Button>
                   <Button
@@ -332,7 +332,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                     onClick={() => handleExport('excel')}
                     disabled={exportLoading || headers.length === 0}
                     className="d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:document-bold-duotone" />
+                    <IconifyIcon icon="solar:document-broken" />
                     Excel Export
                   </Button>
                 </>

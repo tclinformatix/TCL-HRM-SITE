@@ -199,7 +199,7 @@ export const useDailySiteTableConfig = ({
       {
         key: 'edit',
         label: 'Edit Requisition',
-        icon: 'solar:pen-bold-duotone',
+        icon: 'solar:pen-2-broken',
         variant: 'soft-primary',
         visible: (row) => permissions.canUpdate && editingRowId !== row.id,
         onClick: (row) => {
@@ -223,7 +223,7 @@ export const useDailySiteTableConfig = ({
               {rowUpdating ? (
                 <span className="spinner-border spinner-border-sm" />
               ) : (
-                <IconifyIcon icon="solar:diskette-bold-duotone" className="fs-18" />
+                <IconifyIcon icon="solar:diskette-broken" className="fs-18" />
               )}
             </Button>
             <Button
@@ -234,7 +234,7 @@ export const useDailySiteTableConfig = ({
               disabled={rowUpdating}
               className="d-inline-flex align-items-center justify-content-center"
               style={{ width: '32px', height: '32px', padding: 0 }}>
-              <IconifyIcon icon="solar:close-circle-bold-duotone" className="fs-18" />
+              <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
             </Button>
           </div>
         ),
@@ -242,7 +242,7 @@ export const useDailySiteTableConfig = ({
       {
         key: 'delete',
         label: 'Delete Requisition',
-        icon: 'solar:trash-bin-minimalistic-bold-duotone',
+        icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
         visible: (row) => permissions.canDelete && editingRowId !== row.id,
         onClick: (row) => {
@@ -253,7 +253,7 @@ export const useDailySiteTableConfig = ({
       {
         key: 'history',
         label: 'View History',
-        icon: 'solar:history-bold-duotone',
+        icon: 'solar:history-broken',
         variant: 'soft-info',
         visible: (row) => permissions.canAuditView && editingRowId !== row.id,
         onClick: (row) => {

@@ -120,17 +120,35 @@ const DataRow = ({
       <div className="d-flex gap-1 justify-content-center">
         {canEdit && (
           <>
-            <Button variant="soft-primary" size="sm" title="Edit" onClick={() => onEdit(item)} style={{ width: 26, height: 26, padding: 0 }}>
-              <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />
+            <Button
+              variant="soft-primary"
+              size="sm"
+              title="Edit"
+              onClick={() => onEdit(item)}
+              className="d-inline-flex align-items-center justify-content-center"
+              style={{ width: 32, height: 32, padding: 0 }}>
+              <IconifyIcon icon="solar:pen-2-broken" className="fs-18" />
             </Button>
-            <Button variant="soft-danger" size="sm" title="Delete" onClick={() => onDelete(item)} style={{ width: 26, height: 26, padding: 0 }}>
-              <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
+            <Button
+              variant="soft-danger"
+              size="sm"
+              title="Delete"
+              onClick={() => onDelete(item)}
+              className="d-inline-flex align-items-center justify-content-center"
+              style={{ width: 32, height: 32, padding: 0 }}>
+              <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-18" />
             </Button>
           </>
         )}
         {canAuditView && (
-          <Button variant="soft-secondary" size="sm" title="History" onClick={() => onHistory(item)} style={{ width: 26, height: 26, padding: 0 }}>
-            <IconifyIcon icon="solar:history-broken" className="fs-14" />
+          <Button
+            variant="soft-secondary"
+            size="sm"
+            title="History"
+            onClick={() => onHistory(item)}
+            className="d-inline-flex align-items-center justify-content-center"
+            style={{ width: 32, height: 32, padding: 0 }}>
+            <IconifyIcon icon="solar:history-broken" className="fs-18" />
           </Button>
         )}
       </div>
