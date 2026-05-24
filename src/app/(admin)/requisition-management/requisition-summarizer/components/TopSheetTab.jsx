@@ -197,8 +197,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
     if (!companyId) return
     setExportLoading(true)
     try {
-      const params = { company_id: companyId, date }
-      const response = format === 'pdf' ? await summarizerApi.exportHeaderPdf(params) : await summarizerApi.exportHeaderExcel(params)
+      const response = format === 'pdf' ? await summarizerApi.exportHeaderPdf(date) : await summarizerApi.exportHeaderExcel(date)
 
       const blob = await response.blob()
       const downloadUrl = window.URL.createObjectURL(blob)

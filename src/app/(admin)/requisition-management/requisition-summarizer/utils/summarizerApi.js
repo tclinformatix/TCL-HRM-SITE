@@ -126,13 +126,12 @@ export const summarizerApi = {
   /**
    * Export Top Sheet to PDF blob
    */
-  exportHeaderPdf: async (params = {}) => {
+  exportHeaderPdf: async (date) => {
     const query = new URLSearchParams()
-    if (params.company_id) query.append('company_id', params.company_id)
-    if (params.date) query.append('date', params.date)
-    if (params.project_id) query.append('project_id', params.project_id)
+    const dateStr = typeof date === 'object' ? date?.date : date
+    if (dateStr) query.append('date', dateStr)
 
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/export-pdf/?${query.toString()}`
+    const url = `${API_BASE_URL}/api/requisition-management/daily-site-requisition-top-sheet-export/pdf/?${query.toString()}`
     const response = await fetch(url, {
       method: 'GET',
       headers: {
@@ -146,13 +145,12 @@ export const summarizerApi = {
   /**
    * Export Top Sheet to Excel blob
    */
-  exportHeaderExcel: async (params = {}) => {
+  exportHeaderExcel: async (date) => {
     const query = new URLSearchParams()
-    if (params.company_id) query.append('company_id', params.company_id)
-    if (params.date) query.append('date', params.date)
-    if (params.project_id) query.append('project_id', params.project_id)
+    const dateStr = typeof date === 'object' ? date?.date : date
+    if (dateStr) query.append('date', dateStr)
 
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/export-excel/?${query.toString()}`
+    const url = `${API_BASE_URL}/api/requisition-management/daily-site-requisition-top-sheet-export/excel/?${query.toString()}`
     const response = await fetch(url, {
       method: 'GET',
       headers: {
@@ -279,11 +277,16 @@ export const summarizerApi = {
   /**
    * Export daily site requisitions line items to PDF
    */
-  exportLineItemPdf: async (params = {}) => {
+  exportLineItemPdf: async (date, project_code) => {
+    let finalDate = date
+    let finalProjectCode = project_code
+    if (typeof date === 'object' && date !== null) {
+      finalDate = date.date
+      finalProjectCode = date.project_code || date.project_id
+    }
     const query = new URLSearchParams()
-    if (params.company_id) query.append('company_id', params.company_id)
-    if (params.date) query.append('date', params.date)
-    if (params.project_id) query.append('project_id', params.project_id)
+    if (finalDate) query.append('date', finalDate)
+    if (finalProjectCode) query.append('project_code', finalProjectCode)
 
     const url = `${API_BASE_URL}/api/requisition-management/daily-site-requisition-export/pdf/?${query.toString()}`
     const response = await fetch(url, {
@@ -299,11 +302,16 @@ export const summarizerApi = {
   /**
    * Export daily site requisitions line items to Excel
    */
-  exportLineItemExcel: async (params = {}) => {
+  exportLineItemExcel: async (date, project_code) => {
+    let finalDate = date
+    let finalProjectCode = project_code
+    if (typeof date === 'object' && date !== null) {
+      finalDate = date.date
+      finalProjectCode = date.project_code || date.project_id
+    }
     const query = new URLSearchParams()
-    if (params.company_id) query.append('company_id', params.company_id)
-    if (params.date) query.append('date', params.date)
-    if (params.project_id) query.append('project_id', params.project_id)
+    if (finalDate) query.append('date', finalDate)
+    if (finalProjectCode) query.append('project_code', finalProjectCode)
 
     const url = `${API_BASE_URL}/api/requisition-management/daily-site-requisition-export/excel/?${query.toString()}`
     const response = await fetch(url, {

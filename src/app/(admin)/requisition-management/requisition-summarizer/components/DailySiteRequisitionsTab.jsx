@@ -243,12 +243,9 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     if (!companyId) return
     setExportLoading(true)
     try {
-      const params = {
-        company_id: companyId,
-        date,
-        project_id: selectedProjectFilter || undefined,
-      }
-      const response = format === 'pdf' ? await summarizerApi.exportLineItemPdf(params) : await summarizerApi.exportLineItemExcel(params)
+      const response = format === 'pdf' ? 
+        await summarizerApi.exportLineItemPdf(date, selectedProjectFilter) : 
+        await summarizerApi.exportLineItemExcel(date, selectedProjectFilter)
 
       const blob = await response.blob()
       const downloadUrl = window.URL.createObjectURL(blob)
