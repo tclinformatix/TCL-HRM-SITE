@@ -232,9 +232,9 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
 
     return [
       { content: 'Total Amount', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
-      { content: formatCurrency(totals.grand_total), align: 'end', className: 'fw-semibold bg-warning-subtle text-warning-emphasis' },
-      { content: formatCurrency(totals.grand_paid), align: 'end', className: 'fw-semibold bg-success-subtle text-success-emphasis' },
-      { content: formatCurrency(totals.grand_due), align: 'end', className: 'fw-semibold bg-danger-subtle text-danger-emphasis' },
+      { content: formatCurrency(totals.grand_total), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--req' },
+      { content: formatCurrency(totals.grand_paid), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--paid' },
+      { content: formatCurrency(totals.grand_due), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--due' },
       { content: '—', className: 'text-muted' },
       ...(actions.length ? [{ content: null }] : []),
     ]
@@ -280,37 +280,28 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
       </Row>
 
       {/* Main Table Card */}
-      <Card className="rs-card rs-table-card">
-        <Card.Header className="bg-transparent border-bottom py-2">
-          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap w-100">
-            <small className="text-muted">
-              {summarizeStatus === 'SUCCESS' && headers.length > 0 && (
-                <>
-                  <span className="fw-semibold text-dark">{headers.length}</span> total record{headers.length !== 1 ? 's' : ''}
-                </>
-              )}
-            </small>
-            <div className="d-flex align-items-center gap-2 flex-wrap">
-              {/* Local Search Input consistent with Asset Management style */}
-              <div style={{ maxWidth: 240, width: '100%' }}>
-                <InputGroup size="sm">
-                  <InputGroup.Text className="bg-light border-end-0">
-                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                  </InputGroup.Text>
-                  <Form.Control
-                    className="border-start-0 bg-light"
-                    placeholder="Search projects..."
-                    value={searchText}
-                    onChange={(e) => setSearchText(e.target.value)}
-                  />
-                  {searchText && (
-                    <Button variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
-                      <IconifyIcon icon="solar:close-circle-broken" />
-                    </Button>
-                  )}
-                </InputGroup>
-              </div>
+      <Card className="rs-card rs-table-card overflow-hidden">
+        <Card.Header className="rs-top-sheet-header border-bottom-0 py-3 px-3 px-lg-4">
+          <div className="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+            <div className="d-flex flex-column gap-1">
+              <span className="rs-top-sheet-kicker">Top Sheet</span>
+              <h5 className="mb-0 fw-bold rs-top-sheet-title">Daily Requisition Summary</h5>
+            </div>
 
+            <div className="d-flex flex-column align-items-center justify-content-center text-center flex-grow-1 rs-top-sheet-meta">
+              <div className="fw-semibold rs-top-sheet-meta-date">{date}</div>
+              <div className="small text-muted">
+                {summarizeStatus === 'SUCCESS' && headers.length > 0 ? (
+                  <>
+                    <span className="fw-semibold text-dark">{headers.length}</span> total record{headers.length !== 1 ? 's' : ''} in the current view
+                  </>
+                ) : (
+                  'Summary records will appear here once the top sheet is generated.'
+                )}
+              </div>
+            </div>
+
+            <div className="d-flex align-items-center gap-2 flex-wrap justify-content-end">
               {permissions.canAuditViewModel && (
                 <Button variant="soft-secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
                   <IconifyIcon icon="solar:history-bold-duotone" />
@@ -341,9 +332,25 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
               )}
             </div>
           </div>
+
+          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap rs-top-sheet-toolbar mt-3">
+            <div style={{ maxWidth: 280, width: '100%' }}>
+              <InputGroup size="sm" className="rs-top-sheet-search">
+                <InputGroup.Text>
+                  <IconifyIcon icon="solar:magnifer-broken" />
+                </InputGroup.Text>
+                <Form.Control placeholder="Search projects..." value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+                {searchText && (
+                  <Button variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
+                    <IconifyIcon icon="solar:close-circle-broken" />
+                  </Button>
+                )}
+              </InputGroup>
+            </div>
+          </div>
         </Card.Header>
 
-        <Card.Body className={summarizeStatus === 'SUCCESS' && headers.length > 0 ? 'p-3' : 'p-0'}>
+        <Card.Body className={summarizeStatus === 'SUCCESS' && headers.length > 0 ? 'p-3 pt-0' : 'p-0'}>
           {loading && (
             <div className="text-center py-5">
               <Spinner animation="border" variant="primary" />
@@ -383,7 +390,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
               loading={loading}
               emptyText="No daily summary records found."
               footerCells={footerCells}
-              className="rs-table rs-grand-total"
+              className="rs-table rs-grand-total rs-top-sheet-table"
             />
           )}
         </Card.Body>

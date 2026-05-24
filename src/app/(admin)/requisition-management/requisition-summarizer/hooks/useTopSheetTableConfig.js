@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Form, Badge } from 'react-bootstrap'
+import { Form } from 'react-bootstrap'
 
 export const useTopSheetTableConfig = ({
   editingRowId,
@@ -68,24 +68,24 @@ export const useTopSheetTableConfig = ({
       },
       {
         key: 'total_requisition_amount',
-        label: ' Amount',
+        label: 'Amount',
         align: 'end',
         width: 150,
-        render: (val) => <span className="fw-semibold text-warning-emphasis">{formatCurrency(val)}</span>,
+        render: (val) => <span className="fw-semibold rs-amount rs-amount--req">{formatCurrency(val)}</span>,
       },
       {
         key: 'alread_paid_amount',
-        label: ' Paid Amount',
+        label: 'Paid Amount',
         align: 'end',
         width: 150,
-        render: (val, row) => <span className="fw-semibold text-success">{formatCurrency(val ?? row?.already_paid_amount)}</span>,
+        render: (val, row) => <span className="fw-semibold rs-amount rs-amount--paid">{formatCurrency(val ?? row?.already_paid_amount)}</span>,
       },
       {
         key: 'total_requisition_due_amount',
-        label: ' Due Amount',
+        label: 'Due Amount',
         align: 'end',
         width: 160,
-        render: (val) => <span className="fw-semibold text-danger">{formatCurrency(val)}</span>,
+        render: (val) => <span className="fw-semibold rs-amount rs-amount--due">{formatCurrency(val)}</span>,
       },
       {
         key: 'remarks',
@@ -111,12 +111,11 @@ export const useTopSheetTableConfig = ({
         },
       },
     ],
-    [editingRowId, editParticulars, editRemarks, rowUpdating]
+    [editingRowId, editParticulars, editRemarks, rowUpdating, setEditParticulars, setEditRemarks],
   )
 
   const actions = useMemo(
     () => [
-      // 1. SAVE ACTION (ONLY WHEN EDITING)
       {
         key: 'save',
         label: 'Save Changes',
@@ -127,7 +126,6 @@ export const useTopSheetTableConfig = ({
         disabled: rowUpdating,
         onClick: (row) => handleSaveRow(row.id),
       },
-      // 2. CANCEL ACTION (ONLY WHEN EDITING)
       {
         key: 'cancel',
         label: 'Cancel Edit',
@@ -138,7 +136,6 @@ export const useTopSheetTableConfig = ({
         disabled: rowUpdating,
         onClick: () => handleCancelEdit(),
       },
-      // 3. EDIT ACTION (ONLY WHEN NOT EDITING)
       {
         key: 'edit',
         label: 'Edit Inline',
@@ -149,7 +146,6 @@ export const useTopSheetTableConfig = ({
         disabled: editingRowId !== null,
         onClick: (row) => handleStartEdit(row),
       },
-      // 4. HISTORY ACTION (ONLY WHEN NOT EDITING)
       {
         key: 'history',
         label: 'View History',
@@ -163,7 +159,7 @@ export const useTopSheetTableConfig = ({
         },
       },
     ],
-    [permissions, editingRowId, rowUpdating, handleSaveRow, handleCancelEdit, handleStartEdit, setSelectedHeaderId, setShowHistoryModal]
+    [permissions, editingRowId, rowUpdating, handleSaveRow, handleCancelEdit, handleStartEdit, setSelectedHeaderId, setShowHistoryModal],
   )
 
   return { columns, actions }

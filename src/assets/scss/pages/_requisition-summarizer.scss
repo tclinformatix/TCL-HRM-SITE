@@ -187,6 +187,119 @@
   table-layout: fixed;
 }
 
+.requisition-summarizer-page .rs-top-sheet-header {
+  background: radial-gradient(circle at top right, rgba(111, 66, 193, 0.16), transparent 34%), linear-gradient(180deg, #ffffff 0%, #f7f5ff 100%);
+}
+
+.requisition-summarizer-page .rs-top-sheet-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(111, 66, 193, 0.12);
+  color: var(--rs-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.requisition-summarizer-page .rs-top-sheet-date {
+  color: var(--rs-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.requisition-summarizer-page .rs-top-sheet-title {
+  color: var(--rs-text);
+  letter-spacing: -0.02em;
+}
+
+.requisition-summarizer-page .rs-top-sheet-meta {
+  min-width: 220px;
+}
+
+.requisition-summarizer-page .rs-top-sheet-meta-date {
+  color: var(--rs-accent-strong);
+  font-size: 0.95rem;
+}
+
+.requisition-summarizer-page .rs-top-sheet-toolbar {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--rs-border);
+  border-radius: 12px;
+  background: var(--rs-surface);
+}
+
+.requisition-summarizer-page .rs-top-sheet-search .input-group-text {
+  background: var(--rs-surface-2);
+  color: var(--rs-muted);
+  border-color: var(--rs-border);
+}
+
+.requisition-summarizer-page .rs-top-sheet-search .form-control {
+  background: var(--rs-surface);
+}
+
+.requisition-summarizer-page .rs-top-sheet-table thead th {
+  background: linear-gradient(180deg, var(--rs-surface-2) 0%, #eceef8 100%) !important;
+  color: var(--rs-text) !important;
+}
+
+.requisition-summarizer-page .rs-top-sheet-table tbody td {
+  background: #ffffff;
+}
+
+.requisition-summarizer-page .rs-top-sheet-table tfoot td {
+  border-top-width: 2px;
+}
+
+.requisition-summarizer-page .rs-amount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.22rem 0.5rem;
+  border-radius: 999px;
+  min-width: 96px;
+}
+
+.requisition-summarizer-page .rs-amount--req {
+  background: rgba(111, 66, 193, 0.12);
+  color: var(--rs-accent);
+}
+
+.requisition-summarizer-page .rs-amount--paid {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+}
+
+.requisition-summarizer-page .rs-amount--due {
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+
+.requisition-summarizer-page .rs-total-cell {
+  text-align: end;
+  border-radius: 0 !important;
+  background-clip: padding-box;
+}
+
+.requisition-summarizer-page .rs-total-cell--req {
+  background: rgba(111, 66, 193, 0.14) !important;
+  color: var(--rs-accent) !important;
+}
+
+.requisition-summarizer-page .rs-total-cell--paid {
+  background: rgba(22, 163, 74, 0.14) !important;
+  color: #15803d !important;
+}
+
+.requisition-summarizer-page .rs-total-cell--due {
+  background: rgba(220, 38, 38, 0.14) !important;
+  color: #dc2626 !important;
+}
+
 .requisition-summarizer-page .rs-table tbody tr:hover .rs-erp-link {
   text-decoration: underline;
   text-underline-offset: 2px;
