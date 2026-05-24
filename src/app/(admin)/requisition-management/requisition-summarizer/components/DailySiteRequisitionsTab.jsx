@@ -360,7 +360,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
 
             <Col md={3} className="d-flex justify-content-end mt-2 mt-md-0 flex-wrap gap-2">
               {permissions.canAuditViewModel && (
-                <Button variant="soft-secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
+                <Button variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
                   <IconifyIcon icon="solar:history-bold-duotone" />
                   Model History
                 </Button>
