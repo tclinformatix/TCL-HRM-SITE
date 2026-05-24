@@ -8,7 +8,7 @@ import PageTitle           from '@/components/PageTitle';
 import PageAccessGuard     from '@/components/PageAccessGuard';
 import LoadingComponent    from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { boqBudgetingApi }    from '@/utils/projectManagementApi';
+import { boqBudgetingApi, projectApi } from '@/utils/projectManagementApi';
 
 import BudgetInfoSection       from './components/BudgetInfoSection';
 import BudgetItemsSection      from './components/BudgetItemsSection';
@@ -45,6 +45,14 @@ const BudgetItemsPage = () => {
     // ── Data ──────────────────────────────────────────────────────────────────
     const [data,    setData]    = useState(null);
     const [loading, setLoading] = useState(true);
+    const [resolvedCompanyId, setResolvedCompanyId] = useState(companyId);
+
+    // Keep resolvedCompanyId in sync with valid query parameters
+    useEffect(() => {
+        if (companyId && companyId !== 'null') {
+            setResolvedCompanyId(companyId);
+        }
+    }, [companyId]);
 
     const [submitting, setSubmitting] = useState(false);
     const [error,   setError]   = useState('');
@@ -71,12 +79,37 @@ const BudgetItemsPage = () => {
         try {
             const headerData = await boqBudgetingApi.getById(budgetHeaderId);
             setData(headerData);
+
+            // Auto-resolve companyId if it is missing or "null"
+            let compId = companyId;
+            if (!compId || compId === 'null') {
+                const projectCode = headerData?.boq_header_project_code;
+                if (projectCode) {
+                    try {
+                        const projData = await projectApi.getById(projectCode);
+                        const fetchedCompId = projData?.project_type?.company?.id;
+                        if (fetchedCompId) {
+                            compId = String(fetchedCompId);
+                            setResolvedCompanyId(compId);
+
+                            // Sync browser URL search parameters
+                            const params = new URLSearchParams(searchParams.toString());
+                            params.set('company_id', compId);
+                            router.replace(`${window.location.pathname}?${params.toString()}`);
+                        }
+                    } catch (e) {
+                        console.error('Failed to auto-resolve company ID from project details:', e);
+                    }
+                }
+            } else {
+                setResolvedCompanyId(compId);
+            }
         } catch (err) {
             setError(err.message || 'Failed to load budgeting header data.');
         } finally {
             setLoading(false);
         }
-    }, [budgetHeaderId]);
+    }, [budgetHeaderId, companyId, searchParams, router]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -148,7 +181,7 @@ const BudgetItemsPage = () => {
                                 budgetVersions={data.boq_budget_versions || []}
                                 latestVersionId={data.boq_budget_latest_version_pk}
                                 headerStatus={data.status_display}
-                                companyId={companyId}
+                                companyId={resolvedCompanyId}
                                 uiPermissions={uiPermissions}
                                 showAlert={showAlert}
                                 onRefresh={fetchData}

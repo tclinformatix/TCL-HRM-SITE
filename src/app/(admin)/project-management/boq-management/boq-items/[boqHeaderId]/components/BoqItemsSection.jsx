@@ -104,13 +104,13 @@ const BoqItemsSection = ({
         e.preventDefault();
         setBudgetCreating(true); setBudgetCreateError('');
         try {
-            await boqBudgetingApi.create({
+            const created = await boqBudgetingApi.create({
                 boq_header_line: String(budgetTarget.id),
                 title:           budgetCreateTitle.trim(),
             });
             showAlert('Budgeting header created successfully.', 'success');
             closeBudgetCreateModal();
-            fetchItems(pagination.currentPage, activeBackendSearch.current);
+            router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${companyId}`);
         } catch (err) {
             setBudgetCreateError(err.message || 'Failed to create budgeting header.');
         } finally {
