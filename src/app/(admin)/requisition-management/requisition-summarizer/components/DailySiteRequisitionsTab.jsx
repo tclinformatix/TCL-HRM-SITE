@@ -376,7 +376,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                       { content: 'Grand Total', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
                       { content: formatCurrency(projectTotals.amount), align: 'end', className: 'fw-semibold' },
                       { content: formatCurrency(projectTotals.paid), align: 'end', className: 'fw-semibold' },
-                      { content: formatCurrency(projectTotals.due), align: 'end', className: 'fw-semibold' },
+                      { content: formatCurrency(projectTotals.due), align: 'end', className: 'fw-semibold rs-grand-total-due' },
                       { content: formatCurrency(projectTotals.approved), align: 'end', className: 'fw-semibold' },
                       { content: '—', className: 'text-muted' },
                       ...(hasActions ? [{ content: null }] : []),

@@ -127,7 +127,7 @@
 }
 
 .requisition-summarizer-page .table-hover tbody tr:hover {
-  background: rgba(43, 109, 229, 0.08);
+  background: #f7f9fc;
 }
 
 .requisition-summarizer-page .ds-report-section-title {
@@ -140,9 +140,19 @@
   border-color: var(--rs-border) !important;
 }
 
+.requisition-summarizer-page .rs-table table {
+  width: 100%;
+  table-layout: fixed;
+}
+
 .requisition-summarizer-page .rs-table tbody tr:hover .rs-erp-link {
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.requisition-summarizer-page .rs-grand-total td.rs-grand-total-due {
+  background: #fff4cc !important;
+  color: #7a5a00;
 }
 
 .requisition-summarizer-page .rs-project-card .border-top {

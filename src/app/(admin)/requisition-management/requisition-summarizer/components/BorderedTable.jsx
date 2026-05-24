@@ -55,6 +55,12 @@ const BorderedTable = ({
   return (
     <div className={['table-responsive border ', className].filter(Boolean).join(' ')}>
       <table className="table table-bordered align-middle text-nowrap table-hover mb-0">
+        <colgroup>
+          {columns.map((col, index) => (
+            <col key={col.id ?? col.key ?? index} style={{ width: col.width }} />
+          ))}
+          {hasActions && <col style={{ width: 96 }} />}
+        </colgroup>
         {showHeader && (
           <thead className="bg-light-subtle">
             <tr>
@@ -70,7 +76,11 @@ const BorderedTable = ({
                   {col.label}
                 </th>
               ))}
-              {hasActions && <th style={{ ...thStyle, textAlign: 'end' }}>Actions</th>}
+              {hasActions && (
+                <th style={{ ...thStyle, textAlign: 'end', width: 96, minWidth: 96 }}>
+                  Actions
+                </th>
+              )}
             </tr>
           </thead>
         )}
@@ -107,7 +117,7 @@ const BorderedTable = ({
                   )
                 })}
                 {hasActions && (
-                  <td style={{ whiteSpace: 'nowrap', width: 1 }}>
+                  <td style={{ whiteSpace: 'nowrap', width: 96, minWidth: 96 }}>
                     <div className="d-flex gap-1 align-items-center justify-content-end">
                       {actions.map((action) => (
                         <ActionButton key={action.key} action={action} record={record} />
