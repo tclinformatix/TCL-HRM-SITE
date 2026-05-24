@@ -21,21 +21,27 @@ const RequisitionSummarizerPage = () => {
 
   const today = useMemo(() => new Date(), [])
 
+  const defaultDate = useMemo(() => {
+    const pad = (n) => String(n).padStart(2, '0')
+    return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`
+  }, [today])
+
   // --- Date state derived from URL ---
-  const selectedYear = useMemo(() => {
-    const y = searchParams.get('year')
-    return y ? Number(y) : today.getFullYear()
-  }, [searchParams, today])
+  const selectedDate = useMemo(() => {
+    const urlDate = searchParams.get('date')
+    if (urlDate) return urlDate
 
-  const selectedMonth = useMemo(() => {
-    const m = searchParams.get('month')
-    return m ? Number(m) - 1 : today.getMonth() // 0-11
-  }, [searchParams, today])
+    // Backward-compatible fallback from legacy year/month/day params.
+    const y = Number(searchParams.get('year'))
+    const m = Number(searchParams.get('month'))
+    const d = Number(searchParams.get('day'))
+    if (y && m && d) {
+      const pad = (n) => String(n).padStart(2, '0')
+      return `${y}-${pad(m)}-${pad(d)}`
+    }
 
-  const selectedDay = useMemo(() => {
-    const d = searchParams.get('day')
-    return d ? Number(d) : today.getDate()
-  }, [searchParams, today])
+    return defaultDate
+  }, [searchParams, defaultDate])
 
   // --- Filtering & Lookup states ---
   const [companies, setCompanies] = useState([])
@@ -103,34 +109,15 @@ const RequisitionSummarizerPage = () => {
 
   const permissionsLoading = tsPermLoading || dsPermLoading
 
-  // Dynamic day boundaries
-  const daysInMonth = useMemo(() => {
-    return new Date(selectedYear, selectedMonth + 1, 0).getDate()
-  }, [selectedYear, selectedMonth])
-
-  // Constrain selected day when switching months
+  // Initialize date parameter in URL if not present
   useEffect(() => {
-    if (selectedDay > daysInMonth) {
-      patchUrl({ day: String(daysInMonth) })
+    if (!searchParams.get('date')) {
+      patchUrl({ date: selectedDate })
     }
-  }, [selectedYear, selectedMonth, daysInMonth, selectedDay, patchUrl])
+  }, [searchParams, selectedDate, patchUrl])
 
-  // Initialize date parameters in URL if not present
-  useEffect(() => {
-    const updates = {}
-    if (!searchParams.get('year')) updates.year = String(today.getFullYear())
-    if (!searchParams.get('month')) updates.month = String(today.getMonth() + 1)
-    if (!searchParams.get('day')) updates.day = String(today.getDate())
-    if (Object.keys(updates).length > 0) {
-      patchUrl(updates)
-    }
-  }, [searchParams, today, patchUrl])
-
-  // Format active date to YYYY-MM-DD
-  const formattedDate = useMemo(() => {
-    const pad = (n) => String(n).padStart(2, '0')
-    return `${selectedYear}-${pad(selectedMonth + 1)}-${pad(selectedDay)}`
-  }, [selectedYear, selectedMonth, selectedDay])
+  // Active API date format (YYYY-MM-DD)
+  const formattedDate = selectedDate
 
   // Fetch initial company and lookups
   useEffect(() => {
@@ -167,19 +154,6 @@ const RequisitionSummarizerPage = () => {
     }, 4000)
   }, [])
 
-  // Year list choices
-  const years = useMemo(() => {
-    const current = new Date().getFullYear()
-    const list = []
-    for (let y = current - 5; y <= current + 5; y++) {
-      list.push(y)
-    }
-    return list
-  }, [])
-
-  // Month list names
-  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
   // Format dropdown items for Searchable Dropdowns
   const companyDropdownOptions = useMemo(() => {
     return companies.map((c) => ({
@@ -212,92 +186,41 @@ const RequisitionSummarizerPage = () => {
           </Alert>
         )}
 
-        {/* --- PREMIUM CALENDAR SELECTOR HEADER CARD --- */}
-        <Card className="rs-card rs-calendar-card mb-4">
-          <Card.Body className="p-4">
-            <Row className="g-3 align-items-center mb-3">
-              {/* Year Dropdown */}
-              <Col md={3} sm={4}>
-                <Form.Group controlId="yearChooseSelect">
-                  <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider">Select Year</Form.Label>
-                  <Form.Select value={selectedYear} onChange={(e) => patchUrl({ year: e.target.value })} className="border-0 shadow-xs fw-semibold">
-                    {years.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </Form.Select>
+        {/* --- Default Company + Date Filter Card --- */}
+        <Card className="rs-card mb-4">
+          <Card.Body className="py-2">
+            <Row className="align-items-end g-2">
+              <Col xs={12} md={4}>
+                {loadingLookups ? (
+                  <div className="d-flex align-items-center gap-2 py-4">
+                    <Spinner animation="border" size="sm" />
+                    <small className="text-muted">Loading...</small>
+                  </div>
+                ) : (
+                  <UniversalSearchableDropdown
+                    label="Company"
+                    required
+                    options={companyDropdownOptions}
+                    value={selectedCompanyId}
+                    onChange={(e) => patchUrl({ company: e.target.value })}
+                    placeholder="Select company..."
+                    showIcon={false}
+                  />
+                )}
+              </Col>
+
+              <Col xs={12} md={3}>
+                <Form.Group controlId="requisitionSummaryDateFilter">
+                  <Form.Label className="small mb-1">Date</Form.Label>
+                  <Form.Control
+                    type="date"
+                    value={selectedDate}
+                    onChange={(e) => patchUrl({ date: e.target.value })}
+                    max="9999-12-31"
+                  />
                 </Form.Group>
               </Col>
-
-              {/* Top Filters: Company Selection */}
-              <Col md={9} sm={8} className="d-flex justify-content-md-end mt-2 mt-md-0">
-                {/* Searchable Company Select */}
-                <div style={{ minWidth: '320px' }}>
-                  {loadingLookups ? (
-                    <div className="d-flex align-items-center gap-2 py-4">
-                      <Spinner animation="border" size="sm" />
-                      <small className="text-muted">Loading...</small>
-                    </div>
-                  ) : (
-                    <UniversalSearchableDropdown
-                      options={companyDropdownOptions}
-                      value={selectedCompanyId}
-                      onChange={(e) => patchUrl({ company: e.target.value })}
-                      placeholder="Select Company..."
-                      label={<span className="small fw-bold text-uppercase text-muted tracking-wider">Company</span>}
-                      showIcon={false}
-                      compact
-                    />
-                  )}
-                </div>
-              </Col>
             </Row>
-
-            {/* Months Pills Selector */}
-            <div className="mb-4">
-              <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider mb-2 d-block">Select Month</Form.Label>
-              <div className="d-flex flex-wrap gap-2">
-                {months.map((m, idx) => {
-                  const isActive = selectedMonth === idx
-                  return (
-                    <Button
-                      key={m}
-                      variant={isActive ? 'primary' : 'outline-primary'}
-                      onClick={() => patchUrl({ month: String(idx + 1) })}
-                      size="sm"
-                      className={`rounded-pill px-3 py-1 text-capitalize border-0 ${
-                        isActive ? 'shadow bg-primary text-white' : 'bg-white text-dark shadow-xs'
-                      }`}>
-                      {m.substring(0, 3)}
-                    </Button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Days Grid Selector */}
-            <div>
-              <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider mb-2 d-block">Select Day</Form.Label>
-              <div className="d-flex flex-wrap gap-2">
-                {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => {
-                  const isActive = selectedDay === d
-                  return (
-                    <Button
-                      key={d}
-                      variant={isActive ? 'primary' : 'light'}
-                      onClick={() => patchUrl({ day: String(d) })}
-                      size="sm"
-                      style={{ width: '38px', height: '38px' }}
-                      className={`d-flex align-items-center justify-content-center fw-semibold border-0 ${
-                        isActive ? 'shadow bg-primary text-white' : 'bg-white text-dark shadow-xs'
-                      }`}>
-                      {d}
-                    </Button>
-                  )
-                })}
-              </div>
-            </div>
           </Card.Body>
         </Card>
 
