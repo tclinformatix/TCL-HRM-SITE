@@ -260,26 +260,22 @@
 }
 
 .requisition-summarizer-page .rs-amount {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding: 0.22rem 0.5rem;
-  border-radius: 999px;
-  min-width: 96px;
+  padding: 0.22rem 0.75rem;
+  border-radius: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .requisition-summarizer-page .rs-amount--req {
-  background: rgba(111, 66, 193, 0.12);
   color: var(--rs-accent);
 }
-
 .requisition-summarizer-page .rs-amount--paid {
-  background: rgba(22, 163, 74, 0.12);
   color: #15803d;
 }
-
 .requisition-summarizer-page .rs-amount--due {
-  background: rgba(220, 38, 38, 0.12);
   color: #dc2626;
 }
 

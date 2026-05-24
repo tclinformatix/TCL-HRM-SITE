@@ -125,11 +125,7 @@ export const useDailySiteTableConfig = ({
           const dueAmount = editingRowId === row.id ? resolveDueAmount(row) : Number(val || row?.due || 0)
           const isNegative = dueAmount < 0
 
-          return (
-            <span className={isNegative ? 'd-inline-block px-2 py-1 rounded bg-danger-subtle text-danger fw-semibold' : 'text-dark'}>
-              {formatAmount(dueAmount)}
-            </span>
-          )
+          return <span className={isNegative ? 'text-danger fw-semibold' : 'text-dark'}>{formatAmount(dueAmount)}</span>
         },
       },
       {
