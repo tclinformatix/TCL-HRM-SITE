@@ -344,7 +344,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                   </InputGroup.Text>
                   <Form.Control
                     className="border-start-0 bg-light"
-                    placeholder="Search by text..."
+                    placeholder="search using header type, requiistio no, project name..."
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
                   />
@@ -386,16 +386,19 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                   </Button>
                 </>
               )}
-              {permissions.canCreate && (
-                <Button variant="primary" size="sm" onClick={() => setShowCreateModal(true)} className="d-flex align-items-center gap-1">
-                  <IconifyIcon icon="solar:add-circle-bold" />
-                  Add Requisition
-                </Button>
-              )}
             </Col>
           </Row>
         </Card.Body>
       </Card>
+
+      {permissions.canCreate && (
+        <div className="d-flex justify-content-end mb-3">
+          <Button variant="primary" size="sm" onClick={() => setShowCreateModal(true)} className="d-flex align-items-center gap-1">
+            <IconifyIcon icon="solar:add-circle-bold" />
+            Add Requisition
+          </Button>
+        </div>
+      )}
 
       {/* Main List Area */}
       {loading ? (

@@ -311,7 +311,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
 
             <div className="d-flex align-items-center gap-2 flex-wrap justify-content-end">
               {permissions.canAuditViewModel && (
-                <Button variant="soft-secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
+                <Button variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
                   <IconifyIcon icon="solar:history-bold-duotone" />
                   Model History
                 </Button>
@@ -348,7 +348,11 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                   <InputGroup.Text>
                     <IconifyIcon icon="solar:magnifer-broken" />
                   </InputGroup.Text>
-                  <Form.Control placeholder="Search projects..." value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+                  <Form.Control
+                    placeholder="search using particulars, remarks, project name, project code..."
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                  />
                   {searchText && (
                     <Button variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
                       <IconifyIcon icon="solar:close-circle-broken" />
