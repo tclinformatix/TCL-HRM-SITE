@@ -127,7 +127,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
         page_size: 1000,
       })
 
-      const listData = Array.isArray(data) ? data : (data.results || [])
+      const listData = Array.isArray(data) ? data : data.results || []
       setHeaders(listData)
       setTotals({
         grand_total: data.grand_total_requisition_amount || 0,
@@ -190,10 +190,8 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
     setExportLoading(true)
     try {
       const params = { company_id: companyId, date }
-      const response = format === 'pdf' 
-        ? await summarizerApi.exportHeaderPdf(params)
-        : await summarizerApi.exportHeaderExcel(params)
-      
+      const response = format === 'pdf' ? await summarizerApi.exportHeaderPdf(params) : await summarizerApi.exportHeaderExcel(params)
+
       const blob = await response.blob()
       const downloadUrl = window.URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -232,7 +230,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
       {/* Stat Cards */}
       <Row className="mb-4 g-3">
         <Col md={4}>
-          <Card className="border-0 shadow-sm bg-primary bg-gradient text-white overflow-hidden">
+          <Card className="rs-card rs-stat-card rs-stat-card--primary overflow-hidden">
             <Card.Body className="py-4 position-relative">
               <div className="position-absolute end-0 bottom-0 opacity-10 mb-n3 me-n3">
                 <IconifyIcon icon="solar:wallet-bold" className="fs-120" />
@@ -243,7 +241,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
           </Card>
         </Col>
         <Col md={4}>
-          <Card className="border-0 shadow-sm bg-success bg-gradient text-white overflow-hidden">
+          <Card className="rs-card rs-stat-card rs-stat-card--success overflow-hidden">
             <Card.Body className="py-4 position-relative">
               <div className="position-absolute end-0 bottom-0 opacity-10 mb-n3 me-n3">
                 <IconifyIcon icon="solar:card-transfer-bold" className="fs-120" />
@@ -254,7 +252,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
           </Card>
         </Col>
         <Col md={4}>
-          <Card className="border-0 shadow-sm bg-danger bg-gradient text-white overflow-hidden">
+          <Card className="rs-card rs-stat-card rs-stat-card--danger overflow-hidden">
             <Card.Body className="py-4 position-relative">
               <div className="position-absolute end-0 bottom-0 opacity-10 mb-n3 me-n3">
                 <IconifyIcon icon="solar:danger-triangle-bold" className="fs-120" />
@@ -267,7 +265,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
       </Row>
 
       {/* Main Table Card */}
-      <Card className="border-0 shadow-sm">
+      <Card className="rs-card rs-table-card">
         <Card.Header className="bg-transparent border-bottom py-2">
           <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap w-100">
             <small className="text-muted">
@@ -299,12 +297,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
               </div>
 
               {permissions.canAuditViewModel && (
-                <Button
-                  variant="soft-secondary"
-                  size="sm"
-                  onClick={() => setShowModelHistoryModal(true)}
-                  className="d-flex align-items-center gap-1"
-                >
+                <Button variant="soft-secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
                   <IconifyIcon icon="solar:history-bold-duotone" />
                   Model History
                 </Button>
@@ -316,8 +309,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                     size="sm"
                     onClick={() => handleExport('pdf')}
                     disabled={exportLoading || headers.length === 0}
-                    className="d-flex align-items-center gap-1"
-                  >
+                    className="d-flex align-items-center gap-1">
                     <IconifyIcon icon="solar:file-text-bold-duotone" />
                     PDF Export
                   </Button>
@@ -326,8 +318,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                     size="sm"
                     onClick={() => handleExport('excel')}
                     disabled={exportLoading || headers.length === 0}
-                    className="d-flex align-items-center gap-1"
-                  >
+                    className="d-flex align-items-center gap-1">
                     <IconifyIcon icon="solar:document-bold-duotone" />
                     Excel Export
                   </Button>
@@ -359,21 +350,10 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
             <div className="text-center py-5 px-3">
               <IconifyIcon icon="solar:document-broken" className="fs-60 text-muted mb-3" />
               <h5 className="fw-semibold text-dark">No summary has been generated yet</h5>
-              <p className="text-muted small mb-4">
-                Click the button below to generate a new top-sheet daily requisition summary for {date}.
-              </p>
+              <p className="text-muted small mb-4">Click the button below to generate a new top-sheet daily requisition summary for {date}.</p>
               {permissions.canCreate && (
-                <Button
-                  variant="primary"
-                  onClick={handleSummarize}
-                  disabled={submitting}
-                  className="d-flex align-items-center gap-2 mx-auto"
-                >
-                  {submitting ? (
-                    <Spinner animation="border" size="sm" />
-                  ) : (
-                    <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-18" />
-                  )}
+                <Button variant="primary" onClick={handleSummarize} disabled={submitting} className="d-flex align-items-center gap-2 mx-auto">
+                  {submitting ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-18" />}
                   Summarize Requisition
                 </Button>
               )}

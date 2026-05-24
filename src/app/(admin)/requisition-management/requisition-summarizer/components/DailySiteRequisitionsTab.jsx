@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import DailySiteReportTable from './DailySiteReportTable'
+import BorderedTable from './BorderedTable'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import CreateLineItemModal from '../modals/CreateLineItemModal'
 import EditLineItemModal from '../modals/EditLineItemModal'
@@ -63,6 +64,57 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
   const [submittingDelete, setSubmittingDelete] = useState(false)
   const [deleteError, setDeleteError] = useState('')
 
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-BD', {
+      style: 'currency',
+      currency: 'BDT',
+      minimumFractionDigits: 2,
+    }).format(amount || 0)
+  }
+
+  const getLineAmount = (item) => {
+    const amount = item?.amount ?? item?.requisition_amount ?? item?.req_amount ?? item?.line_amount ?? item?.total_amount
+    return Number(amount || 0)
+  }
+
+  const resolveHeaderTotals = (headerGroup) => {
+    const hasTotals = ['total_amount', 'total_paid', 'total_due', 'total_approved_amount'].some((key) => headerGroup?.[key] != null)
+
+    if (hasTotals) {
+      return {
+        amount: Number(headerGroup?.total_amount || 0),
+        paid: Number(headerGroup?.total_paid || 0),
+        due: Number(headerGroup?.total_due || 0),
+        approved: Number(headerGroup?.total_approved_amount || 0),
+      }
+    }
+
+    return (headerGroup?.line_items || []).reduce(
+      (acc, item) => {
+        acc.amount += getLineAmount(item)
+        acc.paid += Number(item?.paid || 0)
+        acc.due += Number(item?.due || 0)
+        acc.approved += Number(item?.approved_amount || 0)
+        return acc
+      },
+      { amount: 0, paid: 0, due: 0, approved: 0 },
+    )
+  }
+
+  const resolveProjectTotals = (projectGroup) => {
+    return (projectGroup?.header_types || []).reduce(
+      (acc, headerGroup) => {
+        const totals = resolveHeaderTotals(headerGroup)
+        acc.amount += totals.amount
+        acc.paid += totals.paid
+        acc.due += totals.due
+        acc.approved += totals.approved
+        return acc
+      },
+      { amount: 0, paid: 0, due: 0, approved: 0 },
+    )
+  }
+
   // Load lookup options for filters
   const loadFiltersData = useCallback(async () => {
     if (!companyId) return
@@ -101,6 +153,14 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
   useEffect(() => {
     loadFiltersData()
   }, [companyId])
+
+  useEffect(() => {
+    if (!localProjects.length) return
+    const isValid = localProjects.some((p) => String(p.project_code) === String(urlProject))
+    if (!urlProject || !isValid) {
+      patchUrl({ ds_project: localProjects[0].project_code })
+    }
+  }, [localProjects, urlProject, patchUrl])
 
   useEffect(() => {
     loadLineItemsList()
@@ -177,7 +237,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
   return (
     <div>
       {/* Filters row inside tab */}
-      <Card className="border-0 shadow-sm mb-4 bg-light bg-opacity-50">
+      <Card className="rs-card rs-filter-card mb-4">
         <Card.Body className="p-3">
           <Row className="g-3 align-items-end">
             {/* Project Filter with UniversalSearchableDropdown */}
@@ -280,7 +340,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
           <p className="mt-2 text-muted small">Loading daily site requisitions...</p>
         </div>
       ) : groupedProjects.length === 0 ? (
-        <Card className="border-0 shadow-sm py-5 text-center">
+        <Card className="rs-card rs-empty-card py-5 text-center">
           <Card.Body className="px-3">
             <IconifyIcon icon="solar:box-broken" className="fs-60 text-muted mb-3" />
             <h5 className="fw-semibold text-dark">No daily site requisitions found</h5>
@@ -290,7 +350,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       ) : (
         <div className="d-flex flex-column gap-4">
           {groupedProjects.map((projectGroup) => (
-            <Card key={projectGroup.project_id} className="border-0 shadow-sm overflow-hidden">
+            <Card key={projectGroup.project_id} className="rs-card rs-project-card overflow-hidden">
               <Card.Body className="p-0">
                 {projectGroup.header_types.map((headerGroup, idx) => (
                   <div key={headerGroup.header_type} className={`p-3 ${idx > 0 ? 'border-top' : ''}`}>
@@ -308,6 +368,34 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     />
                   </div>
                 ))}
+                <div className="px-3 pb-3">
+                  {(() => {
+                    const projectTotals = resolveProjectTotals(projectGroup)
+                    const hasActions = actions.length > 0
+                    const footerCells = [
+                      { content: 'Grand Total', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
+                      { content: formatCurrency(projectTotals.amount), align: 'end', className: 'fw-semibold' },
+                      { content: formatCurrency(projectTotals.paid), align: 'end', className: 'fw-semibold' },
+                      { content: formatCurrency(projectTotals.due), align: 'end', className: 'fw-semibold' },
+                      { content: formatCurrency(projectTotals.approved), align: 'end', className: 'fw-semibold' },
+                      { content: '—', className: 'text-muted' },
+                      ...(hasActions ? [{ content: null }] : []),
+                    ]
+
+                    return (
+                      <BorderedTable
+                        columns={columns}
+                        data={[]}
+                        actions={actions}
+                        loading={false}
+                        footerCells={footerCells}
+                        className="rs-table rs-grand-total"
+                        showHeader={false}
+                        showEmpty={false}
+                      />
+                    )
+                  })()}
+                </div>
               </Card.Body>
             </Card>
           ))}

@@ -62,29 +62,44 @@ const RequisitionSummarizerPage = () => {
     loading: dsPermLoading,
     hasPermission: hasDsPermission,
     isSuperUser: isDsSuper,
-  } = usePagePermissions('daily-site-requisitions', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel-export'])
+  } = usePagePermissions('daily-site-requisitions', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+    'export',
+    'excel-export',
+  ])
 
-  const tsPermissions = useMemo(() => ({
-    canView: hasTsPermission('view'),
-    canCreate: hasTsPermission('create'),
-    canUpdate: hasTsPermission('update'),
-    canDelete: hasTsPermission('delete'),
-    canAuditView: hasTsPermission('audit-view'),
-    canAuditViewModel: hasTsPermission('audit-view-model'),
-    canExport: hasTsPermission('export') || hasTsPermission('excel-export'),
-    isSuperUser: isTsSuper,
-  }), [hasTsPermission, isTsSuper])
+  const tsPermissions = useMemo(
+    () => ({
+      canView: hasTsPermission('view'),
+      canCreate: hasTsPermission('create'),
+      canUpdate: hasTsPermission('update'),
+      canDelete: hasTsPermission('delete'),
+      canAuditView: hasTsPermission('audit-view'),
+      canAuditViewModel: hasTsPermission('audit-view-model'),
+      canExport: hasTsPermission('export') || hasTsPermission('excel-export'),
+      isSuperUser: isTsSuper,
+    }),
+    [hasTsPermission, isTsSuper],
+  )
 
-  const dsPermissions = useMemo(() => ({
-    canView: hasDsPermission('view'),
-    canCreate: hasDsPermission('create'),
-    canUpdate: hasDsPermission('update'),
-    canDelete: hasDsPermission('delete'),
-    canAuditView: hasDsPermission('audit-view'),
-    canAuditViewModel: hasDsPermission('audit-view-model'),
-    canExport: hasDsPermission('export') || hasDsPermission('excel-export'),
-    isSuperUser: isDsSuper,
-  }), [hasDsPermission, isDsSuper])
+  const dsPermissions = useMemo(
+    () => ({
+      canView: hasDsPermission('view'),
+      canCreate: hasDsPermission('create'),
+      canUpdate: hasDsPermission('update'),
+      canDelete: hasDsPermission('delete'),
+      canAuditView: hasDsPermission('audit-view'),
+      canAuditViewModel: hasDsPermission('audit-view-model'),
+      canExport: hasDsPermission('export') || hasDsPermission('excel-export'),
+      isSuperUser: isDsSuper,
+    }),
+    [hasDsPermission, isDsSuper],
+  )
 
   const permissionsLoading = tsPermLoading || dsPermLoading
 
@@ -125,7 +140,7 @@ const RequisitionSummarizerPage = () => {
         const data = await summarizerApi.getSummaryHeaderUtils()
         const companyList = data.companies || []
         setCompanies(companyList)
-        
+
         let targetCompanyId = searchParams.get('company')
         if (companyList.length > 0) {
           if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
@@ -163,10 +178,7 @@ const RequisitionSummarizerPage = () => {
   }, [])
 
   // Month list names
-  const months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ]
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
   // Format dropdown items for Searchable Dropdowns
   const companyDropdownOptions = useMemo(() => {
@@ -182,7 +194,7 @@ const RequisitionSummarizerPage = () => {
 
   return (
     <PageAccessGuard featureName="top-sheet" requiredAction="view">
-      <div className="container-fluid px-0">
+      <div className="container-fluid px-0 requisition-summarizer-page">
         <PageTitle subName="Requisition Management" title="Requisition Summarizer" />
 
         {/* Global Notifications */}
@@ -191,8 +203,7 @@ const RequisitionSummarizerPage = () => {
             variant={alertState.type}
             dismissible
             onClose={() => setAlertState({ show: false, message: '', type: 'success' })}
-            className="d-flex align-items-center gap-2 shadow-sm border-0"
-          >
+            className="d-flex align-items-center gap-2 shadow-sm border-0">
             <IconifyIcon
               icon={alertState.type === 'danger' ? 'solar:danger-triangle-bold' : 'solar:check-circle-bold'}
               className="fs-18 flex-shrink-0"
@@ -202,20 +213,14 @@ const RequisitionSummarizerPage = () => {
         )}
 
         {/* --- PREMIUM CALENDAR SELECTOR HEADER CARD --- */}
-        <Card className="border-0 shadow-sm mb-4 bg-light bg-gradient">
+        <Card className="rs-card rs-calendar-card mb-4">
           <Card.Body className="p-4">
             <Row className="g-3 align-items-center mb-3">
               {/* Year Dropdown */}
               <Col md={3} sm={4}>
                 <Form.Group controlId="yearChooseSelect">
-                  <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider">
-                    Select Year
-                  </Form.Label>
-                  <Form.Select
-                    value={selectedYear}
-                    onChange={(e) => patchUrl({ year: e.target.value })}
-                    className="border-0 shadow-xs fw-semibold"
-                  >
+                  <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider">Select Year</Form.Label>
+                  <Form.Select value={selectedYear} onChange={(e) => patchUrl({ year: e.target.value })} className="border-0 shadow-xs fw-semibold">
                     {years.map((y) => (
                       <option key={y} value={y}>
                         {y}
@@ -251,9 +256,7 @@ const RequisitionSummarizerPage = () => {
 
             {/* Months Pills Selector */}
             <div className="mb-4">
-              <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider mb-2 d-block">
-                Select Month
-              </Form.Label>
+              <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider mb-2 d-block">Select Month</Form.Label>
               <div className="d-flex flex-wrap gap-2">
                 {months.map((m, idx) => {
                   const isActive = selectedMonth === idx
@@ -265,8 +268,7 @@ const RequisitionSummarizerPage = () => {
                       size="sm"
                       className={`rounded-pill px-3 py-1 text-capitalize border-0 ${
                         isActive ? 'shadow bg-primary text-white' : 'bg-white text-dark shadow-xs'
-                      }`}
-                    >
+                      }`}>
                       {m.substring(0, 3)}
                     </Button>
                   )
@@ -276,9 +278,7 @@ const RequisitionSummarizerPage = () => {
 
             {/* Days Grid Selector */}
             <div>
-              <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider mb-2 d-block">
-                Select Day
-              </Form.Label>
+              <Form.Label className="small fw-bold text-uppercase text-muted tracking-wider mb-2 d-block">Select Day</Form.Label>
               <div className="d-flex flex-wrap gap-2">
                 {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => {
                   const isActive = selectedDay === d
@@ -291,8 +291,7 @@ const RequisitionSummarizerPage = () => {
                       style={{ width: '38px', height: '38px' }}
                       className={`d-flex align-items-center justify-content-center fw-semibold border-0 ${
                         isActive ? 'shadow bg-primary text-white' : 'bg-white text-dark shadow-xs'
-                      }`}
-                    >
+                      }`}>
                       {d}
                     </Button>
                   )
@@ -304,11 +303,7 @@ const RequisitionSummarizerPage = () => {
 
         {/* --- DUAL TABBED INTERFACE --- */}
         <div className="summarizer-tabs">
-          <Tabs
-            activeKey={activeTab}
-            onSelect={(k) => patchUrl({ tab: k })}
-            className="mb-4 custom-nav-tabs border-0 gap-2"
-          >
+          <Tabs activeKey={activeTab} onSelect={(k) => patchUrl({ tab: k })} className="mb-4 custom-nav-tabs border-0 gap-2 rs-tabs">
             {/* Top Sheet Tab */}
             {tsPermissions.canView && (
               <Tab
@@ -318,14 +313,8 @@ const RequisitionSummarizerPage = () => {
                     <IconifyIcon icon="solar:document-text-bold-duotone" className="fs-18" />
                     <span className="fw-semibold">Top Sheet</span>
                   </div>
-                }
-              >
-                <TopSheetTab
-                  companyId={selectedCompanyId}
-                  date={formattedDate}
-                  permissions={tsPermissions}
-                  showAlert={showAlert}
-                />
+                }>
+                <TopSheetTab companyId={selectedCompanyId} date={formattedDate} permissions={tsPermissions} showAlert={showAlert} />
               </Tab>
             )}
 
@@ -338,14 +327,8 @@ const RequisitionSummarizerPage = () => {
                     <IconifyIcon icon="solar:buildings-bold-duotone" className="fs-18" />
                     <span className="fw-semibold">Daily Site Requisitions</span>
                   </div>
-                }
-              >
-                <DailySiteRequisitionsTab
-                  companyId={selectedCompanyId}
-                  date={formattedDate}
-                  permissions={dsPermissions}
-                  showAlert={showAlert}
-                />
+                }>
+                <DailySiteRequisitionsTab companyId={selectedCompanyId} date={formattedDate} permissions={dsPermissions} showAlert={showAlert} />
               </Tab>
             )}
           </Tabs>
