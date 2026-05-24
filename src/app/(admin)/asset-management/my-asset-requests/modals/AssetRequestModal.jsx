@@ -8,7 +8,7 @@ import useTimedState from '@/hooks/useTimedState'
 import { assetRequestApi } from '../utils/assetRequestApi'
 
 const EMPTY_FORM = {
-  request_type: 'PERSONAL',
+  request_type: 'PROJECT',
   project_id: '',
   category_id: '',
   sub_category_id: '',

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Alert, Button, Col, Form, Modal, Row, Spinner, InputGroup } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EmployeeCheckbox from '@/components/EmployeeCheckbox'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
@@ -33,6 +33,7 @@ const AssetSubCategorySignatoryModal = ({
   const [employees, setEmployees] = useState([])
   const [employeesLoading, setEmployeesLoading] = useState(false)
   const [localError, setLocalError] = useTimedState('')
+  const [employeeSearch, setEmployeeSearch] = useState('')
 
   useEffect(() => {
     if (!show) {
@@ -40,6 +41,7 @@ const AssetSubCategorySignatoryModal = ({
       setEmployees([])
       setEmployeesLoading(false)
       setLocalError('')
+      setEmployeeSearch('')
       return
     }
 
@@ -90,9 +92,19 @@ const AssetSubCategorySignatoryModal = ({
     () =>
       employees.filter((employee) => {
         const empId = String(employee.employee_id)
-        return !excludedEmployeeIds.has(empId)
+        if (excludedEmployeeIds.has(empId)) return false
+
+        if (employeeSearch) {
+          const q = employeeSearch.toLowerCase()
+          const name = String(employee.employee_full_name || '').toLowerCase()
+          const id = String(employee.employee_id || '').toLowerCase()
+          const designation = String(employee.employee_designation?.title || '').toLowerCase()
+          return name.includes(q) || id.includes(q) || designation.includes(q)
+        }
+
+        return true
       }),
-    [employees, excludedEmployeeIds],
+    [employees, excludedEmployeeIds, employeeSearch],
   )
 
   const toggleEmployee = (employeeId) => {
@@ -231,36 +243,54 @@ const AssetSubCategorySignatoryModal = ({
                     Loading employees...
                   </Alert>
                 ) : (
-                  <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                    {filteredEmployees.length > 0 ? (
-                      <>
-                        {formData.signatory_employee_ids.length > 0 && (
-                          <>
-                            <div className="text-muted small px-1 mb-2 fw-semibold">
-                              <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
-                              Selected ({formData.signatory_employee_ids.length})
-                            </div>
-                            {filteredEmployees
-                              .filter((e) => formData.signatory_employee_ids.includes(String(e.employee_id)))
-                              .map((emp) => (
-                                <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={true} onToggle={toggleEmployee} disabled={submitting} />
-                              ))}
-                            <hr className="my-2" />
-                          </>
-                        )}
-                        <div className="text-muted small px-1 mb-2 fw-semibold">
-                          {formData.signatory_employee_ids.length > 0 ? 'Others' : 'Available Employees'}
-                        </div>
-                        {filteredEmployees
-                          .filter((e) => !formData.signatory_employee_ids.includes(String(e.employee_id)))
-                          .map((emp) => (
-                            <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={false} onToggle={toggleEmployee} disabled={submitting} />
-                          ))}
-                      </>
-                    ) : (
-                      <div className="text-muted text-center py-4">No employees available</div>
-                    )}
-                  </div>
+                  <>
+                    <InputGroup size="sm" className="mb-2">
+                      <InputGroup.Text className="bg-light border-end-0">
+                        <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                      </InputGroup.Text>
+                      <Form.Control
+                        className="border-start-0 bg-light"
+                        placeholder="Search employee by name, ID, or designation..."
+                        value={employeeSearch}
+                        onChange={(e) => setEmployeeSearch(e.target.value)}
+                      />
+                      {employeeSearch && (
+                        <Button variant="outline-secondary" onClick={() => setEmployeeSearch('')}>
+                          <IconifyIcon icon="solar:close-circle-broken" />
+                        </Button>
+                      )}
+                    </InputGroup>
+                    <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                      {filteredEmployees.length > 0 ? (
+                        <>
+                          {formData.signatory_employee_ids.length > 0 && (
+                            <>
+                              <div className="text-muted small px-1 mb-2 fw-semibold">
+                                <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
+                                Selected ({formData.signatory_employee_ids.length})
+                              </div>
+                              {filteredEmployees
+                                .filter((e) => formData.signatory_employee_ids.includes(String(e.employee_id)))
+                                .map((emp) => (
+                                  <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={true} onToggle={toggleEmployee} disabled={submitting} />
+                                ))}
+                              <hr className="my-2" />
+                            </>
+                          )}
+                          <div className="text-muted small px-1 mb-2 fw-semibold">
+                            {formData.signatory_employee_ids.length > 0 ? 'Others' : 'Available Employees'}
+                          </div>
+                          {filteredEmployees
+                            .filter((e) => !formData.signatory_employee_ids.includes(String(e.employee_id)))
+                            .map((emp) => (
+                              <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={false} onToggle={toggleEmployee} disabled={submitting} />
+                            ))}
+                        </>
+                      ) : (
+                        <div className="text-muted text-center py-4">No employees available</div>
+                      )}
+                    </div>
+                  </>
                 )}
                 <Form.Text className="text-muted">
                   Selected: {formData.signatory_employee_ids.length} employee{formData.signatory_employee_ids.length !== 1 ? 's' : ''}

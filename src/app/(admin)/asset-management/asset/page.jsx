@@ -178,6 +178,7 @@ const AssetPage = () => {
         const utils = await assetApi.getUtils(companyId)
 
         setCategoryOptions(Array.isArray(utils?.asset_categories) ? utils.asset_categories : [])
+        setSubCategoryOptions(Array.isArray(utils?.asset_sub_categories) ? utils.asset_sub_categories : [])
         setStatusFilterOptions(toStatusOptionsFromUtils(utils))
         setLocationFilterOptions(
           Array.isArray(utils?.locations) ? utils.locations.map((item) => ({ value: String(item.id), label: item.location_name })) : [],
@@ -192,11 +193,26 @@ const AssetPage = () => {
         )
       } catch (err) {
         setCategoryOptions([])
+        setSubCategoryOptions([])
         setStatusFilterOptions([])
         setLocationFilterOptions([])
         setProjectFilterOptions([])
         setEmployeeFilterOptions([])
         showToast(err.message || 'Failed to load asset options.', 'danger')
+      }
+    },
+    [],
+  )
+
+  const fetchSubCategoryOptions = useCallback(
+    async (companyId, categoryId) => {
+      if (!companyId) return
+      try {
+        const utils = await assetApi.getUtils(companyId, categoryId || undefined)
+        setSubCategoryOptions(Array.isArray(utils?.asset_sub_categories) ? utils.asset_sub_categories : [])
+      } catch (err) {
+        setSubCategoryOptions([])
+        showToast(err.message || 'Failed to load subcategory options.', 'danger')
       }
     },
     [],
@@ -275,7 +291,7 @@ const AssetPage = () => {
     }
 
     return subCategoryOptions
-      .filter((item) => String(item.category) === String(categoryId))
+      .filter((item) => String(item.category_id ?? item.category) === String(categoryId))
       .map((item) => ({ value: String(item.id), label: item.name }))
   }, [subCategoryOptions, categoryId])
 
@@ -284,7 +300,7 @@ const AssetPage = () => {
     if (subCategoryOptions.length === 0) return
 
     const selectedSubCategory = subCategoryOptions.find((item) => String(item.id) === String(subCategoryId))
-    if (!selectedSubCategory || (categoryId && String(selectedSubCategory.category) !== String(categoryId))) {
+    if (!selectedSubCategory || (categoryId && String(selectedSubCategory.category_id ?? selectedSubCategory.category) !== String(categoryId))) {
       patchUrl({}, ['sub_category_id'])
     }
   }, [subCategoryId, categoryId, subCategoryOptions, patchUrl])
@@ -292,15 +308,17 @@ const AssetPage = () => {
   const handleResetFilter = useCallback(() => {
     setSearchText('')
     patchUrl({}, ['status', 'category_id', 'sub_category_id', 'current_location_id', 'project_code', 'custodian_employee_id', 'search', 'page'])
-  }, [patchUrl])
+    fetchSubCategoryOptions(company, undefined)
+  }, [patchUrl, fetchSubCategoryOptions, company])
 
   const handleFilterChange = useCallback((key, value) => {
     if (key === 'category_id') {
       patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+      fetchSubCategoryOptions(company, value)
     } else {
       patchUrl({ [key]: value, page: '1' })
     }
-  }, [patchUrl])
+  }, [patchUrl, fetchSubCategoryOptions, company])
 
   const canResetFilter = useMemo(() => 
     Boolean(status || categoryId || subCategoryId || locationId || projectCode || custodianId || searchTextFromUrl), 

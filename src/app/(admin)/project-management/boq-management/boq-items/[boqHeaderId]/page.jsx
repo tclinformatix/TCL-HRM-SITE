@@ -8,7 +8,7 @@ import PageTitle        from '@/components/PageTitle';
 import PageAccessGuard  from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { boqHeaderApi }       from '@/utils/projectManagementApi';
+import { boqHeaderApi, projectApi } from '@/utils/projectManagementApi';
 
 import BoqInfoSection  from './components/BoqInfoSection';
 import BoqItemsSection from './components/BoqItemsSection';
@@ -46,6 +46,14 @@ const BoqItemsPage = () => {
     const [statuses, setStatuses] = useState([]);
     const [loading,  setLoading]  = useState(true);
     const [error,    setError]    = useState('');
+    const [resolvedCompanyId, setResolvedCompanyId] = useState(companyId);
+
+    // Keep resolvedCompanyId in sync with valid query parameters
+    useEffect(() => {
+        if (companyId && companyId !== 'null') {
+            setResolvedCompanyId(companyId);
+        }
+    }, [companyId]);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -73,12 +81,37 @@ const BoqItemsPage = () => {
             ]);
             setData(boqData);
             setStatuses(utilsData.boq_header_statuses || []);
+
+            // Auto-resolve companyId if it is missing or "null"
+            let compId = companyId;
+            if (!compId || compId === 'null') {
+                const projectCode = boqData?.project?.project_code;
+                if (projectCode) {
+                    try {
+                        const projData = await projectApi.getById(projectCode);
+                        const fetchedCompId = projData?.project_type?.company?.id;
+                        if (fetchedCompId) {
+                            compId = String(fetchedCompId);
+                            setResolvedCompanyId(compId);
+                            
+                            // Sync browser URL search parameters
+                            const params = new URLSearchParams(searchParams.toString());
+                            params.set('company_id', compId);
+                            router.replace(`${window.location.pathname}?${params.toString()}`);
+                        }
+                    } catch (e) {
+                        console.error('Failed to auto-resolve company ID from project details:', e);
+                    }
+                }
+            } else {
+                setResolvedCompanyId(compId);
+            }
         } catch (err) {
             setError(err.message || 'Failed to load BOQ header data.');
         } finally {
             setLoading(false);
         }
-    }, [boqHeaderId]);
+    }, [boqHeaderId, companyId, searchParams, router]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -130,7 +163,7 @@ const BoqItemsPage = () => {
                             <BoqItemsSection
                                 boqHeaderId={boqHeaderId}
                                 boqHeaderCode={data.code}
-                                companyId={companyId}
+                                companyId={resolvedCompanyId}
                                 uiPermissions={uiPermissions}
                                 showAlert={showAlert}
                             />

@@ -500,10 +500,6 @@ const AssetModal = ({
       setClientValidationError('Current Location is required.')
       return
     }
-    if (!formData.project) {
-      setClientValidationError('Project is required.')
-      return
-    }
     if (!formData.custodian) {
       setClientValidationError('Custodian is required.')
       return
@@ -646,13 +642,13 @@ const AssetModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 label="Project"
-                required
                 options={projectDropdownOptions}
                 value={formData.project}
                 onChange={(e) => handleChange('project', e.target.value)}
                 placeholder="Select project..."
                 showIcon={false}
                 disabled={assetUtilsLoading || !formData.category}
+                isClearable
               />
             </Col>
 

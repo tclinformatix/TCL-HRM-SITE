@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatNumber } from '@/utils/numberFormatter';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import useOpt from '@/hooks/useOpt';
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqItemModal = ({
@@ -75,6 +77,9 @@ const BoqItemModal = ({
     const title  = isEdit ? 'Edit BOQ Item' : 'Add BOQ Item';
     const icon   = isEdit ? 'solar:pen-2-broken' : 'solar:add-circle-broken';
 
+    const workBreakdownOptions = useOpt(workBreakdowns, 'pk', wb => `${wb.name} (${wb.code})`);
+    const unitOptions          = useOpt(units, 'pk', u => `${u.name} (${u.symbol})`);
+
     // ─────────────────────────────────────────────────────────────────────────
     return (
         <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
@@ -97,38 +102,38 @@ const BoqItemModal = ({
                         {/* Work Breakdown */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Work Breakdown <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    options={workBreakdownOptions}
                                     value={formData.work_breakdown}
                                     onChange={e => set('work_breakdown', e.target.value)}
+                                    placeholder="Select Work Breakdown"
+                                    label={
+                                        <span>
+                                            Work Breakdown <span className="text-danger">*</span>
+                                        </span>
+                                    }
                                     required
-                                >
-                                    <option value="">Select Work Breakdown</option>
-                                    {workBreakdowns.map(wb => (
-                                        <option key={wb.pk} value={wb.pk}>
-                                            {wb.name} ({wb.code})
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                    showIcon={false}
+                                />
                             </Form.Group>
                         </Col>
 
                         {/* Unit */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Unit <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    options={unitOptions}
                                     value={formData.unit}
                                     onChange={e => set('unit', e.target.value)}
+                                    placeholder="Select Unit"
+                                    label={
+                                        <span>
+                                            Unit <span className="text-danger">*</span>
+                                        </span>
+                                    }
                                     required
-                                >
-                                    <option value="">Select Unit</option>
-                                    {units.map(u => (
-                                        <option key={u.pk} value={u.pk}>
-                                            {u.name} ({u.symbol})
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                    showIcon={false}
+                                />
                             </Form.Group>
                         </Col>
 

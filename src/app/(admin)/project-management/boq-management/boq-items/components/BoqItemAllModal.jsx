@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Alert, Row, Col, Spinner } from 'react-bootstrap';
+import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon      from '@/components/wrappers/IconifyIcon';
 import { boqLineItemApi } from '@/utils/projectManagementApi';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import useOpt from '@/hooks/useOpt';
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqItemAllModal = ({
@@ -111,6 +113,11 @@ const BoqItemAllModal = ({
     const title  = isEdit ? 'Edit BOQ Item' : 'Add BOQ Item';
     const icon   = isEdit ? 'solar:pen-2-broken' : 'solar:add-circle-broken';
 
+    const projectOptions       = useOpt(projects, 'code', p => `${p.name} (${p.code})`);
+    const boqHeaderOptions     = useOpt(boqHeaders, 'pk', bh => `${bh.code}${bh.title ? ` — ${bh.title}` : ''}`);
+    const workBreakdownOptions = useOpt(workBreakdowns, 'pk', wb => `${wb.name} (${wb.code})`);
+    const unitOptions          = useOpt(units, 'pk', u => `${u.name} (${u.symbol})`);
+
     // ─────────────────────────────────────────────────────────────────────────
     return (
         <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
@@ -133,88 +140,83 @@ const BoqItemAllModal = ({
                         {/* Project */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Project <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    options={projectOptions}
                                     value={formData.project_code}
                                     onChange={e => handleProjectChange(e.target.value)}
+                                    placeholder="Select Project"
+                                    label={
+                                        <span>
+                                            Project <span className="text-danger">*</span>
+                                        </span>
+                                    }
                                     required
-                                >
-                                    <option value="">Select Project</option>
-                                    {projects.map(p => (
-                                        <option key={p.pk} value={p.code}>
-                                            {p.name} ({p.code})
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                    showIcon={false}
+                                />
                             </Form.Group>
                         </Col>
 
                         {/* BOQ Header */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>
-                                    BOQ Header <span className="text-danger">*</span>
-                                    {boqHeadersLoading && (
-                                        <Spinner animation="border" size="sm" className="ms-2" />
-                                    )}
-                                </Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    options={boqHeaderOptions}
                                     value={formData.boq_header}
                                     onChange={e => set('boq_header', e.target.value)}
-                                    required
-                                    disabled={!formData.project_code || boqHeadersLoading}
-                                >
-                                    <option value="">
-                                        {!formData.project_code
+                                    placeholder={
+                                        !formData.project_code
                                             ? 'Select a project first'
                                             : boqHeadersLoading
                                                 ? 'Loading…'
-                                                : 'Select BOQ Header'}
-                                    </option>
-                                    {boqHeaders.map(bh => (
-                                        <option key={bh.pk} value={bh.pk}>
-                                            {bh.code}{bh.title ? ` — ${bh.title}` : ''}
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                                : 'Select BOQ Header'
+                                    }
+                                    label={
+                                        <span>
+                                            BOQ Header <span className="text-danger">*</span>
+                                        </span>
+                                    }
+                                    required
+                                    disabled={!formData.project_code || boqHeadersLoading}
+                                    showIcon={false}
+                                />
                             </Form.Group>
                         </Col>
 
                         {/* Work Breakdown */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Work Breakdown <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    options={workBreakdownOptions}
                                     value={formData.work_breakdown}
                                     onChange={e => set('work_breakdown', e.target.value)}
+                                    placeholder="Select Work Breakdown"
+                                    label={
+                                        <span>
+                                            Work Breakdown <span className="text-danger">*</span>
+                                        </span>
+                                    }
                                     required
-                                >
-                                    <option value="">Select Work Breakdown</option>
-                                    {workBreakdowns.map(wb => (
-                                        <option key={wb.pk} value={wb.pk}>
-                                            {wb.name} ({wb.code})
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                    showIcon={false}
+                                />
                             </Form.Group>
                         </Col>
 
                         {/* Unit */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Unit <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    options={unitOptions}
                                     value={formData.unit}
                                     onChange={e => set('unit', e.target.value)}
+                                    placeholder="Select Unit"
+                                    label={
+                                        <span>
+                                            Unit <span className="text-danger">*</span>
+                                        </span>
+                                    }
                                     required
-                                >
-                                    <option value="">Select Unit</option>
-                                    {units.map(u => (
-                                        <option key={u.pk} value={u.pk}>
-                                            {u.name} ({u.symbol})
-                                        </option>
-                                    ))}
-                                </Form.Select>
+                                    showIcon={false}
+                                />
                             </Form.Group>
                         </Col>
 

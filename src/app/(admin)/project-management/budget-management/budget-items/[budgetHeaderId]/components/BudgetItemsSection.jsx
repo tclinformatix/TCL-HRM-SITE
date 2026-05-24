@@ -321,10 +321,10 @@ const BudgetItemsSection = ({
 
     // ── Table actions ─────────────────────────────────────────────────────────
     const tableActions = useMemo(() => [
-        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,    onClick: r => openEditModal(r),    disabled: itemLoading },
-        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,    onClick: r => openDeleteModal(r) },
+        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate && isDraft,    onClick: r => openEditModal(r),    disabled: itemLoading },
+        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete && isDraft,    onClick: r => openDeleteModal(r) },
         { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: r => openRecordHistory(r) },
-    ], [uiPermissions, itemLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+    ], [uiPermissions, itemLoading, isDraft]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -358,7 +358,7 @@ const BudgetItemsSection = ({
 
                         <div className="d-flex gap-2 align-items-center flex-wrap">
 
-                            {uiPermissions.canCreate && (
+                            {uiPermissions.canCreate && isDraft && (
                                 <Button variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Budget Item
                                 </Button>

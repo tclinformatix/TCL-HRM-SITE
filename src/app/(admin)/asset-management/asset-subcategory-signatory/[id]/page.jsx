@@ -2,7 +2,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Button, Card, CardBody, Col, Form, Row, Spinner, Table, InputGroup } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -67,6 +67,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const [employeeOptions, setEmployeeOptions] = useState([])
   const [loadingChoices, setLoadingChoices] = useState(false)
   const [excludedEmployeeIds, setExcludedEmployeeIds] = useState(new Set())
+  const [employeeSearch, setEmployeeSearch] = useState('')
 
   const loadEmployeeChoices = useCallback(async (companyId, categoryId) => {
     if (!companyId || !categoryId) {
@@ -188,9 +189,19 @@ const AssetSubCategorySignatoryDetailsPage = () => {
         const empId = String(employee.employee_id)
         const isExcluded = excludedEmployeeIds.has(empId)
         const isCurrentlySelected = editForm.signatory_employee_ids.includes(empId)
-        return !isExcluded || isCurrentlySelected
+        if (isExcluded && !isCurrentlySelected) return false
+
+        if (employeeSearch) {
+          const q = employeeSearch.toLowerCase()
+          const name = String(getEmployeeName(employee) || '').toLowerCase()
+          const id = String(getEmployeeId(employee) || '').toLowerCase()
+          const designation = String(getEmployeeDesignation(employee) || '').toLowerCase()
+          return name.includes(q) || id.includes(q) || designation.includes(q)
+        }
+
+        return true
       }),
-    [employeeOptions, excludedEmployeeIds, editForm.signatory_employee_ids],
+    [employeeOptions, excludedEmployeeIds, editForm.signatory_employee_ids, employeeSearch],
   )
 
   const toggleEmployee = useCallback((employeeId) => {
@@ -202,6 +213,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
 
   const handleStartEdit = useCallback(() => {
     setEditError('')
+    setEmployeeSearch('')
     setEditForm(buildEditForm(detail))
     setEditMode(true)
   }, [buildEditForm, detail])
@@ -209,6 +221,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const handleCancelEdit = useCallback(() => {
     setEditMode(false)
     setEditError('')
+    setEmployeeSearch('')
     setEditForm(buildEditForm(detail))
   }, [buildEditForm, detail])
 
@@ -251,6 +264,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
       if (updated) {
         setDetail(updated)
         setEditForm(buildEditForm(updated))
+        setEmployeeSearch('')
       } else {
         await loadDetail()
       }
@@ -389,48 +403,66 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                               Loading employees...
                             </Alert>
                           ) : (
-                            <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                              {filteredEmployees.length > 0 ? (
-                                <>
-                                  {editForm.signatory_employee_ids.length > 0 && (
-                                    <>
-                                      <div className="text-muted small px-1 mb-2 fw-semibold">
-                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
-                                        Selected ({editForm.signatory_employee_ids.length})
-                                      </div>
-                                      {filteredEmployees
-                                        .filter((e) => editForm.signatory_employee_ids.includes(String(e.employee_id)))
-                                        .map((emp) => (
-                                          <EmployeeCheckbox
-                                            key={emp.employee_id}
-                                            emp={emp}
-                                            checked={true}
-                                            onToggle={toggleEmployee}
-                                            disabled={savingEdit}
-                                          />
-                                        ))}
-                                      <hr className="my-2" />
-                                    </>
-                                  )}
-                                  <div className="text-muted small px-1 mb-2 fw-semibold">
-                                    {editForm.signatory_employee_ids.length > 0 ? 'Others' : 'Available Employees'}
-                                  </div>
-                                  {filteredEmployees
-                                    .filter((e) => !editForm.signatory_employee_ids.includes(String(e.employee_id)))
-                                    .map((emp) => (
-                                      <EmployeeCheckbox
-                                        key={emp.employee_id}
-                                        emp={emp}
-                                        checked={false}
-                                        onToggle={toggleEmployee}
-                                        disabled={savingEdit}
-                                      />
-                                    ))}
-                                </>
-                              ) : (
-                                <div className="text-muted text-center py-4">No employees available</div>
-                              )}
-                            </div>
+                            <>
+                              <InputGroup size="sm" className="mb-2">
+                                <InputGroup.Text className="bg-light border-end-0">
+                                  <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                </InputGroup.Text>
+                                <Form.Control
+                                  className="border-start-0 bg-light"
+                                  placeholder="Search employee by name, ID, or designation..."
+                                  value={employeeSearch}
+                                  onChange={(e) => setEmployeeSearch(e.target.value)}
+                                />
+                                {employeeSearch && (
+                                  <Button variant="outline-secondary" onClick={() => setEmployeeSearch('')}>
+                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                  </Button>
+                                )}
+                              </InputGroup>
+                              <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                                {filteredEmployees.length > 0 ? (
+                                  <>
+                                    {editForm.signatory_employee_ids.length > 0 && (
+                                      <>
+                                        <div className="text-muted small px-1 mb-2 fw-semibold">
+                                          <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
+                                          Selected ({editForm.signatory_employee_ids.length})
+                                        </div>
+                                        {filteredEmployees
+                                          .filter((e) => editForm.signatory_employee_ids.includes(String(e.employee_id)))
+                                          .map((emp) => (
+                                            <EmployeeCheckbox
+                                              key={emp.employee_id}
+                                              emp={emp}
+                                              checked={true}
+                                              onToggle={toggleEmployee}
+                                              disabled={savingEdit}
+                                            />
+                                          ))}
+                                        <hr className="my-2" />
+                                      </>
+                                    )}
+                                    <div className="text-muted small px-1 mb-2 fw-semibold">
+                                      {editForm.signatory_employee_ids.length > 0 ? 'Others' : 'Available Employees'}
+                                    </div>
+                                    {filteredEmployees
+                                      .filter((e) => !editForm.signatory_employee_ids.includes(String(e.employee_id)))
+                                      .map((emp) => (
+                                        <EmployeeCheckbox
+                                          key={emp.employee_id}
+                                          emp={emp}
+                                          checked={false}
+                                          onToggle={toggleEmployee}
+                                          disabled={savingEdit}
+                                        />
+                                      ))}
+                                  </>
+                                ) : (
+                                  <div className="text-muted text-center py-4">No employees available</div>
+                                )}
+                              </div>
+                            </>
                           )}
                           <Form.Text className="text-muted">
                             Selected: {editForm.signatory_employee_ids.length} employee{editForm.signatory_employee_ids.length !== 1 ? 's' : ''}

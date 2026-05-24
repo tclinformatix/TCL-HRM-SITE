@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { projectApi } from '@/utils/projectManagementApi';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import useOpt from '@/hooks/useOpt';
 
 // ─────────────────────────────────────────────────────────────────────────────
 const ProjectModal = ({
@@ -83,6 +85,8 @@ const ProjectModal = ({
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
+    const projectTypeOptions = useOpt(projectTypes, 'id', 'type_name');
+
     // ─────────────────────────────────────────────────────────────────────────
     return (
         <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
@@ -131,25 +135,26 @@ const ProjectModal = ({
                         {/* Project Type */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Project Type <span className="text-danger">*</span></Form.Label>
                                 {isEdit ? (
-                                    <Form.Control value={project?.project_type_name || '—'} disabled />
+                                    <>
+                                        <Form.Label>Project Type <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control value={project?.project_type_name || '—'} disabled />
+                                    </>
                                 ) : (
-                                    <Form.Select
+                                    <UniversalSearchableDropdown
+                                        options={projectTypeOptions}
                                         value={formData.project_type}
                                         onChange={e => set('project_type', e.target.value)}
+                                        placeholder={!formData.company ? 'Select company first' : typesLoading ? 'Loading types…' : 'Select Project Type'}
+                                        label={
+                                            <span>
+                                                Project Type <span className="text-danger">*</span>
+                                            </span>
+                                        }
                                         required
                                         disabled={!formData.company || typesLoading}
-                                    >
-                                        <option value="">
-                                            {!formData.company ? 'Select company first'
-                                                : typesLoading  ? 'Loading types…'
-                                                :                 'Select Project Type'}
-                                        </option>
-                                        {projectTypes.map(t => (
-                                            <option key={t.id} value={t.id}>{t.type_name}</option>
-                                        ))}
-                                    </Form.Select>
+                                        showIcon={false}
+                                    />
                                 )}
                                 {isEdit && (
                                     <Form.Text className="text-muted">Project type cannot be changed after creation.</Form.Text>
