@@ -5,12 +5,16 @@ import { Button, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const ActionButton = memo(({ action, record }) => {
-  const { label, icon, variant = 'light', visible, visibleWhen, onClick, disabled = false } = action
+  const { label, icon, variant = 'light', visible, visibleWhen, onClick, disabled = false, render } = action
 
   const globalVisible = typeof visible === 'function' ? visible(record) : visible !== false
   if (!globalVisible) return null
 
   if (typeof visibleWhen === 'function' && !visibleWhen(record)) return null
+
+  if (typeof render === 'function') {
+    return render(record)
+  }
 
   return (
     <Button

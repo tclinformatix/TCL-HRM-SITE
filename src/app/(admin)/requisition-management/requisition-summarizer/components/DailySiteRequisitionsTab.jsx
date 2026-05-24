@@ -9,7 +9,6 @@ import DailySiteReportTable from './DailySiteReportTable'
 import BorderedTable from './BorderedTable'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import CreateLineItemModal from '../modals/CreateLineItemModal'
-import EditLineItemModal from '../modals/EditLineItemModal'
 import { summarizerApi } from '../utils/summarizerApi'
 import { useDailySiteTableConfig } from '../hooks/useDailySiteTableConfig'
 
@@ -53,7 +52,6 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
 
   // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false)
-  const [showEditModal, setShowEditModal] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [showModelHistoryModal, setShowModelHistoryModal] = useState(false)
@@ -63,6 +61,13 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
   const [deletingItem, setDeletingItem] = useState(null)
   const [submittingDelete, setSubmittingDelete] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+
+  // Inline row editing state
+  const [editingRowId, setEditingRowId] = useState(null)
+  const [editPaidAmount, setEditPaidAmount] = useState('')
+  const [editApprovedAmount, setEditApprovedAmount] = useState('')
+  const [editRemarks, setEditRemarks] = useState('')
+  const [rowUpdating, setRowUpdating] = useState(false)
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-BD', {
@@ -184,6 +189,56 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     }
   }
 
+  const handleStartEdit = (row) => {
+    setEditingRowId(row.id)
+    setEditPaidAmount(row.paid != null ? String(row.paid) : '')
+    setEditApprovedAmount(row.approved_amount != null ? String(row.approved_amount) : '')
+    setEditRemarks(row.remarks || '')
+  }
+
+  const handleCancelEdit = () => {
+    setEditingRowId(null)
+    setEditPaidAmount('')
+    setEditApprovedAmount('')
+    setEditRemarks('')
+  }
+
+  const handleSaveRow = async (rowId) => {
+    if (!rowId) return
+
+    const numericPaid = parseFloat(editPaidAmount)
+    if (editPaidAmount === '' || Number.isNaN(numericPaid)) {
+      showAlert('Paid amount is required', 'danger')
+      return
+    }
+
+    const payload = {
+      paid: numericPaid,
+      remarks: editRemarks.trim(),
+    }
+
+    if (editApprovedAmount !== '') {
+      const numericApproved = parseFloat(editApprovedAmount)
+      if (Number.isNaN(numericApproved)) {
+        showAlert('Approved amount must be a valid number', 'danger')
+        return
+      }
+      payload.approved_amount = numericApproved
+    }
+
+    setRowUpdating(true)
+    try {
+      await summarizerApi.updateLineItem(rowId, payload)
+      showAlert('Daily site requisition updated successfully', 'success')
+      handleCancelEdit()
+      loadLineItemsList()
+    } catch (err) {
+      showAlert(err.message || 'Failed to update requisition line item', 'danger')
+    } finally {
+      setRowUpdating(false)
+    }
+  }
+
   // Exports
   const handleExport = async (format) => {
     if (!companyId) return
@@ -216,8 +271,18 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
   // Fetch Table View configuration props
   const { columns, actions } = useDailySiteTableConfig({
     permissions,
+    editingRowId,
+    editPaidAmount,
+    setEditPaidAmount,
+    editApprovedAmount,
+    setEditApprovedAmount,
+    editRemarks,
+    setEditRemarks,
+    rowUpdating,
+    handleStartEdit,
+    handleCancelEdit,
+    handleSaveRow,
     setSelectedLineItem,
-    setShowEditModal,
     setDeletingItem,
     setShowDeleteModal,
     setShowHistoryModal,
@@ -408,18 +473,6 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
         onHide={() => setShowCreateModal(false)}
         onSave={loadLineItemsList}
         companyId={companyId}
-        headerTypeChoices={headerTypeChoices}
-      />
-
-      {/* EDIT MODAL */}
-      <EditLineItemModal
-        show={showEditModal}
-        onHide={() => {
-          setShowEditModal(false)
-          setSelectedLineItem(null)
-        }}
-        onSave={loadLineItemsList}
-        lineItem={selectedLineItem}
         headerTypeChoices={headerTypeChoices}
       />
 
