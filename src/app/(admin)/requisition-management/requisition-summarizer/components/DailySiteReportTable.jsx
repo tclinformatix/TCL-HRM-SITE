@@ -4,11 +4,10 @@ import { memo } from 'react'
 import BorderedTable from './BorderedTable'
 
 const DailySiteReportTable = ({ title, data = [], columns = [], actions = [], loading = false, emptyText = 'No records found.' }) => {
-  const formatCurrency = (amount) => {
+  const formatAmount = (amount) => {
     return new Intl.NumberFormat('en-BD', {
-      style: 'currency',
-      currency: 'BDT',
       minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     }).format(amount || 0)
   }
 
@@ -31,10 +30,10 @@ const DailySiteReportTable = ({ title, data = [], columns = [], actions = [], lo
   const footerCells = data.length
     ? [
         { content: 'Total', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
-        { content: formatCurrency(totals.amount), align: 'end', className: 'fw-semibold' },
-        { content: formatCurrency(totals.paid), align: 'end', className: 'fw-semibold' },
-        { content: formatCurrency(totals.due), align: 'end', className: 'fw-semibold' },
-        { content: formatCurrency(totals.approved), align: 'end', className: 'fw-semibold' },
+        { content: formatAmount(totals.amount), align: 'end', className: 'fw-semibold' },
+        { content: formatAmount(totals.paid), align: 'end', className: 'fw-semibold' },
+        { content: formatAmount(totals.due), align: 'end', className: 'fw-semibold' },
+        { content: formatAmount(totals.approved), align: 'end', className: 'fw-semibold' },
         { content: '—', className: 'text-muted' },
         ...(actions.length ? [{ content: null }] : []),
       ]

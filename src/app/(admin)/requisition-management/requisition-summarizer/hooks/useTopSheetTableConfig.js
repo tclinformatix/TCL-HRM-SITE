@@ -15,11 +15,10 @@ export const useTopSheetTableConfig = ({
   setSelectedHeaderId,
   setShowHistoryModal,
 }) => {
-  const formatCurrency = (amount) => {
+  const formatAmount = (amount) => {
     return new Intl.NumberFormat('en-BD', {
-      style: 'currency',
-      currency: 'BDT',
       minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     }).format(amount || 0)
   }
 
@@ -67,24 +66,24 @@ export const useTopSheetTableConfig = ({
       },
       {
         key: 'total_requisition_amount',
-        label: 'Amount',
+        label: 'Amount (BDT)',
         align: 'end',
         width: 150,
-        render: (val) => <span className="fw-semibold rs-amount rs-amount--req">{formatCurrency(val)}</span>,
+        render: (val) => <span className="fw-semibold rs-amount rs-amount--req">{formatAmount(val)}</span>,
       },
       {
         key: 'alread_paid_amount',
-        label: 'Paid Amount',
+        label: 'Paid Amount (BDT)',
         align: 'end',
         width: 150,
-        render: (val, row) => <span className="fw-semibold rs-amount rs-amount--paid">{formatCurrency(val ?? row?.already_paid_amount)}</span>,
+        render: (val, row) => <span className="fw-semibold rs-amount rs-amount--paid">{formatAmount(val ?? row?.already_paid_amount)}</span>,
       },
       {
         key: 'total_requisition_due_amount',
-        label: 'Due Amount',
+        label: 'Due Amount (BDT)',
         align: 'end',
         width: 160,
-        render: (val) => <span className="fw-semibold rs-amount rs-amount--due">{formatCurrency(val)}</span>,
+        render: (val) => <span className="fw-semibold rs-amount rs-amount--due">{formatAmount(val)}</span>,
       },
       {
         key: 'remarks',

@@ -5,6 +5,7 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BorderedTable from './BorderedTable'
+import formatDate from '@/utils/formatDate'
 import { summarizerApi } from '../utils/summarizerApi'
 import { useTopSheetTableConfig } from '../hooks/useTopSheetTableConfig'
 
@@ -65,6 +66,13 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
       style: 'currency',
       currency: 'BDT',
       minimumFractionDigits: 2,
+    }).format(amount || 0)
+  }
+
+  const formatAmount = (amount) => {
+    return new Intl.NumberFormat('en-BD', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     }).format(amount || 0)
   }
 
@@ -232,13 +240,13 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
 
     return [
       { content: 'Total Amount', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
-      { content: formatCurrency(totals.grand_total), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--req' },
-      { content: formatCurrency(totals.grand_paid), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--paid' },
-      { content: formatCurrency(totals.grand_due), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--due' },
+      { content: formatAmount(totals.grand_total), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--req' },
+      { content: formatAmount(totals.grand_paid), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--paid' },
+      { content: formatAmount(totals.grand_due), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--due' },
       { content: '—', className: 'text-muted' },
       ...(actions.length ? [{ content: null }] : []),
     ]
-  }, [actions.length, formatCurrency, tableData.length, totals.grand_due, totals.grand_paid, totals.grand_total])
+  }, [actions.length, formatAmount, tableData.length, totals.grand_due, totals.grand_paid, totals.grand_total])
 
   return (
     <div>
@@ -289,7 +297,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
             </div>
 
             <div className="d-flex flex-column align-items-center justify-content-center text-center flex-grow-1 rs-top-sheet-meta">
-              <div className="fw-semibold rs-top-sheet-meta-date">{date}</div>
+              <div className="fw-semibold rs-top-sheet-meta-date">{formatDate(date)}</div>
               <div className="small text-muted">
                 {summarizeStatus === 'SUCCESS' && headers.length > 0 ? (
                   <>
@@ -374,7 +382,9 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
             <div className="text-center py-5 px-3">
               <IconifyIcon icon="solar:document-broken" className="fs-60 text-muted mb-3" />
               <h5 className="fw-semibold text-dark">No summary has been generated yet</h5>
-              <p className="text-muted small mb-4">Click the button below to generate a new top-sheet daily requisition summary for {date}.</p>
+              <p className="text-muted small mb-4">
+                Click the button below to generate a new top-sheet daily requisition summary for {formatDate(date)}.
+              </p>
               {permissions.canCreate && (
                 <Button variant="primary" onClick={handleSummarize} disabled={submitting} className="d-flex align-items-center gap-2 mx-auto">
                   {submitting ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-18" />}

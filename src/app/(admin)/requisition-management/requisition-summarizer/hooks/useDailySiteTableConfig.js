@@ -20,11 +20,10 @@ export const useDailySiteTableConfig = ({
   setShowDeleteModal,
   setShowHistoryModal,
 }) => {
-  const formatCurrency = (amount) => {
+  const formatAmount = (amount) => {
     return new Intl.NumberFormat('en-BD', {
-      style: 'currency',
-      currency: 'BDT',
       minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     }).format(amount || 0)
   }
 
@@ -85,14 +84,14 @@ export const useDailySiteTableConfig = ({
       },
       {
         key: 'amount',
-        label: 'Amount',
+        label: 'Amount (BDT)',
         align: 'end',
         width: 110,
-        render: (val, row) => <span className="fw-semibold text-dark">{formatCurrency(resolveAmount(row, val))}</span>,
+        render: (val, row) => <span className="fw-semibold text-dark">{formatAmount(resolveAmount(row, val))}</span>,
       },
       {
         key: 'paid',
-        label: ' Paid',
+        label: 'Paid (BDT)',
         align: 'end',
         width: 90,
         render: (val, row) => {
@@ -114,12 +113,12 @@ export const useDailySiteTableConfig = ({
             )
           }
 
-          return <span className="text-dark">{formatCurrency(val)}</span>
+          return <span className="text-dark">{formatAmount(val)}</span>
         },
       },
       {
         key: 'due',
-        label: ' Due',
+        label: 'Due (BDT)',
         align: 'end',
         width: 90,
         render: (val, row) => {
@@ -127,16 +126,15 @@ export const useDailySiteTableConfig = ({
           const isNegative = dueAmount < 0
 
           return (
-            <span
-              className={isNegative ? 'd-inline-block px-2 py-1 rounded bg-danger-subtle text-danger fw-semibold' : 'text-dark'}>
-              {formatCurrency(dueAmount)}
+            <span className={isNegative ? 'd-inline-block px-2 py-1 rounded bg-danger-subtle text-danger fw-semibold' : 'text-dark'}>
+              {formatAmount(dueAmount)}
             </span>
           )
         },
       },
       {
         key: 'approved_amount',
-        label: ' Approved Amount',
+        label: 'Approved Amount (BDT)',
         align: 'end',
         width: 130,
         render: (val, row) => {
@@ -158,7 +156,7 @@ export const useDailySiteTableConfig = ({
             )
           }
 
-          return <span className="text-dark">{formatCurrency(val)}</span>
+          return <span className="text-dark">{formatAmount(val)}</span>
         },
       },
       {
@@ -226,7 +224,11 @@ export const useDailySiteTableConfig = ({
               disabled={rowUpdating}
               className="d-inline-flex align-items-center justify-content-center"
               style={{ width: '32px', height: '32px', padding: 0 }}>
-              {rowUpdating ? <span className="spinner-border spinner-border-sm" /> : <IconifyIcon icon="solar:diskette-bold-duotone" className="fs-18" />}
+              {rowUpdating ? (
+                <span className="spinner-border spinner-border-sm" />
+              ) : (
+                <IconifyIcon icon="solar:diskette-bold-duotone" className="fs-18" />
+              )}
             </Button>
             <Button
               variant="soft-secondary"

@@ -69,11 +69,10 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
   const [editRemarks, setEditRemarks] = useState('')
   const [rowUpdating, setRowUpdating] = useState(false)
 
-  const formatCurrency = (amount) => {
+  const formatAmount = (amount) => {
     return new Intl.NumberFormat('en-BD', {
-      style: 'currency',
-      currency: 'BDT',
       minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     }).format(amount || 0)
   }
 
@@ -439,10 +438,10 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     const hasActions = actions.length > 0
                     const footerCells = [
                       { content: 'Grand Total', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
-                      { content: formatCurrency(projectTotals.amount), align: 'end', className: 'fw-semibold' },
-                      { content: formatCurrency(projectTotals.paid), align: 'end', className: 'fw-semibold' },
-                      { content: formatCurrency(projectTotals.due), align: 'end', className: 'fw-semibold rs-grand-total-due' },
-                      { content: formatCurrency(projectTotals.approved), align: 'end', className: 'fw-semibold' },
+                      { content: formatAmount(projectTotals.amount), align: 'end', className: 'fw-semibold' },
+                      { content: formatAmount(projectTotals.paid), align: 'end', className: 'fw-semibold' },
+                      { content: formatAmount(projectTotals.due), align: 'end', className: 'fw-semibold rs-grand-total-due' },
+                      { content: formatAmount(projectTotals.approved), align: 'end', className: 'fw-semibold' },
                       { content: '—', className: 'text-muted' },
                       ...(hasActions ? [{ content: null }] : []),
                     ]
