@@ -120,19 +120,19 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
 
   const fetchHeaderList = async () => {
     try {
-      const data = await summarizerApi.getSummaryHeaders({
+      const response = await summarizerApi.getSummaryHeaders({
         company_id: companyId,
         date: date,
         search: urlSearch || undefined,
         page_size: 1000,
       })
 
-      const listData = Array.isArray(data) ? data : data.results || []
+      const listData = Array.isArray(response) ? response : response?.results || []
       setHeaders(listData)
       setTotals({
-        grand_total: data.grand_total_requisition_amount || 0,
-        grand_paid: data.grand_already_paid_amount || 0,
-        grand_due: data.grand_total_requisition_due_amount || 0,
+        grand_total: response?.grand_total_requisition_amount || 0,
+        grand_paid: response?.grand_already_paid_amount || 0,
+        grand_due: response?.grand_total_requisition_due_amount || 0,
       })
     } catch (err) {
       showAlert(err.message || 'Failed to load summaries list', 'danger')
@@ -333,19 +333,21 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
             </div>
           </div>
 
-          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap rs-top-sheet-toolbar mt-3">
-            <div style={{ maxWidth: 280, width: '100%' }}>
-              <InputGroup size="sm" className="rs-top-sheet-search">
-                <InputGroup.Text>
-                  <IconifyIcon icon="solar:magnifer-broken" />
-                </InputGroup.Text>
-                <Form.Control placeholder="Search projects..." value={searchText} onChange={(e) => setSearchText(e.target.value)} />
-                {searchText && (
-                  <Button variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
-                    <IconifyIcon icon="solar:close-circle-broken" />
-                  </Button>
-                )}
-              </InputGroup>
+          <div className="d-flex justify-content-end mt-3">
+            <div className="d-inline-flex align-items-center gap-2 flex-wrap rs-top-sheet-toolbar">
+              <div className="rs-top-sheet-search-wrap">
+                <InputGroup size="sm" className="rs-top-sheet-search">
+                  <InputGroup.Text>
+                    <IconifyIcon icon="solar:magnifer-broken" />
+                  </InputGroup.Text>
+                  <Form.Control placeholder="Search projects..." value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+                  {searchText && (
+                    <Button variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
+                      <IconifyIcon icon="solar:close-circle-broken" />
+                    </Button>
+                  )}
+                </InputGroup>
+              </div>
             </div>
           </div>
         </Card.Header>
@@ -390,7 +392,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
               loading={loading}
               emptyText="No daily summary records found."
               footerCells={footerCells}
-              className="rs-table rs-grand-total rs-top-sheet-table"
+              className="rs-table rs-grand-total rs-top-sheet-table mt-3"
             />
           )}
         </Card.Body>

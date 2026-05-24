@@ -38,8 +38,7 @@ export const useTopSheetTableConfig = ({
         width: 220,
         render: (val, row) => (
           <div>
-            <span className="fw-semibold text-dark">{row.project?.project_name || '—'}</span>
-            <div className="small text-muted font-monospace">{row.project?.project_code || '—'}</div>
+            <span className="fw-semibold text-dark">{row.project_name || '—'}</span>
           </div>
         ),
       },

@@ -232,6 +232,10 @@
   background: var(--rs-surface);
 }
 
+.requisition-summarizer-page .rs-top-sheet-search-wrap {
+  width: min(280px, 80vw);
+}
+
 .requisition-summarizer-page .rs-top-sheet-search .input-group-text {
   background: var(--rs-surface-2);
   color: var(--rs-muted);
