@@ -117,7 +117,7 @@ export const useTopSheetTableConfig = ({
       {
         key: 'save',
         label: 'Save Changes',
-        icon: 'solar:check-circle-bold-duotone',
+        icon: 'solar:diskette-broken',
         variant: 'soft-success',
         visible: permissions.canUpdate,
         visibleWhen: (row) => editingRowId === row.id,
@@ -127,7 +127,7 @@ export const useTopSheetTableConfig = ({
       {
         key: 'cancel',
         label: 'Cancel Edit',
-        icon: 'solar:close-circle-bold-duotone',
+        icon: 'solar:close-circle-broken',
         variant: 'soft-secondary',
         visible: permissions.canUpdate,
         visibleWhen: (row) => editingRowId === row.id,
@@ -137,7 +137,7 @@ export const useTopSheetTableConfig = ({
       {
         key: 'edit',
         label: 'Edit Inline',
-        icon: 'solar:pen-bold-duotone',
+        icon: 'solar:pen-2-broken',
         variant: 'soft-primary',
         visible: permissions.canUpdate,
         visibleWhen: (row) => editingRowId !== row.id,
@@ -147,7 +147,7 @@ export const useTopSheetTableConfig = ({
       {
         key: 'history',
         label: 'View History',
-        icon: 'solar:history-bold-duotone',
+        icon: 'solar:history-broken',
         variant: 'soft-info',
         visible: permissions.canAuditView,
         visibleWhen: (row) => editingRowId !== row.id,

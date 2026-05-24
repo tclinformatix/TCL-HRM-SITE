@@ -64,7 +64,7 @@ const EditLineItemModal = ({ show, onHide, onSave, lineItem, headerTypeChoices }
     <Modal show={show} onHide={onHide} centered>
       <Modal.Header closeButton className="border-0 pb-0">
         <Modal.Title className="d-flex align-items-center gap-2 text-primary fw-semibold">
-          <IconifyIcon icon="solar:pen-2-bold-duotone" className="fs-24 text-primary" />
+          <IconifyIcon icon="solar:pen-2-broken" className="fs-24 text-primary" />
           Edit Daily Site Requisition
         </Modal.Title>
       </Modal.Header>
@@ -73,7 +73,7 @@ const EditLineItemModal = ({ show, onHide, onSave, lineItem, headerTypeChoices }
         <Modal.Body className="py-3">
           {error && (
             <Alert variant="danger" className="d-flex align-items-center gap-2 py-2 px-3 mb-3">
-              <IconifyIcon icon="solar:danger-triangle-bold-duotone" className="fs-18 flex-shrink-0" />
+              <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0" />
               <div className="small">{error}</div>
             </Alert>
           )}
@@ -158,7 +158,7 @@ const EditLineItemModal = ({ show, onHide, onSave, lineItem, headerTypeChoices }
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:diskette-bold" className="me-2" />
+                <IconifyIcon icon="solar:diskette-broken" className="me-2" />
                 Update Requisition
               </>
             )}

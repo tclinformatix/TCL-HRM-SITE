@@ -179,7 +179,7 @@ const RequisitionSummarizerPage = () => {
             onClose={() => setAlertState({ show: false, message: '', type: 'success' })}
             className="d-flex align-items-center gap-2 shadow-sm border-0">
             <IconifyIcon
-              icon={alertState.type === 'danger' ? 'solar:danger-triangle-bold' : 'solar:check-circle-bold'}
+              icon={alertState.type === 'danger' ? 'solar:danger-triangle-broken' : 'solar:check-circle-broken'}
               className="fs-18 flex-shrink-0"
             />
             {alertState.message}
@@ -228,7 +228,7 @@ const RequisitionSummarizerPage = () => {
                 eventKey="top-sheet"
                 title={
                   <div className="d-flex align-items-center gap-2 px-2 py-1">
-                    <IconifyIcon icon="solar:document-text-bold-duotone" className="fs-18" />
+                    <IconifyIcon icon="solar:document-text-broken" className="fs-18" />
                     <span className="fw-semibold">Top Sheet</span>
                   </div>
                 }>
@@ -242,7 +242,7 @@ const RequisitionSummarizerPage = () => {
                 eventKey="daily-site-requisitions"
                 title={
                   <div className="d-flex align-items-center gap-2 px-2 py-1">
-                    <IconifyIcon icon="solar:buildings-bold-duotone" className="fs-18" />
+                    <IconifyIcon icon="solar:buildings-broken" className="fs-18" />
                     <span className="fw-semibold">Daily Site Requisitions</span>
                   </div>
                 }>
