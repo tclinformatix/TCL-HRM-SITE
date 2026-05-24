@@ -6,40 +6,33 @@ import { detailsApi } from '../utils/detailsApi'
 import { PRIORITY_OPTIONS } from '../../../requisition-list/utils/helper'
 
 // ─── Component ────────────────────────────────────────────────────────────────
-const EditRequisitionModal = ({
-  show,
-  onHide,
-  onSave,
-  requisition,
-  submitting,
-  error,
-}) => {
+const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, error }) => {
   const [form, setForm] = useState({
-    priority:              '',
-    cost_center:           '',
-    from_store:            '',
-    to_store:              '',
-    description:           '',
-    remarks:               '',
-    required_by_date:      '',
-    expected_delivery_date:'',
+    priority: '',
+    cost_center: '',
+    from_store: '',
+    to_store: '',
+    description: '',
+    remarks: '',
+    required_by_date: '',
+    expected_delivery_date: '',
   })
 
-  const [warehouses,     setWarehouses]     = useState([])
-  const [costCenters,    setCostCenters]    = useState([])
+  const [warehouses, setWarehouses] = useState([])
+  const [costCenters, setCostCenters] = useState([])
   const [loadingOptions, setLoadingOptions] = useState(false)
 
   // ── Initialise form from current requisition values ──────────────
   useEffect(() => {
     if (requisition) {
       setForm({
-        priority:               requisition.priority               || '',
-        cost_center:            requisition.cost_center            || '',
-        from_store:             requisition.from_store             || '',
-        to_store:               requisition.to_store               || '',
-        description:            requisition.description            || '',
-        remarks:                requisition.remarks                || '',
-        required_by_date:       requisition.required_by_date       || '',
+        priority: requisition.priority || '',
+        cost_center: requisition.cost_center || '',
+        from_store: requisition.from_store || '',
+        to_store: requisition.to_store || '',
+        description: requisition.description || '',
+        remarks: requisition.remarks || '',
+        required_by_date: requisition.required_by_date || '',
         expected_delivery_date: requisition.expected_delivery_date || '',
       })
     }
@@ -53,10 +46,7 @@ const EditRequisitionModal = ({
     const load = async () => {
       setLoadingOptions(true)
       try {
-        const [whs, ccs] = await Promise.all([
-          detailsApi.getWarehouses(),
-          detailsApi.getCostCenters(requisition?.project),
-        ])
+        const [whs, ccs] = await Promise.all([detailsApi.getWarehouses(), detailsApi.getCostCenters(requisition?.project)])
         if (cancelled) return
         setWarehouses(whs)
         setCostCenters(ccs)
@@ -67,7 +57,9 @@ const EditRequisitionModal = ({
       }
     }
     load()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [show, requisition?.project])
 
   // ── Helpers ──────────────────────────────────────────────────────
@@ -76,13 +68,13 @@ const EditRequisitionModal = ({
   const handleSubmit = (e) => {
     e.preventDefault()
     const payload = {
-      priority:               form.priority               || undefined,
-      cost_center:            form.cost_center            || null,
-      from_store:             form.from_store             || undefined,
-      to_store:               form.to_store               || undefined,
-      description:            form.description,
-      remarks:                form.remarks,
-      required_by_date:       form.required_by_date       || null,
+      priority: form.priority || undefined,
+      cost_center: form.cost_center || null,
+      from_store: form.from_store || undefined,
+      to_store: form.to_store || undefined,
+      description: form.description,
+      remarks: form.remarks,
+      required_by_date: form.required_by_date || null,
       expected_delivery_date: form.expected_delivery_date || null,
     }
     // Strip explicit undefined so PATCH only sends provided fields
@@ -99,15 +91,19 @@ const EditRequisitionModal = ({
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {error && <Alert variant="danger" className="py-2 mb-3">{error}</Alert>}
+          {error && (
+            <Alert variant="danger" className="py-2 mb-3">
+              {error}
+            </Alert>
+          )}
 
           {/* Read-only project info */}
           <div className="p-2 rounded border bg-light mb-3">
-            <small className="text-muted d-block mb-1" style={{ fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>Project</small>
+            <small className="text-muted d-block mb-1" style={{ fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
+              Project
+            </small>
             <span className="fw-medium">{requisition?.project_name || '—'}</span>
-            {requisition?.project_short_name && (
-              <small className="text-muted ms-2">({requisition.project_short_name})</small>
-            )}
+            {requisition?.project_short_name && <small className="text-muted ms-2">({requisition.project_short_name})</small>}
           </div>
 
           <div className="row g-3">
@@ -117,13 +113,12 @@ const EditRequisitionModal = ({
                 <Form.Label className="fw-medium small">
                   Priority <span className="text-danger">*</span>
                 </Form.Label>
-                <Form.Select
-                  value={form.priority}
-                  onChange={(e) => set('priority', e.target.value)}
-                  required>
+                <Form.Select value={form.priority} onChange={(e) => set('priority', e.target.value)} required>
                   <option value="">Select priority…</option>
                   {PRIORITY_OPTIONS.map((p) => (
-                    <option key={p.value} value={p.value}>{p.label}</option>
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
                   ))}
                 </Form.Select>
               </Form.Group>
@@ -133,10 +128,7 @@ const EditRequisitionModal = ({
             <div className="col-md-6">
               <Form.Group>
                 <Form.Label className="fw-medium small">Cost Center</Form.Label>
-                <Form.Select
-                  value={form.cost_center}
-                  onChange={(e) => set('cost_center', e.target.value)}
-                  disabled={loadingOptions}>
+                <Form.Select value={form.cost_center} onChange={(e) => set('cost_center', e.target.value)} disabled={loadingOptions}>
                   <option value="">— None —</option>
                   {costCenters.map((cc) => (
                     <option key={cc.id} value={cc.id}>
@@ -154,14 +146,8 @@ const EditRequisitionModal = ({
                 <Form.Label className="fw-medium small">
                   From Store <span className="text-danger">*</span>
                 </Form.Label>
-                <Form.Select
-                  value={form.from_store}
-                  onChange={(e) => set('from_store', e.target.value)}
-                  required
-                  disabled={loadingOptions}>
-                  <option value="">
-                    {loadingOptions ? 'Loading…' : 'Select store…'}
-                  </option>
+                <Form.Select value={form.from_store} onChange={(e) => set('from_store', e.target.value)} required disabled={loadingOptions}>
+                  <option value="">{loadingOptions ? 'Loading…' : 'Select store…'}</option>
                   {warehouses.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.name} ({w.code})
@@ -177,14 +163,8 @@ const EditRequisitionModal = ({
                 <Form.Label className="fw-medium small">
                   To Store <span className="text-danger">*</span>
                 </Form.Label>
-                <Form.Select
-                  value={form.to_store}
-                  onChange={(e) => set('to_store', e.target.value)}
-                  required
-                  disabled={loadingOptions}>
-                  <option value="">
-                    {loadingOptions ? 'Loading…' : 'Select store…'}
-                  </option>
+                <Form.Select value={form.to_store} onChange={(e) => set('to_store', e.target.value)} required disabled={loadingOptions}>
+                  <option value="">{loadingOptions ? 'Loading…' : 'Select store…'}</option>
                   {warehouses.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.name} ({w.code})
@@ -198,11 +178,7 @@ const EditRequisitionModal = ({
             <div className="col-md-6">
               <Form.Group>
                 <Form.Label className="fw-medium small">Required By</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={form.required_by_date}
-                  onChange={(e) => set('required_by_date', e.target.value)}
-                />
+                <Form.Control type="date" value={form.required_by_date} onChange={(e) => set('required_by_date', e.target.value)} />
               </Form.Group>
             </div>
 
@@ -210,11 +186,7 @@ const EditRequisitionModal = ({
             <div className="col-md-6">
               <Form.Group>
                 <Form.Label className="fw-medium small">Expected Delivery</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={form.expected_delivery_date}
-                  onChange={(e) => set('expected_delivery_date', e.target.value)}
-                />
+                <Form.Control type="date" value={form.expected_delivery_date} onChange={(e) => set('expected_delivery_date', e.target.value)} />
               </Form.Group>
             </div>
 

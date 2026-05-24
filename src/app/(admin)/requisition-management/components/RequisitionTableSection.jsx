@@ -27,9 +27,7 @@ const RequisitionTableSection = ({
   emptyText,
 }) => {
   const totalCount = pagination.totalRecords ?? pagination.totalData ?? 0
-  const resolvedEmptyText = emptyText || (searchText
-    ? `No requisitions match "${searchText}".`
-    : 'No requisitions found for the selected filters.')
+  const resolvedEmptyText = emptyText || (searchText ? `No requisitions match "${searchText}".` : 'No requisitions found for the selected filters.')
 
   return (
     <>
@@ -80,12 +78,7 @@ const RequisitionTableSection = ({
         </CardBody>
       </Card>
 
-      <PaginationBar
-        info={pagination}
-        onPage={onPageChange}
-        pageSize={pageSize}
-        onPageSizeChange={onPageSizeChange}
-      />
+      <PaginationBar info={pagination} onPage={onPageChange} pageSize={pageSize} onPageSizeChange={onPageSizeChange} />
     </>
   )
 }

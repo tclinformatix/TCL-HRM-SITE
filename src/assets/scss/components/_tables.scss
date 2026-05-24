@@ -2,63 +2,96 @@
 // tables.scss
 //
 
-
 th {
-    font-weight: $font-weight-medium;
+  font-weight: $font-weight-medium;
 }
 
 // Table centered
 .table-centered {
-
-    td,
-    th {
-        vertical-align: middle !important;
-    }
+  td,
+  th {
+    vertical-align: middle !important;
+  }
 }
 
 // Table
 .table-nowrap {
-
-    th,
-    td {
-        white-space: nowrap;
-    }
+  th,
+  td {
+    white-space: nowrap;
+  }
 }
 
-// Custom table components 
+// Custom table components
 .table {
-    tbody tr:last-child td {
-        border-bottom: 0px;
-    }
+  tbody tr:last-child td {
+    border-bottom: 0px;
+  }
 
-    &.table-dashed>:not(caption)>*>* {
-        border-style: dashed;
-    }
+  &.table-dashed > :not(caption) > * > * {
+    border-style: dashed;
+  }
 
-    .table-user {
-        img {
-            height: 30px;
-            width: 30px;
-        }
+  .table-user {
+    img {
+      height: 30px;
+      width: 30px;
     }
+  }
 
-    .action-icon {
-        color: var(--#{$prefix}body-color);
-        font-size: 1.2rem;
-        display: inline-block;
-        padding: 0 3px;
+  .action-icon {
+    color: var(--#{$prefix}body-color);
+    font-size: 1.2rem;
+    display: inline-block;
+    padding: 0 3px;
 
-        &:hover {
-            color: var(--#{$prefix}tertiary-color);
-        }
+    &:hover {
+      color: var(--#{$prefix}tertiary-color);
     }
+  }
 }
 
+// Daily Site Requisition Summary (report-style table)
+.ds-report-section-title {
+  border: 1px solid #2b2b2b;
+  border-bottom: 0;
+  background: #f2f2f2;
+  color: #111;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  text-align: center;
+  padding: 0.4rem 0.6rem;
+}
 
-html[data-bs-theme="dark"] {
-    .table-light {
-        --#{$prefix}table-color: var(--#{$prefix}body-color);
-        --#{$prefix}table-bg: var(--#{$prefix}light);
-        --#{$prefix}table-border-color: #{$table-group-separator-color};
-    }
+.ds-report-table {
+  color: #111;
+  font-size: 0.84rem;
+
+  th,
+  td {
+    border-color: #2b2b2b !important;
+    padding: 0.45rem 0.6rem;
+  }
+
+  thead th {
+    background: #f7f7f7 !important;
+  }
+
+  tfoot td {
+    background: #f7f7f7 !important;
+  }
+}
+
+.ds-report-total-label {
+  text-transform: uppercase;
+}
+
+html[data-bs-theme='dark'] {
+  .table-light {
+    --#{$prefix}table-color: var(--#{$prefix}body-color);
+    --#{$prefix}table-bg: var(--#{$prefix}light);
+    --#{$prefix}table-border-color: #{$table-group-separator-color};
+  }
 }

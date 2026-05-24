@@ -21,9 +21,7 @@ const EMPTY_FORM = {
 // ── Searchable select helper ────────────────────────────────────────────────
 const SearchableSelect = ({ label, required, value, onChange, options, loading, placeholder, disabled, searchKey = 'label' }) => {
   const [search, setSearch] = useState('')
-  const filtered = search.trim()
-    ? options.filter((o) => o.label?.toLowerCase().includes(search.toLowerCase()))
-    : options
+  const filtered = search.trim() ? options.filter((o) => o.label?.toLowerCase().includes(search.toLowerCase())) : options
 
   return (
     <Form.Group>
@@ -41,14 +39,15 @@ const SearchableSelect = ({ label, required, value, onChange, options, loading, 
       />
       <Form.Select
         value={value}
-        onChange={(e) => { onChange(e.target.value); setSearch('') }}
+        onChange={(e) => {
+          onChange(e.target.value)
+          setSearch('')
+        }}
         required={required}
         disabled={loading || disabled}
         size={Math.min(filtered.length + 1, 5)}
         style={{ fontSize: '0.83rem' }}>
-        <option value="">
-          {loading ? 'Loading…' : placeholder || `Select ${label.toLowerCase()}…`}
-        </option>
+        <option value="">{loading ? 'Loading…' : placeholder || `Select ${label.toLowerCase()}…`}</option>
         {filtered.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -84,26 +83,27 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
     const load = async () => {
       setLoadingBase(true)
       try {
-        const [projs, whs, emps] = await Promise.all([
-          requisitionApi.getProjects(),
-          requisitionApi.getWarehouses(),
-          requisitionApi.getEmployees(),
-        ])
+        const [projs, whs, emps] = await Promise.all([requisitionApi.getProjects(), requisitionApi.getWarehouses(), requisitionApi.getEmployees()])
         if (cancelled) return
-        setProjects(projs.map((p) => ({
-          value: p.project_code,
-          label: p.project_name + (p.short_name ? ` (${p.short_name})` : ''),
-          id: p.project_code,
-        })))
-        setWarehouses(whs.map((w) => ({
-          value: w.id,
-          label: `${w.name} (${w.code})`,
-        })))
-        setEmployees(emps.map((e) => ({
-          value: e.employee_id,
-          label: e.employee_full_name +
-            (e.employee_designation_title ? ` — ${e.employee_designation_title}` : ''),
-        })))
+        setProjects(
+          projs.map((p) => ({
+            value: p.project_code,
+            label: p.project_name + (p.short_name ? ` (${p.short_name})` : ''),
+            id: p.project_code,
+          })),
+        )
+        setWarehouses(
+          whs.map((w) => ({
+            value: w.id,
+            label: `${w.name} (${w.code})`,
+          })),
+        )
+        setEmployees(
+          emps.map((e) => ({
+            value: e.employee_id,
+            label: e.employee_full_name + (e.employee_designation_title ? ` — ${e.employee_designation_title}` : ''),
+          })),
+        )
       } catch {
         // silent — user can still try submitting
       } finally {
@@ -111,12 +111,17 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
       }
     }
     load()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [show])
 
   // ── Load cost centres when project changes ────────────────────────────────
   useEffect(() => {
-    if (!form.project) { setCostCenters([]); return }
+    if (!form.project) {
+      setCostCenters([])
+      return
+    }
     let cancelled = false
     const projCode = form.project
     const load = async () => {
@@ -125,10 +130,12 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
       try {
         const ccs = await requisitionApi.getCostCenters(projCode)
         if (cancelled) return
-        setCostCenters(ccs.map((c) => ({
-          value: c.id,
-          label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
-        })))
+        setCostCenters(
+          ccs.map((c) => ({
+            value: c.id,
+            label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
+          })),
+        )
       } catch {
         // silent
       } finally {
@@ -136,7 +143,9 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
       }
     }
     load()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [form.project]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Submit ────────────────────────────────────────────────────────────────
@@ -178,7 +187,11 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {error && <Alert variant="danger" className="py-2 mb-3">{error}</Alert>}
+          {error && (
+            <Alert variant="danger" className="py-2 mb-3">
+              {error}
+            </Alert>
+          )}
 
           <Row className="g-3">
             {/* Project */}
@@ -247,13 +260,11 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
                 <Form.Label className="fw-medium small">
                   Priority <span className="text-danger">*</span>
                 </Form.Label>
-                <Form.Select
-                  value={form.priority}
-                  onChange={(e) => set('priority', e.target.value)}
-                  required
-                  disabled={disabled}>
+                <Form.Select value={form.priority} onChange={(e) => set('priority', e.target.value)} required disabled={disabled}>
                   {PRIORITY_OPTIONS.map((p) => (
-                    <option key={p.value} value={p.value}>{p.label}</option>
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
                   ))}
                 </Form.Select>
               </Form.Group>
@@ -321,12 +332,12 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
           <Button variant="light" onClick={onHide} disabled={submitting}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={disabled || !form.project || !form.from_store || !form.to_store || !form.requested_by}>
+          <Button type="submit" variant="primary" disabled={disabled || !form.project || !form.from_store || !form.to_store || !form.requested_by}>
             {submitting ? (
-              <><Spinner size="sm" className="me-1" />Creating…</>
+              <>
+                <Spinner size="sm" className="me-1" />
+                Creating…
+              </>
             ) : (
               'Create Requisition'
             )}

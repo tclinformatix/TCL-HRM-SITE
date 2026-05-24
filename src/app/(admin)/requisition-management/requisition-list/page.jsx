@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Alert, Badge, Col, Row } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import PageTitle from '@/components/PageTitle'
@@ -14,14 +14,16 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useModal } from '@/hooks/useModalView'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useTimedState from '@/hooks/useTimedState'
+import { usePagePermissions } from '@/hooks/usePermissions'
+import { showToast } from '@/utils/toast'
 
 import RequisitionFilters from './components/RequisitionFilters'
 import RequisitionTableSection from '../components/RequisitionTableSection'
-import CreateRequisitionModal from './components/CreateRequisitionModal'
+import CreateRequisitionModal from './modals/CreateRequisitionModal'
 import ApprovedRequisitionStats from '../approved-requisitions/components/ApprovedRequisitionStats'
 import { requisitionApi } from './utils/requisitionApi'
-import { usePageSetup } from './utils/usePageSetup'
-import { STATUS_COLORS, PRIORITY_COLORS, EMPTY_PAGINATION, fmtDate, fmt } from './utils/helper'
+import { useRequisitionTableConfig } from './hooks/useRequisitionTableConfig'
+import { EMPTY_PAGINATION } from './utils/helper'
 
 // ── Debounce helper ──────────────────────────────────────────────
 const useDebounce = (value, delay = 450) => {
@@ -43,96 +45,39 @@ const calcAutoPageSize = () => {
   return 20
 }
 
-// ── Column definitions ─────────────────────────────────────────────
-const COLUMNS = [
-  {
-    key: 'requisition_no',
-    label: 'Requisition No.',
-    render: (v) => (
-      <span className="fw-semibold requisition-no-link d-inline-block w-100">{v || '—'}</span>
-    ),
-  },
-  {
-    key: 'project_name',
-    label: 'Project Name',
-    render: (v, r) => (
-      <span>
-        <span className="fw-medium">{v || '—'}</span>
-        {r.project_short_name && (
-          <span className="d-block text-muted small">{r.project_short_name}</span>
-        )}
-      </span>
-    ),
-  },
-  {
-    key: 'description',
-    label: 'Description',
-    render: (v) => (
-      <small className="text-muted text-truncate d-inline-block" style={{ maxWidth: 220 }}>
-        {v || '—'}
-      </small>
-    ),
-  },
-  {
-    key: 'created_at',
-    label: 'Created On',
-    render: (v) => <small className="text-muted">{fmtDate(v)}</small>,
-  },
-  {
-    key: 'required_by_date',
-    label: 'Required By',
-    render: (v) => <small className="text-muted">{fmtDate(v)}</small>,
-  },
-  {
-    key: 'created_by_name',
-    label: 'Creator',
-    render: (v) => <small className="text-muted">{v || '—'}</small>,
-  },
-  {
-    key: 'line_item_count',
-    label: 'Items',
-    align: 'center',
-    render: (v) => (
-      <Badge bg="light" text="dark" className="border">
-        {v ?? 0}
-      </Badge>
-    ),
-  },
-  {
-    key: 'total_amount',
-    label: 'Total Amount',
-    align: 'end',
-    render: (v) => fmt(v),
-  },
-  {
-    key: 'priority',
-    label: 'Priority',
-    render: (v) => (
-      <Badge bg={PRIORITY_COLORS[v] ?? 'secondary'} className="text-uppercase">
-        {v || '—'}
-      </Badge>
-    ),
-  },
-  {
-    key: 'requisition_status',
-    label: 'Status',
-    render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v || '—'}</Badge>,
-  },
-]
-
 // ── Page Component ─────────────────────────────────────────────────
 const RequisitionListPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
-  const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup()
+  const {
+    loading: permissionsLoading,
+    hasPermission,
+    isSuperUser,
+  } = usePagePermissions('requisition-list', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'submit'])
 
-  const deleteModal  = useModal()
+  const uiPermissions = useMemo(
+    () => ({
+      canView: hasPermission('view'),
+      canCreate: hasPermission('create'),
+      canUpdate: hasPermission('update'),
+      canDelete: hasPermission('delete'),
+      canAuditView: hasPermission('audit-view'),
+      canAuditViewModel: hasPermission('audit-view-model'),
+      canApprove: hasPermission('approve'),
+      canReject: hasPermission('reject'),
+      canSubmit: hasPermission('submit'),
+      isSuperUser,
+    }),
+    [hasPermission, isSuperUser],
+  )
+
+  const deleteModal = useModal()
   const historyModal = useModal()
   const recordHistory = useModal()
-  const submitModal  = useModal()
-  const createModal  = useModal()
+  const submitModal = useModal()
+  const createModal = useModal()
 
   const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
@@ -153,21 +98,21 @@ const RequisitionListPage = () => {
 
   const debouncedSearch = useDebounce(searchText)
 
-  const urlFilters = useMemo(() => ({
-    project:    searchParams.get('project')    || '',
-    status:     searchParams.get('status')     || '',
-    priority:   searchParams.get('priority')   || '',
-    created_by: searchParams.get('created_by') || '',
-    date_from:  searchParams.get('date_from')  || '',
-    date_to:    searchParams.get('date_to')    || '',
-    company:    searchParams.get('company')    || '',
-  }), [searchParams])
-
-  const page     = useMemo(() => Number(searchParams.get('page')      || 1),  [searchParams])
-  const pageSize = useMemo(
-    () => Number(searchParams.get('page_size') || autoPageSize),
-    [searchParams, autoPageSize],
+  const urlFilters = useMemo(
+    () => ({
+      project: searchParams.get('project') || '',
+      status: searchParams.get('status') || '',
+      priority: searchParams.get('priority') || '',
+      created_by: searchParams.get('created_by') || '',
+      date_from: searchParams.get('date_from') || '',
+      date_to: searchParams.get('date_to') || '',
+      company: searchParams.get('company') || '',
+    }),
+    [searchParams],
   )
+
+  const page = useMemo(() => Number(searchParams.get('page') || 1), [searchParams])
+  const pageSize = useMemo(() => Number(searchParams.get('page_size') || autoPageSize), [searchParams, autoPageSize])
 
   // Sync debounced search input -> URL param
   useEffect(() => {
@@ -246,7 +191,9 @@ const RequisitionListPage = () => {
         })
         await loadFilterOptions(targetCompanyId)
       } catch (err) {
-        // handled silently
+        if (err?.message) {
+          showToast(err.message || 'Failed to load requisition utilities.', 'danger')
+        }
       } finally {
         setInitLoading(false)
       }
@@ -262,7 +209,7 @@ const RequisitionListPage = () => {
         projects.map((p) => ({
           value: p.project_code,
           label: p.project_name || p.project_code,
-        }))
+        })),
       )
 
       const employees = data.employees || []
@@ -270,7 +217,7 @@ const RequisitionListPage = () => {
         employees.map((e) => ({
           value: String(e.employee_id),
           label: e.employee_full_name,
-        }))
+        })),
       )
     } catch {
       // silent – filter dropdowns are optional
@@ -285,31 +232,37 @@ const RequisitionListPage = () => {
       setRequisitions(data.results || [])
       setStatistics(data.statistics || null)
       setPagination({
-        currentPage:  pg.current_page  ?? 1,
-        totalPage:    pg.total_pages   ?? 1,
+        currentPage: pg.current_page ?? 1,
+        totalPage: pg.total_pages ?? 1,
         previousPage: pg.previous_page ?? null,
-        nextPage:     pg.next_page     ?? null,
-        totalData:    pg.total_count   ?? 0,
+        nextPage: pg.next_page ?? null,
+        totalData: pg.total_count ?? 0,
       })
     } catch (err) {
-      showAlert(err.message || 'Failed to fetch requisitions.', 'danger')
+      showToast(err.message || 'Failed to fetch requisitions.', 'danger')
     } finally {
       setTableLoading(false)
     }
-  }, [showAlert])
+  }, [])
 
-  const handleCompanyChange = useCallback(async (id) => {
-    setCompany(id)
-    setRequisitions([])
-    setPagination(EMPTY_PAGINATION)
-    setSearchText('')
-    await loadFilterOptions(id)
-    patchUrl({ company: id, page: '1' }, ['project', 'status', 'priority', 'created_by', 'date_from', 'date_to', 'search'])
-  }, [patchUrl, loadFilterOptions])
+  const handleCompanyChange = useCallback(
+    async (id) => {
+      setCompany(id)
+      setRequisitions([])
+      setPagination(EMPTY_PAGINATION)
+      setSearchText('')
+      await loadFilterOptions(id)
+      patchUrl({ company: id, page: '1' }, ['project', 'status', 'priority', 'created_by', 'date_from', 'date_to', 'search'])
+    },
+    [patchUrl, loadFilterOptions],
+  )
 
-  const handleFilterChange = useCallback((key, value) => {
-    patchUrl({ [key]: value, page: '1' })
-  }, [patchUrl])
+  const handleFilterChange = useCallback(
+    (key, value) => {
+      patchUrl({ [key]: value, page: '1' })
+    },
+    [patchUrl],
+  )
 
   const handleClearFilters = useCallback(() => {
     setSearchText('')
@@ -324,14 +277,14 @@ const RequisitionListPage = () => {
       const result = await requisitionApi.delete(selectedRecord.id)
       deleteModal.hide()
       setSelectedRecord(null)
-      showAlert(result?.message || 'Requisition deleted successfully.', 'success')
+      showToast(result?.message || 'Requisition deleted successfully.', 'success')
       fetchRequisitions({ ...urlFilters, search: searchParams.get('search') || '', page, page_size: pageSize })
     } catch (err) {
       setModalError(err.message || 'Failed to delete requisition.')
     } finally {
       setSubmitting(false)
     }
-  }, [selectedRecord, urlFilters, page, pageSize, searchParams, fetchRequisitions, showAlert, deleteModal])
+  }, [selectedRecord, urlFilters, page, pageSize, searchParams, fetchRequisitions, deleteModal])
 
   const handleSubmitConfirm = useCallback(async () => {
     if (!selectedRecord?.id) return
@@ -341,57 +294,59 @@ const RequisitionListPage = () => {
       await requisitionApi.submit(selectedRecord.id)
       submitModal.hide()
       setSelectedRecord(null)
-      showAlert('Requisition submitted successfully.', 'success')
+      showToast('Requisition submitted successfully.', 'success')
       fetchRequisitions({ ...urlFilters, search: searchParams.get('search') || '', page, page_size: pageSize })
     } catch (err) {
       setModalError(err.message || 'Failed to submit requisition.')
     } finally {
       setSubmitting(false)
     }
-  }, [selectedRecord, urlFilters, page, pageSize, searchParams, fetchRequisitions, showAlert, submitModal])
+  }, [selectedRecord, urlFilters, page, pageSize, searchParams, fetchRequisitions, submitModal])
 
-  const tableActions = useMemo(
-    () =>
-      [
-        {
-          key: 'submit',
-          label: 'Submit',
-          icon: 'solar:check-circle-broken',
-          variant: 'soft-success',
-          visible: uiPermissions.canSubmit,
-          visibleWhen: (r) => r.requisition_status === 'DRAFT',
-          onClick: (r) => { setSelectedRecord(r); submitModal.show() },
-        },
-        {
-          key: 'delete',
-          label: 'Delete',
-          icon: 'solar:trash-bin-minimalistic-broken',
-          variant: 'soft-danger',
-          visible: uiPermissions.canDelete,
-          visibleWhen: (r) => r.requisition_status === 'DRAFT',
-          onClick: (r) => { setSelectedRecord(r); setModalError(''); deleteModal.show() },
-        },
-        {
-          key: 'history',
-          label: 'Audit History',
-          icon: 'solar:history-broken',
-          variant: 'soft-secondary',
-          visible: uiPermissions.canAuditView,
-          onClick: (r) => { setSelectedRecord(r); recordHistory.show() },
-        },
-      ].filter((a) => a.visible !== false),
-    [uiPermissions, deleteModal, submitModal, recordHistory],
+  const handleSubmitClick = useCallback(
+    (row) => {
+      setSelectedRecord(row)
+      submitModal.show()
+    },
+    [submitModal],
   )
 
-  const handlePageSizeChange = useCallback(
-    (size) => patchUrl({ page_size: String(size), page: '1' }),
-    [patchUrl],
+  const handleDeleteClick = useCallback(
+    (row) => {
+      setSelectedRecord(row)
+      setModalError('')
+      deleteModal.show()
+    },
+    [deleteModal, setModalError],
   )
 
-  const handleRowClick = useCallback(
-    (row) => router.push(`/requisition-management/requisition-details/${row.id}`),
-    [router],
+  const handleHistoryClick = useCallback(
+    (row) => {
+      setSelectedRecord(row)
+      recordHistory.show()
+    },
+    [recordHistory],
   )
+
+  const can = useMemo(
+    () => ({
+      submit: uiPermissions.canSubmit,
+      delete: uiPermissions.canDelete,
+      auditView: uiPermissions.canAuditView,
+    }),
+    [uiPermissions],
+  )
+
+  const { columns, actions } = useRequisitionTableConfig({
+    can,
+    onSubmit: handleSubmitClick,
+    onDelete: handleDeleteClick,
+    onHistory: handleHistoryClick,
+  })
+
+  const handlePageSizeChange = useCallback((size) => patchUrl({ page_size: String(size), page: '1' }), [patchUrl])
+
+  const handleRowClick = useCallback((row) => router.push(`/requisition-management/requisition-details/${row.id}`), [router])
 
   if (permissionsLoading || initLoading) {
     return (
@@ -407,16 +362,6 @@ const RequisitionListPage = () => {
     <PageAccessGuard featureName="requisition-list" requiredAction="view">
       <>
         <PageTitle subName="Requisition Management" title="Requisition List" />
-
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={dismissAlert}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row>
           <Col xl={12}>
@@ -446,20 +391,19 @@ const RequisitionListPage = () => {
               onPriorityClick={(priorityCode) => handleFilterChange('priority', priorityCode)}
             />
 
-            <Alert variant="primary" className="mb-3">
-              <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-              <small>
-                Click on a row to view full requisition details and line items. Use the filters to
-                narrow by project, status, priority, creator, or date range. Search by requisition
-                number or description.
+            <div className="mb-3 border rounded p-2 bg-light">
+              <IconifyIcon icon="solar:info-circle-broken" className="me-2 text-muted" />
+              <small className="text-muted">
+                Click on a row to view full requisition details and line items. Use the filters to narrow by project, status, priority, creator, or
+                date range. Search by requisition number or description.
               </small>
-            </Alert>
+            </div>
 
             <RequisitionTableSection
               title="All Requisitions"
               data={requisitions}
-              columns={COLUMNS}
-              actions={tableActions}
+              columns={columns}
+              actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
               searchText={searchText}
@@ -516,14 +460,22 @@ const RequisitionListPage = () => {
           itemName={selectedRecord?.requisition_no || '—'}
           submitting={submitting}
           error={modalError}
-          onHide={() => { deleteModal.hide(); setSelectedRecord(null); setModalError('') }}
+          onHide={() => {
+            deleteModal.hide()
+            setSelectedRecord(null)
+            setModalError('')
+          }}
           onConfirm={handleDeleteConfirm}
         />
 
         {submitModal.open && (
           <ActionConfirmModal
             show={submitModal.open}
-            onHide={() => { submitModal.hide(); setSelectedRecord(null); setModalError('') }}
+            onHide={() => {
+              submitModal.hide()
+              setSelectedRecord(null)
+              setModalError('')
+            }}
             onConfirm={handleSubmitConfirm}
             itemName={selectedRecord?.requisition_no || '—'}
             message={`Submit requisition "${selectedRecord?.requisition_no || '—'}" for approval?`}
@@ -544,7 +496,10 @@ const RequisitionListPage = () => {
           show={recordHistory.open}
           modelName="Requisition"
           fetchData={() => requisitionApi.getHistory(selectedRecord?.id)}
-          onHide={() => { recordHistory.hide(); setSelectedRecord(null) }}
+          onHide={() => {
+            recordHistory.hide()
+            setSelectedRecord(null)
+          }}
         />
       </>
     </PageAccessGuard>

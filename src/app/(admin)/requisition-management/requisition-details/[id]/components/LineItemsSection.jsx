@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { Badge, Button, Card, CardBody, Form, InputGroup, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmt } from '../../../requisition-list/utils/helper'
@@ -13,20 +14,42 @@ const Num = ({ v, dash = '—' }) =>
   )
 
 const TH = ({ children, align = 'start', style }) => (
-  <th
-    className={`text-${align}`}
-    style={{ fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'normal', ...style }}>
+  <th className={`text-${align}`} style={{ fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'normal', ...style }}>
     {children}
   </th>
 )
 
-// Columns: #, Type, Project Work, Item, Budget Qty, Total Committed Qty,
-// Remaining Qty on Req Date, Req Qty, Unit, Unit Price, Total, Remarks, Actions = 13
-const COL_COUNT = 13
+// Columns: Select, #, Type, Project Work, Item, Budget Qty, Total Committed Qty,
+// Remaining Qty on Req Date, Req Qty, Unit, Unit Price, Total, Remarks, Actions = 14
+const COL_COUNT = 14
 
 // ── Data row ──────────────────────────────────────────────────────────────────
-const DataRow = ({ item, index, canEdit, canAuditView, canViewRequisitionList, onEdit, onDelete, onHistory, onItemHistory }) => (
+const DataRow = ({
+  item,
+  index,
+  canEdit,
+  canAuditView,
+  canViewRequisitionList,
+  onEdit,
+  onDelete,
+  onHistory,
+  onItemHistory,
+  selected,
+  canSelect,
+  onToggleSelect,
+}) => (
   <tr style={{ verticalAlign: 'middle' }}>
+    <td className="text-center" style={{ width: 36 }}>
+      <div className="form-check m-0 d-flex justify-content-center">
+        <input
+          type="checkbox"
+          className="form-check-input"
+          disabled={!canSelect}
+          checked={Boolean(selected)}
+          onChange={(e) => onToggleSelect?.(item, e.target.checked)}
+        />
+      </div>
+    </td>
     <td className="text-muted ps-2" style={{ width: 36 }}>
       <small>{index}</small>
     </td>
@@ -37,9 +60,11 @@ const DataRow = ({ item, index, canEdit, canAuditView, canViewRequisitionList, o
       <small className="text-muted">{item.project_work_name || '—'}</small>
     </td>
     <td>
-      <div className='d-flex gap-1 align-items-center justify-content-between'>
-        <div className='d-flex flex-column gap-1'>
-          <span className="fw-medium" style={{ fontSize: '0.83rem' }}>{item.item_name || '—'}</span>
+      <div className="d-flex gap-1 align-items-center justify-content-between">
+        <div className="d-flex flex-column gap-1">
+          <span className="fw-medium" style={{ fontSize: '0.83rem' }}>
+            {item.item_name || '—'}
+          </span>
           {item.item_sub_category && (
             <small className="d-block text-muted" style={{ fontSize: '0.7rem' }}>
               {item.item_sub_category}
@@ -53,19 +78,16 @@ const DataRow = ({ item, index, canEdit, canAuditView, canViewRequisitionList, o
         </div>
 
         {canViewRequisitionList && (
-          <Button
-            variant="soft-info"
-            size="sm"
-            title="Item Requisition History"
-            onClick={() => onItemHistory(item)}
-          >
+          <Button variant="soft-info" size="sm" title="Item Requisition History" onClick={() => onItemHistory(item)}>
             <IconifyIcon icon="solar:info-circle-broken" className="fs-16" />
           </Button>
         )}
       </div>
     </td>
     <td className="text-end">
-      <small className="text-muted"><Num v={item.boq_planned_quantity} /></small>
+      <small className="text-muted">
+        <Num v={item.boq_planned_quantity} />
+      </small>
     </td>
     <td className="text-end">
       <span className="fw-medium" style={{ fontSize: '0.83rem' }}>
@@ -98,31 +120,16 @@ const DataRow = ({ item, index, canEdit, canAuditView, canViewRequisitionList, o
       <div className="d-flex gap-1 justify-content-center">
         {canEdit && (
           <>
-            <Button
-              variant="soft-primary"
-              size="sm"
-              title="Edit"
-              onClick={() => onEdit(item)}
-              style={{ width: 26, height: 26, padding: 0 }}>
+            <Button variant="soft-primary" size="sm" title="Edit" onClick={() => onEdit(item)} style={{ width: 26, height: 26, padding: 0 }}>
               <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />
             </Button>
-            <Button
-              variant="soft-danger"
-              size="sm"
-              title="Delete"
-              onClick={() => onDelete(item)}
-              style={{ width: 26, height: 26, padding: 0 }}>
+            <Button variant="soft-danger" size="sm" title="Delete" onClick={() => onDelete(item)} style={{ width: 26, height: 26, padding: 0 }}>
               <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
             </Button>
           </>
         )}
         {canAuditView && (
-          <Button
-            variant="soft-secondary"
-            size="sm"
-            title="History"
-            onClick={() => onHistory(item)}
-            style={{ width: 26, height: 26, padding: 0 }}>
+          <Button variant="soft-secondary" size="sm" title="History" onClick={() => onHistory(item)} style={{ width: 26, height: 26, padding: 0 }}>
             <IconifyIcon icon="solar:history-broken" className="fs-14" />
           </Button>
         )}
@@ -139,6 +146,13 @@ const LineItemsSection = ({
   canEdit,
   canAuditView,
   canViewRequisitionList,
+  selectedLineIds = [],
+  allSelected = false,
+  someSelected = false,
+  selectableCount = 0,
+  onToggleAll,
+  onToggleRow,
+  onOpenSummary,
   searchText,
   onSearchChange,
   onClearSearch,
@@ -149,6 +163,12 @@ const LineItemsSection = ({
   onItemHistory,
 }) => {
   const isEmpty = !loading && lineItems.length === 0
+  const selectAllRef = useRef(null)
+
+  useEffect(() => {
+    if (!selectAllRef.current) return
+    selectAllRef.current.indeterminate = !allSelected && someSelected
+  }, [allSelected, someSelected])
 
   return (
     <Card className="border">
@@ -180,12 +200,15 @@ const LineItemsSection = ({
               )}
             </InputGroup>
 
+            {typeof onOpenSummary === 'function' && (
+              <Button variant="primary" size="sm" onClick={onOpenSummary} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                Add to Summary
+              </Button>
+            )}
+
             {canEdit && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={onAddItem}
-                style={{ whiteSpace: 'nowrap' }}>
+              <Button variant="primary" size="sm" onClick={onAddItem} style={{ whiteSpace: 'nowrap' }}>
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                 Add Item
               </Button>
@@ -195,24 +218,48 @@ const LineItemsSection = ({
 
         {/* ── Table ────────────────────────────────────────────────────── */}
         <div className="table-responsive">
-          <table
-            className="table table-sm table-bordered table-hover mb-0"
-            style={{ fontSize: '0.83rem' }}>
+          <table className="table table-sm table-bordered table-hover mb-0" style={{ fontSize: '0.83rem' }}>
             <thead className="table-light">
               <tr>
+                <TH align="center" style={{ minWidth: 36 }}>
+                  <div className="form-check m-0 d-flex justify-content-center">
+                    <input
+                      type="checkbox"
+                      className="form-check-input"
+                      ref={selectAllRef}
+                      disabled={selectableCount === 0}
+                      checked={selectableCount > 0 && allSelected}
+                      onChange={(e) => onToggleAll?.(e.target.checked)}
+                    />
+                  </div>
+                </TH>
                 <TH style={{ minWidth: 36 }}>#</TH>
                 <TH style={{ minWidth: 110 }}>Type</TH>
                 <TH style={{ minWidth: 140 }}>Project Work</TH>
                 <TH style={{ minWidth: 220 }}>Item</TH>
-                <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>Budget Quantity</TH>
-                <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>Requisition Quantity</TH>
-                <TH align="center" style={{ minWidth: 100, maxWidth: 120 }}>Total Committed Quantity</TH>
-                <TH align="center" style={{ minWidth: 110, maxWidth: 130 }}>Remaining Quantity on Requisition Date</TH>
+                <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>
+                  Budget Quantity
+                </TH>
+                <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>
+                  Requisition Quantity
+                </TH>
+                <TH align="center" style={{ minWidth: 100, maxWidth: 120 }}>
+                  Total Committed Quantity
+                </TH>
+                <TH align="center" style={{ minWidth: 110, maxWidth: 130 }}>
+                  Remaining Quantity on Requisition Date
+                </TH>
                 <TH style={{ minWidth: 70 }}>Unit</TH>
-                <TH align="end" style={{ minWidth: 90 }}>Unit Price</TH>
-                <TH align="end" style={{ minWidth: 100 }}>Total</TH>
+                <TH align="end" style={{ minWidth: 90 }}>
+                  Unit Price
+                </TH>
+                <TH align="end" style={{ minWidth: 100 }}>
+                  Total
+                </TH>
                 <TH style={{ minWidth: 130 }}>Remarks</TH>
-                <TH align="center" style={{ minWidth: 110 }}>Actions</TH>
+                <TH align="center" style={{ minWidth: 110 }}>
+                  Actions
+                </TH>
               </tr>
             </thead>
 
@@ -227,13 +274,8 @@ const LineItemsSection = ({
               ) : isEmpty ? (
                 <tr>
                   <td colSpan={COL_COUNT} className="text-center py-5 text-muted">
-                    <IconifyIcon
-                      icon="solar:box-broken"
-                      className="fs-24 d-block mx-auto mb-2 opacity-50"
-                    />
-                    {searchText
-                      ? `No items match "${searchText}".`
-                      : 'No line items yet. Add an item to get started.'}
+                    <IconifyIcon icon="solar:box-broken" className="fs-24 d-block mx-auto mb-2 opacity-50" />
+                    {searchText ? `No items match "${searchText}".` : 'No line items yet. Add an item to get started.'}
                     {canEdit && !searchText && (
                       <div className="mt-2">
                         <Button variant="primary" size="sm" onClick={onAddItem}>
@@ -257,6 +299,9 @@ const LineItemsSection = ({
                     onDelete={onDeleteItem}
                     onHistory={onViewHistory}
                     onItemHistory={onItemHistory}
+                    selected={selectedLineIds.includes(item.id)}
+                    canSelect={Boolean(item.can_add_to_summary)}
+                    onToggleSelect={onToggleRow}
                   />
                 ))
               )}
@@ -265,10 +310,7 @@ const LineItemsSection = ({
             {lineTotal != null && (
               <tfoot>
                 <tr className="table-light">
-                  <td
-                    colSpan={10}
-                    className="text-end fw-semibold"
-                    style={{ fontSize: '0.85rem' }}>
+                  <td colSpan={11} className="text-end fw-semibold" style={{ fontSize: '0.85rem' }}>
                     Grand Total
                   </td>
                   <td className="text-end fw-semibold">{fmt(lineTotal)}</td>
