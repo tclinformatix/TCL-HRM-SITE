@@ -76,11 +76,7 @@ const BorderedTable = ({
                   {col.label}
                 </th>
               ))}
-              {hasActions && (
-                <th style={{ ...thStyle, textAlign: 'end', width: 96, minWidth: 96 }}>
-                  Actions
-                </th>
-              )}
+              {hasActions && <th style={{ ...thStyle, textAlign: 'end', width: 96, minWidth: 96 }}>Actions</th>}
             </tr>
           </thead>
         )}

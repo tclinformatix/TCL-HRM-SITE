@@ -14,8 +14,10 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
   const [selectedRequisition, setSelectedRequisition] = useState('')
   const [selectedLine, setSelectedLine] = useState('')
   const [headerType, setHeaderType] = useState('')
-  const [paidAmount, setPaidAmount] = useState('')
+  const [paidAmount, setPaidAmount] = useState('0')
   const [remarks, setRemarks] = useState('')
+  const [lineAmount, setLineAmount] = useState('')
+  const [paidError, setPaidError] = useState('')
 
   // Loading & error states
   const [loadingProjects, setLoadingProjects] = useState(false)
@@ -42,6 +44,7 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
       setSelectedRequisition('')
       setRequisitionLines([])
       setSelectedLine('')
+      setLineAmount('')
     }
   }, [selectedProject])
 
@@ -52,8 +55,50 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
     } else {
       setRequisitionLines([])
       setSelectedLine('')
+      setLineAmount('')
     }
   }, [selectedRequisition])
+
+  useEffect(() => {
+    if (!selectedLine || !selectedRequisition || !selectedProject || !companyId) {
+      setLineAmount('')
+      return
+    }
+
+    const fetchSelectedLine = async () => {
+      setLoadingLines(true)
+      setError('')
+      try {
+        const data = await summarizerApi.getLineItemUtils(companyId, selectedProject, selectedRequisition)
+        const lines = data.requisition_lines || []
+        setRequisitionLines(lines)
+        const match = lines.find((line) => String(line.id) === String(selectedLine))
+        setLineAmount(match ? String(match.amount ?? '') : '')
+      } catch (err) {
+        setError(err.message || 'Failed to load requisition line details')
+      } finally {
+        setLoadingLines(false)
+      }
+    }
+
+    fetchSelectedLine()
+  }, [selectedLine, selectedRequisition, selectedProject, companyId])
+
+  // Live validation: ensure paidAmount <= lineAmount as user types
+  useEffect(() => {
+    if (paidAmount === '') {
+      setPaidError('')
+      return
+    }
+
+    const numericPaid = parseFloat(paidAmount)
+    const numericLineAmount = parseFloat(lineAmount || '0')
+    if (!Number.isNaN(numericLineAmount) && numericPaid > numericLineAmount) {
+      setPaidError('Paid amount cannot be greater than line amount')
+    } else {
+      setPaidError('')
+    }
+  }, [paidAmount, lineAmount])
 
   const loadProjects = async () => {
     setLoadingProjects(true)
@@ -99,8 +144,9 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
     setSelectedRequisition('')
     setSelectedLine('')
     setHeaderType('')
-    setPaidAmount('')
+    setPaidAmount('0')
     setRemarks('')
+    setLineAmount('')
     setError('')
   }
 
@@ -111,6 +157,13 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
       return
     }
 
+    const numericPaid = parseFloat(paidAmount)
+    const numericLineAmount = parseFloat(lineAmount || '0')
+    if (!Number.isNaN(numericLineAmount) && numericPaid > numericLineAmount) {
+      setError('Paid amount cannot be greater than line amount')
+      return
+    }
+
     setSubmitting(true)
     setError('')
 
@@ -118,7 +171,7 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
       const payload = {
         header_type: headerType,
         requisition_line: selectedLine,
-        paid: parseFloat(paidAmount),
+        paid: numericPaid,
         remarks: remarks.trim(),
       }
 
@@ -144,7 +197,7 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
   }))
 
   const lineOptions = requisitionLines.map((l) => ({
-    label: `Line No: ${l.line_no}`,
+    label: `Line No: ${l.line_no} - ${l.requisition_item || ''}`.trim(),
     value: String(l.id),
   }))
 
@@ -181,17 +234,17 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
                   onChange={(e) => setSelectedProject(e.target.value)}
                   disabled={loadingProjects || submitting}
                   placeholder="Choose Project..."
-                  label={<span className="small fw-semibold text-muted">Project <span className="text-danger">*</span></span>}
+                  label={
+                    <span className="small fw-semibold text-muted">
+                      Project <span className="text-danger">*</span>
+                    </span>
+                  }
                   showIcon={false}
                   compact
                   required
                 />
                 {loadingProjects && (
-                  <Spinner
-                    animation="border"
-                    size="sm"
-                    className="position-absolute end-0 top-50 translate-middle-y me-4 mt-2 text-muted"
-                  />
+                  <Spinner animation="border" size="sm" className="position-absolute end-0 top-50 translate-middle-y me-4 mt-2 text-muted" />
                 )}
               </div>
             </Col>
@@ -205,17 +258,17 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
                   onChange={(e) => setSelectedRequisition(e.target.value)}
                   disabled={!selectedProject || loadingRequisitions || submitting}
                   placeholder={!selectedProject ? 'Select project first...' : 'Choose Requisition...'}
-                  label={<span className="small fw-semibold text-muted">Requisition Number <span className="text-danger">*</span></span>}
+                  label={
+                    <span className="small fw-semibold text-muted">
+                      Requisition Number <span className="text-danger">*</span>
+                    </span>
+                  }
                   showIcon={false}
                   compact
                   required
                 />
                 {loadingRequisitions && (
-                  <Spinner
-                    animation="border"
-                    size="sm"
-                    className="position-absolute end-0 top-50 translate-middle-y me-4 mt-2 text-muted"
-                  />
+                  <Spinner animation="border" size="sm" className="position-absolute end-0 top-50 translate-middle-y me-4 mt-2 text-muted" />
                 )}
               </div>
             </Col>
@@ -229,17 +282,17 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
                   onChange={(e) => setSelectedLine(e.target.value)}
                   disabled={!selectedRequisition || loadingLines || submitting}
                   placeholder={!selectedRequisition ? 'Select requisition first...' : 'Choose Requisition Line...'}
-                  label={<span className="small fw-semibold text-muted">Line No / Item <span className="text-danger">*</span></span>}
+                  label={
+                    <span className="small fw-semibold text-muted">
+                      Line No / Item <span className="text-danger">*</span>
+                    </span>
+                  }
                   showIcon={false}
                   compact
                   required
                 />
                 {loadingLines && (
-                  <Spinner
-                    animation="border"
-                    size="sm"
-                    className="position-absolute end-0 top-50 translate-middle-y me-4 mt-2 text-muted"
-                  />
+                  <Spinner animation="border" size="sm" className="position-absolute end-0 top-50 translate-middle-y me-4 mt-2 text-muted" />
                 )}
               </div>
             </Col>
@@ -252,11 +305,23 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
                 onChange={(e) => setHeaderType(e.target.value)}
                 disabled={submitting}
                 placeholder="Choose Header Type..."
-                label={<span className="small fw-semibold text-muted">Header Type <span className="text-danger">*</span></span>}
+                label={
+                  <span className="small fw-semibold text-muted">
+                    Header Type <span className="text-danger">*</span>
+                  </span>
+                }
                 showIcon={false}
                 compact
                 required
               />
+            </Col>
+
+            {/* Line Amount */}
+            <Col md={6}>
+              <Form.Group controlId="lineAmountInput">
+                <Form.Label className="small fw-semibold text-muted">Line Amount (৳)</Form.Label>
+                <Form.Control type="text" value={lineAmount} disabled placeholder="Line amount" />
+              </Form.Group>
             </Col>
 
             {/* Paid Amount */}
@@ -275,6 +340,7 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
                   disabled={submitting}
                   min="0"
                 />
+                {paidError && <div className="form-text text-danger">{paidError}</div>}
               </Form.Group>
             </Col>
 
@@ -299,7 +365,7 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
           <Button variant="outline-secondary" onClick={onHide} disabled={submitting}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
+          <Button variant="primary" type="submit" disabled={submitting || Boolean(paidError) || !selectedLine || !headerType}>
             {submitting ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
