@@ -23,16 +23,11 @@ const RequisitionTableSection = ({
   onPageChange,
   onRowClick,
   emptyAction,
-  canCreate = false,
-  onCreateRequisition,
-  createLabel = 'Create Requisition',
   searchPlaceholder = 'Search requisition no, description…',
   emptyText,
 }) => {
   const totalCount = pagination.totalRecords ?? pagination.totalData ?? 0
-  const resolvedEmptyText = emptyText || (searchText
-    ? `No requisitions match "${searchText}".`
-    : 'No requisitions found for the selected filters.')
+  const resolvedEmptyText = emptyText || (searchText ? `No requisitions match "${searchText}".` : 'No requisitions found for the selected filters.')
 
   return (
     <>
@@ -62,13 +57,6 @@ const RequisitionTableSection = ({
               </Button>
             )}
           </InputGroup>
-
-          {canCreate && (
-            <Button variant="primary" size="sm" onClick={onCreateRequisition} style={{ whiteSpace: 'nowrap' }}>
-              <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-              {createLabel}
-            </Button>
-          )}
         </div>
       </div>
 
@@ -90,12 +78,7 @@ const RequisitionTableSection = ({
         </CardBody>
       </Card>
 
-      <PaginationBar
-        info={pagination}
-        onPage={onPageChange}
-        pageSize={pageSize}
-        onPageSizeChange={onPageSizeChange}
-      />
+      <PaginationBar info={pagination} onPage={onPageChange} pageSize={pageSize} onPageSizeChange={onPageSizeChange} />
     </>
   )
 }

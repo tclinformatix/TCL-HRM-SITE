@@ -65,7 +65,7 @@ const useUrlFilter = () => {
         alwaysDelete.forEach((key) => params.delete(key))
       }
 
-      router.replace(`${pathname}?${params.toString()}`)
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
     },
     [pathname, router],
   )

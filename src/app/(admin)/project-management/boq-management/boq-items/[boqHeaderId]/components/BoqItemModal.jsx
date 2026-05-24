@@ -21,6 +21,7 @@ const BoqItemModal = ({
 }) => {
     const EMPTY = {
         work_breakdown:        '',
+        item_name:             '',
         description:           '',
         unit:                  '',
         quantity:              '',
@@ -39,6 +40,7 @@ const BoqItemModal = ({
         } else if (mode === 'edit' && item) {
             setFormData({
                 work_breakdown:          item.work_breakdown?.pk ?? item.work_breakdown ?? '',
+                item_name:               item.item_name                                 ?? '',
                 description:             item.description                               ?? '',
                 unit:                    item.unit                                      ?? '',
                 quantity:                item.quantity                                  ?? '',
@@ -57,6 +59,7 @@ const BoqItemModal = ({
         e.preventDefault();
         onSave({
             work_breakdown:          Number(formData.work_breakdown),
+            item_name:               formData.item_name.trim(),
             description:             formData.description.trim(),
             unit:                    formData.unit,
             quantity:                Number(formData.quantity),
@@ -130,6 +133,20 @@ const BoqItemModal = ({
                                     }
                                     required
                                     showIcon={false}
+                                />
+                            </Form.Group>
+                        </Col>
+
+                        {/* Item Name */}
+                        <Col md={12}>
+                            <Form.Group>
+                                <Form.Label>Item Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    value={formData.item_name}
+                                    onChange={e => set('item_name', e.target.value)}
+                                    placeholder="Item name…"
+                                    required
                                 />
                             </Form.Group>
                         </Col>

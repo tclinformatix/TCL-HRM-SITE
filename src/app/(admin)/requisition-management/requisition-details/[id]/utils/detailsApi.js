@@ -49,10 +49,9 @@ export const detailsApi = {
 
   // ─── Line Items ───────────────────────────────────────────────────────────
   getLineItems: async (requisitionId) => {
-    const data = await fetch(
-      `${API_BASE}/api/requisition-management/line-items/by-requisition/${requisitionId}/`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
+    const data = await fetch(`${API_BASE}/api/requisition-management/line-items/by-requisition/${requisitionId}/`, { headers: getHeaders() }).then(
+      handleResponse,
+    )
     // Backend returns { line_items: [...], total_amount, requisition_id, ... }
     const items = Array.isArray(data) ? data : (data.line_items ?? data.results ?? [])
     const total = data.total_amount ?? null
@@ -81,10 +80,7 @@ export const detailsApi = {
 
   /** Audit history for a single line item. */
   getLineItemHistory: (lineItemId) =>
-    fetch(
-      `${API_BASE}/api/requisition-management/line-items/${lineItemId}/get-line-item-history/`,
-      { headers: getHeaders() },
-    ).then(handleResponse),
+    fetch(`${API_BASE}/api/requisition-management/line-items/${lineItemId}/get-line-item-history/`, { headers: getHeaders() }).then(handleResponse),
 
   // ─── Lookup / Utility ─────────────────────────────────────────────────────
   /** Items available for line-item creation (optionally budget-scoped by project_work). */
@@ -104,38 +100,32 @@ export const detailsApi = {
   /** Cost centers for a given project UUID. */
   getCostCenters: (projectId = null) => {
     const qs = projectId ? `?project=${projectId}` : ''
-    return fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/cost-centers/${qs}`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
+    return fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/cost-centers/${qs}`, { headers: getHeaders() }).then(
+      handleResponse,
+    )
   },
 
   /** Project works for a given project code (company-scoped). */
   getProjectWorks: async (projectCode = null) => {
     if (!projectCode) return []
     const qs = new URLSearchParams({ project: projectCode }).toString()
-    const data = await fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/project-works/?${qs}`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
+    const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/project-works/?${qs}`, {
+      headers: getHeaders(),
+    }).then(handleResponse)
     return Array.isArray(data) ? data : (data.results ?? [])
   },
 
   /** All units of measure. */
   getUoms: async () => {
-    const data = await fetch(
-      `${API_BASE}/api/inventory-management/uom/fetch-uoms/`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
+    const data = await fetch(`${API_BASE}/api/inventory-management/uom/fetch-uoms/`, { headers: getHeaders() }).then(handleResponse)
     return Array.isArray(data) ? data : (data.results ?? [])
   },
 
   /** Requisition item type options. */
   getItemTypes: async () => {
-    const data = await fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/requisition-item-types/`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
+    const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/requisition-item-types/`, {
+      headers: getHeaders(),
+    }).then(handleResponse)
     return Array.isArray(data) ? data : (data.results ?? [])
   },
 
@@ -143,10 +133,9 @@ export const detailsApi = {
   getBoqHeaders: async (projectWorkId = null) => {
     if (!projectWorkId) return []
     const qs = new URLSearchParams({ project_work_id: projectWorkId }).toString()
-    const data = await fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/boq-headers/?${qs}`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
+    const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/boq-headers/?${qs}`, {
+      headers: getHeaders(),
+    }).then(handleResponse)
     return Array.isArray(data) ? data : (data.results ?? [])
   },
 
@@ -154,11 +143,26 @@ export const detailsApi = {
   getBoqLineItems: async (boqHeaderId = null) => {
     if (!boqHeaderId) return []
     const qs = new URLSearchParams({ boq_header_id: boqHeaderId }).toString()
-    const data = await fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/boq-header-line-items/?${qs}`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
+    const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/boq-header-line-items/?${qs}`, {
+      headers: getHeaders(),
+    }).then(handleResponse)
     return Array.isArray(data) ? data : (data.results ?? [])
+  },
+
+  /** Header type lookup for requisition line summary. */
+  getLineHeaderTypes: async () => {
+    return fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/lines/informations/utils/`, {
+      headers: getHeaders(),
+    }).then(handleResponse)
+  },
+
+  /** Add multiple requisition lines to today's summary. */
+  addMultipleToToday: async (payload) => {
+    return fetch(`${API_BASE}/api/requisition-management/line-items/add-multiple-to-today/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    }).then(handleResponse)
   },
 
   /**
@@ -169,10 +173,9 @@ export const detailsApi = {
     const qs = new URLSearchParams({ item_type: itemType })
     if (projectCode) qs.set('project_code', projectCode)
     if (boqHeaderLineItemId) qs.set('boq_header_line_item', boqHeaderLineItemId)
-    const data = await fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/items-by-type/?${qs}`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
+    const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/items-by-type/?${qs}`, {
+      headers: getHeaders(),
+    }).then(handleResponse)
     return Array.isArray(data) ? data : (data.results ?? [])
   },
 }

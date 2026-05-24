@@ -346,7 +346,7 @@ export const MENU_ITEMS = [
       },
     ],
   },
-    {
+  {
     key: 'mess-fooding',
     label: 'Mess Fooding',
     icon: 'ri:restaurant-2-line',
@@ -369,7 +369,7 @@ export const MENU_ITEMS = [
         url: '/mess-fooding/mess-fooding-disbursement',
         parentKey: 'mess-fooding',
       },
-       {
+      {
         key: 'mess-fooding-collection',
         label: 'Mess Fooding Collection',
         url: '/mess-fooding/mess-fooding-collection',
@@ -738,6 +738,12 @@ export const MENU_ITEMS = [
         url: '/requisition-management/approved-requisitions',
         parentKey: 'requisition-management',
       },
+      {
+        key: 'requisition-summarizer',
+        label: 'Requisition Summarizer',
+        url: '/requisition-management/requisition-summarizer',
+        parentKey: 'requisition-management',
+      },
     ],
   },
   {
@@ -823,7 +829,6 @@ export const MENU_ITEMS = [
         url: '/asset-management/asset-maintenance-plan',
         parentKey: 'asset-management',
       },
-
     ],
   },
   {
@@ -876,7 +881,7 @@ export const MENU_ITEMS = [
       },
     ],
   },
-  
+
   {
     key: 'settings',
     label: 'Settings',

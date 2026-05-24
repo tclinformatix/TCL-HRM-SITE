@@ -23,6 +23,9 @@ const RequisitionFilters = ({
   onCompanyChange = () => {},
   statusOptions = [],
   priorityOptions = [],
+  canCreate = false,
+  onCreateRequisition,
+  createLabel = 'Create Requisition',
 }) => {
   const activeFilterCount = useMemo(
     () =>
@@ -47,6 +50,7 @@ const RequisitionFilters = ({
               </Badge>
             )}
           </span>
+         
         </div>
       </CardHeader>
 
@@ -146,6 +150,12 @@ const RequisitionFilters = ({
 
           {/* Action Buttons */}
           <Col className="d-flex align-items-end justify-content-end gap-2 pb-1">
+            {canCreate && (
+              <Button variant="primary" size="sm" onClick={onCreateRequisition} className="d-inline-flex align-items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
+                <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+                {createLabel}
+              </Button>
+            )}
             <Button variant="outline-secondary" size="sm" onClick={onClearFilters} style={{ height: 38 }} className="d-inline-flex align-items-center">
               <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
             </Button>

@@ -48,7 +48,7 @@ const BoqItemsSection = ({
 
     useEffect(() => { itemsRef.current = items; }, [items]);
 
-    const SEARCH_KEYS = ['work_breakdown_code', 'work_breakdown_name', 'work_type',
+    const SEARCH_KEYS = ['item_name', 'work_breakdown_code', 'work_breakdown_name', 'work_type',
                          'description', 'unit', 'quantity', 'rate', 'estimated_cost'];
 
     const displayItems = useMemo(() => {
@@ -274,6 +274,14 @@ const BoqItemsSection = ({
         },
         { key: 'work_type',           label: 'Work Type'      },
         {
+            key: 'item_name', label: 'Item Name',
+            render: val => (
+                <div className="fw-semibold" style={{ minWidth: 150, maxWidth: 250, whiteSpace: 'normal', wordBreak: 'break-word' }}>
+                    {val ?? '—'}
+                </div>
+            ),
+        },
+        {
             key: 'description', label: 'Description',
             render: val => (
                 <div style={{ minWidth: 200, maxWidth: 350, whiteSpace: 'normal', wordBreak: 'break-word' }}>
@@ -417,7 +425,7 @@ const BoqItemsSection = ({
                 onConfirm={handleDeleteConfirm}
                 title="Delete BOQ Item"
                 message="Are you sure you want to delete this BOQ item?"
-                itemName={selected?.work_breakdown_name}
+                itemName={selected?.item_name || selected?.work_breakdown_name}
                 submitting={deleting}
                 error={deleteError}
             />

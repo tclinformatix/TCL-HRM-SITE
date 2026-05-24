@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Alert, Col, Row } from 'react-bootstrap'
+import { Button, Col, Form, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -9,15 +9,17 @@ import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import useTimedState from '@/hooks/useTimedState'
+import { usePagePermissions } from '@/hooks/usePermissions'
+import { showToast } from '@/utils/toast'
 
 import RequisitionInfoHeader from './components/RequisitionInfoHeader'
 import LineItemsSection from './components/LineItemsSection'
-import EditRequisitionModal from './components/EditRequisitionModal'
-import AddEditLineItemModal from './components/AddEditLineItemModal'
+import EditRequisitionModal from './modals/EditRequisitionModal'
+import AddEditLineItemModal from './modals/AddEditLineItemModal'
 import { detailsApi } from './utils/detailsApi'
-import { usePageSetup } from './utils/usePageSetup'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import ItemRequisitionHistoryModal from '@/components/ItemRequisitionHistoryModal'
 
@@ -28,7 +30,30 @@ const RequisitionDetailsPage = () => {
   const searchParams = useSearchParams()
   const from = searchParams.get('from')
 
-  const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup()
+  const {
+    loading: permissionsLoading,
+    hasPermission,
+    isSuperUser,
+  } = usePagePermissions('requisition', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'submit'])
+
+  const { loading: listPermLoading, hasPermission: hasListPermission } = usePagePermissions('requisition-list', ['view'])
+
+  const uiPermissions = useMemo(
+    () => ({
+      canView: hasPermission('view'),
+      canCreate: hasPermission('create'),
+      canUpdate: hasPermission('update'),
+      canDelete: hasPermission('delete'),
+      canAuditView: hasPermission('audit-view'),
+      canAuditViewModel: hasPermission('audit-view-model'),
+      canApprove: hasPermission('approve'),
+      canReject: hasPermission('reject'),
+      canSubmit: hasPermission('submit'),
+      canViewRequisitionList: hasListPermission('view'),
+      isSuperUser,
+    }),
+    [hasPermission, hasListPermission, isSuperUser],
+  )
 
   // ── Modals ─────────────────────────────────────────────────────────────
   const editReqModal = useModal()
@@ -40,6 +65,7 @@ const RequisitionDetailsPage = () => {
   const historyModal = useModal()
   const lineItemHistoryModal = useModal()
   const itemRequisitionHistoryModal = useModal()
+  const summaryModal = useModal()
 
   // ── Data state ─────────────────────────────────────────────────────────
   const [requisition, setRequisition] = useState(null)
@@ -49,8 +75,13 @@ const RequisitionDetailsPage = () => {
   const [loadingItems, setLoadingItems] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useTimedState('')
+  const [summaryError, setSummaryError] = useTimedState('')
   const [selectedItem, setSelectedItem] = useState(null)
   const [lineItemSearch, setLineItemSearch] = useState('')
+  const [selectedLineIds, setSelectedLineIds] = useState([])
+  const [headerTypeOptions, setHeaderTypeOptions] = useState([])
+  const [headerType, setHeaderType] = useState('')
+  const [summarySubmitting, setSummarySubmitting] = useState(false)
 
   // ── Derived permissions ────────────────────────────────────────────────
   const isDraft = requisition?.requisition_status === 'DRAFT'
@@ -58,6 +89,7 @@ const RequisitionDetailsPage = () => {
   const canEdit = uiPermissions.canUpdate && isDraft
   const canSubmit = uiPermissions.canSubmit && isDraft && lineItems.length > 0
   const canDelete = uiPermissions.canDelete && isDraft
+  const canShowAddToSummary = ['APPROVED', 'SUBMITTED'].includes(requisition?.requisition_status)
 
   // ── Fetch helpers ──────────────────────────────────────────────────────
   const fetchRequisition = useCallback(async () => {
@@ -65,9 +97,9 @@ const RequisitionDetailsPage = () => {
       const data = await detailsApi.getRequisition(id)
       setRequisition(data)
     } catch (err) {
-      showAlert(err.message || 'Failed to load requisition.', 'danger')
+      showToast(err.message || 'Failed to load requisition.', 'danger')
     }
-  }, [id, showAlert])
+  }, [id])
 
   const fetchLineItems = useCallback(async () => {
     setLoadingItems(true)
@@ -76,11 +108,11 @@ const RequisitionDetailsPage = () => {
       setLineItems(items)
       setLineItemsTotal(total)
     } catch (err) {
-      showAlert(err.message || 'Failed to load line items.', 'danger')
+      showToast(err.message || 'Failed to load line items.', 'danger')
     } finally {
       setLoadingItems(false)
     }
-  }, [id, showAlert])
+  }, [id])
 
   const loadDetails = useCallback(async () => {
     if (!id) return
@@ -99,6 +131,24 @@ const RequisitionDetailsPage = () => {
     loadDetails()
   }, [loadDetails]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    let active = true
+    ;(async () => {
+      try {
+        const data = await detailsApi.getLineHeaderTypes()
+        const headerTypeMap = data?.header_type || {}
+        if (active) {
+          setHeaderTypeOptions(Object.entries(headerTypeMap).map(([value, label]) => ({ value, label })))
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to load header types.', 'danger')
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
+
   // ── Client-side line item search ───────────────────────────────────────
   const filteredLineItems = useMemo(() => {
     if (!lineItemSearch.trim()) return lineItems
@@ -107,6 +157,21 @@ const RequisitionDetailsPage = () => {
       (li) => li.item_name?.toLowerCase().includes(q) || li.item_sku?.toLowerCase().includes(q) || li.item_type_display?.toLowerCase().includes(q),
     )
   }, [lineItems, lineItemSearch])
+
+  const selectableLineItemIds = useMemo(() => lineItems.filter((li) => li.can_add_to_summary).map((li) => li.id), [lineItems])
+
+  const visibleSelectableIds = useMemo(() => filteredLineItems.filter((li) => li.can_add_to_summary).map((li) => li.id), [filteredLineItems])
+
+  const allSelected = visibleSelectableIds.length > 0 && visibleSelectableIds.every((id) => selectedLineIds.includes(id))
+  const someSelected = visibleSelectableIds.some((id) => selectedLineIds.includes(id))
+
+  useEffect(() => {
+    if (!selectableLineItemIds.length) {
+      setSelectedLineIds([])
+      return
+    }
+    setSelectedLineIds((prev) => prev.filter((id) => selectableLineItemIds.includes(id)))
+  }, [selectableLineItemIds])
 
   // ── Action handlers ────────────────────────────────────────────────────
   const handleEditRequisition = useCallback(
@@ -117,14 +182,14 @@ const RequisitionDetailsPage = () => {
         const updated = await detailsApi.updateRequisition(id, payload)
         setRequisition(updated)
         editReqModal.hide()
-        showAlert('Requisition updated successfully.', 'success')
+        showToast('Requisition updated successfully.', 'success')
       } catch (err) {
         setModalError(err.message || 'Failed to update requisition.')
       } finally {
         setSubmitting(false)
       }
     },
-    [id, editReqModal, showAlert],
+    [id, editReqModal],
   ) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAddLineItem = useCallback(
@@ -134,7 +199,7 @@ const RequisitionDetailsPage = () => {
       try {
         await detailsApi.createLineItem({ ...payload, requisition: id })
         addItemModal.hide()
-        showAlert('Line item added successfully.', 'success')
+        showToast('Line item added successfully.', 'success')
         await Promise.all([fetchLineItems(), fetchRequisition()])
       } catch (err) {
         setModalError(err.message || 'Failed to add line item.')
@@ -142,7 +207,7 @@ const RequisitionDetailsPage = () => {
         setSubmitting(false)
       }
     },
-    [id, addItemModal, showAlert, fetchLineItems, fetchRequisition],
+    [id, addItemModal, fetchLineItems, fetchRequisition],
   ) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleEditLineItem = useCallback(
@@ -154,7 +219,7 @@ const RequisitionDetailsPage = () => {
         await detailsApi.updateLineItem(selectedItem.id, payload)
         editItemModal.hide()
         setSelectedItem(null)
-        showAlert('Line item updated successfully.', 'success')
+        showToast('Line item updated successfully.', 'success')
         await Promise.all([fetchLineItems(), fetchRequisition()])
       } catch (err) {
         setModalError(err.message || 'Failed to update line item.')
@@ -162,7 +227,7 @@ const RequisitionDetailsPage = () => {
         setSubmitting(false)
       }
     },
-    [selectedItem, editItemModal, showAlert, fetchLineItems, fetchRequisition],
+    [selectedItem, editItemModal, fetchLineItems, fetchRequisition],
   )
 
   const handleDeleteLineItemConfirm = useCallback(async () => {
@@ -173,14 +238,14 @@ const RequisitionDetailsPage = () => {
       await detailsApi.deleteLineItem(selectedItem.id)
       deleteItemModal.hide()
       setSelectedItem(null)
-      showAlert('Line item removed successfully.', 'success')
+      showToast('Line item removed successfully.', 'success')
       await Promise.all([fetchLineItems(), fetchRequisition()])
     } catch (err) {
       setModalError(err.message || 'Failed to delete line item.')
     } finally {
       setSubmitting(false)
     }
-  }, [selectedItem, deleteItemModal, showAlert, fetchLineItems, fetchRequisition])
+  }, [selectedItem, deleteItemModal, fetchLineItems, fetchRequisition])
 
   const handleSubmitRequisition = useCallback(async () => {
     setSubmitting(true)
@@ -188,14 +253,14 @@ const RequisitionDetailsPage = () => {
     try {
       await detailsApi.submitRequisition(id)
       submitReqModal.hide()
-      showAlert('Requisition submitted for approval.', 'success')
+      showToast('Requisition submitted for approval.', 'success')
       await fetchRequisition()
     } catch (err) {
       setModalError(err.message || 'Failed to submit requisition.')
     } finally {
       setSubmitting(false)
     }
-  }, [id, submitReqModal, showAlert, fetchRequisition])
+  }, [id, submitReqModal, fetchRequisition])
 
   const handleDeleteRequisition = useCallback(async () => {
     setSubmitting(true)
@@ -203,17 +268,75 @@ const RequisitionDetailsPage = () => {
     try {
       await detailsApi.deleteRequisition(id)
       deleteReqModal.hide()
-      showAlert('Requisition deleted.', 'success')
+      showToast('Requisition deleted.', 'success')
       router.push('/requisition-management/requisition-list')
     } catch (err) {
       setModalError(err.message || 'Failed to delete requisition.')
     } finally {
       setSubmitting(false)
     }
-  }, [id, deleteReqModal, showAlert, router])
+  }, [id, deleteReqModal, router])
+
+  const handleToggleRow = useCallback((item, checked) => {
+    if (!item?.can_add_to_summary) return
+    const rowId = item.id
+    if (!rowId) return
+    setSelectedLineIds((prev) => (checked ? Array.from(new Set([...prev, rowId])) : prev.filter((id) => id !== rowId)))
+  }, [])
+
+  const handleToggleAll = useCallback(
+    (checked) => {
+      setSelectedLineIds((prev) => {
+        if (checked) {
+          return Array.from(new Set([...prev, ...visibleSelectableIds]))
+        }
+        return prev.filter((id) => !visibleSelectableIds.includes(id))
+      })
+    },
+    [visibleSelectableIds],
+  )
+
+  const selectedLineItems = useMemo(() => lineItems.filter((li) => selectedLineIds.includes(li.id)), [lineItems, selectedLineIds])
+
+  const handleOpenSummary = useCallback(() => {
+    if (!selectedLineIds.length) {
+      showToast('Select at least one line item to add to summary.', 'warning')
+      return
+    }
+    setSummaryError('')
+    summaryModal.show()
+  }, [selectedLineIds.length, setSummaryError, summaryModal])
+
+  const handleSubmitSummary = useCallback(async () => {
+    if (!selectedLineIds.length) {
+      setSummaryError('Select at least one line item to add to summary.')
+      return
+    }
+    if (!headerType) {
+      setSummaryError('Header type is required.')
+      return
+    }
+    setSummarySubmitting(true)
+    setSummaryError('')
+    try {
+      await detailsApi.addMultipleToToday({
+        requisition_lines: selectedLineIds,
+        header_type: headerType,
+      })
+      showToast("Added to today's summary successfully.", 'success')
+      setSelectedLineIds([])
+      setHeaderType('')
+      summaryModal.hide()
+      await fetchLineItems()
+    } catch (err) {
+      setSummaryError(err?.message || 'Failed to add to summary.')
+    } finally {
+      setSummarySubmitting(false)
+    }
+  }, [selectedLineIds, headerType, summaryModal, fetchLineItems, setSummaryError])
 
   // ── Loading gate ───────────────────────────────────────────────────────
-  if (permissionsLoading || loadingDetail) {
+  if (permissionsLoading || listPermLoading || loadingDetail) {
     return (
       <LoadingComponent
         subName="Requisition Management"
@@ -228,16 +351,6 @@ const RequisitionDetailsPage = () => {
     <PageAccessGuard featureName="requisition" requiredAction="view">
       <>
         <PageTitle subName="Requisition Management" title="Requisition Details" />
-
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={dismissAlert}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         {requisition && (
           <>
@@ -273,6 +386,13 @@ const RequisitionDetailsPage = () => {
               canEdit={canEdit}
               canAuditView={uiPermissions.canAuditView}
               canViewRequisitionList={uiPermissions.canViewRequisitionList}
+              selectedLineIds={selectedLineIds}
+              allSelected={allSelected}
+              someSelected={someSelected}
+              selectableCount={visibleSelectableIds.length}
+              onToggleAll={handleToggleAll}
+              onToggleRow={handleToggleRow}
+              onOpenSummary={canShowAddToSummary ? handleOpenSummary : undefined}
               searchText={lineItemSearch}
               onSearchChange={setLineItemSearch}
               onClearSearch={() => setLineItemSearch('')}
@@ -438,6 +558,67 @@ const RequisitionDetailsPage = () => {
           budgeting_line_item_id={selectedItem?.budgeting_line_item_id}
           status={requisition?.requisition_status}
         />
+
+        <Modal
+          show={summaryModal.open}
+          onHide={() => {
+            summaryModal.hide()
+            setSummaryError('')
+          }}
+          size="lg"
+          centered>
+          <Modal.Header closeButton>
+            <Modal.Title>Add to Summary</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            {summaryError && <div className="alert alert-danger py-2 small">{summaryError}</div>}
+
+            <div className="mb-3">
+              <div className="fw-medium mb-2">Selected Items</div>
+              {selectedLineItems.length ? (
+                <ul className="mb-0">
+                  {selectedLineItems.map((item) => (
+                    <li key={item.id}>
+                      <span className="fw-semibold">{item.item_name || `Line ${item.line_no || '—'}`}</span>
+                      <span className="text-muted"> — {item.item_type_display || item.project_work_name || '—'}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <small className="text-muted">No line items selected.</small>
+              )}
+            </div>
+
+            <Form.Group>
+              <Form.Label className="fw-medium">Header Type</Form.Label>
+              <UniversalSearchableDropdown
+                options={headerTypeOptions}
+                value={headerType}
+                onChange={(e) => setHeaderType(e.target.value)}
+                placeholder="Select header type"
+                name="header_type"
+                icon="solar:clipboard-text-broken"
+                isInvalid={!!summaryError && !headerType}
+                renderInPortal
+                hidePlaceholderOption
+              />
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="outline-secondary"
+              onClick={() => {
+                summaryModal.hide()
+                setSummaryError('')
+              }}
+              disabled={summarySubmitting}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={handleSubmitSummary} disabled={summarySubmitting || !selectedLineIds.length || !headerType}>
+              {summarySubmitting ? 'Saving...' : 'Add to Summary'}
+            </Button>
+          </Modal.Footer>
+        </Modal>
       </>
     </PageAccessGuard>
   )
