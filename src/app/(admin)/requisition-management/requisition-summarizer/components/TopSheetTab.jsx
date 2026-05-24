@@ -309,10 +309,10 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
             </div>
 
             <div className="d-flex align-items-center gap-2 flex-wrap justify-content-end">
-              {permissions.canAuditViewModel && (
-                <Button variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
-                  <IconifyIcon icon="solar:history-broken" />
-                  Model History
+              {summarizeStatus === 'SUCCESS' && headers.length > 0 && permissions.canCreate && (
+                <Button variant="primary" size="sm" onClick={handleSummarize} disabled={submitting} className="d-flex align-items-center gap-1">
+                  {submitting ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-18" />}
+                  {submitting ? 'Regenerating...' : 'Re-generate'}
                 </Button>
               )}
               {permissions.canExport && (
@@ -336,6 +336,12 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                     Excel Export
                   </Button>
                 </>
+              )}
+              {permissions.canAuditViewModel && (
+                <Button variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
+                  <IconifyIcon icon="solar:history-broken" />
+                  Model History
+                </Button>
               )}
             </div>
           </div>

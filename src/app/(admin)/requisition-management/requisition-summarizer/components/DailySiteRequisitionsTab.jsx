@@ -243,9 +243,10 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     if (!companyId) return
     setExportLoading(true)
     try {
-      const response = format === 'pdf' ? 
-        await summarizerApi.exportLineItemPdf(date, selectedProjectFilter) : 
-        await summarizerApi.exportLineItemExcel(date, selectedProjectFilter)
+      const response =
+        format === 'pdf'
+          ? await summarizerApi.exportLineItemPdf(date, selectedProjectFilter)
+          : await summarizerApi.exportLineItemExcel(date, selectedProjectFilter)
 
       const blob = await response.blob()
       const downloadUrl = window.URL.createObjectURL(blob)
@@ -355,12 +356,6 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
             </Col>
 
             <Col md={3} className="d-flex justify-content-end mt-2 mt-md-0 flex-wrap gap-2">
-              {permissions.canAuditViewModel && (
-                <Button variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
-                  <IconifyIcon icon="solar:history-broken" />
-                  Model History
-                </Button>
-              )}
               {permissions.canExport && (
                 <>
                   <Button
@@ -382,6 +377,12 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     Excel Export
                   </Button>
                 </>
+              )}
+              {permissions.canAuditViewModel && (
+                <Button variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
+                  <IconifyIcon icon="solar:history-broken" />
+                  Model History
+                </Button>
               )}
             </Col>
           </Row>
