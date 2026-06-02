@@ -3,7 +3,7 @@
 import { memo } from 'react'
 import BorderedTable from './BorderedTable'
 
-const DailySiteReportTable = ({ title, data = [], columns = [], actions = [], loading = false, emptyText = 'No records found.', onRowClick = null }) => {
+const DailySiteReportTable = ({ title, data = [], columns = [], actions = [], loading = false, emptyText = 'No records found.', onRowClick }) => {
   const formatAmount = (amount) => {
     return new Intl.NumberFormat('en-BD', {
       minimumFractionDigits: 2,
@@ -49,8 +49,8 @@ const DailySiteReportTable = ({ title, data = [], columns = [], actions = [], lo
         loading={loading}
         emptyText={emptyText}
         footerCells={footerCells}
-        onRowClick={onRowClick}
         className="rs-table"
+        onRowClick={onRowClick}
       />
     </div>
   )

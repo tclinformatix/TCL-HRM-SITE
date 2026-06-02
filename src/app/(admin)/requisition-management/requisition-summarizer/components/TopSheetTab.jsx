@@ -163,7 +163,11 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
   }
 
   // Inline editing events
-  const handleStartEdit = (row) => {
+  const handleStartEdit = async (row) => {
+    if (editingRowId && editingRowId !== row.id) {
+      const success = await handleSaveRow(editingRowId)
+      if (!success) return
+    }
     setEditingRowId(row.id)
     setEditParticulars(row.particulars || '')
     setEditRemarks(row.remarks || '')
@@ -185,8 +189,10 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
       showAlert('Header summary updated successfully', 'success')
       setEditingRowId(null)
       fetchHeaderList()
+      return true
     } catch (err) {
       showAlert(err.message || 'Failed to update row details', 'danger')
+      return false
     } finally {
       setRowUpdating(false)
     }
