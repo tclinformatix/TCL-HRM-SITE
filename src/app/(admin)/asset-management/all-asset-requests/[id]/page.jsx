@@ -307,7 +307,7 @@ const AllAssetRequestDetailsPage = () => {
                 </CardBody>
               </Card>
 
-              {request?.asset_assignment && (
+              {request?.asset_assignment && request?.asset_assignment?.status === 'Assigned' && (
                 <Card className="border-primary border-opacity-25">
                   <CardHeader className="py-2 bg-primary bg-opacity-10 d-flex align-items-center justify-content-between">
                     <h6 className="mb-0 text-primary">Assignment Details</h6>

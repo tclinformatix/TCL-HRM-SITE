@@ -4,8 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Col, Form, InputGroup, Modal, Row, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import { assetMeterReadingApi } from '../../asset-meter-reading/utils/assetMeterReadingApi'
-import { assetFuelLogApi } from '../../asset-fuel-log/utils/assetFuelLogApi'
+import { assetWorkLogApi } from '../utils/assetWorkLogApi'
 
 const EMPTY_FORM = {
   asset: '',
@@ -133,13 +132,10 @@ const AssetWorkLogModal = ({
     ;(async () => {
       setLoadingOptions(true)
       try {
-        // Fetch up to 100 recent meter logs for the selected asset
-        const metersData = await assetMeterReadingApi.get(company, 100, 1, { asset_id: selectedAsset })
-        setMeterReadings(metersData.results || [])
-
-        // Fetch up to 100 recent fuel logs for the selected asset
-        const fuelsData = await assetFuelLogApi.get(company, 100, 1, { asset_id: selectedAsset })
-        setFuelReadings(fuelsData.results || [])
+        // Fetch utils for the selected asset
+        const utilsData = await assetWorkLogApi.getUtils(company, selectedAsset)
+        setMeterReadings(utilsData.asset_meter_reading || [])
+        setFuelReadings(utilsData.asset_fuel_log || [])
       } catch (err) {
         console.error('Failed to load asset specifics', err)
       } finally {
