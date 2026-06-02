@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Card, Button, Row, Col, Spinner, InputGroup, Form } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
@@ -14,6 +14,7 @@ import { useDailySiteTableConfig } from '../hooks/useDailySiteTableConfig'
 
 const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) => {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const patchUrl = useUrlFilter()
 
   const urlProject = searchParams.get('ds_project') || ''
@@ -291,6 +292,16 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     setShowHistoryModal,
   })
 
+  const handleRowClick = useCallback(
+    (row) => {
+      const pk = row?.requisition_pk
+      if (pk) {
+        router.push(`/requisition-management/requisition-details/${pk}`)
+      }
+    },
+    [router],
+  )
+
   // Format filter lists for Searchable Dropdowns
   const projectDropdownOptions = localProjects.map((p) => ({
     label: p.project_name,
@@ -435,6 +446,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                       columns={columns}
                       actions={actions}
                       loading={false}
+                      onRowClick={handleRowClick}
                       emptyText="No daily site requisition items found in this section."
                     />
                   </div>

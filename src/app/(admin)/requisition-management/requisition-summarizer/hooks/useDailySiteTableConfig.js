@@ -71,9 +71,9 @@ export const useDailySiteTableConfig = ({
       },
       {
         key: 'requisition_no',
-        label: 'ERP No.',
+        label: 'ERP Requisition No.',
         width: 130,
-        render: (val, row) => <span className="text-dark rs-erp-link">{resolveRequisitionNo(row)}</span>,
+        render: (val, row) => <span className="fw-semibold text-dark rs-erp-link">{resolveRequisitionNo(row)}</span>,
       },
       {
         key: 'description',

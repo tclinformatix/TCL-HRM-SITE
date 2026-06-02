@@ -38,9 +38,9 @@ const DataRow = ({
   canSelect,
   onToggleSelect,
 }) => (
-  <tr style={{ verticalAlign: 'middle' }}>
+  <tr className={!canSelect ? 'added-row' : ''} style={{ verticalAlign: 'middle' }}>
     <td className="text-center" style={{ width: 36 }}>
-      <div className="form-check m-0 d-flex justify-content-center">
+      <div className="form-check m-0 d-flex justify-content-center" title={!canSelect ? 'Already added to daily summary' : undefined}>
         <input
           type="checkbox"
           className="form-check-input"
@@ -62,8 +62,13 @@ const DataRow = ({
     <td>
       <div className="d-flex gap-1 align-items-center justify-content-between">
         <div className="d-flex flex-column gap-1">
-          <span className="fw-medium" style={{ fontSize: '0.83rem' }}>
+          <span className="fw-medium d-inline-flex align-items-center" style={{ fontSize: '0.83rem' }}>
             {item.item_name || '—'}
+            {!canSelect && (
+              <Badge bg="light" text="success" className="border border-success-subtle ms-2 added-summary-badge" style={{ fontSize: '0.68rem', fontWeight: 600 }}>
+                Added to Summary
+              </Badge>
+            )}
           </span>
           {item.item_sub_category && (
             <small className="d-block text-muted" style={{ fontSize: '0.7rem' }}>
@@ -338,6 +343,34 @@ const LineItemsSection = ({
             )}
           </table>
         </div>
+
+        <style jsx global>{`
+          /* Styling for rows already added to summary */
+          .added-row {
+            background-color: rgba(248, 249, 250, 0.45) !important;
+            transition: all 0.2s ease-in-out;
+          }
+          .added-row td {
+            color: #8c95a0 !important;
+          }
+          .added-row .form-check-input {
+            opacity: 0.4;
+            cursor: not-allowed;
+          }
+          /* Hover state for row */
+          .added-row:hover {
+            background-color: rgba(243, 244, 247, 0.85) !important;
+          }
+          /* Badge transition and visibility */
+          .added-row .added-summary-badge {
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out;
+            pointer-events: none;
+          }
+          .added-row:hover .added-summary-badge {
+            opacity: 1;
+          }
+        `}</style>
       </CardBody>
     </Card>
   )

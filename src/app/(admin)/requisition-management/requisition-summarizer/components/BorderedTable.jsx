@@ -41,6 +41,7 @@ const BorderedTable = ({
   className = null,
   showHeader = true,
   showEmpty = true,
+  onRowClick = null,
 }) => {
   const hasActions = actions.length > 0
   const colSpan = columns.length + (hasActions ? 1 : 0)
@@ -100,7 +101,10 @@ const BorderedTable = ({
             </tr>
           ) : (
             data.map((record, idx) => (
-              <tr key={record.id ?? idx}>
+              <tr
+                key={record.id ?? idx}
+                style={{ verticalAlign: 'middle', cursor: onRowClick ? 'pointer' : 'default' }}
+                onClick={(e) => onRowClick?.(record, e)}>
                 {columns.map((col) => {
                   const value = col.key != null ? record[col.key] : undefined
                   return (
@@ -117,7 +121,9 @@ const BorderedTable = ({
                   )
                 })}
                 {hasActions && (
-                  <td style={{ whiteSpace: 'nowrap', width: 96, minWidth: 96 }}>
+                  <td
+                    style={{ whiteSpace: 'nowrap', width: 96, minWidth: 96 }}
+                    onClick={(e) => e.stopPropagation?.()}>
                     <div className="d-flex gap-1 align-items-center justify-content-end">
                       {actions.map((action) => (
                         <ActionButton key={action.key} action={action} record={record} />

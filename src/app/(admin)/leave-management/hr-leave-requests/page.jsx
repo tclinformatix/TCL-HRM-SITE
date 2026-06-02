@@ -8,18 +8,22 @@ import {
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import useUrlFilter from '@/hooks/useUrlFilter';
+
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import FileUploadComponent from '@/components/FileUploadComponent';
+import PaginationBar from '@/components/PaginationBar';
+import TableView from '@/components/TableView';
+import HrLeaveRequestsFilters from './components/HrLeaveRequestsFilters';
+import { hrLeaveRequestsApi } from './utils/hrLeaveRequestsApi';
 
 const HRLeaveRequestsPage = () => {
     const searchParams = useSearchParams();
     const router = useRouter();
     const pathname = usePathname();
-    const patchUrl = useUrlFilter();
+
 
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
@@ -79,7 +83,7 @@ const HRLeaveRequestsPage = () => {
     const [selectedLeaveType, setSelectedLeaveType] = useState(() => searchParams.get('policy_id') || '');
     const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
     const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
-    const [selectedLocation, setSelectedLocation] = useState(() => searchParams.get('location') || ''); // ADD THIS LINE
+    const [selectedLocation, setSelectedLocation] = useState(() => searchParams.get('location_id') || searchParams.get('location') || ''); // ADD THIS LINE
     const [dateRange, setDateRange] = useState(() => ({
         start: searchParams.get('start_date') || '',
         end: searchParams.get('end_date') || ''
@@ -823,52 +827,54 @@ const HRLeaveRequestsPage = () => {
 
     const fetchLeaveRequests = useCallback(async () => {
         try {
-            setLoading(true); // Show loading state
-            const params = new URLSearchParams();
+            setTableLoading(true); // Show table loading state
 
-            params.append('status', selectedStatus);
+            const filters = {};
+            if (selectedStatus) filters.status = selectedStatus;
+            if (selectedCompany) filters.company_id = selectedCompany;
+            if (selectedEmployee) filters.employee_id = selectedEmployee;
+            if (dateRange.start) filters.start_date = dateRange.start;
+            if (dateRange.end) filters.end_date = dateRange.end;
+            if (selectedLeaveType) filters.policy_id = selectedLeaveType;
+            if (selectedLocation) filters.location_id = selectedLocation;
+            if (searchTerm.trim()) filters.search = searchTerm.trim();
 
-            if (selectedCompany) params.append('company_id', selectedCompany);
-            if (selectedEmployee) params.append('employee_id', selectedEmployee);
-            if (dateRange.start) params.append('start_date', dateRange.start);
-            if (dateRange.end) params.append('end_date', dateRange.end);
-            if (selectedLeaveType) params.append('policy_id', selectedLeaveType);
-            if (selectedLocation) params.append('location', selectedLocation);
-            if (searchTerm.trim()) params.append('search', searchTerm.trim());
-
-            // Add filtering by id, only from query param
             const queryId = searchParams.get('id');
             if (queryId) {
-                params.append('id', queryId);
+                filters.id = queryId;
             }
 
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/fetch-all/?${params}`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
+            const data = await hrLeaveRequestsApi.list(pageSize, currentPage, filters);
 
-            if (response.ok) {
-                const data = await response.json();
-                // Handle paginated response
-                if (data.results) {
-                    setLeaveRequests(data.results);
-                    setTotalCount(data.count || 0);
-                    setTotalPages(Math.ceil((data.count || 0) / pageSize));
-                } else {
-                    // Fallback for non-paginated response
-                    setLeaveRequests(data);
-                    setTotalCount(data.length);
-                    setTotalPages(1);
-                }
+            // Handle paginated response
+            if (data.results) {
+                setLeaveRequests(data.results);
+                setTotalCount(data.count || 0);
+                setTotalPages(Math.ceil((data.count || 0) / pageSize));
+            } else {
+                // Fallback for non-paginated response
+                setLeaveRequests(data);
+                setTotalCount(data.length);
+                setTotalPages(1);
             }
         } catch (error) {
             showAlert('Failed to load leave requests', 'danger');
         } finally {
             setLoading(false); // Hide loading state after fetch completes
         }
-    }, [API_BASE_URL, API_TOKEN, selectedCompany, selectedStatus, selectedEmployee, dateRange, pageSize, showAlert]);
+    }, [
+        selectedCompany,
+        selectedStatus,
+        selectedEmployee,
+        dateRange,
+        pageSize,
+        showAlert,
+        currentPage,
+        selectedLeaveType,
+        selectedLocation,
+        searchTerm,
+        searchParams
+    ]);
 
     const createRequest = async () => {
         if (!uiPermissions.canCreate) {
@@ -1521,7 +1527,7 @@ const HRLeaveRequestsPage = () => {
             status: selectedStatus,
             employee_id: selectedEmployee,
             policy_id: selectedLeaveType,
-            location: selectedLocation,
+            location_id: selectedLocation,
             search: searchTerm,
             start_date: dateRange.start,
             end_date: dateRange.end,
@@ -1529,7 +1535,13 @@ const HRLeaveRequestsPage = () => {
             page_size: String(pageSize),
         };
 
-        patchUrl(updates);
+        const params = new URLSearchParams();
+        Object.entries(updates).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                params.set(key, String(value));
+            }
+        });
+        window.history.replaceState(null, '', `${pathname}?${params.toString()}`);
     }, [
         selectedCompany,
         selectedStatus,
@@ -1540,8 +1552,7 @@ const HRLeaveRequestsPage = () => {
         dateRange.start,
         dateRange.end,
         currentPage,
-        pageSize,
-        patchUrl
+        pageSize
     ]);
     useEffect(() => {
         setSelectedEmployee('');
@@ -1575,12 +1586,7 @@ const HRLeaveRequestsPage = () => {
             );
         }
 
-        // ADD THIS - Filter by location
-        if (selectedLocation) {
-            filtered = filtered.filter(request =>
-                request.employee_working_location?.location_name === selectedLocation
-            );
-        }
+
 
         // Filter by date range
         if (dateRange.start && dateRange.end) {
