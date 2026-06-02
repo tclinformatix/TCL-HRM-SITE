@@ -35,148 +35,7 @@ import {
     PointElement,
 } from 'chart.js';
 
-const attendanceTableStyles = `
-.attendance-table-container {
-  position: relative;
-  max-height: calc(100vh - 400px);
-  min-height: 300px;
-  overflow: auto;
-  border: 1px solid #dee2e6;
-  border-radius: 0.375rem;
-}
 
-/* Custom premium thin scrollbar */
-.attendance-table-container::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.attendance-table-container::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 4px;
-}
-
-.attendance-table-container::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 4px;
-}
-
-.attendance-table-container::-webkit-scrollbar-thumb:hover {
-  background: #a8a8a8;
-}
-
-.attendance-table-container table {
-  margin-bottom: 0;
-  width: 100% !important;
-  table-layout: fixed;
-}
-
-.attendance-table-container table td,
-.attendance-table-container table th {
-  white-space: normal !important;
-  word-break: break-word;
-  overflow-wrap: break-word;
-}
-
-.attendance-table-container table thead th {
-  position: sticky;
-  top: 0;
-  background-color: #f8f9fa !important;
-  z-index: 10;
-  border-bottom: 2px solid #dee2e6;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-.attendance-table-container table tbody tr:hover {
-  background-color: #f8f9fa;
-}
-
-/* Custom column widths to prevent horizontal scroll on desktop */
-@media (min-width: 1200px) {
-  .attendance-table-container {
-    overflow-x: hidden !important;
-  }
-  
-  .attendance-table-container table th:nth-child(1),
-  .attendance-table-container table td:nth-child(1) {
-    width: 45px !important;
-  }
-
-  .attendance-table-container table th:nth-child(2),
-  .attendance-table-container table td:nth-child(2) {
-    width: 17% !important;
-  }
-
-  .attendance-table-container table th:nth-child(3),
-  .attendance-table-container table td:nth-child(3) {
-    width: 20% !important;
-  }
-
-  .attendance-table-container table th:nth-child(4),
-  .attendance-table-container table td:nth-child(4),
-  .attendance-table-container table th:nth-child(5),
-  .attendance-table-container table td:nth-child(5) {
-    width: 14% !important;
-  }
-
-  .attendance-table-container table th:nth-child(6),
-  .attendance-table-container table td:nth-child(6),
-  .attendance-table-container table th:nth-child(7),
-  .attendance-table-container table td:nth-child(7) {
-    width: 10% !important;
-  }
-
-  .attendance-table-container table th:nth-child(8),
-  .attendance-table-container table td:nth-child(8) {
-    width: 7% !important;
-  }
-
-  .attendance-table-container table th:nth-child(9),
-  .attendance-table-container table td:nth-child(9) {
-    width: 8% !important;
-  }
-
-  .attendance-table-container table th:last-child,
-  .attendance-table-container table td:last-child {
-    width: 60px !important;
-    text-align: center !important;
-  }
-}
-
-/* Scroll indicators */
-.scroll-indicator {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  background: rgba(0,0,0,0.7);
-  color: white;
-  padding: 8px 12px;
-  border-radius: 20px;
-  z-index: 20;
-  animation: pulse 2s infinite;
-}
-
-.scroll-indicator-right {
-  right: 10px;
-}
-
-.scroll-indicator-left {
-  left: 10px;
-}
-
-@keyframes pulse {
-  0% { opacity: 0.6; }
-  50% { opacity: 1; }
-  100% { opacity: 0.6; }
-}
-
-@media (max-width: 1200px) {
-  .attendance-table-container {
-    border-radius: 0;
-    margin: 0 -15px;
-  }
-}
-`;
 
 // Register Chart.js components
 ChartJS.register(
@@ -336,59 +195,7 @@ const AttendanceRecordPage = () => {
     const [companyReportData, setCompanyReportData] = useState(null);
     const [selectedNotesObj, setSelectedNotesObj] = useState({ notes: '', remarks: '' });
 
-    const [showScrollIndicators, setShowScrollIndicators] = useState(false);
-    const [canScrollLeft, setCanScrollLeft] = useState(false);
-    const [canScrollRight, setCanScrollRight] = useState(false);
-    const tableContainerRef = useRef(null);
 
-    // Handle scroll detection
-    const handleScroll = useCallback((e) => {
-        const container = e.target;
-        const scrollLeft = container.scrollLeft;
-        const scrollWidth = container.scrollWidth;
-        const clientWidth = container.clientWidth;
-
-        setCanScrollLeft(scrollLeft > 0);
-        setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
-    }, []);
-
-    // Add touch support for better mobile experience
-    const addTouchSupport = useCallback(() => {
-        const container = tableContainerRef.current;
-        if (!container) return;
-
-        let isScrolling = false;
-        let startX = 0;
-        let scrollLeft = 0;
-
-        const handleTouchStart = (e) => {
-            isScrolling = true;
-            startX = e.touches[0].pageX - container.offsetLeft;
-            scrollLeft = container.scrollLeft;
-        };
-
-        const handleTouchMove = (e) => {
-            if (!isScrolling) return;
-            e.preventDefault();
-            const x = e.touches[0].pageX - container.offsetLeft;
-            const walk = (x - startX) * 2;
-            container.scrollLeft = scrollLeft - walk;
-        };
-
-        const handleTouchEnd = () => {
-            isScrolling = false;
-        };
-
-        container.addEventListener('touchstart', handleTouchStart);
-        container.addEventListener('touchmove', handleTouchMove);
-        container.addEventListener('touchend', handleTouchEnd);
-
-        return () => {
-            container.removeEventListener('touchstart', handleTouchStart);
-            container.removeEventListener('touchmove', handleTouchMove);
-            container.removeEventListener('touchend', handleTouchEnd);
-        };
-    }, []);
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -914,25 +721,7 @@ const AttendanceRecordPage = () => {
     }, [rawAttendanceRecords]);
 
 
-    // Add scroll indicator check effect
-    useEffect(() => {
-        const container = tableContainerRef.current;
-        if (container) {
-            const hasHorizontalScroll = container.scrollWidth > container.clientWidth;
-            setShowScrollIndicators(hasHorizontalScroll);
 
-            if (hasHorizontalScroll) {
-                setCanScrollRight(true);
-                setCanScrollLeft(false);
-            }
-        }
-    }, [filteredAndSearchedRecords]);
-
-    // Add effect to initialize touch support
-    useEffect(() => {
-        const cleanup = addTouchSupport();
-        return cleanup;
-    }, [addTouchSupport]);
 
     // Optimized attendance statistics
     const attendanceStats = useMemo(() => {
@@ -2986,26 +2775,17 @@ const AttendanceRecordPage = () => {
                                         )}
                                     </div>
                                 ) : (
-                                    <div>
-                                        <style dangerouslySetInnerHTML={{ __html: attendanceTableStyles }} />
-                                        <div
-                                            ref={tableContainerRef}
-                                            className="attendance-table-container position-relative"
-                                            onScroll={handleScroll}
-                                        >
-                                            <TableView
-                                                data={filteredAndSearchedRecords}
-                                                columns={columns}
-                                                actions={actions}
-                                                loading={loadingStates.attendance}
-                                                emptyText="No attendance records found."
-                                                striped={false}
-                                                bordered={true}
-                                                showSerial={true}
-                                                srStartsFrom={((currentPage - 1) * pageSize)}
-                                            />
-                                        </div>
-                                    </div>
+                                    <TableView
+                                        data={filteredAndSearchedRecords}
+                                        columns={columns}
+                                        actions={actions}
+                                        loading={loadingStates.attendance}
+                                        emptyText="No attendance records found."
+                                        striped={false}
+                                        bordered={true}
+                                        showSerial={true}
+                                        srStartsFrom={((currentPage - 1) * pageSize)}
+                                    />
                                 )}
                             </CardBody>
 
