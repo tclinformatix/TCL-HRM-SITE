@@ -21,6 +21,8 @@ import useOpt from '@/hooks/useOpt';
 import PaginationBar from '@/components/PaginationBar';
 import TableView from '@/components/TableView';
 import AttendanceRecordFilters from './components/AttendanceRecordFilters';
+import AttendanceRecordTableSection from './components/AttendanceRecordTableSection';
+import { useAttendanceRecordTableConfig } from './hooks/useAttendanceRecordTableConfig';
 
 // Chart.js imports
 import {
@@ -2112,131 +2114,17 @@ const AttendanceRecordPage = () => {
         }
     }, []);
 
-    const columns = useMemo(() => [
-        {
-            key: 'employee_name',
-            label: 'Employee',
-            width: '160px',
-            render: (value, record) => (
-                <div>
-                    <div className="fw-medium text-dark text-underline-hover cursor-pointer">{record.employee_name}</div>
-                    <div className="fs-12 text-muted">ID: {record.employee}</div>
-                </div>
-            )
-        },
-        {
-            key: 'employee_department',
-            label: 'Department, Designation & Location',
-            width: '200px',
-            render: (value, record) => (
-                <div>
-                    <div className="fw-medium text-primary">{record.employee_department || 'N/A'}</div>
-                    <div className="fs-12 text-dark">{record.employee_designation || 'N/A'}</div>
-                    <div className="fs-12 text-muted">{record.employee_location || 'N/A'}</div>
-                </div>
-            )
-        },
-        {
-            key: 'check_in_time',
-            label: 'Check In',
-            width: '130px',
-            render: (value, record) => (
-                <div>
-                    <div className="fw-medium text-dark">{formatTime(record.check_in_time)}</div>
-                    <div className="fs-12 text-muted">Location: {record.check_in_location || '—'}</div>
-                    <div className="fs-12 text-muted">Method: {record.check_in_method || '—'}</div>
-                </div>
-            )
-        },
-        {
-            key: 'check_out_time',
-            label: 'Check Out',
-            width: '130px',
-            render: (value, record) => (
-                <div>
-                    <div className="fw-medium text-dark">{formatTime(record.check_out_time)}</div>
-                    <div className="fs-12 text-muted">Location: {record.check_out_location || '—'}</div>
-                    <div className="fs-12 text-muted">Method: {record.check_out_method || '—'}</div>
-                </div>
-            )
-        },
-        {
-            key: 'workhours',
-            label: 'Work Hours',
-            width: '100px',
-            render: (value) => (
-                <Badge bg="info" className="fs-12 py-1 px-2">
-                    {formatTimeHours(value || 0)}
-                </Badge>
-            )
-        },
-        {
-            key: 'overtime_hours',
-            label: 'Overtime Hours',
-            width: '110px',
-            render: (value) => (
-                <Badge bg="warning" className="fs-12 py-1 px-2">
-                    {formatTimeHours(value || 0)}
-                </Badge>
-            )
-        },
-        {
-            key: 'status',
-            label: 'Status',
-            width: '90px',
-            render: (value, record) => (
-                <div className="d-flex align-items-center gap-1">
-                    <Badge bg={getStatusColor(value)} className="fs-12 py-1 px-2">
-                        {value || 'No Status'}
-                    </Badge>
-                    {record.is_locked && (
-                        <IconifyIcon
-                            icon="solar:lock-broken"
-                            className="text-warning fs-16"
-                            title="Record is locked"
-                        />
-                    )}
-                </div>
-            )
-        },
-        {
-            key: 'display_notes',
-            label: 'Notes/Remarks',
-            width: '110px',
-            render: (value, record) => {
-                const hasNotes = !!record.display_notes;
-                const hasRemarks = !!record.manually_attendance_notes;
-
-                if (!hasNotes && !hasRemarks) {
-                    return <small className="text-muted">None</small>;
-                }
-
-                return (
-                    <Button
-                        variant="soft-primary"
-                        size="sm"
-                        className="d-inline-flex align-items-center gap-1 py-1"
-                        onClick={() => handleNotesView(record.display_notes, record.manually_attendance_notes)}
-                    >
-                        <IconifyIcon icon="solar:notes-bold-duotone" className="fs-16" />
-                        <span>View</span>
-                    </Button>
-                );
-            }
-        }
-    ], [formatTime, formatTimeHours, getStatusColor, handleNotesView]);
-
-    const actions = useMemo(() => [
-        {
-            key: 'report',
-            label: 'Employee Reports',
-            icon: 'solar:document-text-broken',
-            variant: 'soft-info',
-            visible: uiPermissions.canReport,
-            disabled: loadingStates.report,
-            onClick: (record) => handleEmployeeAction(record.employee)
-        }
-    ], [uiPermissions.canReport, loadingStates.report, handleEmployeeAction]);
+    const { columns, actions } = useAttendanceRecordTableConfig({
+        formatTime,
+        formatTimeHours,
+        getStatusColor,
+        handleNotesView,
+        uiPermissions,
+        loadingStates,
+        handleEmployeeAction,
+        currentPage,
+        pageSize
+    });
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -2453,280 +2341,61 @@ const AttendanceRecordPage = () => {
 
                 <Row>
                     <Col xl={12}>
-                        <Card>
-                            <CardHeader className="border-bottom">
-                                {/* Title and Action Buttons Row */}
-                                <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                                    <CardTitle as={'h4'} className="mb-0">
-                                        Attendance Records
-                                        {loadingStates.attendance && (
-                                            <Spinner animation="border" size="sm" className="ms-2" />
-                                        )}
-                                        {summaryData.is_holiday && (
-                                            <Badge bg="warning" className="ms-2">
-                                                {summaryData.holiday_info?.name || 'Holiday'}
-                                            </Badge>
-                                        )}
-                                        {summaryData.weekday && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                {summaryData.weekday}
-                                            </Badge>
-                                        )}
-                                    </CardTitle>
-                                    <div className="d-flex gap-2 align-items-center flex-wrap">
-                                        {/* ✅ PERMISSIONS: Protected Lock/Unlock Button */}
-                                        {uiPermissions.canLockUnlockAttendance && (
-                                            <Button
-                                                variant={isAttendanceLocked ? "outline-warning" : "outline-danger"}
-                                                size="sm"
-                                                onClick={() => {
-                                                    const action = isAttendanceLocked ? 'unlock' : 'lock';
-                                                    setLockAction(action);
-                                                    setLockStartDate(selectedDate || '');
-                                                    setLockEndDate(selectedDate || '');
-                                                    setShowLockModal(true);
-                                                }}
-                                                disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
-                                            >
-                                                <IconifyIcon
-                                                    icon={isAttendanceLocked ? "solar:lock-unlocked-broken" : "solar:lock-broken"}
-                                                    className="me-1"
-                                                />
-                                                {isAttendanceLocked ? 'Unlock' : 'Lock'} Attendance
-                                            </Button>
-                                        )}
-
-                                        {/* ✅ PERMISSIONS: Protected Sync Button */}
-                                        {uiPermissions.canSync && (
-                                            <Button
-                                                variant="outline-info"
-                                                size="sm"
-                                                onClick={handleSyncClick}
-                                                disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
-                                            >
-                                                {loadingStates.sync ? (
-                                                    <Spinner animation="border" size="sm" className="me-1" />
-                                                ) : (
-                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                )}
-                                                Sync BioTime
-                                            </Button>
-                                        )}
-
-                                        {/* ✅ PERMISSIONS: Protected Company Report Button */}
-                                        {uiPermissions.canReport && (
-                                            <Button
-                                                variant="outline-primary"
-                                                size="sm"
-                                                onClick={handleCompanyReport}
-                                                disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.report}
-                                            >
-                                                {loadingStates.report ? (
-                                                    <Spinner animation="border" size="sm" className="me-1" />
-                                                ) : (
-                                                    <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
-                                                )}
-                                                Company Statistics
-                                            </Button>
-                                        )}
-
-                                        {/* ✅ PERMISSIONS: Protected Export Button Dropdown */}
-                                        {uiPermissions.canExport && (
-                                            <Dropdown>
-                                                <Dropdown.Toggle
-                                                    variant="outline-primary"
-                                                    size="sm"
-                                                    disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.export}
-                                                >
-                                                    {loadingStates.export ? (
-                                                        <Spinner animation="border" size="sm" className="me-1" />
-                                                    ) : (
-                                                        <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                                    )}
-                                                    Export Reports
-                                                </Dropdown.Toggle>
-                                                <Dropdown.Menu>
-                                                    <Dropdown.Header>Daily Reports</Dropdown.Header>
-                                                    <Dropdown.Item
-                                                        onClick={() => {
-                                                            setExportReportType('daily');
-                                                            setSelectedExportFormat('pdf');
-                                                            handleExportClick();
-                                                        }}
-                                                        disabled={loadingStates.export}
-                                                    >
-                                                        <IconifyIcon icon="solar:file-text-broken" className="me-2" />
-                                                        Daily PDF Report
-                                                    </Dropdown.Item>
-                                                    {uiPermissions.canExportExcel && (
-                                                        <Dropdown.Item
-                                                            onClick={() => {
-                                                                setExportReportType('daily');
-                                                                setSelectedExportFormat('excel');
-                                                                handleExportClick();
-                                                            }}
-                                                            disabled={loadingStates.export}
-                                                        >
-                                                            <IconifyIcon icon="solar:file-excel-broken" className="me-2" />
-                                                            Daily Excel Report
-                                                        </Dropdown.Item>
-                                                    )}
-
-                                                    <Dropdown.Divider />
-                                                    <Dropdown.Header>Monthly Reports</Dropdown.Header>
-                                                    <Dropdown.Item
-                                                        onClick={() => {
-                                                            setMonthlyExportSubtype('summarized');
-                                                            setSelectedExportFormat('pdf');
-                                                            setShowMonthlyExportModal(true);
-                                                        }}
-                                                        disabled={loadingStates.export}
-                                                    >
-                                                        <IconifyIcon icon="solar:document-text-broken" className="me-2" />
-                                                        Monthly Report - Summarized
-                                                    </Dropdown.Item>
-                                                    <Dropdown.Item
-                                                        onClick={() => {
-                                                            setMonthlyExportSubtype('calendar');
-                                                            setSelectedExportFormat('pdf');
-                                                            setShowMonthlyExportModal(true);
-                                                        }}
-                                                        disabled={loadingStates.export}
-                                                    >
-                                                        <IconifyIcon icon="solar:calendar-broken" className="me-2" />
-                                                        Monthly Report - Calendar
-                                                    </Dropdown.Item>
-
-                                                    <Dropdown.Divider />
-                                                    <Dropdown.Item
-                                                        onClick={() => {
-                                                            setCustomRangeType('company');
-                                                            setCustomRangeStartDate('');
-                                                            setCustomRangeEndDate('');
-                                                            setShowCustomRangeModal(true);
-                                                        }}
-                                                        disabled={loadingStates.export}
-                                                    >
-                                                        <IconifyIcon icon="solar:calendar-search-broken" className="me-2" />
-                                                        Custom Range Export
-                                                    </Dropdown.Item>
-                                                </Dropdown.Menu>
-                                            </Dropdown>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Divider to separate filters/header from the search section */}
-                                <hr className="my-3 text-muted opacity-25" />
-
-                                {/* Search Input Row (on right side, directly above table and after filters) */}
-                                <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
-                                    <div className="text-muted small">
-                                        {selectedCompany && filteredAndSearchedRecords.length > 0 && (
-                                            <>
-                                                Showing <span className="fw-semibold text-dark">{((currentPage - 1) * pageSize) + 1}</span> to <span className="fw-semibold text-dark">{Math.min(currentPage * pageSize, totalRecords)}</span> of <span className="fw-semibold text-dark">{totalRecords}</span> records
-                                            </>
-                                        )}
-                                    </div>
-                                    <div style={{ width: 300 }}>
-                                        <InputGroup size="sm">
-                                            <InputGroup.Text className="bg-light border-end-0" style={{ height: '31px' }}>
-                                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted fs-14" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                className="border-start-0 bg-light fs-12 py-1"
-                                                type="text"
-                                                placeholder="Search by employee name, id..."
-                                                value={searchInput}
-                                                onChange={(e) => setSearchInput(e.target.value)}
-                                                disabled={!selectedCompany}
-                                                style={{ height: '31px' }}
-                                            />
-                                            {searchInput && (
-                                                <Button 
-                                                    variant="outline-secondary" 
-                                                    onClick={() => setSearchInput('')}
-                                                    style={{ padding: '2px 6px', height: '31px', borderLeft: 0 }}
-                                                >
-                                                    <IconifyIcon icon="solar:close-circle-broken" className="fs-14" />
-                                                </Button>
-                                            )}
-                                        </InputGroup>
-                                    </div>
-                                </div>
-                            </CardHeader>
-
-                            <CardBody className="p-0">
-                                {!selectedCompany ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-primary mb-3" />
-                                        <h5 className="text-primary">Select Company to Begin</h5>
-                                        <p className="text-muted mb-3">
-                                            Please select a company from the filter above to view attendance records.
-                                        </p>
-                                    </div>
-                                ) : loadingStates.attendance ? (
-                                    <div className="text-center py-5">
-                                        <Spinner animation="border" variant="primary" />
-                                        <p className="mt-2">Loading attendance records...</p>
-                                        <small className="text-muted">This may take a moment for large datasets</small>
-                                    </div>
-                                ) : !filteredAndSearchedRecords.length ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Attendance Records Found</h5>
-                                        <p className="text-muted mb-3">
-                                            {filteredAndSearchedRecords.length === 0 && rawAttendanceRecords.length > 0
-                                                ? "Try adjusting your search criteria"
-                                                : "No records found for the selected date and filters"
-                                            }
-                                        </p>
-                                        {selectedCompany && selectedDate && uiPermissions.canSync && (
-                                            <Button
-                                                variant="primary"
-                                                onClick={handleSyncClick}
-                                            >
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Sync from BioTime
-                                            </Button>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <TableView
-                                        data={filteredAndSearchedRecords}
-                                        columns={columns}
-                                        actions={actions}
-                                        loading={loadingStates.attendance}
-                                        emptyText="No attendance records found."
-                                        striped={false}
-                                        bordered={true}
-                                        showSerial={true}
-                                        srStartsFrom={((currentPage - 1) * pageSize)}
-                                    />
-                                )}
-                            </CardBody>
-
-                            {filteredAndSearchedRecords.length > 0 && (
-                                <CardFooter>
-                                    <div className="d-flex justify-content-end align-items-center">
-                                        <PaginationBar
-                                            info={{
-                                                currentPage: currentPage,
-                                                totalPage: totalPages,
-                                                previousPage: currentPage > 1 ? currentPage - 1 : null,
-                                                nextPage: currentPage < totalPages ? currentPage + 1 : null
-                                            }}
-                                            onPage={(page) => setCurrentPage(page)}
-                                            pageSize={pageSize}
-                                            onPageSizeChange={(size) => {
-                                                setPageSize(size);
-                                                setCurrentPage(1);
-                                            }}
-                                        />
-                                    </div>
-                                </CardFooter>
-                            )}
-                        </Card>
+                        <AttendanceRecordTableSection
+                            records={filteredAndSearchedRecords}
+                            columns={columns}
+                            actions={actions}
+                            loadingStates={loadingStates}
+                            summaryData={summaryData}
+                            selectedCompany={selectedCompany}
+                            selectedDate={selectedDate}
+                            isAttendanceLocked={isAttendanceLocked}
+                            employeeData={employeeData}
+                            currentPage={currentPage}
+                            pageSize={pageSize}
+                            totalRecords={totalRecords}
+                            totalPages={totalPages}
+                            setCurrentPage={setCurrentPage}
+                            setPageSize={setPageSize}
+                            searchInput={searchInput}
+                            setSearchInput={setSearchInput}
+                            uiPermissions={uiPermissions}
+                            onLockClick={() => {
+                                const action = isAttendanceLocked ? 'unlock' : 'lock';
+                                setLockAction(action);
+                                setLockStartDate(selectedDate || '');
+                                setLockEndDate(selectedDate || '');
+                                setShowLockModal(true);
+                            }}
+                            onSyncClick={handleSyncClick}
+                            onCompanyReportClick={handleCompanyReport}
+                            onDailyPdfExport={() => {
+                                setExportReportType('daily');
+                                setSelectedExportFormat('pdf');
+                                handleExportClick();
+                            }}
+                            onDailyExcelExport={() => {
+                                setExportReportType('daily');
+                                setSelectedExportFormat('excel');
+                                handleExportClick();
+                            }}
+                            onMonthlySummarizedExport={() => {
+                                setMonthlyExportSubtype('summarized');
+                                setSelectedExportFormat('pdf');
+                                setShowMonthlyExportModal(true);
+                            }}
+                            onMonthlyCalendarExport={() => {
+                                setMonthlyExportSubtype('calendar');
+                                setSelectedExportFormat('pdf');
+                                setShowMonthlyExportModal(true);
+                            }}
+                            onCustomRangeExport={() => {
+                                setCustomRangeType('company');
+                                setCustomRangeStartDate('');
+                                setCustomRangeEndDate('');
+                                setShowCustomRangeModal(true);
+                            }}
+                        />
                     </Col>
                 </Row>
 
