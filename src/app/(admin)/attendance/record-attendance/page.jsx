@@ -2412,194 +2412,9 @@ const AttendanceRecordPage = () => {
                     <Col xl={12}>
                         <Card>
                             <CardHeader className="border-bottom">
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <CardTitle as={'h4'} className="mb-0">
-                                        Attendance Records
-                                        {loadingStates.attendance && (
-                                            <Spinner animation="border" size="sm" className="ms-2" />
-                                        )}
-                                        {summaryData.is_holiday && (
-                                            <Badge bg="warning" className="ms-2">
-                                                {summaryData.holiday_info?.name || 'Holiday'}
-                                            </Badge>
-                                        )}
-                                        {summaryData.weekday && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                {summaryData.weekday}
-                                            </Badge>
-                                        )}
-                                    </CardTitle>
-                                    <div className="d-flex gap-2 align-items-center">
-                                        {/* Search Input Box */}
-                                        {selectedCompany && (
-                                            <div style={{ width: 220 }}>
-                                                <InputGroup size="sm">
-                                                    <InputGroup.Text className="bg-light border-end-0" style={{ height: '31px' }}>
-                                                        <IconifyIcon icon="solar:magnifer-broken" className="text-muted fs-14" />
-                                                    </InputGroup.Text>
-                                                    <Form.Control
-                                                        className="border-start-0 bg-light fs-12 py-1"
-                                                        type="text"
-                                                        placeholder="Search Name or ID..."
-                                                        value={searchInput}
-                                                        onChange={(e) => setSearchInput(e.target.value)}
-                                                        style={{ height: '31px' }}
-                                                    />
-                                                    {searchInput && (
-                                                        <Button 
-                                                            variant="outline-secondary" 
-                                                            onClick={() => setSearchInput('')}
-                                                            style={{ padding: '2px 6px', height: '31px', borderLeft: 0 }}
-                                                        >
-                                                            <IconifyIcon icon="solar:close-circle-broken" className="fs-14" />
-                                                        </Button>
-                                                    )}
-                                                </InputGroup>
-                                            </div>
-                                        )}
-                                        {/* ✅ PERMISSIONS: Protected Lock/Unlock Button */}
-                                        {uiPermissions.canLockUnlockAttendance && (
-                                            <Button
-                                                variant={isAttendanceLocked ? "outline-warning" : "outline-danger"}
-                                                size="sm"
-                                                onClick={() => {
-                                                    const action = isAttendanceLocked ? 'unlock' : 'lock';
-                                                    setLockAction(action);
-                                                    setLockStartDate(selectedDate || '');
-                                                    setLockEndDate(selectedDate || '');
-                                                    setShowLockModal(true);
-                                                }}
-                                                disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
-                                            >
-                                                <IconifyIcon
-                                                    icon={isAttendanceLocked ? "solar:lock-unlocked-broken" : "solar:lock-broken"}
-                                                    className="me-1"
-                                                />
-                                                {isAttendanceLocked ? 'Unlock' : 'Lock'} Attendance
-                                            </Button>
-                                        )}
-
-                                        {/* ✅ PERMISSIONS: Protected Sync Button */}
-                                        {uiPermissions.canSync && (
-                                            <Button
-                                                variant="outline-info"
-                                                size="sm"
-                                                onClick={handleSyncClick}
-                                                disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
-                                            >
-                                                {loadingStates.sync ? (
-                                                    <Spinner animation="border" size="sm" className="me-1" />
-                                                ) : (
-                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                )}
-                                                Sync BioTime
-                                            </Button>
-                                        )}
-
-                                        {/* ✅ PERMISSIONS: Protected Company Report Button */}
-                                        {uiPermissions.canReport && (
-                                            <Button
-                                                variant="outline-primary"
-                                                size="sm"
-                                                onClick={handleCompanyReport}
-                                                disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.report}
-                                            >
-                                                {loadingStates.report ? (
-                                                    <Spinner animation="border" size="sm" className="me-1" />
-                                                ) : (
-                                                    <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
-                                                )}
-                                                Company Statistics
-                                            </Button>
-                                        )}
-
-                                        {/* ✅ PERMISSIONS: Replace single export button with dropdown */}
-                                        {uiPermissions.canExport && (
-                                            <Dropdown>
-                                                <Dropdown.Toggle
-                                                    variant="outline-primary"
-                                                    size="sm"
-                                                    disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.export}
-                                                >
-                                                    {loadingStates.export ? (
-                                                        <Spinner animation="border" size="sm" className="me-1" />
-                                                    ) : (
-                                                        <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                                    )}
-                                                    Export Reports
-                                                </Dropdown.Toggle>
-                                                <Dropdown.Menu>
-                                                    <Dropdown.Header>Daily Reports</Dropdown.Header>
-                                                    <Dropdown.Item
-                                                        onClick={() => {
-                                                            setExportReportType('daily');
-                                                            setSelectedExportFormat('pdf');
-                                                            handleExportClick();
-                                                        }}
-                                                        disabled={loadingStates.export}
-                                                    >
-                                                        <IconifyIcon icon="solar:file-text-broken" className="me-2" />
-                                                        Daily PDF Report
-                                                    </Dropdown.Item>
-                                                    {uiPermissions.canExportExcel && (
-                                                        <Dropdown.Item
-                                                            onClick={() => {
-                                                                setExportReportType('daily');
-                                                                setSelectedExportFormat('excel');
-                                                                handleExportClick();
-                                                            }}
-                                                            disabled={loadingStates.export}
-                                                        >
-                                                            <IconifyIcon icon="solar:file-excel-broken" className="me-2" />
-                                                            Daily Excel Report
-                                                        </Dropdown.Item>
-                                                    )}
-
-                                                    <Dropdown.Divider />
-                                                    <Dropdown.Header>Monthly Reports</Dropdown.Header>
-                                                    <Dropdown.Item
-                                                        onClick={() => {
-                                                            setMonthlyExportSubtype('summarized');
-                                                            setSelectedExportFormat('pdf');
-                                                            setShowMonthlyExportModal(true);
-                                                        }}
-                                                        disabled={loadingStates.export}
-                                                    >
-                                                        <IconifyIcon icon="solar:document-text-broken" className="me-2" />
-                                                        Monthly Report - Summarized
-                                                    </Dropdown.Item>
-                                                    <Dropdown.Item
-                                                        onClick={() => {
-                                                            setMonthlyExportSubtype('calendar');
-                                                            setSelectedExportFormat('pdf');
-                                                            setShowMonthlyExportModal(true);
-                                                        }}
-                                                        disabled={loadingStates.export}
-                                                    >
-                                                        <IconifyIcon icon="solar:calendar-broken" className="me-2" />
-                                                        Monthly Report - Calendar
-                                                    </Dropdown.Item>
-
-                                                    <Dropdown.Divider />
-                                                    <Dropdown.Item
-                                                        onClick={() => {
-                                                            setCustomRangeType('company');
-                                                            setCustomRangeStartDate('');
-                                                            setCustomRangeEndDate('');
-                                                            setShowCustomRangeModal(true);
-                                                        }}
-                                                        disabled={loadingStates.export}
-                                                    >
-                                                    </Dropdown.Item>
-                                                </Dropdown.Menu>
-                                            </Dropdown>
-                                        )}
-                                    </div>
-                                </div>
-
                                 {/* Filters */}
-                                <Row className="g-3 align-items-end mt-2">
-                                        <Col md={3}>
+                                <Row className="g-3 align-items-end mb-3">
+                                    <Col md={3}>
                                         <UniversalSearchableDropdown
                                             label={<span className="small d-block mb-1">Company <span className="text-danger">*</span></span>}
                                             options={companyOptions}
@@ -2688,7 +2503,7 @@ const AttendanceRecordPage = () => {
 
                                 {/* Filter Summary - SAFE */}
                                 {selectedCompany && selectedCompany !== '' && (
-                                    <div className="mt-3">
+                                    <div className="mt-2 mb-3">
                                         <small className="text-muted">
                                             <strong>Active Filters:</strong> Company: {(() => {
                                                 try {
@@ -2745,6 +2560,200 @@ const AttendanceRecordPage = () => {
                                         </small>
                                     </div>
                                 )}
+
+                                {/* Divider to separate filters from the table section */}
+                                <hr className="my-3 text-muted opacity-25" />
+
+                                {/* Table Header Row: Title + Actions on left, Search box on right */}
+                                <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                    <div className="d-flex align-items-center gap-3 flex-wrap">
+                                        <CardTitle as={'h4'} className="mb-0">
+                                            Attendance Records
+                                            {loadingStates.attendance && (
+                                                <Spinner animation="border" size="sm" className="ms-2" />
+                                            )}
+                                            {summaryData.is_holiday && (
+                                                <Badge bg="warning" className="ms-2">
+                                                    {summaryData.holiday_info?.name || 'Holiday'}
+                                                </Badge>
+                                            )}
+                                            {summaryData.weekday && (
+                                                <Badge bg="secondary" className="ms-2">
+                                                    {summaryData.weekday}
+                                                </Badge>
+                                            )}
+                                        </CardTitle>
+
+                                        <div className="d-flex gap-2 align-items-center flex-wrap">
+                                            {/* ✅ PERMISSIONS: Protected Lock/Unlock Button */}
+                                            {uiPermissions.canLockUnlockAttendance && (
+                                                <Button
+                                                    variant={isAttendanceLocked ? "outline-warning" : "outline-danger"}
+                                                    size="sm"
+                                                    onClick={() => {
+                                                        const action = isAttendanceLocked ? 'unlock' : 'lock';
+                                                        setLockAction(action);
+                                                        setLockStartDate(selectedDate || '');
+                                                        setLockEndDate(selectedDate || '');
+                                                        setShowLockModal(true);
+                                                    }}
+                                                    disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
+                                                >
+                                                    <IconifyIcon
+                                                        icon={isAttendanceLocked ? "solar:lock-unlocked-broken" : "solar:lock-broken"}
+                                                        className="me-1"
+                                                    />
+                                                    {isAttendanceLocked ? 'Unlock' : 'Lock'} Attendance
+                                                </Button>
+                                            )}
+
+                                            {/* ✅ PERMISSIONS: Protected Sync Button */}
+                                            {uiPermissions.canSync && (
+                                                <Button
+                                                    variant="outline-info"
+                                                    size="sm"
+                                                    onClick={handleSyncClick}
+                                                    disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
+                                                >
+                                                    {loadingStates.sync ? (
+                                                        <Spinner animation="border" size="sm" className="me-1" />
+                                                    ) : (
+                                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    )}
+                                                    Sync BioTime
+                                                </Button>
+                                            )}
+
+                                            {/* ✅ PERMISSIONS: Protected Company Report Button */}
+                                            {uiPermissions.canReport && (
+                                                <Button
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    onClick={handleCompanyReport}
+                                                    disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.report}
+                                                >
+                                                    {loadingStates.report ? (
+                                                        <Spinner animation="border" size="sm" className="me-1" />
+                                                    ) : (
+                                                        <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
+                                                    )}
+                                                    Company Statistics
+                                                </Button>
+                                            )}
+
+                                            {/* ✅ PERMISSIONS: Protected Export Button Dropdown */}
+                                            {uiPermissions.canExport && (
+                                                <Dropdown>
+                                                    <Dropdown.Toggle
+                                                        variant="outline-primary"
+                                                        size="sm"
+                                                        disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.export}
+                                                    >
+                                                        {loadingStates.export ? (
+                                                            <Spinner animation="border" size="sm" className="me-1" />
+                                                        ) : (
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                        )}
+                                                        Export Reports
+                                                    </Dropdown.Toggle>
+                                                    <Dropdown.Menu>
+                                                        <Dropdown.Header>Daily Reports</Dropdown.Header>
+                                                        <Dropdown.Item
+                                                            onClick={() => {
+                                                                setExportReportType('daily');
+                                                                setSelectedExportFormat('pdf');
+                                                                handleExportClick();
+                                                            }}
+                                                            disabled={loadingStates.export}
+                                                        >
+                                                            <IconifyIcon icon="solar:file-text-broken" className="me-2" />
+                                                            Daily PDF Report
+                                                        </Dropdown.Item>
+                                                        {uiPermissions.canExportExcel && (
+                                                            <Dropdown.Item
+                                                                onClick={() => {
+                                                                    setExportReportType('daily');
+                                                                    setSelectedExportFormat('excel');
+                                                                    handleExportClick();
+                                                                }}
+                                                                disabled={loadingStates.export}
+                                                            >
+                                                                <IconifyIcon icon="solar:file-excel-broken" className="me-2" />
+                                                                Daily Excel Report
+                                                            </Dropdown.Item>
+                                                        )}
+
+                                                        <Dropdown.Divider />
+                                                        <Dropdown.Header>Monthly Reports</Dropdown.Header>
+                                                        <Dropdown.Item
+                                                            onClick={() => {
+                                                                setMonthlyExportSubtype('summarized');
+                                                                setSelectedExportFormat('pdf');
+                                                                setShowMonthlyExportModal(true);
+                                                            }}
+                                                            disabled={loadingStates.export}
+                                                        >
+                                                            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                                                            Monthly Report - Summarized
+                                                        </Dropdown.Item>
+                                                        <Dropdown.Item
+                                                            onClick={() => {
+                                                                setMonthlyExportSubtype('calendar');
+                                                                setSelectedExportFormat('pdf');
+                                                                setShowMonthlyExportModal(true);
+                                                            }}
+                                                            disabled={loadingStates.export}
+                                                        >
+                                                            <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                                            Monthly Report - Calendar
+                                                        </Dropdown.Item>
+
+                                                        <Dropdown.Divider />
+                                                        <Dropdown.Item
+                                                            onClick={() => {
+                                                                setCustomRangeType('company');
+                                                                setCustomRangeStartDate('');
+                                                                setCustomRangeEndDate('');
+                                                                setShowCustomRangeModal(true);
+                                                            }}
+                                                            disabled={loadingStates.export}
+                                                        >
+                                                            <IconifyIcon icon="solar:calendar-search-broken" className="me-2" />
+                                                            Custom Range Export
+                                                        </Dropdown.Item>
+                                                    </Dropdown.Menu>
+                                                </Dropdown>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Search Input Box (on right side) */}
+                                    <div style={{ width: 300 }}>
+                                        <InputGroup size="sm">
+                                            <InputGroup.Text className="bg-light border-end-0" style={{ height: '31px' }}>
+                                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted fs-14" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                className="border-start-0 bg-light fs-12 py-1"
+                                                type="text"
+                                                placeholder="Search by Employee..."
+                                                value={searchInput}
+                                                onChange={(e) => setSearchInput(e.target.value)}
+                                                disabled={!selectedCompany}
+                                                style={{ height: '31px' }}
+                                            />
+                                            {searchInput && (
+                                                <Button 
+                                                    variant="outline-secondary" 
+                                                    onClick={() => setSearchInput('')}
+                                                    style={{ padding: '2px 6px', height: '31px', borderLeft: 0 }}
+                                                >
+                                                    <IconifyIcon icon="solar:close-circle-broken" className="fs-14" />
+                                                </Button>
+                                            )}
+                                        </InputGroup>
+                                    </div>
+                                </div>
                             </CardHeader>
 
                             <CardBody className="p-0">
