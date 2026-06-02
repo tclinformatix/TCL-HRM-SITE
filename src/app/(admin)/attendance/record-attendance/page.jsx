@@ -2194,6 +2194,34 @@ const AttendanceRecordPage = () => {
                         text-decoration: underline !important;
                         text-underline-offset: 4px;
                     }
+                    .badge-soft-info {
+                        color: #0b5975 !important;
+                        font-weight: 600 !important;
+                    }
+                    .badge-soft-warning {
+                        color: #8c4c00 !important;
+                        font-weight: 600 !important;
+                    }
+                    .badge-soft-success {
+                        color: #125430 !important;
+                        font-weight: 600 !important;
+                    }
+                    .badge-soft-danger {
+                        color: #8a1d1d !important;
+                        font-weight: 600 !important;
+                    }
+                    .badge-soft-secondary {
+                        color: #495057 !important;
+                        font-weight: 600 !important;
+                    }
+                    .badge-soft-primary {
+                        color: #2b395e !important;
+                        font-weight: 600 !important;
+                    }
+                    .badge-soft-dark {
+                        color: #101010 !important;
+                        font-weight: 600 !important;
+                    }
                 `}</style>
                 <PageTitle subName="Attendance Management" title="Attendance Records" />
 
