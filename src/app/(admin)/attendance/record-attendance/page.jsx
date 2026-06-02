@@ -2429,7 +2429,34 @@ const AttendanceRecordPage = () => {
                                             </Badge>
                                         )}
                                     </CardTitle>
-                                    <div className="d-flex gap-2">
+                                    <div className="d-flex gap-2 align-items-center">
+                                        {/* Search Input Box */}
+                                        {selectedCompany && (
+                                            <div style={{ width: 220 }}>
+                                                <InputGroup size="sm">
+                                                    <InputGroup.Text className="bg-light border-end-0" style={{ height: '31px' }}>
+                                                        <IconifyIcon icon="solar:magnifer-broken" className="text-muted fs-14" />
+                                                    </InputGroup.Text>
+                                                    <Form.Control
+                                                        className="border-start-0 bg-light fs-12 py-1"
+                                                        type="text"
+                                                        placeholder="Search Name or ID..."
+                                                        value={searchInput}
+                                                        onChange={(e) => setSearchInput(e.target.value)}
+                                                        style={{ height: '31px' }}
+                                                    />
+                                                    {searchInput && (
+                                                        <Button 
+                                                            variant="outline-secondary" 
+                                                            onClick={() => setSearchInput('')}
+                                                            style={{ padding: '2px 6px', height: '31px', borderLeft: 0 }}
+                                                        >
+                                                            <IconifyIcon icon="solar:close-circle-broken" className="fs-14" />
+                                                        </Button>
+                                                    )}
+                                                </InputGroup>
+                                            </div>
+                                        )}
                                         {/* ✅ PERMISSIONS: Protected Lock/Unlock Button */}
                                         {uiPermissions.canLockUnlockAttendance && (
                                             <Button
@@ -2563,8 +2590,6 @@ const AttendanceRecordPage = () => {
                                                         }}
                                                         disabled={loadingStates.export}
                                                     >
-                                                        <IconifyIcon icon="solar:calendar-search-broken" className="me-2" />
-                                                        Custom Range Export
                                                     </Dropdown.Item>
                                                 </Dropdown.Menu>
                                             </Dropdown>
@@ -2573,8 +2598,8 @@ const AttendanceRecordPage = () => {
                                 </div>
 
                                 {/* Filters */}
-                                <Row className="g-3 align-items-end">
-                                    <Col md={2}>
+                                <Row className="g-3 align-items-end mt-2">
+                                        <Col md={3}>
                                         <UniversalSearchableDropdown
                                             label={<span className="small d-block mb-1">Company <span className="text-danger">*</span></span>}
                                             options={companyOptions}
@@ -2643,7 +2668,7 @@ const AttendanceRecordPage = () => {
                                             compact
                                         />
                                     </Col>
-                                    <Col md={2}>
+                                    <Col md={3}>
                                         <Form.Group>
                                             <Form.Label className="small mb-1">Date</Form.Label>
                                             <Form.Control
@@ -2657,23 +2682,6 @@ const AttendanceRecordPage = () => {
                                                 disabled={loadingStates.attendance}
                                                 style={{ height: '38px' }}
                                             />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small mb-1">Search</Form.Label>
-                                            <InputGroup style={{ height: '38px' }}>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Name or ID..."
-                                                    value={searchInput}
-                                                    onChange={(e) => setSearchInput(e.target.value)}
-                                                    style={{ height: '38px' }}
-                                                />
-                                            </InputGroup>
                                         </Form.Group>
                                     </Col>
                                 </Row>
