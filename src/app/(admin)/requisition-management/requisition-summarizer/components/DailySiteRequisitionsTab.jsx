@@ -189,7 +189,11 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     }
   }
 
-  const handleStartEdit = (row) => {
+  const handleStartEdit = async (row) => {
+    if (editingRowId && editingRowId !== row.id) {
+      const success = await handleSaveRow(editingRowId)
+      if (!success) return
+    }
     setEditingRowId(row.id)
     setEditPaidAmount(row.paid != null ? String(row.paid) : '')
     setEditApprovedAmount(row.approved_amount != null ? String(row.approved_amount) : '')
@@ -204,12 +208,12 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
   }
 
   const handleSaveRow = async (rowId) => {
-    if (!rowId) return
+    if (!rowId) return false
 
     const numericPaid = parseFloat(editPaidAmount)
     if (editPaidAmount === '' || Number.isNaN(numericPaid)) {
       showAlert('Paid amount is required', 'danger')
-      return
+      return false
     }
 
     const payload = {
@@ -221,7 +225,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       const numericApproved = parseFloat(editApprovedAmount)
       if (Number.isNaN(numericApproved)) {
         showAlert('Approved amount must be a valid number', 'danger')
-        return
+        return false
       }
       payload.approved_amount = numericApproved
     }
@@ -232,8 +236,10 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       showAlert('Daily site requisition updated successfully', 'success')
       handleCancelEdit()
       loadLineItemsList()
+      return true
     } catch (err) {
       showAlert(err.message || 'Failed to update requisition line item', 'danger')
+      return false
     } finally {
       setRowUpdating(false)
     }
@@ -290,7 +296,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     (row) => {
       const pk = row?.requisition_pk
       if (pk) {
-        router.push(`/requisition-management/requisition-details/${pk}`)
+        router.push(`/requisition-management/requisition-details/${pk}?from=summarizer`)
       }
     },
     [router],

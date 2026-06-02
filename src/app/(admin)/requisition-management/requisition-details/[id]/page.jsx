@@ -367,6 +367,8 @@ const RequisitionDetailsPage = () => {
               onBack={() => {
                 if (from === 'approved') {
                   router.push('/requisition-management/approved-requisitions')
+                } else if (from === 'summarizer') {
+                  router.push('/requisition-management/requisition-summarizer')
                 } else {
                   router.push('/requisition-management/requisition-list')
                 }
