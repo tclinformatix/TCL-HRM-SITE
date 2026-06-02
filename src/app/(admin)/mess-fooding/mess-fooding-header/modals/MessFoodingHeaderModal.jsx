@@ -4,7 +4,6 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import useTimedState from '@/hooks/useTimedState'
 import { messFoodingHeaderApi } from '../utils/messFoodingHeaderApi'
 
-
 const MessFoodingHeaderModal = ({
   show,
   onHide,
@@ -24,7 +23,7 @@ const MessFoodingHeaderModal = ({
   })
   const [company, setCompany] = useState('')
   const [formError, setFormError] = useTimedState('')
-  
+
   const [messFoodingList, setMessFoodingList] = useState([])
   const [payPeriodList, setPayPeriodList] = useState([])
   const [loadingUtils, setLoadingUtils] = useState(false)
@@ -46,7 +45,7 @@ const MessFoodingHeaderModal = ({
       }
       setFormError('')
     }
-  }, [show, initialData, defaultCompany, defaultPayPeriod, defaultMessFooding])
+  }, [show, initialData, defaultCompany, defaultPayPeriod, defaultMessFooding, setFormError])
 
   // Effect to load Setups and Pay Periods when Company changes
   useEffect(() => {
@@ -74,7 +73,9 @@ const MessFoodingHeaderModal = ({
       }
     }
     loadUtils()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [show, company])
 
   const handleSubmit = (e) => {
@@ -90,9 +91,7 @@ const MessFoodingHeaderModal = ({
   return (
     <Modal show={show} onHide={onHide} backdrop="static" centered>
       <Modal.Header closeButton className="bg-light">
-        <Modal.Title className="fs-16 fw-bold">
-          {mode === 'edit' ? 'Edit Mess Fooding Header' : 'Add Mess Fooding Header'}
-        </Modal.Title>
+        <Modal.Title className="fs-16 fw-bold">{mode === 'edit' ? 'Edit Mess Fooding Header' : 'Add Mess Fooding Header'}</Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit} autoComplete="off">
         <Modal.Body className="p-4">
@@ -108,7 +107,7 @@ const MessFoodingHeaderModal = ({
                 value={company}
                 onChange={(e) => {
                   setCompany(e.target.value)
-                  setFormData(prev => ({ ...prev, mess_fooding: '', pay_period: '' }))
+                  setFormData((prev) => ({ ...prev, mess_fooding: '', pay_period: '' }))
                 }}
                 placeholder="Select Company..."
                 disabled={mode === 'edit' || Boolean(defaultCompany)}

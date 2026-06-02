@@ -20,28 +20,18 @@ export const useMessFoodingDisbursementTableConfig = ({
       {
         key: 'pay_period_name',
         label: 'Pay Period',
-        render: (val) => (
-          <div className="fw-medium text-dark cursor-pointer text-underline-hover">
-            {val || 'N/A'}
-          </div>
-        ),
+        render: (val) => <div className="fw-medium text-dark cursor-pointer text-underline-hover">{val || 'N/A'}</div>,
       },
       {
         key: 'date',
         label: 'Date',
-        render: (val) => (
-          <div className="fw-medium text-dark">
-            {formatDate(val) || 'N/A'}
-          </div>
-        ),
+        render: (val) => <div className="fw-medium text-dark">{formatDate(val) || 'N/A'}</div>,
       },
       {
         key: 'amount',
         label: 'Amount',
         render: (val) => (
-          <div className="fw-bold text-success">
-            {val ? Number(val).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '0.00'}
-          </div>
+          <div className="fw-bold text-success">{val ? Number(val).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '0.00'}</div>
         ),
       },
       {
@@ -49,8 +39,7 @@ export const useMessFoodingDisbursementTableConfig = ({
         label: 'Status',
         render: (val) => (
           <span
-            className={`badge bg-soft-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} text-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} border border-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} rounded-pill px-2 py-1`}
-          >
+            className={`badge bg-soft-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} text-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} border border-${val === 'Draft' ? 'warning' : val === 'Submitted' ? 'info' : 'success'} rounded-pill px-2 py-1`}>
             {val || 'N/A'}
           </span>
         ),
@@ -85,7 +74,7 @@ export const useMessFoodingDisbursementTableConfig = ({
         },
       },
     ],
-    [can, deleteConfirmModal, setSelected, setDeleteError, messFoodingDisbursementModal, setModalMode, router],
+    [can, deleteConfirmModal, setSelected, setDeleteError, router],
   )
 
   return { columns, actions }

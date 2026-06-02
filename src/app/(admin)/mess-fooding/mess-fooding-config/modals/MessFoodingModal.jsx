@@ -42,7 +42,7 @@ const MessFoodingModal = ({
       }
       setFormError('')
     }
-  }, [show, initialData])
+  }, [show, initialData, defaultCompany, setFormError])
 
   useEffect(() => {
     let active = true
@@ -62,14 +62,16 @@ const MessFoodingModal = ({
       }
     }
     loadLocations()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [show, formData.company])
 
   const handleChange = (key, value) => {
     setFormData((prev) => {
-        const next = { ...prev, [key]: value }
-        if (key === 'company') next.location = ''
-        return next
+      const next = { ...prev, [key]: value }
+      if (key === 'company') next.location = ''
+      return next
     })
   }
 
@@ -86,9 +88,7 @@ const MessFoodingModal = ({
   return (
     <Modal show={show} onHide={onHide} backdrop="static" centered>
       <Modal.Header closeButton className="bg-light">
-        <Modal.Title className="fs-16 fw-bold">
-          {mode === 'edit' ? 'Edit Mess Fooding' : 'Add Mess Fooding'}
-        </Modal.Title>
+        <Modal.Title className="fs-16 fw-bold">{mode === 'edit' ? 'Edit Mess Fooding' : 'Add Mess Fooding'}</Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit} autoComplete="off">
         <Modal.Body className="p-4">

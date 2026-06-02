@@ -40,7 +40,7 @@ const MessFoodingCollectionModal = ({
   const [company, setCompany] = useState('')
   const [payPeriodId, setPayPeriodId] = useState('')
   const [formError, setFormError] = useTimedState('')
-  
+
   const [headerList, setHeaderList] = useState([])
   const [payPeriods, setPayPeriods] = useState([])
   const [employees, setEmployees] = useState([])
@@ -53,7 +53,7 @@ const MessFoodingCollectionModal = ({
       if (initialData) {
         const headerInfo = initialData.mess_fooding_header_information || {}
         const employeeInfo = initialData.employee_information || {}
-        
+
         setCompany(headerInfo.company_id || '')
         setPayPeriodId(headerInfo.pay_period_id || '')
         setFormData({
@@ -76,7 +76,7 @@ const MessFoodingCollectionModal = ({
       }
       setFormError('')
     }
-  }, [show, initialData, defaultCompany, defaultPayPeriod, defaultHeader])
+  }, [show, initialData, defaultCompany, defaultPayPeriod, defaultHeader, setFormError])
 
   useEffect(() => {
     let active = true
@@ -109,27 +109,27 @@ const MessFoodingCollectionModal = ({
       }
     }
     loadUtils()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [show, company, payPeriodId, mode])
 
   useEffect(() => {
-    const header = formData.mess_fooding_header 
-      ? headerList.find(h => String(h.pk) === String(formData.mess_fooding_header)) 
-      : null
+    const header = formData.mess_fooding_header ? headerList.find((h) => String(h.pk) === String(formData.mess_fooding_header)) : null
     setSelectedHeaderDetail(header)
 
     let period = null
     if (payPeriodId) {
-      period = payPeriods.find(p => String(p.id) === String(payPeriodId))
+      period = payPeriods.find((p) => String(p.id) === String(payPeriodId))
     } else if (header) {
-      period = payPeriods.find(p => p.period_name === header.pay_period_name)
+      period = payPeriods.find((p) => p.period_name === header.pay_period_name)
     }
     setSelectedPayPeriodDetail(period)
   }, [formData.mess_fooding_header, payPeriodId, headerList, payPeriods])
 
   useEffect(() => {
     if (mode === 'create' && selectedPayPeriodDetail?.start_date && !formData.date) {
-      setFormData(prev => ({ ...prev, date: selectedPayPeriodDetail.start_date }))
+      setFormData((prev) => ({ ...prev, date: selectedPayPeriodDetail.start_date }))
     }
   }, [selectedPayPeriodDetail, mode, formData.date])
 
@@ -151,7 +151,9 @@ const MessFoodingCollectionModal = ({
         return setFormError(`Cannot create entry. Pay period status is ${selectedPayPeriodDetail.status || 'CLOSED'}.`)
       }
       if (formData.date < selectedPayPeriodDetail.start_date || formData.date > selectedPayPeriodDetail.end_date) {
-        return setFormError(`Date must be between ${formatDate(selectedPayPeriodDetail.start_date)} and ${formatDate(selectedPayPeriodDetail.end_date)}.`)
+        return setFormError(
+          `Date must be between ${formatDate(selectedPayPeriodDetail.start_date)} and ${formatDate(selectedPayPeriodDetail.end_date)}.`,
+        )
       }
     }
 
@@ -172,47 +174,38 @@ const MessFoodingCollectionModal = ({
 
           {isView ? (
             <Row className="g-0">
-              <DataField 
-                label="Employee" 
-                value={initialData?.employee_information?.employee_full_name} 
-                icon="solar:user-bold-duotone" 
-                col={12} 
+              <DataField label="Employee" value={initialData?.employee_information?.employee_full_name} icon="solar:user-bold-duotone" col={12} />
+              <DataField
+                label="Department"
+                value={initialData?.employee_information?.employee_department_name}
+                icon="solar:shield-user-bold-duotone"
               />
-              <DataField 
-                label="Department" 
-                value={initialData?.employee_information?.employee_department_name} 
-                icon="solar:shield-user-bold-duotone" 
+              <DataField
+                label="Designation"
+                value={initialData?.employee_information?.employee_designation_name}
+                icon="solar:medal-star-bold-duotone"
               />
-              <DataField 
-                label="Designation" 
-                value={initialData?.employee_information?.employee_designation_name} 
-                icon="solar:medal-star-bold-duotone" 
+              <DataField
+                label="Company"
+                value={initialData?.mess_fooding_header_information?.mess_fooding_company}
+                icon="solar:buildings-bold-duotone"
+                col={12}
               />
-              <DataField 
-                label="Company" 
-                value={initialData?.mess_fooding_header_information?.mess_fooding_company} 
-                icon="solar:buildings-bold-duotone" 
-                col={12} 
+              <DataField
+                label="Pay Period"
+                value={initialData?.mess_fooding_header_information?.pay_period_name}
+                icon="solar:calendar-date-bold-duotone"
               />
-              <DataField 
-                label="Pay Period" 
-                value={initialData?.mess_fooding_header_information?.pay_period_name} 
-                icon="solar:calendar-date-bold-duotone" 
+              <DataField
+                label="Location"
+                value={initialData?.mess_fooding_header_information?.mess_fooding_location}
+                icon="solar:map-point-bold-duotone"
               />
-              <DataField 
-                label="Location" 
-                value={initialData?.mess_fooding_header_information?.mess_fooding_location} 
-                icon="solar:map-point-bold-duotone" 
-              />
-              <DataField 
-                label="Date" 
-                value={formatDate(initialData?.date)} 
-                icon="solar:clock-circle-bold-duotone" 
-              />
-              <DataField 
-                label="Amount" 
-                value={initialData?.amount ? `${Number(initialData.amount).toLocaleString()} BDT` : '0.00'} 
-                icon="solar:wad-of-money-bold-duotone" 
+              <DataField label="Date" value={formatDate(initialData?.date)} icon="solar:clock-circle-bold-duotone" />
+              <DataField
+                label="Amount"
+                value={initialData?.amount ? `${Number(initialData.amount).toLocaleString()} BDT` : '0.00'}
+                icon="solar:wad-of-money-bold-duotone"
               />
             </Row>
           ) : (
@@ -226,7 +219,7 @@ const MessFoodingCollectionModal = ({
                   onChange={(e) => {
                     setCompany(e.target.value)
                     setPayPeriodId('')
-                    setFormData(prev => ({ ...prev, mess_fooding_header: '', employee: '' }))
+                    setFormData((prev) => ({ ...prev, mess_fooding_header: '', employee: '' }))
                   }}
                   placeholder="Select Company..."
                   disabled={mode !== 'create' || Boolean(defaultCompany)}
@@ -240,7 +233,7 @@ const MessFoodingCollectionModal = ({
                   value={payPeriodId}
                   onChange={(e) => {
                     setPayPeriodId(e.target.value)
-                    setFormData(prev => ({ ...prev, mess_fooding_header: '' }))
+                    setFormData((prev) => ({ ...prev, mess_fooding_header: '' }))
                   }}
                   placeholder="Select Pay Period..."
                   disabled={!company || mode !== 'create'}
@@ -250,9 +243,9 @@ const MessFoodingCollectionModal = ({
                 <UniversalSearchableDropdown
                   label="Mess Fooding Header"
                   required
-                  options={headerList.map((h) => ({ 
-                    value: h.pk, 
-                    label: `${h.mess_fooding_location} - ${h.pay_period_name}` 
+                  options={headerList.map((h) => ({
+                    value: h.pk,
+                    label: `${h.mess_fooding_location} - ${h.pay_period_name}`,
                   }))}
                   value={formData.mess_fooding_header}
                   onChange={(e) => setFormData((prev) => ({ ...prev, mess_fooding_header: e.target.value }))}
@@ -265,9 +258,9 @@ const MessFoodingCollectionModal = ({
                 <UniversalSearchableDropdown
                   label="Employee"
                   required
-                  options={employees.map((e) => ({ 
-                    value: e.employee_id, 
-                    label: `${e.employee_full_name} (${e.employee_id})` 
+                  options={employees.map((e) => ({
+                    value: e.employee_id,
+                    label: `${e.employee_full_name} (${e.employee_id})`,
                   }))}
                   value={formData.employee}
                   onChange={(e) => setFormData((prev) => ({ ...prev, employee: e.target.value }))}
@@ -281,12 +274,19 @@ const MessFoodingCollectionModal = ({
                   <div className="p-3 rounded-3 bg-light border-0 shadow-none mb-2">
                     <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
                       <div className="d-flex align-items-center gap-2">
-                        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '32px', height: '32px' }}>
+                        <div
+                          className="bg-primary bg-opacity-10 text-primary p-2 rounded-circle d-flex align-items-center justify-content-center"
+                          style={{ width: '32px', height: '32px' }}>
                           <IconifyIcon icon="solar:calendar-bold-duotone" />
                         </div>
                         <div>
-                          <div className="fw-bold fs-13 text-dark">Range: {formatDate(selectedPayPeriodDetail.start_date)} to {formatDate(selectedPayPeriodDetail.end_date)}</div>
-                          <div className="text-muted fs-11">Pay Period Status: <span className={`fw-bold text-${isPeriodOpen ? 'success' : 'danger'}`}>{selectedPayPeriodDetail.status}</span></div>
+                          <div className="fw-bold fs-13 text-dark">
+                            Range: {formatDate(selectedPayPeriodDetail.start_date)} to {formatDate(selectedPayPeriodDetail.end_date)}
+                          </div>
+                          <div className="text-muted fs-11">
+                            Pay Period Status:{' '}
+                            <span className={`fw-bold text-${isPeriodOpen ? 'success' : 'danger'}`}>{selectedPayPeriodDetail.status}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -301,7 +301,7 @@ const MessFoodingCollectionModal = ({
                     type="date"
                     required
                     value={formData.date}
-                    onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, date: e.target.value }))}
                     min={selectedPayPeriodDetail?.start_date}
                     max={selectedPayPeriodDetail?.end_date}
                     disabled={!formData.mess_fooding_header || isView || (!isPeriodOpen && mode === 'create')}
@@ -317,7 +317,7 @@ const MessFoodingCollectionModal = ({
                     required
                     placeholder="Enter amount"
                     value={formData.amount}
-                    onChange={(e) => setFormData(prev => ({ ...prev, amount: e.target.value }))}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, amount: e.target.value }))}
                     disabled={!formData.mess_fooding_header || isView || (!isPeriodOpen && mode === 'create')}
                   />
                 </Form.Group>
@@ -330,12 +330,11 @@ const MessFoodingCollectionModal = ({
             {isView ? 'Close' : 'Cancel'}
           </Button>
           {!isView && (
-            <Button 
-              variant="primary" 
-              type="submit" 
-              disabled={submitting || (!isPeriodOpen && mode === 'create' && formData.mess_fooding_header)} 
-              className="min-w-100"
-            >
+            <Button
+              variant="primary"
+              type="submit"
+              disabled={submitting || (!isPeriodOpen && mode === 'create' && formData.mess_fooding_header)}
+              className="min-w-100">
               {submitting ? (
                 <>
                   <Spinner animation="border" size="sm" className="me-1" />
