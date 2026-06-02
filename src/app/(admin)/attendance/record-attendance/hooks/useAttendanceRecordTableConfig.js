@@ -68,7 +68,7 @@ export const useAttendanceRecordTableConfig = ({
             label: 'Work Hours',
             width: '100px',
             render: (value) => (
-                <Badge bg="info" className="fs-12 py-1 px-2">
+                <Badge className="badge-soft-info fs-12 py-1 px-2">
                     {formatTimeHours(value || 0)}
                 </Badge>
             )
@@ -78,7 +78,7 @@ export const useAttendanceRecordTableConfig = ({
             label: 'Overtime Hours',
             width: '110px',
             render: (value) => (
-                <Badge bg="warning" className="fs-12 py-1 px-2">
+                <Badge className="badge-soft-warning fs-12 py-1 px-2">
                     {formatTimeHours(value || 0)}
                 </Badge>
             )
@@ -89,7 +89,7 @@ export const useAttendanceRecordTableConfig = ({
             width: '90px',
             render: (value, record) => (
                 <div className="d-flex align-items-center gap-1">
-                    <Badge bg={getStatusColor(value)} className="fs-12 py-1 px-2">
+                    <Badge className={`badge-soft-${getStatusColor(value)} fs-12 py-1 px-2`}>
                         {value || 'No Status'}
                     </Badge>
                     {record.is_locked && (

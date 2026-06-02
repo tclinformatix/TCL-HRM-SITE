@@ -2729,7 +2729,7 @@ const AttendanceRecordPage = () => {
                                                         })}</p>
                                                         <p className="mb-1">Day: {reportData.report_date.weekday}</p>
                                                         <p className="mb-0">Status:
-                                                            <Badge bg={getStatusColor(reportData.attendance_data?.status)} className="ms-2">
+                                                            <Badge className={`badge-soft-${getStatusColor(reportData.attendance_data?.status)} ms-2`}>
                                                                 {reportData.attendance_data?.status || 'No Record'}
                                                             </Badge>
                                                         </p>
@@ -2751,7 +2751,7 @@ const AttendanceRecordPage = () => {
                                                 )}
                                                 {reportData.strict_attendance_mode && (
                                                     <div className="mt-2">
-                                                        <Badge bg="info" className="fs-11">
+                                                        <Badge className="badge-soft-info fs-11">
                                                             <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
                                                             Strict Mode (BioTime Data)
                                                         </Badge>
@@ -2996,7 +2996,7 @@ const AttendanceRecordPage = () => {
                                                         <td>{record.clock_out}</td>
                                                         <td>{record.total_worked_hours}h</td>
                                                         <td>
-                                                            <Badge bg={getStatusColor(record.status)} className="fs-11">
+                                                            <Badge className={`badge-soft-${getStatusColor(record.status)} fs-11`}>
                                                                 {record.status}
                                                             </Badge>
                                                             {record.is_holiday && (
