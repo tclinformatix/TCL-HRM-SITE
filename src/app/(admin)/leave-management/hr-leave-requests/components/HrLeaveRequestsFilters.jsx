@@ -4,6 +4,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { hrLeaveRequestsApi } from '../utils/hrLeaveRequestsApi'
 import { showToast } from '@/utils/toast'
+import useOpt from '@/hooks/useOpt'
 
 const HrLeaveRequestsFilters = ({
   selectedCompany,
@@ -122,17 +123,11 @@ const HrLeaveRequestsFilters = ({
   }, [selectedCompany])
 
   // Memoize option lists without the default "All" choices
-  const locationOptions = useMemo(() => {
-    return locations.map((loc) => ({ id: loc.name, name: loc.name }))
-  }, [locations])
+  const locationOptions = useOpt(locations, 'id', 'name')
 
-  const statusOptionsWithAll = useMemo(() => {
-    return statusOptions
-  }, [statusOptions])
+  const statusOptionsWithAll = useOpt(statusOptions, 'value', 'label')
 
-  const leaveTypeOptions = useMemo(() => {
-    return leaveTypes.map((t) => ({ id: t.id, leave_type: t.leave_type }))
-  }, [leaveTypes])
+  const leaveTypeOptions = useOpt(leaveTypes, 'id', 'leave_type')
 
   const employeeOptions = useMemo(() => {
     return employees
@@ -226,8 +221,8 @@ const HrLeaveRequestsFilters = ({
               value={selectedLocation}
               onChange={(e) => onLocationChange(e.target.value)}
               placeholder="Select Location"
-              valueKey="id"
-              labelKey="name"
+              valueKey="value"
+              labelKey="label"
               disabled={!selectedCompany}
               showIcon={false}
               compact
@@ -257,8 +252,8 @@ const HrLeaveRequestsFilters = ({
               value={selectedLeaveType}
               onChange={(e) => onLeaveTypeChange(e.target.value)}
               placeholder="Select Leave Type"
-              valueKey="id"
-              labelKey="leave_type"
+              valueKey="value"
+              labelKey="label"
               disabled={!selectedCompany}
               showIcon={false}
               compact
