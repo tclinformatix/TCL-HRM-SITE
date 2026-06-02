@@ -10,12 +10,14 @@ import {
     Table, Spinner, OverlayTrigger, Tooltip
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, usePathname } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import dynamic from 'next/dynamic';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import useOpt from '@/hooks/useOpt';
 
 // Chart.js imports
 import {
@@ -197,21 +199,41 @@ const AttendanceRecordPage = () => {
     const [companies, setCompanies] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [locations, setLocations] = useState([]);
+    const [statusMap, setStatusMap] = useState({});
     const [lockStartDate, setLockStartDate] = useState('');
     const [lockEndDate, setLockEndDate] = useState('');
     const [syncStartDate, setSyncStartDate] = useState('');
     const [syncEndDate, setSyncEndDate] = useState('');
 
+    const searchParams = useSearchParams();
+    const pathname = usePathname();
 
     // Filter States with safe defaults
-    const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-    const searchParams = useSearchParams(); // ADD THIS LINE
-    const urlDateUsed = useRef(false); // ADD THIS LINE - Track if URL date was used
-    const [selectedCompany, setSelectedCompany] = useState('');
-    const [selectedDepartment, setSelectedDepartment] = useState('');
-    const [selectedLocation, setSelectedLocation] = useState('');
-    const [selectedStatus, setSelectedStatus] = useState('');
-    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedDate, setSelectedDate] = useState(() => {
+        const urlDate = searchParams.get('date');
+        if (urlDate) {
+            const parts = urlDate.split('-');
+            if (parts.length === 3) {
+                if (parts[0].length === 4) {
+                    return urlDate;
+                }
+                const [day, month, year] = parts;
+                return `${year}-${month}-${day}`;
+            }
+        }
+        return new Date().toISOString().split('T')[0];
+    });
+    const urlDateUsed = useRef(false);
+    const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company_id') || '');
+    const [selectedLocation, setSelectedLocation] = useState(() => searchParams.get('location_id') || '');
+    const [selectedDepartment, setSelectedDepartment] = useState(() => searchParams.get('department_id') || '');
+    const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || '');
+    const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
+
+    // Options conversion with useOpt hook
+    const companyOptions = useOpt(companies, 'id', 'name');
+    const locationOptions = useOpt(locations, 'id', 'name');
+    const departmentOptions = useOpt(departments, 'id', 'name');
 
     // Modal States
     const [showSyncModal, setShowSyncModal] = useState(false);
@@ -415,136 +437,62 @@ const AttendanceRecordPage = () => {
         }
     }, [updateLoadingState, showAlert]);
 
-    // Optimized companies fetching with caching
-    const fetchCompanies = useCallback(async () => {
-        // Prevent duplicate calls
-        if (companiesCache.current) {
-            setCompanies(companiesCache.current);
-            return companiesCache.current;
-        }
-
+    // Dynamic fetch filter options using the utils API
+    const fetchFiltersData = useCallback(async (companyId = selectedCompany, locationId = selectedLocation) => {
         try {
-            updateLoadingState('companies', true);
-            // console.log('Fetching companies...');
-
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                companiesCache.current = data;
-                setCompanies(data);
-                // console.log('Companies fetched:', data.length, 'companies');
-
-                // Auto-select first company if none selected - SAFE
-                try {
-                    if (data && Array.isArray(data) && data.length > 0 && (!selectedCompany || selectedCompany === '')) {
-                        const firstCompany = data[0];
-                        if (firstCompany && firstCompany.id !== undefined && firstCompany.id !== null) {
-                            const companyId = String(firstCompany.id);
-                            // console.log('Auto-selecting first company:', companyId);
-                            setSelectedCompany(companyId);
-                        }
-                    }
-                } catch (e) {
-                    // console.warn('Error auto-selecting company:', e);
-                }
-
-                return data;
-            }
-            throw new Error('Failed to fetch companies');
-        } catch (error) {
-            // console.error('Error fetching companies:', error);
-            showAlert('Failed to load companies', 'danger');
-            return [];
-        } finally {
-            updateLoadingState('companies', false);
-        }
-    }, [API_BASE_URL, API_TOKEN, selectedCompany, updateLoadingState, showAlert]);
-
-    // Fetch all locations (not filtered by company for dropdown)
-    const fetchAllLocations = useCallback(async () => {
-        try {
-            // console.log('Fetching all locations...');
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                // console.log('Locations fetched:', data.length, 'locations');
-                return data;
-            }
-            return [];
-        } catch (error) {
-            // console.error('Error fetching all locations:', error);
-            return [];
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    // Fetch all departments (not filtered by company for dropdown)
-    const fetchAllDepartments = useCallback(async () => {
-        try {
-            // console.log('Fetching all departments...');
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                // console.log('Departments fetched:', data.length, 'departments');
-                return data;
-            }
-            return [];
-        } catch (error) {
-            // console.error('Error fetching all departments:', error);
-            return [];
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    const fetchInitialData = useCallback(async () => {
-        // Prevent duplicate calls
-        if (initialDataFetched.current) {
-            // console.log('Initial data already fetched, skipping...');
-            return;
-        }
-
-        try {
-            // console.log('Starting initial data fetch...');
             updateLoadingState('initial', true);
-            initialDataFetched.current = true;
 
-            // Fetch companies and employees in parallel
-            const [companiesData, employeesData, allLocations, allDepartments] = await Promise.all([
-                fetchCompanies(),
-                fetchEmployeeData(),
-                fetchAllLocations(),
-                fetchAllDepartments()
-            ]);
+            const params = new URLSearchParams();
+            if (companyId) {
+                params.set('company_id', companyId);
+            }
+            if (locationId) {
+                params.set('location_id', locationId);
+            }
 
-            // Set all locations and departments for dropdowns
-            setLocations(allLocations);
-            setDepartments(allDepartments);
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_attendance/attendance-records/utils/?${params.toString()}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                }
+            );
 
-            // console.log('Initial data fetch completed successfully');
+            if (response.ok) {
+                const data = await response.json();
+
+                if (data.status) {
+                    setStatusMap(data.status);
+                }
+                if (data.companies) {
+                    setCompanies(data.companies);
+
+                    // Auto-select first company if none is selected
+                    if (data.companies.length > 0 && !companyId) {
+                        const firstCompanyId = String(data.companies[0].id);
+                        setSelectedCompany(firstCompanyId);
+                    }
+                }
+                if (data.locations) {
+                    setLocations(data.locations);
+                } else {
+                    setLocations([]);
+                }
+                if (data.departments) {
+                    setDepartments(data.departments);
+                } else {
+                    setDepartments([]);
+                }
+            }
         } catch (error) {
-            // console.error('Error fetching initial data:', error);
-            showAlert('Failed to load initial data', 'danger');
-            initialDataFetched.current = false; // Reset on error to allow retry
+            console.error('Error fetching filter options:', error);
+            showAlert('Failed to load filter options', 'danger');
         } finally {
             updateLoadingState('initial', false);
         }
-    }, [fetchCompanies, fetchEmployeeData, fetchAllLocations, fetchAllDepartments, updateLoadingState, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, selectedCompany, selectedLocation, updateLoadingState, showAlert]);
 
     // Check if attendance is locked for the selected month
     const checkAttendanceLockStatus = useCallback(async (companyId, date) => {
@@ -742,56 +690,48 @@ const AttendanceRecordPage = () => {
         }
     }, [uiPermissions.canLockUnlockAttendance, selectedCompany, selectedDate, lockAction, lockStartDate, lockEndDate, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
 
-    // ✅ PERMISSIONS: Initial data loading with permission check
+    // ✅ PERMISSIONS: Initial data loading and dynamic filter options fetching
     useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading initial data...');
-            fetchInitialData();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission, skipping data load');
-            updateLoadingState('initial', false);
+        if (!permissionsLoading && uiPermissions.canView && API_TOKEN) {
+            fetchEmployeeData();
+            fetchFiltersData(selectedCompany, selectedLocation);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchInitialData, updateLoadingState]);
+    }, [permissionsLoading, uiPermissions.canView, API_TOKEN, selectedCompany, selectedLocation, fetchEmployeeData, fetchFiltersData]);
 
-    // ADD THIS NEW useEffect - Read date from URL parameter
+    // Sync state changes with URL query parameters
     useEffect(() => {
-        const urlDate = searchParams.get('date');
-        if (urlDate && !urlDateUsed.current) {
-            // Convert dd-mm-yyyy to yyyy-mm-dd format
-            const parts = urlDate.split('-');
-            if (parts.length === 3) {
-                const [day, month, year] = parts;
-                const formattedDate = `${year}-${month}-${day}`;
-                setSelectedDate(formattedDate);
-                urlDateUsed.current = true; // Mark that URL date was used
+        const updates = {
+            date: selectedDate ? (() => {
+                const parts = selectedDate.split('-');
+                if (parts.length === 3) {
+                    const [year, month, day] = parts;
+                    return `${day}-${month}-${year}`;
+                }
+                return selectedDate;
+            })() : '',
+            company_id: selectedCompany,
+            location_id: selectedLocation,
+            department_id: selectedDepartment,
+            status: selectedStatus,
+            search: searchTerm,
+        };
+
+        const params = new URLSearchParams();
+        Object.entries(updates).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                params.set(key, String(value));
             }
-        }
-    }, [searchParams]);
-
-    // Company change handler - simplified
-    useEffect(() => {
-        if (selectedCompany && !loadingStates.initial) {
-            // console.log('Company changed to:', selectedCompany);
-            // Reset dependent filters
-            setSelectedLocation('');
-            setSelectedDepartment('');
-        }
-    }, [selectedCompany, loadingStates.initial]);
-
-    useEffect(() => {
-        if (selectedLocation) {
-            // Reset department when location changes
-            setSelectedDepartment('');
-        }
-    }, [selectedLocation]);
-
-    // Track when user manually changes the date
-    useEffect(() => {
-        if (urlDateUsed.current) {
-            // User has changed the date manually, URL date is no longer in use
-            urlDateUsed.current = false;
-        }
-    }, [selectedDate]);
+        });
+        window.history.replaceState(null, '', `${pathname}?${params.toString()}`);
+    }, [
+        selectedDate,
+        selectedCompany,
+        selectedLocation,
+        selectedDepartment,
+        selectedStatus,
+        searchTerm,
+        pathname
+    ]);
 
     // ✅ PERMISSIONS: Attendance data fetching with permission check
     useEffect(() => {
@@ -1863,14 +1803,7 @@ const AttendanceRecordPage = () => {
         setShowCompanyExportModal(true);
     }, [uiPermissions.canExport, showAlert]);
 
-    const statusChoices = useMemo(() => [
-        { value: 'present', label: 'Present' },
-        { value: 'absent', label: 'Absent' },
-        { value: 'late', label: 'Late' },
-        { value: 'half day', label: 'Half Day' },
-        { value: 'on leave', label: 'On Leave' },
-        { value: 'exchanged leave', label: 'Exchanged Leave' }
-    ], []);
+    const statusChoices = useOpt(statusMap);
 
     // ENHANCED CHART.JS CONFIGURATIONS
 
@@ -2661,117 +2594,85 @@ const AttendanceRecordPage = () => {
                                 </div>
 
                                 {/* Filters */}
-                                <Row className="g-3">
+                                <Row className="g-3 align-items-end">
+                                    <Col md={2}>
+                                        <UniversalSearchableDropdown
+                                            label={<span className="small d-block mb-1">Company <span className="text-danger">*</span></span>}
+                                            options={companyOptions}
+                                            value={selectedCompany}
+                                            onChange={(e) => {
+                                                setSelectedCompany(e.target.value);
+                                                setSelectedLocation('');
+                                                setSelectedDepartment('');
+                                            }}
+                                            placeholder="Select Company"
+                                            valueKey="value"
+                                            labelKey="label"
+                                            showIcon={false}
+                                            compact
+                                        />
+                                    </Col>
+                                    <Col md={2}>
+                                        <UniversalSearchableDropdown
+                                            label={<span className="small d-block mb-1">Location</span>}
+                                            options={locationOptions}
+                                            value={selectedLocation}
+                                            onChange={(e) => {
+                                                setSelectedLocation(e.target.value);
+                                                setSelectedDepartment('');
+                                            }}
+                                            placeholder="All Locations"
+                                            valueKey="value"
+                                            labelKey="label"
+                                            disabled={!selectedCompany}
+                                            showIcon={false}
+                                            compact
+                                        />
+                                    </Col>
+                                    <Col md={2}>
+                                        <UniversalSearchableDropdown
+                                            label={<span className="small d-block mb-1">Department</span>}
+                                            options={departmentOptions}
+                                            value={selectedDepartment}
+                                            onChange={(e) => setSelectedDepartment(e.target.value)}
+                                            placeholder="All Departments"
+                                            valueKey="value"
+                                            labelKey="label"
+                                            disabled={!selectedCompany}
+                                            showIcon={false}
+                                            compact
+                                        />
+                                    </Col>
+                                    <Col md={2}>
+                                        <UniversalSearchableDropdown
+                                            label={<span className="small d-block mb-1">Status</span>}
+                                            options={statusChoices}
+                                            value={selectedStatus}
+                                            onChange={(e) => setSelectedStatus(e.target.value)}
+                                            placeholder="All Status"
+                                            valueKey="value"
+                                            labelKey="label"
+                                            showIcon={false}
+                                            compact
+                                        />
+                                    </Col>
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label className="small">Date</Form.Label>
+                                            <Form.Label className="small mb-1">Date</Form.Label>
                                             <Form.Control
                                                 type="date"
                                                 value={selectedDate}
                                                 onChange={(e) => setSelectedDate(e.target.value)}
                                                 max={new Date().toISOString().split('T')[0]}
                                                 disabled={loadingStates.attendance}
+                                                style={{ height: '38px' }}
                                             />
                                         </Form.Group>
                                     </Col>
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label className="small">
-                                                Company <span className="text-danger">*</span>
-                                            </Form.Label>
-                                            <Form.Select
-                                                value={selectedCompany}
-                                                onChange={(e) => {
-                                                    setSelectedCompany(e.target.value);
-                                                    setSelectedLocation('');
-                                                    setSelectedDepartment('');
-                                                }}
-                                                disabled={loadingStates.companies}
-                                            >
-                                                <option value="">Select Company</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Location</Form.Label>
-                                            <Form.Select
-                                                value={selectedLocation}
-                                                onChange={(e) => {
-                                                    setSelectedLocation(e.target.value);
-                                                    setSelectedDepartment('');
-                                                }}
-                                                disabled={!selectedCompany}
-                                            >
-                                                <option value="">All Locations</option>
-                                                {locations
-                                                    .filter(location => !selectedCompany || safeCompare(location.company, selectedCompany))
-                                                    .map(location => (
-                                                        <option key={location.id} value={location.id}>
-                                                            {location.name}
-                                                        </option>
-                                                    ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Department</Form.Label>
-                                            <Form.Select
-                                                value={selectedDepartment}
-                                                onChange={(e) => setSelectedDepartment(e.target.value)}
-                                                disabled={!selectedCompany}
-                                            >
-                                                <option value="">All Departments</option>
-                                                {departments
-                                                    .filter(dept => {
-                                                        if (!selectedCompany) return false;
-
-                                                        // Check if department belongs to selected company
-                                                        const belongsToCompany = safeCompare(dept.company, selectedCompany);
-
-                                                        if (selectedLocation) {
-                                                            // If location is selected, check both company and location
-                                                            const belongsToLocation = safeCompare(dept.location, selectedLocation);
-                                                            return belongsToCompany && belongsToLocation;
-                                                        }
-
-                                                        // If no location selected, just check company
-                                                        return belongsToCompany;
-                                                    })
-                                                    .map(dept => (
-                                                        <option key={dept.id} value={dept.id}>
-                                                            {dept.name}
-                                                        </option>
-                                                    ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Status</Form.Label>
-                                            <Form.Select
-                                                value={selectedStatus}
-                                                onChange={(e) => setSelectedStatus(e.target.value)}
-                                            >
-                                                <option value="">All Status</option>
-                                                {statusChoices.map(status => (
-                                                    <option key={status.value} value={status.value}>
-                                                        {status.label}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label className="small">Search</Form.Label>
-                                            <InputGroup>
+                                            <Form.Label className="small mb-1">Search</Form.Label>
+                                            <InputGroup style={{ height: '38px' }}>
                                                 <InputGroup.Text>
                                                     <IconifyIcon icon="solar:magnifer-broken" />
                                                 </InputGroup.Text>
@@ -2780,6 +2681,7 @@ const AttendanceRecordPage = () => {
                                                     placeholder="Name or ID..."
                                                     value={searchTerm}
                                                     onChange={(e) => setSearchTerm(e.target.value)}
+                                                    style={{ height: '38px' }}
                                                 />
                                             </InputGroup>
                                         </Form.Group>
