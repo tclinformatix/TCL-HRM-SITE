@@ -104,26 +104,26 @@ const attendanceTableStyles = `
 
   .attendance-table-container table th:nth-child(2),
   .attendance-table-container table td:nth-child(2) {
-    width: 15% !important;
+    width: 17% !important;
   }
 
   .attendance-table-container table th:nth-child(3),
   .attendance-table-container table td:nth-child(3) {
-    width: 18% !important;
+    width: 20% !important;
   }
 
   .attendance-table-container table th:nth-child(4),
   .attendance-table-container table td:nth-child(4),
   .attendance-table-container table th:nth-child(5),
   .attendance-table-container table td:nth-child(5) {
-    width: 13% !important;
+    width: 14% !important;
   }
 
   .attendance-table-container table th:nth-child(6),
   .attendance-table-container table td:nth-child(6),
   .attendance-table-container table th:nth-child(7),
   .attendance-table-container table td:nth-child(7) {
-    width: 9% !important;
+    width: 10% !important;
   }
 
   .attendance-table-container table th:nth-child(8),
@@ -132,10 +132,8 @@ const attendanceTableStyles = `
   }
 
   .attendance-table-container table th:nth-child(9),
-  .attendance-table-container table td:nth-child(9),
-  .attendance-table-container table th:nth-child(10),
-  .attendance-table-container table td:nth-child(10) {
-    width: 10% !important;
+  .attendance-table-container table td:nth-child(9) {
+    width: 8% !important;
   }
 
   .attendance-table-container table th:last-child,
@@ -336,7 +334,7 @@ const AttendanceRecordPage = () => {
     // Form States
     const [reportData, setReportData] = useState(null);
     const [companyReportData, setCompanyReportData] = useState(null);
-    const [selectedNotes, setSelectedNotes] = useState('');
+    const [selectedNotesObj, setSelectedNotesObj] = useState({ notes: '', remarks: '' });
 
     const [showScrollIndicators, setShowScrollIndicators] = useState(false);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -1846,8 +1844,8 @@ const AttendanceRecordPage = () => {
         }
     }, [uiPermissions.canReport, selectedCompany, selectedDate, employeeData, fetchCompanyMonthlyReport, showAlert]);
 
-    const handleNotesView = useCallback((notes) => {
-        setSelectedNotes(notes || 'No notes available');
+    const handleNotesView = useCallback((notes, remarks) => {
+        setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' });
         setShowNotesModal(true);
     }, []);
 
@@ -2330,15 +2328,10 @@ const AttendanceRecordPage = () => {
             label: 'Employee',
             width: '160px',
             render: (value, record) => (
-                <div className="d-flex align-items-center">
-                    <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
-                        <IconifyIcon icon="solar:user-broken" className="text-muted" />
-                    </div>
-                    <div>
-                        <span className="fw-medium">{record.employee_name}</span>
-                        <br />
-                        <small className="text-muted">ID: {record.employee}</small>
-                    </div>
+                <div>
+                    <span className="fw-medium">{record.employee_name}</span>
+                    <br />
+                    <small className="text-muted">ID: {record.employee}</small>
                 </div>
             )
         },
@@ -2426,65 +2419,28 @@ const AttendanceRecordPage = () => {
         },
         {
             key: 'display_notes',
-            label: 'Notes',
-            width: '120px',
-            render: (value) => (
-                <div>
-                    {value ? (
-                        <div>
-                            <small className="text-muted">
-                                {value.length > 10
-                                    ? `${value.substring(0, 10)}...`
-                                    : value
-                                }
-                            </small>
-                            {value.length > 10 && (
-                                <Button
-                                    variant="link"
-                                    size="sm"
-                                    className="p-0 ms-1 text-decoration-none"
-                                    onClick={() => handleNotesView(value)}
-                                >
-                                    <small>View More</small>
-                                </Button>
-                            )}
-                        </div>
-                    ) : (
-                        <small className="text-muted">No notes</small>
-                    )}
-                </div>
-            )
-        },
-        {
-            key: 'manually_attendance_notes',
-            label: 'Remarks',
-            width: '120px',
-            render: (value) => (
-                <div>
-                    {value ? (
-                        <div>
-                            <small className="text-muted">
-                                {value.length > 10
-                                    ? `${value.substring(0, 10)}...`
-                                    : value
-                                }
-                            </small>
-                            {value.length > 10 && (
-                                <Button
-                                    variant="link"
-                                    size="sm"
-                                    className="p-0 ms-1 text-decoration-none"
-                                    onClick={() => handleNotesView(value)}
-                                >
-                                    <small>View More</small>
-                                </Button>
-                            )}
-                        </div>
-                    ) : (
-                        <small className="text-muted">No remarks</small>
-                    )}
-                </div>
-            )
+            label: 'Notes/Remarks',
+            width: '110px',
+            render: (value, record) => {
+                const hasNotes = !!record.display_notes;
+                const hasRemarks = !!record.manually_attendance_notes;
+
+                if (!hasNotes && !hasRemarks) {
+                    return <small className="text-muted">None</small>;
+                }
+
+                return (
+                    <Button
+                        variant="soft-primary"
+                        size="sm"
+                        className="d-inline-flex align-items-center gap-1 py-1"
+                        onClick={() => handleNotesView(record.display_notes, record.manually_attendance_notes)}
+                    >
+                        <IconifyIcon icon="solar:notes-bold-duotone" className="fs-16" />
+                        <span>View</span>
+                    </Button>
+                );
+            }
         }
     ], [formatTime, formatTimeHours, getStatusColor, handleNotesView]);
 
@@ -4402,15 +4358,39 @@ const AttendanceRecordPage = () => {
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:notes-broken" className="me-2" />
-                            Attendance Notes
+                            Attendance Notes & Remarks
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         <div className="p-3">
-                            <div className="border rounded p-3 bg-light">
-                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
-                                    {selectedNotes}
-                                </pre>
+                            <div className="mb-3">
+                                <h6 className="fw-semibold text-primary mb-2">Notes</h6>
+                                {selectedNotesObj.notes ? (
+                                    <div className="border rounded p-3 bg-light">
+                                        <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                                            {selectedNotesObj.notes}
+                                        </pre>
+                                    </div>
+                                ) : (
+                                    <div className="border rounded p-3 bg-light text-muted italic">
+                                        No notes available
+                                    </div>
+                                )}
+                            </div>
+
+                            <div>
+                                <h6 className="fw-semibold text-primary mb-2">Remarks</h6>
+                                {selectedNotesObj.remarks ? (
+                                    <div className="border rounded p-3 bg-light">
+                                        <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                                            {selectedNotesObj.remarks}
+                                        </pre>
+                                    </div>
+                                ) : (
+                                    <div className="border rounded p-3 bg-light text-muted italic">
+                                        No remarks available
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </Modal.Body>
