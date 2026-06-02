@@ -287,13 +287,17 @@ const RequisitionDetailsPage = () => {
   const handleToggleAll = useCallback(
     (checked) => {
       setSelectedLineIds((prev) => {
+        const isIndeterminate = !allSelected && someSelected
+        if (isIndeterminate) {
+          return prev.filter((id) => !visibleSelectableIds.includes(id))
+        }
         if (checked) {
           return Array.from(new Set([...prev, ...visibleSelectableIds]))
         }
         return prev.filter((id) => !visibleSelectableIds.includes(id))
       })
     },
-    [visibleSelectableIds],
+    [visibleSelectableIds, allSelected, someSelected],
   )
 
   const selectedLineItems = useMemo(() => lineItems.filter((li) => selectedLineIds.includes(li.id)), [lineItems, selectedLineIds])
