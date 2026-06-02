@@ -25,17 +25,18 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
 import { projectTypeApi }     from '@/utils/projectManagementApi';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { toPositiveInt }      from '@/utils/query';
+import { EMPTY_PAGINATION } from '@/utils/pagination';
+import useUrlFilter           from '@/hooks/useUrlFilter';
+import useOpt                 from '@/hooks/useOpt';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Page
 // ─────────────────────────────────────────────────────────────────────────────
-const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 };
-
 const ProjectTypesPage = () => {
-    const router = useRouter();
-    const pathname = usePathname();
     const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const {
@@ -65,12 +66,17 @@ const ProjectTypesPage = () => {
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
 
-    // ── Data ──────────────────────────────────────────────────────────────────
-    const [projectTypes,    setProjectTypes]    = useState([]);
+    // ── URL-derived State & Memos ─────────────────────────────────────────────
+    const company = searchParams.get('company') || '';
+    const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams]);
+    const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams]);
+    const searchTextFromUrl = searchParams.get('search') || '';
+
+    // ── State ──────────────────────────────────────────────────────────────────
     const [companies,       setCompanies]       = useState([]);
-    const [selectedCompany, setSelectedCompany] = useState('');
-    const [searchInput,     setSearchInput]     = useState('');
+    const [projectTypes,    setProjectTypes]    = useState([]);
     const [paginationInfo,  setPaginationInfo]  = useState(EMPTY_PAGINATION);
+    const [searchText,      setSearchText]      = useState(searchTextFromUrl);
 
     // ── Loading ───────────────────────────────────────────────────────────────
     const [loading,      setLoading]      = useState(false);
@@ -91,8 +97,8 @@ const ProjectTypesPage = () => {
     const recordHistory    = useModal();
 
     const selectedCompanyName = useMemo(
-        () => companies.find(c => c.id === selectedCompany)?.company_name ?? '',
-        [companies, selectedCompany]
+        () => companies.find(c => c.id === company)?.company_name ?? '',
+        [companies, company]
     );
 
     // ── Initial load ──────────────────────────────────────────────────────────
@@ -119,15 +125,12 @@ const ProjectTypesPage = () => {
             const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
 
             if (urlCompanyId) {
-                handleCompanySelection(urlCompanyId, 1);
+                if (!searchParams.get('company') && searchParams.get('company_id')) {
+                    patchUrl('company', urlCompanyId);
+                }
             } else if (list.length > 0) {
                 const firstCompanyId = list[0].id.toString();
-                handleCompanySelection(firstCompanyId, 1);
-
-                // Sync URL
-                const params = new URLSearchParams(searchParams.toString());
-                params.set('company', firstCompanyId);
-                router.replace(`${pathname}?${params.toString()}`);
+                patchUrl('company', firstCompanyId);
             }
         } catch (err) {
             showAlert(err.message || 'Failed to load filter options', 'danger');
@@ -136,12 +139,12 @@ const ProjectTypesPage = () => {
         }
     };
 
-    const fetchProjectTypes = useCallback(async (companyId, page = 1) => {
+    const fetchProjectTypes = useCallback(async (companyId, page, size, filters = {}) => {
         if (!companyId) return;
         setLoading(true);
         try {
             // Response shape: { count, total_pages, current_page, next, previous, results }
-            const data = await projectTypeApi.get(companyId, page);
+            const data = await projectTypeApi.get(companyId, page, size, filters.search || '');
             setProjectTypes(data.results || []);
             setPaginationInfo({
                 currentPage:  data.current_page  ?? 1,
@@ -157,23 +160,51 @@ const ProjectTypesPage = () => {
         }
     }, [showAlert]);
 
-    // ── Handlers ──────────────────────────────────────────────────────────────
-    const handleCompanySelection = useCallback((id, page = 1) => {
-        setSelectedCompany(id);
-        setProjectTypes([]);
-        setSearchInput('');
-        setPaginationInfo(EMPTY_PAGINATION);
-        fetchProjectTypes(id, page);
+    const activeFilters = useMemo(() => {
+        const filters = {};
+        if (searchTextFromUrl) filters.search = searchTextFromUrl;
+        return filters;
+    }, [searchTextFromUrl]);
 
-        // Update URL
-        const params = new URLSearchParams();
-        if (id) params.set('company', id);
-        router.replace(`${pathname}?${params.toString()}`);
-    }, [fetchProjectTypes, pathname, router]);
+    // ── Backend Filtering & Pagination triggers ──────────────────────────────
+    useEffect(() => {
+        if (!company || utilsLoading) return;
+
+        const debounce = setTimeout(() => {
+            fetchProjectTypes(company, page, pageSize, activeFilters);
+        }, 350);
+
+        return () => clearTimeout(debounce);
+    }, [company, page, pageSize, activeFilters, fetchProjectTypes, utilsLoading]);
+
+    useEffect(() => {
+        const timeout = setTimeout(() => {
+            if (searchText !== (searchParams.get('search') || '')) {
+                patchUrl({ search: searchText, page: '1' });
+            }
+        }, 450);
+        return () => clearTimeout(timeout);
+    }, [searchText, patchUrl, searchParams]);
+
+    useEffect(() => {
+        setSearchText(searchTextFromUrl);
+    }, [searchTextFromUrl]);
+
+    // ── Handlers ──────────────────────────────────────────────────────────────
+    const handleCompanyChange = useCallback((id) => {
+        setProjectTypes([]);
+        setPaginationInfo(EMPTY_PAGINATION);
+        setSearchText('');
+        patchUrl({ company: id }, ['search', 'page', 'page_size']);
+    }, [patchUrl]);
 
     const handlePageChange = useCallback((page) => {
-        fetchProjectTypes(selectedCompany, page);
-    }, [selectedCompany, fetchProjectTypes]);
+        patchUrl({ page: String(page) });
+    }, [patchUrl]);
+
+    const handlePageSizeChange = useCallback((size) => {
+        patchUrl({ page_size: String(size), page: '1' });
+    }, [patchUrl]);
 
     const openProjectTypeModal = useCallback((mode, projectType = null) => {
         setModalMode(mode);
@@ -194,13 +225,13 @@ const ProjectTypesPage = () => {
                 showAlert('Project type updated successfully', 'success');
             }
             projectTypeModal.hide();
-            fetchProjectTypes(selectedCompany, paginationInfo.currentPage);
+            await fetchProjectTypes(company, page, pageSize, activeFilters);
         } catch (err) {
             setModalError(err.message || 'Failed to save project type');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selectedProjectType, selectedCompany, paginationInfo.currentPage,
+    }, [modalMode, selectedProjectType, company, page, pageSize, activeFilters,
         projectTypeModal, fetchProjectTypes, showAlert]);
 
     const handleDeleteClick = useCallback((pt) => {
@@ -218,13 +249,13 @@ const ProjectTypesPage = () => {
             showAlert('Project type deleted successfully', 'success');
             deleteModal.hide();
             setSelectedProjectType(null);
-            fetchProjectTypes(selectedCompany, paginationInfo.currentPage);
+            await fetchProjectTypes(company, page, pageSize, activeFilters);
         } catch (err) {
             setDeleteError(err.message || 'Failed to delete project type');
         } finally {
             setDeleting(false);
         }
-    }, [selectedProjectType, selectedCompany, paginationInfo.currentPage,
+    }, [selectedProjectType, company, page, pageSize, activeFilters,
         deleteModal, fetchProjectTypes, showAlert]);
 
     const handleShowRecordHistory = useCallback((pt) => {
@@ -299,28 +330,18 @@ const ProjectTypesPage = () => {
         },
     ], [uiPermissions, openProjectTypeModal, handleDeleteClick, handleShowRecordHistory]);
 
-    // ── Client-side search filter (on current page's data) ────────────────────
-    const filteredProjectTypes = useMemo(() => {
-        if (!searchInput.trim()) return projectTypes;
-        const q = searchInput.toLowerCase();
-        return projectTypes.filter(pt =>
-            pt.type_name?.toLowerCase().includes(q) ||
-            pt.company_name?.toLowerCase().includes(q)
-        );
-    }, [projectTypes, searchInput]);
+    // ── Backend search results list ───────────────────────────────────────────
+    const filteredProjectTypes = projectTypes;
 
     // ── Empty message ─────────────────────────────────────────────────────────
     const emptyText = useMemo(() => {
-        if (!selectedCompany) return 'Select a company to load project types.';
-        if (searchInput)      return `No project types match "${searchInput}".`;
+        if (!company) return 'Select a company to load project types.';
+        if (searchTextFromUrl) return `No project types match "${searchTextFromUrl}".`;
         return 'No types found for this company. Create the first one.';
-    }, [selectedCompany, searchInput]);
+    }, [company, searchTextFromUrl]);
 
     // ── Company options for UniversalSearchableDropdown ───────────────────────
-    const companyOptions = useMemo(
-        () => companies.map(c => ({ value: c.id, label: c.company_name })),
-        [companies]
-    );
+    const companyOptions = useOpt(companies, 'id', 'company_name');
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permissionsLoading) {
@@ -378,11 +399,8 @@ const ProjectTypesPage = () => {
                                                 <UniversalSearchableDropdown
                                                     required
                                                     options={companyOptions}
-                                                    value={selectedCompany}
-                                                    onChange={e => {
-                                                        handleCompanySelection(e.target.value, 1);
-                                                        setSearchInput('');
-                                                    }}
+                                                    value={company}
+                                                    onChange={e => handleCompanyChange(e.target.value)}
                                                     placeholder="Select Company…"
                                                     showIcon={false}
                                                 />
@@ -396,7 +414,7 @@ const ProjectTypesPage = () => {
                                                             variant="primary"
                                                             size="sm"
                                                             onClick={() => openProjectTypeModal('create')}
-                                                            disabled={!selectedCompany}
+                                                            disabled={!company}
                                                         >
                                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                             Create Project Type
@@ -422,14 +440,14 @@ const ProjectTypesPage = () => {
                                                     <Form.Control
                                                         className="border-start-0 bg-light"
                                                         placeholder="Search by name or company…"
-                                                        value={searchInput}
-                                                        onChange={e => setSearchInput(e.target.value)}
-                                                        disabled={!selectedCompany}
+                                                        value={searchText}
+                                                        onChange={e => setSearchText(e.target.value)}
+                                                        disabled={!company}
                                                     />
-                                                    {searchInput && (
+                                                    {searchText && (
                                                         <Button
                                                             variant="outline-secondary"
-                                                            onClick={() => setSearchInput('')}
+                                                            onClick={() => setSearchText('')}
                                                         >
                                                             <IconifyIcon icon="solar:close-circle-broken" />
                                                         </Button>
@@ -439,7 +457,7 @@ const ProjectTypesPage = () => {
                                         </div>
 
                                         {/* ── Pagination meta ──────────────────────── */}
-                                        {selectedCompany && !loading && (
+                                        {company && !loading && (
                                             <div className="d-flex align-items-center justify-content-between mb-2 px-1">
                                                 <small className="text-muted">
                                                     Page{' '}
@@ -451,11 +469,11 @@ const ProjectTypesPage = () => {
                                                     {' '}total record{paginationInfo.totalRecords !== 1 ? 's' : ''}
                                                 </small>
 
-                                                {searchInput && (
+                                                {searchTextFromUrl && (
                                                     <small className="text-muted fst-italic">
                                                         Showing{' '}
-                                                        <span className="fw-semibold text-dark">{filteredProjectTypes.length}</span>
-                                                        {' '}filtered result{filteredProjectTypes.length !== 1 ? 's' : ''}
+                                                        <span className="fw-semibold text-dark">{projectTypes.length}</span>
+                                                        {' '}filtered result{projectTypes.length !== 1 ? 's' : ''}
                                                     </small>
                                                 )}
                                             </div>
@@ -468,16 +486,18 @@ const ProjectTypesPage = () => {
                                             actions={actions}
                                             loading={loading}
                                             emptyText={emptyText}
-                                            srStartsFrom={(paginationInfo.currentPage - 1) * 10}
+                                            srStartsFrom={(paginationInfo.currentPage - 1) * pageSize}
                                             onRowClick={(row) => openProjectTypeModal('view', row)}
                                         />
 
                                         {/* ── PaginationBar — always shown once a company is selected ── */}
-                                        {selectedCompany && !loading && !searchInput && (
+                                        {company && !loading && (
                                             <div className="mt-3 px-1">
                                                 <PaginationBar
                                                     info={paginationInfo}
                                                     onPage={handlePageChange}
+                                                    pageSize={pageSize}
+                                                    onPageSizeChange={handlePageSizeChange}
                                                 />
                                             </div>
                                         )}
@@ -501,7 +521,7 @@ const ProjectTypesPage = () => {
                     error={modalError}
                     showAlert={showAlert}
                     companies={companies}
-                    preselectedCompany={selectedCompany}
+                    preselectedCompany={company}
                     utilsLoading={utilsLoading}
                 />
 

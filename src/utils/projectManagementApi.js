@@ -39,9 +39,15 @@ export const projectTypeApi = {
         return handleApiError(response);
     },
 
-    get: async (compId, page = 1) => {
+    get: async (compId, page = 1, pageSize = 10, search = '') => {
+        const queryParams = new URLSearchParams();
+        if (compId) queryParams.append('company_id', compId);
+        if (page) queryParams.append('page', page);
+        if (pageSize) queryParams.append('page_size', pageSize);
+        if (search) queryParams.append('search', search);
+
         const response = await fetch(
-            `${API_BASE_URL}/api/project-management/project-types/fetch-project-types/?company_id=${compId}&page=${page}`,
+            `${API_BASE_URL}/api/project-management/project-types/fetch-project-types/?${queryParams.toString()}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
