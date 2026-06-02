@@ -76,7 +76,7 @@ const AttendanceRecordFilters = ({
                             placeholder="All Departments"
                             valueKey="value"
                             labelKey="label"
-                            disabled={!selectedCompany}
+                            disabled={!selectedLocation}
                             showIcon={false}
                             compact
                         />

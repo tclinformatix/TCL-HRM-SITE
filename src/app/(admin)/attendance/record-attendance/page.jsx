@@ -2119,7 +2119,7 @@ const AttendanceRecordPage = () => {
             width: '160px',
             render: (value, record) => (
                 <div>
-                    <div className="fw-medium text-dark">{record.employee_name}</div>
+                    <div className="fw-medium text-dark text-underline-hover cursor-pointer">{record.employee_name}</div>
                     <div className="fs-12 text-muted">ID: {record.employee}</div>
                 </div>
             )
@@ -2301,6 +2301,12 @@ const AttendanceRecordPage = () => {
         // PERMISSIONS: PageAccessGuard wrapper
         <PageAccessGuard featureName="record-attendance" requiredAction="view">
             <>
+                <style>{`
+                    .text-underline-hover:hover {
+                        text-decoration: underline !important;
+                        text-underline-offset: 4px;
+                    }
+                `}</style>
                 <PageTitle subName="Attendance Management" title="Attendance Records" />
 
                 {/* Alert */}
