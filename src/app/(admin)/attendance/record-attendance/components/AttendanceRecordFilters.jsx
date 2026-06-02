@@ -108,66 +108,6 @@ const AttendanceRecordFilters = ({
                         </Form.Group>
                     </Col>
                 </Row>
-
-                {/* Filter Summary */}
-                {selectedCompany && selectedCompany !== '' && (
-                    <div className="mt-3 pt-2 border-top">
-                        <small className="text-muted">
-                            <strong>Active Filters:</strong> Company: {(() => {
-                                try {
-                                    const company = companies.find(c => {
-                                        try {
-                                            return c && c.id !== undefined && c.id !== null && safeCompare(c.id, selectedCompany);
-                                        } catch (e) {
-                                            return false;
-                                        }
-                                    });
-                                    return company?.name || 'Unknown';
-                                } catch (e) {
-                                    return 'Unknown';
-                                }
-                            })()}
-                            {selectedLocation && selectedLocation !== '' && (() => {
-                                try {
-                                    const location = locations.find(l => {
-                                        try {
-                                            return l && l.id !== undefined && l.id !== null && safeCompare(l.id, selectedLocation);
-                                        } catch (e) {
-                                            return false;
-                                        }
-                                    });
-                                    return <span> • Location: {location?.name || 'Unknown'}</span>;
-                                } catch (e) {
-                                    return <span> • Location: Unknown</span>;
-                                }
-                            })()}
-                            {selectedDepartment && selectedDepartment !== '' && (() => {
-                                try {
-                                    const department = departments.find(d => {
-                                        try {
-                                            return d && d.id !== undefined && d.id !== null && safeCompare(d.id, selectedDepartment);
-                                        } catch (e) {
-                                            return false;
-                                        }
-                                    });
-                                    return <span> • Department: {department?.name || 'Unknown'}</span>;
-                                } catch (e) {
-                                    return <span> • Department: Unknown</span>;
-                                }
-                            })()}
-                            {selectedStatus && selectedStatus !== '' && <span> • Status: {(() => {
-                                try {
-                                    const status = statusChoices.find(s => s && s.value === selectedStatus);
-                                    return status?.label || selectedStatus;
-                                } catch (e) {
-                                    return selectedStatus;
-                                }
-                            })()}</span>}
-                            {searchTerm && searchTerm.trim() !== '' && <span> • Search: &quot;{searchTerm}&quot;</span>}
-                            <span> • Showing {filteredAndSearchedRecords?.length || 0} record{(filteredAndSearchedRecords?.length || 0) !== 1 ? 's' : ''}</span>
-                        </small>
-                    </div>
-                )}
             </Card.Body>
         </Card>
     );

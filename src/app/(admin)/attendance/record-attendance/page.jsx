@@ -2443,12 +2443,6 @@ const AttendanceRecordPage = () => {
                         setCurrentPage(1);
                     }}
                     loadingAttendance={loadingStates.attendance}
-                    companies={companies}
-                    locations={locations}
-                    departments={departments}
-                    searchTerm={searchTerm}
-                    filteredAndSearchedRecords={filteredAndSearchedRecords}
-                    safeCompare={safeCompare}
                 />
 
                 <Row>
@@ -2636,7 +2630,7 @@ const AttendanceRecordPage = () => {
                                             <Form.Control
                                                 className="border-start-0 bg-light fs-12 py-1"
                                                 type="text"
-                                                placeholder="Search by Employee..."
+                                                placeholder="Search by employee name, id..."
                                                 value={searchInput}
                                                 onChange={(e) => setSearchInput(e.target.value)}
                                                 disabled={!selectedCompany}
