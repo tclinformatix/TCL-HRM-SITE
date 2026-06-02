@@ -43,9 +43,29 @@ const attendanceTableStyles = `
   border-radius: 0.375rem;
 }
 
+/* Custom premium thin scrollbar */
+.attendance-table-container::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.attendance-table-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.attendance-table-container::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+.attendance-table-container::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
 .attendance-table {
   margin-bottom: 0;
-  min-width: 1400px;
+  min-width: 100%;
 }
 
 .attendance-table thead th {
@@ -89,10 +109,6 @@ const attendanceTableStyles = `
 }
 
 @media (max-width: 1200px) {
-  .attendance-table {
-    min-width: 1600px;
-  }
-  
   .attendance-table-container {
     border-radius: 0;
     margin: 0 -15px;
@@ -2789,20 +2805,20 @@ const AttendanceRecordPage = () => {
                                             className="attendance-table-container position-relative"
                                             onScroll={handleScroll}
                                         >
-                                            <Table className="attendance-table align-middle text-nowrap table-hover">
+                                            <Table className="attendance-table align-middle table-hover">
                                                 <thead>
                                                     <tr>
-                                                        <th style={{ width: '60px', minWidth: '60px' }}>#</th>
-                                                        <th style={{ width: '220px', minWidth: '220px' }}>Employee</th>
-                                                        <th style={{ width: '180px', minWidth: '180px' }}>Department, Designation & Location</th>
-                                                        <th style={{ width: '140px', minWidth: '140px' }}>Check In</th>
-                                                        <th style={{ width: '140px', minWidth: '140px' }}>Check Out</th>
-                                                        <th style={{ width: '100px', minWidth: '100px' }}>Work Hours</th>
-                                                        <th style={{ width: '120px', minWidth: '120px' }}>Overtime Hours</th>
-                                                        <th style={{ width: '100px', minWidth: '100px' }}>Status</th>
-                                                        <th style={{ width: '180px', minWidth: '180px' }}>Notes</th>
-                                                        <th style={{ width: '180px', minWidth: '180px' }}>Remarks</th>
-                                                        <th style={{ width: '80px', minWidth: '80px' }}>Actions</th>
+                                                        <th style={{ width: '50px' }}>#</th>
+                                                        <th style={{ width: '160px' }}>Employee</th>
+                                                        <th style={{ width: '200px' }}>Department, Designation & Location</th>
+                                                        <th style={{ width: '130px' }}>Check In</th>
+                                                        <th style={{ width: '130px' }}>Check Out</th>
+                                                        <th style={{ width: '100px' }}>Work Hours</th>
+                                                        <th style={{ width: '110px' }}>Overtime Hours</th>
+                                                        <th style={{ width: '90px' }}>Status</th>
+                                                        <th style={{ width: '120px' }}>Notes</th>
+                                                        <th style={{ width: '120px' }}>Remarks</th>
+                                                        <th style={{ width: '60px' }}>Actions</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
