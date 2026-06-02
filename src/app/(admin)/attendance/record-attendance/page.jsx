@@ -2329,9 +2329,8 @@ const AttendanceRecordPage = () => {
             width: '160px',
             render: (value, record) => (
                 <div>
-                    <span className="fw-medium">{record.employee_name}</span>
-                    <br />
-                    <small className="text-muted">ID: {record.employee}</small>
+                    <div className="fw-medium text-dark">{record.employee_name}</div>
+                    <div className="fs-12 text-muted">ID: {record.employee}</div>
                 </div>
             )
         },
@@ -2341,16 +2340,9 @@ const AttendanceRecordPage = () => {
             width: '200px',
             render: (value, record) => (
                 <div>
-                    <div className="fw-medium text-primary">
-                        {record.employee_department}
-                    </div>
-                    <small className="text-muted">
-                        {record.employee_designation}
-                    </small>
-                    <br />
-                    <small className="text-muted">
-                        {record.employee_location}
-                    </small>
+                    <div className="fw-medium text-primary">{record.employee_department || 'N/A'}</div>
+                    <div className="fs-12 text-dark">{record.employee_designation || 'N/A'}</div>
+                    <div className="fs-12 text-muted">{record.employee_location || 'N/A'}</div>
                 </div>
             )
         },
@@ -2359,10 +2351,10 @@ const AttendanceRecordPage = () => {
             label: 'Check In',
             width: '130px',
             render: (value, record) => (
-                <div className='d-flex flex-column'>
-                    <span className="fw-medium">{formatTime(record.check_in_time)}</span>
-                    <span className="fw-small">Location: {record.check_in_location}</span>
-                    <span className="fw-small">Method: {record.check_in_method}</span>
+                <div>
+                    <div className="fw-medium text-dark">{formatTime(record.check_in_time)}</div>
+                    <div className="fs-12 text-muted">Location: {record.check_in_location || '—'}</div>
+                    <div className="fs-12 text-muted">Method: {record.check_in_method || '—'}</div>
                 </div>
             )
         },
@@ -2371,10 +2363,10 @@ const AttendanceRecordPage = () => {
             label: 'Check Out',
             width: '130px',
             render: (value, record) => (
-                <div className='d-flex flex-column'>
-                    <span className="fw-medium">{formatTime(record.check_out_time)}</span>
-                    <span className="fw-small">Location: {record.check_out_location}</span>
-                    <span className="fw-small">Method: {record.check_out_method}</span>
+                <div>
+                    <div className="fw-medium text-dark">{formatTime(record.check_out_time)}</div>
+                    <div className="fs-12 text-muted">Location: {record.check_out_location || '—'}</div>
+                    <div className="fs-12 text-muted">Method: {record.check_out_method || '—'}</div>
                 </div>
             )
         },
@@ -2383,7 +2375,7 @@ const AttendanceRecordPage = () => {
             label: 'Work Hours',
             width: '100px',
             render: (value) => (
-                <Badge bg="info" className="fs-12">
+                <Badge bg="info" className="fs-12 py-1 px-2">
                     {formatTimeHours(value || 0)}
                 </Badge>
             )
@@ -2393,7 +2385,7 @@ const AttendanceRecordPage = () => {
             label: 'Overtime Hours',
             width: '110px',
             render: (value) => (
-                <Badge bg="warning" className="fs-12">
+                <Badge bg="warning" className="fs-12 py-1 px-2">
                     {formatTimeHours(value || 0)}
                 </Badge>
             )
@@ -2403,18 +2395,18 @@ const AttendanceRecordPage = () => {
             label: 'Status',
             width: '90px',
             render: (value, record) => (
-                <>
-                    <Badge bg={getStatusColor(value)} className="fs-12">
+                <div className="d-flex align-items-center gap-1">
+                    <Badge bg={getStatusColor(value)} className="fs-12 py-1 px-2">
                         {value || 'No Status'}
                     </Badge>
                     {record.is_locked && (
                         <IconifyIcon
                             icon="solar:lock-broken"
-                            className="text-warning ms-1"
+                            className="text-warning fs-16"
                             title="Record is locked"
                         />
                     )}
-                </>
+                </div>
             )
         },
         {
