@@ -18,6 +18,7 @@ import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
+import PaginationBar from '@/components/PaginationBar';
 
 // Chart.js imports
 import {
@@ -228,7 +229,13 @@ const AttendanceRecordPage = () => {
     const [selectedLocation, setSelectedLocation] = useState(() => searchParams.get('location_id') || '');
     const [selectedDepartment, setSelectedDepartment] = useState(() => searchParams.get('department_id') || '');
     const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || '');
+    const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
     const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
+
+    const [currentPage, setCurrentPage] = useState(() => Number(searchParams.get('page')) || 1);
+    const [pageSize, setPageSize] = useState(() => Number(searchParams.get('page_size')) || 20);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalRecords, setTotalRecords] = useState(0);
 
     // Options conversion with useOpt hook
     const companyOptions = useOpt(companies, 'id', 'name');
@@ -529,26 +536,29 @@ const AttendanceRecordPage = () => {
 
 
     // Optimized attendance records fetching with selective abort controller
-    const fetchAttendanceRecords = useCallback(async (companyId, date, employees) => {
-        if (!companyId || !date || !employees?.length) {
-            // console.log('Skipping attendance fetch - missing requirements:', { companyId, date, employeeCount: employees?.length });
+    const fetchAttendanceRecords = useCallback(async (companyId, date, employees, pageNum = currentPage, size = pageSize) => {
+        if (!companyId || !date) {
             return;
         }
 
         try {
-            // console.log('Fetching attendance records for company:', companyId, 'date:', date);
             updateLoadingState('attendance', true);
             const controller = abortAttendanceRequest();
 
             const params = new URLSearchParams({
                 date: date,
                 company_id: companyId,
+                page: String(pageNum),
+                page_size: String(size)
             });
 
             if (selectedLocation) params.append('location_id', selectedLocation);
+            if (selectedDepartment) params.append('department_id', selectedDepartment);
+            if (selectedStatus) params.append('status', selectedStatus);
+            if (searchTerm.trim()) params.append('search', searchTerm.trim());
 
             const response = await fetch(
-                `${API_BASE_URL}/api/service_attendance/attendance-records/list-by-date/?${params}`,
+                `${API_BASE_URL}/api/service_attendance/attendance-records/list-attendance-records/?${params.toString()}`,
                 {
                     headers: {
                         'Authorization': `Bearer ${API_TOKEN}`,
@@ -560,12 +570,13 @@ const AttendanceRecordPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                // console.log('Attendance records fetched:', data.attendance_records?.length || 0, 'records');
+                const paginatedData = data.paginated_data || {};
+                const results = paginatedData.results || [];
 
-                // Optimized employee data mapping
+                // Format designation, location, department name by matching with employees if available
                 const employeeMap = new Map(employees.map(emp => [emp.employee_id, emp]));
 
-                const enhancedRecords = (data.attendance_records || []).map(record => {
+                const enhancedRecords = results.map(record => {
                     const employee = employeeMap.get(record.employee);
 
                     // Get department name by matching department ID
@@ -589,17 +600,20 @@ const AttendanceRecordPage = () => {
                     return {
                         ...record,
                         employee_info: employee || {},
-                        employee_name: employee?.employee_full_name || record.employee_name || 'Unknown Employee',
+                        employee_name: record.employee_name || employee?.employee_full_name || 'Unknown Employee',
                         employee_department: departmentName,
                         employee_company: employee?.employee_company_name || 'Not Assigned',
                         employee_location: locationName,
-                        employee_designation: employee?.employee_designation_name || 'Not Assigned'
+                        employee_designation: record.designation || employee?.employee_designation_name || 'Not Assigned'
                     };
                 });
 
                 setRawAttendanceRecords(enhancedRecords);
+                setTotalPages(paginatedData.total_pages || 1);
+                setTotalRecords(paginatedData.count || 0);
+
                 setSummaryData({
-                    total_records: enhancedRecords.length,
+                    total_records: paginatedData.count || 0,
                     status_breakdown: data.summary?.status_breakdown || {},
                     department_breakdown: data.summary?.department_breakdown || {},
                     location_breakdown: data.summary?.location_breakdown || {},
@@ -611,15 +625,12 @@ const AttendanceRecordPage = () => {
             }
         } catch (error) {
             if (error.name !== 'AbortError') {
-                // console.error('Error fetching attendance records:', error);
                 showAlert('Failed to fetch attendance records', 'danger');
-            } else {
-                // console.log('Attendance fetch aborted (new request started)');
             }
         } finally {
             updateLoadingState('attendance', false);
         }
-    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, abortAttendanceRequest, departments, locations, selectedLocation]);
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, abortAttendanceRequest, selectedLocation, selectedDepartment, selectedStatus, searchTerm, currentPage, pageSize, departments, locations]);
 
     // Handle lock/unlock attendance
     const handleLockUnlockAttendance = useCallback(async () => {
@@ -698,6 +709,24 @@ const AttendanceRecordPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, API_TOKEN, selectedCompany, selectedLocation, fetchEmployeeData, fetchFiltersData]);
 
+    // Debounce searchInput and update searchTerm
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setSearchTerm(searchInput);
+            setCurrentPage(1);
+        }, 500); // 500ms debounce
+        return () => clearTimeout(timer);
+    }, [searchInput]);
+
+    // Sync searchInput state with URL parameter changes (e.g. browser navigation)
+    useEffect(() => {
+        const urlSearch = searchParams.get('search') || '';
+        if (urlSearch !== searchInput) {
+            setSearchInput(urlSearch);
+            setSearchTerm(urlSearch);
+        }
+    }, [searchParams, searchInput]);
+
     // Sync state changes with URL query parameters
     useEffect(() => {
         const updates = {
@@ -714,6 +743,8 @@ const AttendanceRecordPage = () => {
             department_id: selectedDepartment,
             status: selectedStatus,
             search: searchTerm,
+            page: String(currentPage),
+            page_size: String(pageSize),
         };
 
         const params = new URLSearchParams();
@@ -730,15 +761,31 @@ const AttendanceRecordPage = () => {
         selectedDepartment,
         selectedStatus,
         searchTerm,
+        currentPage,
+        pageSize,
         pathname
     ]);
 
     // ✅ PERMISSIONS: Attendance data fetching with permission check
     useEffect(() => {
         if (selectedCompany && selectedDate && employeeData.length > 0 && !loadingStates.initial && !loadingStates.employees && uiPermissions.canView) {
-            fetchAttendanceRecords(selectedCompany, selectedDate, employeeData);
+            fetchAttendanceRecords(selectedCompany, selectedDate, employeeData, currentPage, pageSize);
         }
-    }, [selectedCompany, selectedDate, employeeData, loadingStates.initial, loadingStates.employees, uiPermissions.canView, fetchAttendanceRecords]); // Add employeeData
+    }, [
+        selectedCompany,
+        selectedDate,
+        selectedLocation,
+        selectedDepartment,
+        selectedStatus,
+        searchTerm,
+        currentPage,
+        pageSize,
+        employeeData,
+        loadingStates.initial,
+        loadingStates.employees,
+        uiPermissions.canView,
+        fetchAttendanceRecords
+    ]);
 
     // Check lock status when company or date changes
     useEffect(() => {
@@ -784,70 +831,9 @@ const AttendanceRecordPage = () => {
         }
     };
 
-    // UPDATED: Client-side filtering with memoization - NO PAGINATION
     const filteredAndSearchedRecords = useMemo(() => {
-        if (!rawAttendanceRecords.length) return [];
-
-        let filtered = rawAttendanceRecords;
-
-        // Filter by company
-        if (selectedCompany && companies.length > 0) {
-            const selectedCompanyObj = companies.find(c => c?.id && safeCompare(c.id, selectedCompany));
-            if (selectedCompanyObj?.name) {
-                filtered = filtered.filter(record =>
-                    record.employee_info?.employee_company_name === selectedCompanyObj.name
-                );
-            }
-        }
-
-        // Filter by department - Updated to use department ID matching
-        if (selectedDepartment && departments.length > 0) {
-            const selectedDepartmentObj = departments.find(d => d?.id && safeCompare(d.id, selectedDepartment));
-            if (selectedDepartmentObj) {
-                filtered = filtered.filter(record => {
-                    // Match by department ID from employee data
-                    return record.employee_info?.employee_department === selectedDepartmentObj.id;
-                });
-            }
-        }
-
-        // Filter by location - Updated to use location ID matching  
-        if (selectedLocation && locations.length > 0) {
-            const selectedLocationObj = locations.find(l => l?.id && safeCompare(l.id, selectedLocation));
-            if (selectedLocationObj) {
-                filtered = filtered.filter(record => {
-                    // Match by location ID from employee data
-                    return record.employee_info?.employee_working_location === selectedLocationObj.id;
-                });
-            }
-        }
-
-        // Filter by status
-        if (selectedStatus) {
-            filtered = filtered.filter(record => record.status === selectedStatus);
-        }
-
-        // Filter by search term
-        if (searchTerm.trim()) {
-            const searchLower = searchTerm.toLowerCase().trim();
-            filtered = filtered.filter(record =>
-                record.employee_name?.toLowerCase().includes(searchLower) ||
-                record.employee?.toString().includes(searchTerm.trim())
-            );
-        }
-
-        return filtered;
-    }, [
-        rawAttendanceRecords,
-        selectedCompany,
-        selectedDepartment,
-        selectedLocation,
-        selectedStatus,
-        searchTerm,
-        companies,
-        departments,
-        locations
-    ]);
+        return rawAttendanceRecords;
+    }, [rawAttendanceRecords]);
 
 
     // Add scroll indicator check effect
@@ -2604,6 +2590,7 @@ const AttendanceRecordPage = () => {
                                                 setSelectedCompany(e.target.value);
                                                 setSelectedLocation('');
                                                 setSelectedDepartment('');
+                                                setCurrentPage(1);
                                             }}
                                             placeholder="Select Company"
                                             valueKey="value"
@@ -2620,6 +2607,7 @@ const AttendanceRecordPage = () => {
                                             onChange={(e) => {
                                                 setSelectedLocation(e.target.value);
                                                 setSelectedDepartment('');
+                                                setCurrentPage(1);
                                             }}
                                             placeholder="All Locations"
                                             valueKey="value"
@@ -2634,7 +2622,10 @@ const AttendanceRecordPage = () => {
                                             label={<span className="small d-block mb-1">Department</span>}
                                             options={departmentOptions}
                                             value={selectedDepartment}
-                                            onChange={(e) => setSelectedDepartment(e.target.value)}
+                                            onChange={(e) => {
+                                                setSelectedDepartment(e.target.value);
+                                                setCurrentPage(1);
+                                            }}
                                             placeholder="All Departments"
                                             valueKey="value"
                                             labelKey="label"
@@ -2648,7 +2639,10 @@ const AttendanceRecordPage = () => {
                                             label={<span className="small d-block mb-1">Status</span>}
                                             options={statusChoices}
                                             value={selectedStatus}
-                                            onChange={(e) => setSelectedStatus(e.target.value)}
+                                            onChange={(e) => {
+                                                setSelectedStatus(e.target.value);
+                                                setCurrentPage(1);
+                                            }}
                                             placeholder="All Status"
                                             valueKey="value"
                                             labelKey="label"
@@ -2662,7 +2656,10 @@ const AttendanceRecordPage = () => {
                                             <Form.Control
                                                 type="date"
                                                 value={selectedDate}
-                                                onChange={(e) => setSelectedDate(e.target.value)}
+                                                onChange={(e) => {
+                                                    setSelectedDate(e.target.value);
+                                                    setCurrentPage(1);
+                                                }}
                                                 max={new Date().toISOString().split('T')[0]}
                                                 disabled={loadingStates.attendance}
                                                 style={{ height: '38px' }}
@@ -2679,8 +2676,8 @@ const AttendanceRecordPage = () => {
                                                 <Form.Control
                                                     type="text"
                                                     placeholder="Name or ID..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                    value={searchInput}
+                                                    onChange={(e) => setSearchInput(e.target.value)}
                                                     style={{ height: '38px' }}
                                                 />
                                             </InputGroup>
@@ -2809,10 +2806,9 @@ const AttendanceRecordPage = () => {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {/* UPDATED: Show all filtered records without pagination */}
                                                     {filteredAndSearchedRecords.map((record, idx) => (
                                                         <tr key={record.id || idx}>
-                                                            <td>{idx + 1}</td>
+                                                            <td>{((currentPage - 1) * pageSize) + idx + 1}</td>
                                                             <td>
                                                                 <div className="d-flex align-items-center">
                                                                     <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
@@ -2958,14 +2954,26 @@ const AttendanceRecordPage = () => {
                                 )}
                             </CardBody>
 
-                            {/* UPDATED: Remove pagination, just show total count */}
                             {filteredAndSearchedRecords.length > 0 && (
                                 <CardFooter>
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <div className="text-muted">
-                                            Showing all {filteredAndSearchedRecords.length} record{filteredAndSearchedRecords.length !== 1 ? 's' : ''}
+                                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                        <div className="text-muted small">
+                                            Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, totalRecords)} of {totalRecords} records
                                         </div>
-
+                                        <PaginationBar
+                                            info={{
+                                                currentPage: currentPage,
+                                                totalPage: totalPages,
+                                                previousPage: currentPage > 1 ? currentPage - 1 : null,
+                                                nextPage: currentPage < totalPages ? currentPage + 1 : null
+                                            }}
+                                            onPage={(page) => setCurrentPage(page)}
+                                            pageSize={pageSize}
+                                            onPageSizeChange={(size) => {
+                                                setPageSize(size);
+                                                setCurrentPage(1);
+                                            }}
+                                        />
                                     </div>
                                 </CardFooter>
                             )}
