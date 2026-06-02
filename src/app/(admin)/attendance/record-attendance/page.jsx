@@ -38,6 +38,7 @@ const attendanceTableStyles = `
 .attendance-table-container {
   position: relative;
   max-height: calc(100vh - 400px);
+  min-height: 300px;
   overflow: auto;
   border: 1px solid #dee2e6;
   border-radius: 0.375rem;
