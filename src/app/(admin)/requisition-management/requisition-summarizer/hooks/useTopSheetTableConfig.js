@@ -1,5 +1,34 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Form } from 'react-bootstrap'
+
+const AutoSizingTextarea = ({ value, onChange, disabled, className, style }) => {
+  const textareaRef = useRef(null)
+
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current
+    if (!textarea) return
+
+    textarea.style.height = 'auto'
+    textarea.style.height = `${textarea.scrollHeight}px`
+  }, [value])
+
+  return (
+    <Form.Control
+      ref={textareaRef}
+      as="textarea"
+      rows={1}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      className={className}
+      onInput={(e) => {
+        e.currentTarget.style.height = 'auto'
+        e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`
+      }}
+      style={{ resize: 'none', overflow: 'hidden', minHeight: '2.5rem', ...style }}
+    />
+  )
+}
 
 export const useTopSheetTableConfig = ({
   editingRowId,
@@ -50,14 +79,12 @@ export const useTopSheetTableConfig = ({
           const isEditing = editingRowId === row.id
           if (isEditing) {
             return (
-              <Form.Control
-                type="text"
+              <AutoSizingTextarea
                 value={editParticulars}
                 onChange={(e) => setEditParticulars(e.target.value)}
                 disabled={rowUpdating}
-                size="sm"
                 className="bg-light border-primary"
-                style={{ minWidth: '150px' }}
+                style={{ minWidth: '150px', whiteSpace: 'pre-wrap' }}
               />
             )
           }
@@ -94,14 +121,12 @@ export const useTopSheetTableConfig = ({
           const isEditing = editingRowId === row.id
           if (isEditing) {
             return (
-              <Form.Control
-                type="text"
+              <AutoSizingTextarea
                 value={editRemarks}
                 onChange={(e) => setEditRemarks(e.target.value)}
                 disabled={rowUpdating}
-                size="sm"
                 className="bg-light border-primary"
-                style={{ minWidth: '150px' }}
+                style={{ minWidth: '150px', whiteSpace: 'pre-wrap' }}
               />
             )
           }
@@ -141,7 +166,7 @@ export const useTopSheetTableConfig = ({
         variant: 'soft-primary',
         visible: permissions.canUpdate,
         visibleWhen: (row) => editingRowId !== row.id,
-        disabled: editingRowId !== null,
+        disabled: rowUpdating,
         onClick: (row) => handleStartEdit(row),
       },
       {
