@@ -39,8 +39,7 @@ const AttendanceRecordTableSection = ({
     onLockClick,
     onSyncClick,
     onCompanyReportClick,
-    onDailyPdfExport,
-    onDailyExcelExport,
+    onDailyExport,
     onMonthlySummarizedExport,
     onMonthlyCalendarExport,
     onCustomRangeExport,
@@ -118,7 +117,7 @@ const AttendanceRecordTableSection = ({
                         )}
 
                         {/* ✅ PERMISSIONS: Protected Export Button Dropdown */}
-                        {uiPermissions.canExport && (
+                        {(uiPermissions.canExport || uiPermissions.canExportExcel) && (
                             <Dropdown>
                                 <Dropdown.Toggle
                                     variant="outline-primary"
@@ -135,21 +134,12 @@ const AttendanceRecordTableSection = ({
                                 <Dropdown.Menu>
                                     <Dropdown.Header>Daily Reports</Dropdown.Header>
                                     <Dropdown.Item
-                                        onClick={onDailyPdfExport}
+                                        onClick={onDailyExport}
                                         disabled={loadingStates.export}
                                     >
                                         <IconifyIcon icon="solar:file-text-broken" className="me-2" />
-                                        Daily PDF Report
+                                        Company Daily Report
                                     </Dropdown.Item>
-                                    {uiPermissions.canExportExcel && (
-                                        <Dropdown.Item
-                                            onClick={onDailyExcelExport}
-                                            disabled={loadingStates.export}
-                                        >
-                                            <IconifyIcon icon="solar:file-excel-broken" className="me-2" />
-                                            Daily Excel Report
-                                        </Dropdown.Item>
-                                    )}
 
                                     <Dropdown.Divider />
                                     <Dropdown.Header>Monthly Reports</Dropdown.Header>

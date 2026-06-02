@@ -2397,14 +2397,10 @@ const AttendanceRecordPage = () => {
                             }}
                             onSyncClick={handleSyncClick}
                             onCompanyReportClick={handleCompanyReport}
-                            onDailyPdfExport={() => {
+                            onDailyExport={() => {
                                 setExportReportType('daily');
-                                setSelectedExportFormat('pdf');
-                                handleExportClick();
-                            }}
-                            onDailyExcelExport={() => {
-                                setExportReportType('daily');
-                                setSelectedExportFormat('excel');
+                                const defaultFormat = uiPermissions.canExport ? 'pdf' : (uiPermissions.canExportExcel ? 'excel' : 'pdf');
+                                setSelectedExportFormat(defaultFormat);
                                 handleExportClick();
                             }}
                             onMonthlySummarizedExport={() => {
@@ -3137,92 +3133,6 @@ const AttendanceRecordPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* ✅ PERMISSIONS: Updated Company Export Modal with Daily/Monthly Options */}
-                <Modal show={showCompanyExportModal} onHide={() => setShowCompanyExportModal(false)} centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:building-broken" className="me-2" />
-                            Export Company {exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        <div className="text-center">
-                            <IconifyIcon
-                                icon={exportReportType === 'daily' ? 'solar:calendar-broken' : 'solar:document-text-broken'}
-                                className="fs-48 text-success mb-3"
-                            />
-                            <h5>Company {exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report</h5>
-                            <p className="text-muted mb-4">
-                                Export {exportReportType} attendance report for <strong>{companies.find(c => c && c.id && c.id.toString() === selectedCompany)?.name || 'Selected Company'}</strong>
-                            </p>
-
-                            {/* Enhanced Help Text with Current Filters */}
-                            <div className="bg-light rounded p-3 mb-3">
-                                <div className="row text-start">
-                                    <div className="col-6"><strong>Company:</strong></div>
-                                    <div className="col-6">{companies.find(c => c && c.id && c.id.toString() === selectedCompany)?.name || 'Unknown'}</div>
-                                    <div className="col-6"><strong>Report Type:</strong></div>
-                                    <div className="col-6">{exportReportType === 'daily' ? 'Daily Attendance' : 'Monthly Summary'}</div>
-                                    <div className="col-6"><strong>Date:</strong></div>
-                                    <div className="col-6">
-                                        {exportReportType === 'daily'
-                                            ? new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-                                            : new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-                                        }
-                                    </div>
-                                    <div className="col-6"><strong>Location:</strong></div>
-                                    <div className="col-6">{selectedLocation ? (locations.find(l => l && l.id && l.id.toString() === selectedLocation)?.name || 'Unknown') : 'All Locations'}</div>
-                                    <div className="col-6"><strong>Department:</strong></div>
-                                    <div className="col-6">{selectedDepartment ? (departments.find(d => d && d.id && d.id.toString() === selectedDepartment)?.name || 'Unknown') : 'All Departments'}</div>
-                                    {selectedStatus && (
-                                        <>
-                                            <div className="col-6"><strong>Status Filter:</strong></div>
-                                            <div className="col-6">{statusChoices.find(s => s.value === selectedStatus)?.label || selectedStatus}</div>
-                                        </>
-                                    )}
-                                    {searchTerm && (
-                                        <>
-                                            <div className="col-6"><strong>Search Filter:</strong></div>
-                                            <div className="col-6">&quot;{searchTerm}&quot;</div>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Updated Help text explaining filter-based export */}
-                            <Alert variant="info" className="text-start">
-                                <div className="d-flex">
-                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 flex-shrink-0" />
-                                    <div>
-                                        <strong>Filter-Based Export:</strong><br />
-                                        <small>
-                                            {exportReportType === 'daily'
-                                                ? `The exported daily report will include detailed attendance records for ${new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} with all punch times and location details for employees matching your current filter settings.`
-                                                : `The exported monthly report will include attendance summary for ${new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} with statistics and totals for employees matching your current filter settings.`
-                                            }
-                                            <br /><br />
-                                            Currently showing: <strong>{filteredAndSearchedRecords.length} employee record{(filteredAndSearchedRecords.length || 0) !== 1 ? 's' : ''}</strong> based on your filters.
-                                        </small>
-                                    </div>
-                                </div>
-                            </Alert>
-
-                            <Button
-                                variant="success"
-                                size="lg"
-                                onClick={exportCompanyReport}
-                                disabled={loadingStates.export}
-                                className="d-flex align-items-center justify-content-center w-100"
-                            >
-                                <IconifyIcon icon="solar:file-excel-broken" className="me-2 fs-20" />
-                                {loadingStates.export
-                                    ? `Generating ${exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report...`
-                                    : `Export ${exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report`
-                                }
-                            </Button>
-                        </div>
-                    </Modal.Body>
-                </Modal>
 
                 {/* ✅ PERMISSIONS: Protected Sync BioTime Modal */}
                 <Modal show={showSyncModal} onHide={() => {
@@ -3388,24 +3298,26 @@ const AttendanceRecordPage = () => {
 
                             {/* Format Selection */}
                             <div className="row g-3 mb-4">
-                                <div className="col-6">
-                                    <Card
-                                        className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'pdf' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
-                                        onClick={() => setSelectedExportFormat('pdf')}
-                                        style={{ cursor: 'pointer' }}
-                                    >
-                                        <CardBody className="text-center p-3">
-                                            <IconifyIcon icon="solar:file-text-broken" className="fs-40 text-danger mb-2" />
-                                            <h6 className="mb-1">PDF Report</h6>
-                                            <small className="text-muted">Formatted document</small>
-                                            {selectedExportFormat === 'pdf' && (
-                                                <div className="mt-2">
-                                                    <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
-                                                </div>
-                                            )}
-                                        </CardBody>
-                                    </Card>
-                                </div>
+                                {uiPermissions.canExport && (
+                                    <div className="col-6">
+                                        <Card
+                                            className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'pdf' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
+                                            onClick={() => setSelectedExportFormat('pdf')}
+                                            style={{ cursor: 'pointer' }}
+                                        >
+                                            <CardBody className="text-center p-3">
+                                                <IconifyIcon icon="solar:file-text-broken" className="fs-40 text-danger mb-2" />
+                                                <h6 className="mb-1">PDF Report</h6>
+                                                <small className="text-muted">Formatted document</small>
+                                                {selectedExportFormat === 'pdf' && (
+                                                    <div className="mt-2">
+                                                        <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
+                                                    </div>
+                                                )}
+                                            </CardBody>
+                                        </Card>
+                                    </div>
+                                )}
                                 {uiPermissions.canExportExcel && (
                                     <div className="col-6">
                                         <Card
@@ -3507,24 +3419,26 @@ const AttendanceRecordPage = () => {
                             </div>
 
                             <div className="row g-3 mb-4">
-                                <div className="col-6">
-                                    <Card
-                                        className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'pdf' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
-                                        onClick={() => setSelectedExportFormat('pdf')}
-                                        style={{ cursor: 'pointer' }}
-                                    >
-                                        <CardBody className="text-center p-3">
-                                            <IconifyIcon icon="solar:file-text-broken" className="fs-40 text-danger mb-2" />
-                                            <h6 className="mb-1">PDF Report</h6>
-                                            <small className="text-muted">Formatted document</small>
-                                            {selectedExportFormat === 'pdf' && (
-                                                <div className="mt-2">
-                                                    <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
-                                                </div>
-                                            )}
-                                        </CardBody>
-                                    </Card>
-                                </div>
+                                {uiPermissions.canExport && (
+                                    <div className="col-6">
+                                        <Card
+                                            className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'pdf' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
+                                            onClick={() => setSelectedExportFormat('pdf')}
+                                            style={{ cursor: 'pointer' }}
+                                        >
+                                            <CardBody className="text-center p-3">
+                                                <IconifyIcon icon="solar:file-text-broken" className="fs-40 text-danger mb-2" />
+                                                <h6 className="mb-1">PDF Report</h6>
+                                                <small className="text-muted">Formatted document</small>
+                                                {selectedExportFormat === 'pdf' && (
+                                                    <div className="mt-2">
+                                                        <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
+                                                    </div>
+                                                )}
+                                            </CardBody>
+                                        </Card>
+                                    </div>
+                                )}
                                 {uiPermissions.canExportExcel && (
                                     <div className="col-6">
                                         <Card
@@ -3644,24 +3558,26 @@ const AttendanceRecordPage = () => {
                         <div className="mb-4">
                             <h6 className="mb-3">Select Export Format</h6>
                             <div className="row g-3">
-                                <div className="col-6">
-                                    <Card
-                                        className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'pdf' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
-                                        onClick={() => setSelectedExportFormat('pdf')}
-                                        style={{ cursor: 'pointer' }}
-                                    >
-                                        <CardBody className="text-center p-3">
-                                            <IconifyIcon icon="solar:file-text-broken" className="fs-40 text-danger mb-2" />
-                                            <h6 className="mb-1">PDF Report</h6>
-                                            <small className="text-muted">Formatted document</small>
-                                            {selectedExportFormat === 'pdf' && (
-                                                <div className="mt-2">
-                                                    <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
-                                                </div>
-                                            )}
-                                        </CardBody>
-                                    </Card>
-                                </div>
+                                {uiPermissions.canExport && (
+                                    <div className="col-6">
+                                        <Card
+                                            className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'pdf' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
+                                            onClick={() => setSelectedExportFormat('pdf')}
+                                            style={{ cursor: 'pointer' }}
+                                        >
+                                            <CardBody className="text-center p-3">
+                                                <IconifyIcon icon="solar:file-text-broken" className="fs-40 text-danger mb-2" />
+                                                <h6 className="mb-1">PDF Report</h6>
+                                                <small className="text-muted">Formatted document</small>
+                                                {selectedExportFormat === 'pdf' && (
+                                                    <div className="mt-2">
+                                                        <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
+                                                    </div>
+                                                )}
+                                            </CardBody>
+                                        </Card>
+                                    </div>
+                                )}
                                 {uiPermissions.canExportExcel && (
                                     <div className="col-6">
                                         <Card
