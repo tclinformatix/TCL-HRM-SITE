@@ -2195,32 +2195,46 @@ const AttendanceRecordPage = () => {
                         text-underline-offset: 4px;
                     }
                     .badge-soft-info {
-                        color: #0b5975 !important;
-                        font-weight: 600 !important;
+                        background-color: #61b5c9 !important;
+                        color: #ffffff !important;
+                        font-weight: 500 !important;
+                        border: none !important;
                     }
                     .badge-soft-warning {
-                        color: #8c4c00 !important;
-                        font-weight: 600 !important;
+                        background-color: #de973f !important;
+                        color: #ffffff !important;
+                        font-weight: 500 !important;
+                        border: none !important;
                     }
                     .badge-soft-success {
-                        color: #125430 !important;
-                        font-weight: 600 !important;
+                        background-color: #79b97d !important;
+                        color: #ffffff !important;
+                        font-weight: 500 !important;
+                        border: none !important;
                     }
                     .badge-soft-danger {
-                        color: #8a1d1d !important;
-                        font-weight: 600 !important;
+                        background-color: #d66f6a !important;
+                        color: #ffffff !important;
+                        font-weight: 500 !important;
+                        border: none !important;
                     }
                     .badge-soft-secondary {
-                        color: #495057 !important;
-                        font-weight: 600 !important;
+                        background-color: #a6a6a6 !important;
+                        color: #ffffff !important;
+                        font-weight: 500 !important;
+                        border: none !important;
                     }
                     .badge-soft-primary {
-                        color: #2b395e !important;
-                        font-weight: 600 !important;
+                        background-color: #5d6d7e !important;
+                        color: #ffffff !important;
+                        font-weight: 500 !important;
+                        border: none !important;
                     }
                     .badge-soft-dark {
-                        color: #101010 !important;
-                        font-weight: 600 !important;
+                        background-color: #4a5358 !important;
+                        color: #ffffff !important;
+                        font-weight: 500 !important;
+                        border: none !important;
                     }
                 `}</style>
                 <PageTitle subName="Attendance Management" title="Attendance Records" />
