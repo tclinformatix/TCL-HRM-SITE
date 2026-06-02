@@ -20,6 +20,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import useOpt from '@/hooks/useOpt';
 import PaginationBar from '@/components/PaginationBar';
 import TableView from '@/components/TableView';
+import AttendanceRecordFilters from './components/AttendanceRecordFilters';
 
 // Chart.js imports
 import {
@@ -2408,6 +2409,48 @@ const AttendanceRecordPage = () => {
                 </Row>
 
                 {/* Main Content */}
+                <AttendanceRecordFilters
+                    companyOptions={companyOptions}
+                    selectedCompany={selectedCompany}
+                    onCompanyChange={(e) => {
+                        setSelectedCompany(e.target.value);
+                        setSelectedLocation('');
+                        setSelectedDepartment('');
+                        setCurrentPage(1);
+                    }}
+                    locationOptions={locationOptions}
+                    selectedLocation={selectedLocation}
+                    onLocationChange={(e) => {
+                        setSelectedLocation(e.target.value);
+                        setSelectedDepartment('');
+                        setCurrentPage(1);
+                    }}
+                    departmentOptions={departmentOptions}
+                    selectedDepartment={selectedDepartment}
+                    onDepartmentChange={(e) => {
+                        setSelectedDepartment(e.target.value);
+                        setCurrentPage(1);
+                    }}
+                    statusChoices={statusChoices}
+                    selectedStatus={selectedStatus}
+                    onStatusChange={(e) => {
+                        setSelectedStatus(e.target.value);
+                        setCurrentPage(1);
+                    }}
+                    selectedDate={selectedDate}
+                    onDateChange={(e) => {
+                        setSelectedDate(e.target.value);
+                        setCurrentPage(1);
+                    }}
+                    loadingAttendance={loadingStates.attendance}
+                    companies={companies}
+                    locations={locations}
+                    departments={departments}
+                    searchTerm={searchTerm}
+                    filteredAndSearchedRecords={filteredAndSearchedRecords}
+                    safeCompare={safeCompare}
+                />
+
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -2573,156 +2616,7 @@ const AttendanceRecordPage = () => {
                                     </div>
                                 </div>
 
-                                {/* Filters */}
-                                <Row className="g-3 align-items-end mb-3">
-                                    <Col md={3}>
-                                        <UniversalSearchableDropdown
-                                            label={<span className="small d-block mb-1">Company <span className="text-danger">*</span></span>}
-                                            options={companyOptions}
-                                            value={selectedCompany}
-                                            onChange={(e) => {
-                                                setSelectedCompany(e.target.value);
-                                                setSelectedLocation('');
-                                                setSelectedDepartment('');
-                                                setCurrentPage(1);
-                                            }}
-                                            placeholder="Select Company"
-                                            valueKey="value"
-                                            labelKey="label"
-                                            showIcon={false}
-                                            compact
-                                        />
-                                    </Col>
-                                    <Col md={2}>
-                                        <UniversalSearchableDropdown
-                                            label={<span className="small d-block mb-1">Location</span>}
-                                            options={locationOptions}
-                                            value={selectedLocation}
-                                            onChange={(e) => {
-                                                setSelectedLocation(e.target.value);
-                                                setSelectedDepartment('');
-                                                setCurrentPage(1);
-                                            }}
-                                            placeholder="All Locations"
-                                            valueKey="value"
-                                            labelKey="label"
-                                            disabled={!selectedCompany}
-                                            showIcon={false}
-                                            compact
-                                        />
-                                    </Col>
-                                    <Col md={2}>
-                                        <UniversalSearchableDropdown
-                                            label={<span className="small d-block mb-1">Department</span>}
-                                            options={departmentOptions}
-                                            value={selectedDepartment}
-                                            onChange={(e) => {
-                                                setSelectedDepartment(e.target.value);
-                                                setCurrentPage(1);
-                                            }}
-                                            placeholder="All Departments"
-                                            valueKey="value"
-                                            labelKey="label"
-                                            disabled={!selectedCompany}
-                                            showIcon={false}
-                                            compact
-                                        />
-                                    </Col>
-                                    <Col md={2}>
-                                        <UniversalSearchableDropdown
-                                            label={<span className="small d-block mb-1">Status</span>}
-                                            options={statusChoices}
-                                            value={selectedStatus}
-                                            onChange={(e) => {
-                                                setSelectedStatus(e.target.value);
-                                                setCurrentPage(1);
-                                            }}
-                                            placeholder="All Status"
-                                            valueKey="value"
-                                            labelKey="label"
-                                            showIcon={false}
-                                            compact
-                                        />
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label className="small mb-1">Date</Form.Label>
-                                            <Form.Control
-                                                type="date"
-                                                value={selectedDate}
-                                                onChange={(e) => {
-                                                    setSelectedDate(e.target.value);
-                                                    setCurrentPage(1);
-                                                }}
-                                                max={new Date().toISOString().split('T')[0]}
-                                                disabled={loadingStates.attendance}
-                                                style={{ height: '38px' }}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                {/* Filter Summary - SAFE */}
-                                {selectedCompany && selectedCompany !== '' && (
-                                    <div className="mt-2 mb-3">
-                                        <small className="text-muted">
-                                            <strong>Active Filters:</strong> Company: {(() => {
-                                                try {
-                                                    const company = companies.find(c => {
-                                                        try {
-                                                            return c && c.id !== undefined && c.id !== null && safeCompare(c.id, selectedCompany);
-                                                        } catch (e) {
-                                                            return false;
-                                                        }
-                                                    });
-                                                    return company?.name || 'Unknown';
-                                                } catch (e) {
-                                                    return 'Unknown';
-                                                }
-                                            })()}
-                                            {selectedLocation && selectedLocation !== '' && (() => {
-                                                try {
-                                                    const location = locations.find(l => {
-                                                        try {
-                                                            return l && l.id !== undefined && l.id !== null && safeCompare(l.id, selectedLocation);
-                                                        } catch (e) {
-                                                            return false;
-                                                        }
-                                                    });
-                                                    return <span> • Location: {location?.name || 'Unknown'}</span>;
-                                                } catch (e) {
-                                                    return <span> • Location: Unknown</span>;
-                                                }
-                                            })()}
-                                            {selectedDepartment && selectedDepartment !== '' && (() => {
-                                                try {
-                                                    const department = departments.find(d => {
-                                                        try {
-                                                            return d && d.id !== undefined && d.id !== null && safeCompare(d.id, selectedDepartment);
-                                                        } catch (e) {
-                                                            return false;
-                                                        }
-                                                    });
-                                                    return <span> • Department: {department?.name || 'Unknown'}</span>;
-                                                } catch (e) {
-                                                    return <span> • Department: Unknown</span>;
-                                                }
-                                            })()}
-                                            {selectedStatus && selectedStatus !== '' && <span> • Status: {(() => {
-                                                try {
-                                                    const status = statusChoices.find(s => s && s.value === selectedStatus);
-                                                    return status?.label || selectedStatus;
-                                                } catch (e) {
-                                                    return selectedStatus;
-                                                }
-                                            })()}</span>}
-                                            {searchTerm && searchTerm.trim() !== '' && <span> • Search: &quot;{searchTerm}&quot;</span>}
-                                            <span> • Showing {filteredAndSearchedRecords?.length || 0} record{(filteredAndSearchedRecords?.length || 0) !== 1 ? 's' : ''}</span>
-                                        </small>
-                                    </div>
-                                )}
-
-                                {/* Divider to separate filters from the search section */}
+                                {/* Divider to separate filters/header from the search section */}
                                 <hr className="my-3 text-muted opacity-25" />
 
                                 {/* Search Input Row (on right side, directly above table and after filters) */}
