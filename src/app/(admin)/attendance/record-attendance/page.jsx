@@ -2620,7 +2620,14 @@ const AttendanceRecordPage = () => {
                                 <hr className="my-3 text-muted opacity-25" />
 
                                 {/* Search Input Row (on right side, directly above table and after filters) */}
-                                <div className="d-flex justify-content-end mb-1">
+                                <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+                                    <div className="text-muted small">
+                                        {selectedCompany && filteredAndSearchedRecords.length > 0 && (
+                                            <>
+                                                Showing <span className="fw-semibold text-dark">{((currentPage - 1) * pageSize) + 1}</span> to <span className="fw-semibold text-dark">{Math.min(currentPage * pageSize, totalRecords)}</span> of <span className="fw-semibold text-dark">{totalRecords}</span> records
+                                            </>
+                                        )}
+                                    </div>
                                     <div style={{ width: 300 }}>
                                         <InputGroup size="sm">
                                             <InputGroup.Text className="bg-light border-end-0" style={{ height: '31px' }}>
@@ -2701,10 +2708,7 @@ const AttendanceRecordPage = () => {
 
                             {filteredAndSearchedRecords.length > 0 && (
                                 <CardFooter>
-                                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                                        <div className="text-muted small">
-                                            Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, totalRecords)} of {totalRecords} records
-                                        </div>
+                                    <div className="d-flex justify-content-end align-items-center">
                                         <PaginationBar
                                             info={{
                                                 currentPage: currentPage,
