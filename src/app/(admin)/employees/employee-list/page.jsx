@@ -4493,7 +4493,7 @@ const EmployeeListPage = () => {
                           department_id: e.target.value,
                         }))
                       }
-                      disabled={!exportConfig.company_id || exportLoading || exportUtilsLoading}>
+                      disabled={!exportConfig.company_id || !exportConfig.location_id || exportLoading || exportUtilsLoading}>
                       <option value="">All Departments</option>
                       {exportUtilsLoading ? (
                         <option disabled>Loading departments...</option>
