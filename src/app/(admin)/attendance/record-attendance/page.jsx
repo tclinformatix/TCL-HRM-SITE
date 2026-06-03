@@ -628,11 +628,9 @@ const AttendanceRecordPage = () => {
     // Sync searchInput state with URL parameter changes (e.g. browser navigation)
     useEffect(() => {
         const urlSearch = searchParams.get('search') || '';
-        if (urlSearch !== searchInput) {
-            setSearchInput(urlSearch);
-            setSearchTerm(urlSearch);
-        }
-    }, [searchParams, searchInput]);
+        setSearchInput(urlSearch);
+        setSearchTerm(urlSearch);
+    }, [searchParams]);
 
     // Sync state changes with URL query parameters
     useEffect(() => {
