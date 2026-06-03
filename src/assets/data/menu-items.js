@@ -747,6 +747,19 @@ export const MENU_ITEMS = [
     ],
   },
   {
+    key: 'procurement-management',
+    label: 'Procurement Management',
+    icon: 'ri:file-list-3-line',
+    children: [
+      {
+        key: 'raised-requisitions-for-purchase',
+        label: 'Raised Requisitions For Purchase',
+        url: '/procurement-management/raised-requisitions-for-purchase',
+        parentKey: 'procurement-management',
+      },
+    ],
+  },
+  {
     key: 'asset-management',
     label: 'Asset Management',
     icon: 'ri:archive-line',
