@@ -98,6 +98,7 @@ const HRLeaveRequestsPage = () => {
   const [selectedLeaveType, setSelectedLeaveType] = useState(() => searchParams.get('policy_id') || '')
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '')
   const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '')
+  const searchInputRef = useRef(searchInput)
   const [selectedLocation, setSelectedLocation] = useState(() => searchParams.get('location_id') || searchParams.get('location') || '') // ADD THIS LINE
   const [dateRange, setDateRange] = useState(() => ({
     start: searchParams.get('start_date') || '',
@@ -1520,14 +1521,18 @@ const HRLeaveRequestsPage = () => {
     return () => clearTimeout(timer)
   }, [searchInput])
 
+  useEffect(() => {
+    searchInputRef.current = searchInput
+  }, [searchInput])
+
   // Sync searchInput state with URL parameter changes (e.g. browser navigation)
   useEffect(() => {
     const urlSearch = searchParams.get('search') || ''
-    if (urlSearch !== searchInput) {
+    if (urlSearch !== searchInputRef.current) {
       setSearchInput(urlSearch)
       setSearchTerm(urlSearch)
     }
-  }, [searchParams, searchInput])
+  }, [searchParams])
 
   // Load requests when filters change
   useEffect(() => {
