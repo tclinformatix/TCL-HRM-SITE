@@ -4,6 +4,28 @@ import { useMemo } from 'react';
 import { Badge, Button } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
+const renderTimeHoursLines = (decimalHours) => {
+    if (!decimalHours || decimalHours === 0) {
+        return <span>0 hours</span>;
+    }
+
+    const hours = Math.floor(decimalHours);
+    const minutes = Math.round((decimalHours - hours) * 60);
+
+    if (hours === 0) {
+        return <span>{minutes} mins</span>;
+    } else if (minutes === 0) {
+        return <span>{hours} hour{hours > 1 ? 's' : ''}</span>;
+    } else {
+        return (
+            <div className="d-flex flex-column align-items-center" style={{ lineHeight: '1.2' }}>
+                <span>{hours} hour{hours > 1 ? 's' : ''}</span>
+                <span>{minutes} mins</span>
+            </div>
+        );
+    }
+};
+
 export const useAttendanceRecordTableConfig = ({
     formatTime,
     formatTimeHours,
@@ -68,8 +90,8 @@ export const useAttendanceRecordTableConfig = ({
             label: 'Work Hours',
             width: '100px',
             render: (value) => (
-                <Badge className="badge-soft-info fs-12 py-1 px-2">
-                    {formatTimeHours(value || 0)}
+                <Badge className="badge-outline-info fs-12 py-1 px-2 d-inline-flex justify-content-center align-items-center" style={{ minWidth: '75px' }}>
+                    {renderTimeHoursLines(value || 0)}
                 </Badge>
             )
         },
@@ -78,8 +100,8 @@ export const useAttendanceRecordTableConfig = ({
             label: 'Overtime Hours',
             width: '110px',
             render: (value) => (
-                <Badge className="badge-soft-warning fs-12 py-1 px-2">
-                    {formatTimeHours(value || 0)}
+                <Badge className="badge-outline-warning fs-12 py-1 px-2 d-inline-flex justify-content-center align-items-center" style={{ minWidth: '75px' }}>
+                    {renderTimeHoursLines(value || 0)}
                 </Badge>
             )
         },
