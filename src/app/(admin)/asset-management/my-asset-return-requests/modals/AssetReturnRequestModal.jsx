@@ -37,6 +37,7 @@ const AssetReturnRequestModal = ({
   categoryOptions = [],
   submitting = false,
   error = null,
+  initialData = null,
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [clientValidationError, setClientValidationError] = useTimedState('')
@@ -47,12 +48,12 @@ const AssetReturnRequestModal = ({
 
   useEffect(() => {
     if (show) {
-      setFormData(EMPTY_FORM)
+      setFormData(initialData || EMPTY_FORM)
       setClientValidationError('')
       setAssignmentOptions([])
       setSubCategoryOptions([])
     }
-  }, [show])
+  }, [show, initialData])
 
   // Load Sub Categories when Category changes
   useEffect(() => {

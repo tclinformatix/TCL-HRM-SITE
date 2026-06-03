@@ -9,9 +9,11 @@ import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import { usePagePermissions, usePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { assetRequestApi } from '../utils/assetRequestApi'
+import { assetReturnRequestApi } from '@/app/(admin)/asset-management/my-asset-return-requests/utils/assetReturnRequestApi'
+import AssetReturnRequestModal from '@/app/(admin)/asset-management/my-asset-return-requests/modals/AssetReturnRequestModal'
 import { showToast } from '@/utils/toast'
 import useTimedState from '@/hooks/useTimedState'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
@@ -63,6 +65,7 @@ const AssetRequestDetailsPage = () => {
   const recordHistory = useModal()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('my-asset-requests', ['view', 'update', 'submit', 'resubmit', 'delete'])
+  const { loading: returnPermissionsLoading, hasPermission: hasReturnPermission } = usePagePermissions('my-asset-return-requests', ['create'])
 
   const can = useMemo(
     () => ({
@@ -83,6 +86,13 @@ const AssetRequestDetailsPage = () => {
   const [actionLoading, setActionLoading] = useState(false)
   const [error, setError] = useTimedState('')
   const deleteModal = useModal()
+
+  // Return request states
+  const canCreateReturn = useMemo(() => hasReturnPermission('create'), [hasReturnPermission])
+  const returnModal = useModal()
+  const [returnCategories, setReturnCategories] = useState([])
+  const [returnSubmitting, setReturnSubmitting] = useState(false)
+  const [returnError, setReturnError] = useTimedState('')
 
   // Form State
   const [formData, setFormData] = useState({
@@ -169,6 +179,20 @@ const AssetRequestDetailsPage = () => {
             Array.isArray(subUtils?.sub_categories) ? subUtils.sub_categories.map((s) => ({ value: String(s.id), label: s.sub_category_name })) : [],
           )
         }
+
+        // Load Return categories if there is an assignment
+        if (details?.asset_assignment) {
+          try {
+            const returnUtils = await assetReturnRequestApi.getUtils(companyId)
+            setReturnCategories(
+              Array.isArray(returnUtils?.categories)
+                ? returnUtils.categories.map((c) => ({ value: String(c.id), label: c.name }))
+                : []
+            )
+          } catch (err) {
+            console.error('Failed to load return categories', err)
+          }
+        }
       }
     } catch (err) {
       setError(err?.message || 'Failed to load asset request details.')
@@ -176,7 +200,7 @@ const AssetRequestDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
-  }, [requestId, searchParams])
+  }, [requestId, searchParams, setReturnCategories])
 
   useEffect(() => {
     loadRequest()
@@ -285,12 +309,44 @@ const AssetRequestDetailsPage = () => {
     }
   }
 
-  if (permissionsLoading || pageLoading) {
+  const returnInitialData = useMemo(() => {
+    if (!request?.asset_assignment) return null
+    return {
+      category_id: String(request?.sub_category?.category?.id || request?.category || ''),
+      sub_category_id: String(request?.sub_category?.id || request?.sub_category || ''),
+      assignment: String(request?.asset_assignment?.assignment_id || ''),
+      reason: '',
+      condition: '',
+    }
+  }, [request])
+
+  const handleReturnSave = async (data) => {
+    setReturnSubmitting(true)
+    setReturnError('')
+    try {
+      const companyId = request?.company_information?.company_pk || request?.company || searchParams.get('company')
+      const response = await assetReturnRequestApi.create(data)
+      showToast('Asset return request created successfully.', 'success')
+      returnModal.hide()
+      const pk = response?.pk || response?.id
+      if (pk) {
+        router.push(`/asset-management/my-asset-return-requests/${pk}?company=${companyId}`)
+      } else {
+        await loadRequest()
+      }
+    } catch (err) {
+      setReturnError(err.message || 'Failed to create asset return request.')
+    } finally {
+      setReturnSubmitting(false)
+    }
+  }
+
+  if (permissionsLoading || returnPermissionsLoading || pageLoading) {
     return (
       <LoadingComponent
         subName="Asset Management"
         title="Asset Request Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+        message={permissionsLoading || returnPermissionsLoading ? 'Checking Permissions...' : 'Loading...'}
       />
     )
   }
@@ -335,6 +391,12 @@ const AssetRequestDetailsPage = () => {
                       <Button variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={deleteModal.show}>
                         <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
                         Delete Request
+                      </Button>
+                    )}
+                    {request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' && canCreateReturn && (
+                      <Button variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={returnModal.show}>
+                        <IconifyIcon icon="solar:undo-left-round-broken" className="me-1" />
+                        Return Asset
                       </Button>
                     )}
                     <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
@@ -618,8 +680,18 @@ const AssetRequestDetailsPage = () => {
 
                   {request?.asset_assignment && (
                     <Card>
-                      <CardHeader className="py-2">
+                      <CardHeader className="py-2 d-flex align-items-center justify-content-between">
                         <h6 className="mb-0">Assigned Asset</h6>
+                        {request.asset_assignment.status?.toUpperCase() === 'ASSIGNED' && canCreateReturn && (
+                          <Button
+                            variant="link"
+                            size="sm"
+                            className="p-0 text-decoration-none text-danger d-inline-flex align-items-center"
+                            onClick={returnModal.show}>
+                            <IconifyIcon icon="solar:undo-left-round-broken" className="me-1" />
+                            Return Asset
+                          </Button>
+                        )}
                       </CardHeader>
                       <CardBody className="p-0">
                         <Table borderless className="mb-0 align-middle">
@@ -693,6 +765,17 @@ const AssetRequestDetailsPage = () => {
           onHide={recordHistory.hide}
           fetchData={() => assetRequestApi.getHistory(requestId)}
           modelName={`Asset Request #${request?.request_code || request?.id || requestId}`}
+        />
+
+        <AssetReturnRequestModal
+          show={returnModal.open}
+          onHide={returnModal.hide}
+          onSave={handleReturnSave}
+          company={request?.company_information?.company_pk || request?.company || searchParams.get('company')}
+          categoryOptions={returnCategories}
+          submitting={returnSubmitting}
+          error={returnError}
+          initialData={returnInitialData}
         />
 
         <DeleteConfirmModal
