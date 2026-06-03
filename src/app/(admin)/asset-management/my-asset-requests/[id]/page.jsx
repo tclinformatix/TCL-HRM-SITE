@@ -682,7 +682,7 @@ const AssetRequestDetailsPage = () => {
                     <Card>
                       <CardHeader className="py-2 d-flex align-items-center justify-content-between">
                         <h6 className="mb-0">Assigned Asset</h6>
-                        {request.asset_assignment.status?.toUpperCase() === 'ASSIGNED' && canCreateReturn && (
+                        {request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' && canCreateReturn && (
                           <Button
                             variant="link"
                             size="sm"
@@ -696,23 +696,23 @@ const AssetRequestDetailsPage = () => {
                       <CardBody className="p-0">
                         <Table borderless className="mb-0 align-middle">
                           <tbody>
-                            {request.asset_assignment.status?.toUpperCase() !== 'PENDING' && (
+                            {request?.asset_assignment?.status?.toUpperCase() !== 'PENDING' && (
                               <>
                                 <tr>
                                   <td className="text-muted ps-3 py-2 small">Asset Name</td>
                                   <td
                                     className="text-end pe-3 py-2 fw-medium text-primary cursor-pointer hover-underline"
                                     onClick={() => router.push(`/asset-management/asset/${request.asset_assignment.asset_id}`)}>
-                                    {toText(request.asset_assignment.asset_name)}
+                                    {toText(request?.asset_assignment?.asset_name)}
                                   </td>
                                 </tr>
                                 <tr>
                                   <td className="text-muted ps-3 py-2 small">Category</td>
-                                  <td className="text-end pe-3 py-2">{toText(request.asset_assignment.asset_category)}</td>
+                                  <td className="text-end pe-3 py-2">{toText(request?.asset_assignment?.asset_category)}</td>
                                 </tr>
                                 <tr>
                                   <td className="text-muted ps-3 py-2 small">Sub Category</td>
-                                  <td className="text-end pe-3 py-2">{toText(request.asset_assignment.asset_sub_category)}</td>
+                                  <td className="text-end pe-3 py-2">{toText(request?.asset_assignment?.asset_sub_category)}</td>
                                 </tr>
                               </>
                             )}
@@ -720,9 +720,9 @@ const AssetRequestDetailsPage = () => {
                               <td className="text-muted ps-3 py-2 small">Status</td>
                               <td className="text-end pe-3 py-2">
                                 <Badge 
-                                  bg={request.asset_assignment.status?.toUpperCase() === 'ASSIGNED' ? 'success' : 'warning'} 
-                                  className={`bg-opacity-10 fw-normal ${request.asset_assignment.status?.toUpperCase() === 'ASSIGNED' ? 'text-success' : 'text-warning'}`}>
-                                  {toText(request.asset_assignment.status)}
+                                  bg={request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' ? 'success' : 'warning'} 
+                                  className={`bg-opacity-10 fw-normal ${request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' ? 'text-success' : 'text-warning'}`}>
+                                  {toText(request?.asset_assignment?.status)}
                                 </Badge>
                               </td>
                             </tr>
@@ -734,7 +734,7 @@ const AssetRequestDetailsPage = () => {
                 </div>
               </Col>
             </Row>
-            {(request.can_submit || request.can_resubmit) && (
+            {(request?.can_submit || request?.can_resubmit) && (
               <Row className="mt-3">
                 <Col xl={12} className="d-flex justify-content-end gap-2">
                   {canSubmit && (
