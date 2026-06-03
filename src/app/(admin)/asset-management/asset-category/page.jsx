@@ -52,6 +52,14 @@ const AssetCategoryPage = () => {
     isSuperUser,
   } = usePagePermissions('asset-category', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
 
+  const { loading: fieldReqPermissionsLoading, hasPermission: hasFieldReqPermission } = usePagePermissions('asset-field-requirement', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+  ])
+
   const [requirementsCategory, setRequirementsCategory] = useState(null)
 
   const can = useMemo(
@@ -64,6 +72,17 @@ const AssetCategoryPage = () => {
     }),
     [hasPermission],
   ) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fieldReqCan = useMemo(
+    () => ({
+      view: hasFieldReqPermission('view'),
+      create: hasFieldReqPermission('create'),
+      update: hasFieldReqPermission('update'),
+      delete: hasFieldReqPermission('delete'),
+      auditView: hasFieldReqPermission('audit-view'),
+    }),
+    [hasFieldReqPermission],
+  )
 
   const patchUrl = useUrlFilter()
 
@@ -438,9 +457,9 @@ const AssetCategoryPage = () => {
   })
 
   // ── Guard ─────────────────────────────────────────────────────────────────
-  if (permissionsLoading || initLoading) {
+  if (permissionsLoading || initLoading || fieldReqPermissionsLoading) {
     return (
-      <LoadingComponent subName="Asset Management" title="Asset Categories" message={permissionsLoading ? 'Checking Permissions…' : 'Loading…'} />
+      <LoadingComponent subName="Asset Management" title="Asset Categories" message={permissionsLoading || fieldReqPermissionsLoading ? 'Checking Permissions…' : 'Loading…'} />
     )
   }
 
@@ -518,6 +537,7 @@ const AssetCategoryPage = () => {
           requirementLevels={requirementLevels}
           loading={requirementsLoading}
           error={requirementsError}
+          can={fieldReqCan}
         />
 
         <AssetCategoryFieldPermissionsModal
