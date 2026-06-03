@@ -206,6 +206,10 @@ const AttendanceRecordPage = () => {
     // Summary States
     const [summaryData, setSummaryData] = useState({
         total_records: 0,
+        present_count: 0,
+        late_count: 0,
+        half_day_count: 0,
+        absent_count: 0,
         status_breakdown: {},
         department_breakdown: {},
         location_breakdown: {},
@@ -501,7 +505,11 @@ const AttendanceRecordPage = () => {
                 setTotalRecords(paginatedData.count || 0);
 
                 setSummaryData({
-                    total_records: paginatedData.count || 0,
+                    total_records: data.summary?.total_records || paginatedData.count || 0,
+                    present_count: data.summary?.present_count || 0,
+                    late_count: data.summary?.late_count || 0,
+                    half_day_count: data.summary?.half_day_count || 0,
+                    absent_count: data.summary?.absent_count || 0,
                     status_breakdown: data.summary?.status_breakdown || {},
                     department_breakdown: data.summary?.department_breakdown || {},
                     location_breakdown: data.summary?.location_breakdown || {},
@@ -726,22 +734,18 @@ const AttendanceRecordPage = () => {
 
 
 
-    // Optimized attendance statistics
+    // Optimized attendance statistics derived from summaryData
     const attendanceStats = useMemo(() => {
-        if (!filteredAndSearchedRecords.length) {
-            return { totalAttendance: 0, presentCount: 0, absentCount: 0, lateCount: 0, halfDayCount: 0, attendancePercentage: 0 };
-        }
-
-        const totalRecords = filteredAndSearchedRecords.length;
-        const presentCount = filteredAndSearchedRecords.filter(r => r?.status === 'present').length;
-        const absentCount = filteredAndSearchedRecords.filter(r => r?.status === 'absent').length;
-        const lateCount = filteredAndSearchedRecords.filter(r => r?.status === 'late').length;
-        const halfDayCount = filteredAndSearchedRecords.filter(r => r?.status === 'half day').length;
+        const totalRecords = summaryData.total_records || 0;
+        const presentCount = summaryData.present_count || 0;
+        const absentCount = summaryData.absent_count || 0;
+        const lateCount = summaryData.late_count || 0;
+        const halfDayCount = summaryData.half_day_count || 0;
         const totalAttendance = presentCount + lateCount + halfDayCount;
-        const attendancePercentage = ((totalAttendance / totalRecords) * 100).toFixed(1);
+        const attendancePercentage = totalRecords > 0 ? ((totalAttendance / totalRecords) * 100).toFixed(1) : '0';
 
         return { totalAttendance, presentCount, absentCount, lateCount, halfDayCount, attendancePercentage };
-    }, [filteredAndSearchedRecords]);
+    }, [summaryData]);
 
     // ✅ PERMISSIONS: Protected sync function
     const syncFromBiotime = useCallback(async () => {
@@ -2278,6 +2282,74 @@ const AttendanceRecordPage = () => {
                         border: 1px solid #4a5358 !important;
                         font-weight: 500 !important;
                     }
+                    .table th {
+                        text-align: center !important;
+                    }
+                    
+                    /* Custom Unified Stat Cards Theme */
+                    .card-stat-records {
+                        background-color: rgba(93, 109, 126, 0.08) !important;
+                        border: 1px solid rgba(93, 109, 126, 0.15) !important;
+                    }
+                    .card-stat-records .avatar-sm {
+                        background-color: #5d6d7e !important;
+                    }
+
+                    .card-stat-present {
+                        background-color: rgba(121, 185, 125, 0.08) !important;
+                        border: 1px solid rgba(121, 185, 125, 0.15) !important;
+                    }
+                    .card-stat-present .avatar-sm {
+                        background-color: #79b97d !important;
+                    }
+
+                    .card-stat-late {
+                        background-color: rgba(222, 151, 63, 0.08) !important;
+                        border: 1px solid rgba(222, 151, 63, 0.15) !important;
+                    }
+                    .card-stat-late .avatar-sm {
+                        background-color: #de973f !important;
+                    }
+
+                    .card-stat-halfday {
+                        background-color: rgba(97, 181, 201, 0.08) !important;
+                        border: 1px solid rgba(97, 181, 201, 0.15) !important;
+                    }
+                    .card-stat-halfday .avatar-sm {
+                        background-color: #61b5c9 !important;
+                    }
+
+                    .card-stat-onleave {
+                        background-color: rgba(166, 166, 166, 0.08) !important;
+                        border: 1px solid rgba(166, 166, 166, 0.15) !important;
+                    }
+                    .card-stat-onleave .avatar-sm {
+                        background-color: #a6a6a6 !important;
+                    }
+
+                    .card-stat-holiday {
+                        background-color: rgba(243, 156, 18, 0.08) !important;
+                        border: 1px solid rgba(243, 156, 18, 0.15) !important;
+                    }
+                    .card-stat-holiday .avatar-sm {
+                        background-color: #f39c12 !important;
+                    }
+
+                    .card-stat-exchanged {
+                        background-color: rgba(74, 83, 88, 0.08) !important;
+                        border: 1px solid rgba(74, 83, 88, 0.15) !important;
+                    }
+                    .card-stat-exchanged .avatar-sm {
+                        background-color: #4a5358 !important;
+                    }
+
+                    .card-stat-absent {
+                        background-color: rgba(214, 111, 106, 0.08) !important;
+                        border: 1px solid rgba(214, 111, 106, 0.15) !important;
+                    }
+                    .card-stat-absent .avatar-sm {
+                        background-color: #d66f6a !important;
+                    }
                 `}</style>
                 <PageTitle subName="Attendance Management" title="Attendance Records" />
 
@@ -2293,92 +2365,137 @@ const AttendanceRecordPage = () => {
                 )}
 
                 {/* Summary Cards */}
-                <Row className="mb-4">
-                    <Col xl={2} md={4}>
-                        <Card className="bg-primary bg-opacity-10 border-primary">
-                            <CardBody>
+                <Row className="row-cols-1 row-cols-sm-2 row-cols-md-4 row-cols-xl-8 g-3 mb-4">
+                    {/* Total Records */}
+                    <Col>
+                        <Card className="card-stat-records h-100 mb-0">
+                            <CardBody className="p-3">
                                 <div className="d-flex align-items-center">
-                                    <div className="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center me-3">
+                                    <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
                                         <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-18" />
                                     </div>
-                                    <div>
-                                        <h4 className="mb-0">{filteredAndSearchedRecords.length}</h4>
-                                        <p className="text-muted mb-0">Total Records</p>
+                                    <div className="overflow-hidden">
+                                        <h4 className="mb-0 text-truncate">{totalRecords}</h4>
+                                        <p className="text-muted mb-0 text-truncate fs-12">Total Records</p>
                                     </div>
                                 </div>
                             </CardBody>
                         </Card>
                     </Col>
-                    <Col xl={2} md={4}>
-                        <Card className="bg-info bg-opacity-10 border-info">
-                            <CardBody>
+
+                    {/* Present */}
+                    <Col>
+                        <Card className="card-stat-present h-100 mb-0">
+                            <CardBody className="p-3">
                                 <div className="d-flex align-items-center">
-                                    <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
-                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                                    </div>
-                                    <div>
-                                        <h4 className="mb-0">{attendanceStats.totalAttendance}</h4>
-                                        <p className="text-muted mb-0">Total Attendance</p>
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col xl={2} md={4}>
-                        <Card className="bg-success bg-opacity-10 border-success">
-                            <CardBody>
-                                <div className="d-flex align-items-center">
-                                    <div className="avatar-sm bg-success rounded-circle d-flex align-items-center justify-content-center me-3">
+                                    <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
                                         <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
                                     </div>
-                                    <div>
-                                        <h4 className="mb-0">{attendanceStats.presentCount}</h4>
-                                        <p className="text-muted mb-0">Present</p>
+                                    <div className="overflow-hidden">
+                                        <h4 className="mb-0 text-truncate">{summaryData.present_count || 0}</h4>
+                                        <p className="text-muted mb-0 text-truncate fs-12">Present</p>
                                     </div>
                                 </div>
                             </CardBody>
                         </Card>
                     </Col>
-                    <Col xl={2} md={4}>
-                        <Card className="bg-danger bg-opacity-10 border-danger">
-                            <CardBody>
+
+                    {/* Late */}
+                    <Col>
+                        <Card className="card-stat-late h-100 mb-0">
+                            <CardBody className="p-3">
                                 <div className="d-flex align-items-center">
-                                    <div className="avatar-sm bg-danger rounded-circle d-flex align-items-center justify-content-center me-3">
+                                    <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
+                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div className="overflow-hidden">
+                                        <h4 className="mb-0 text-truncate">{summaryData.late_count || 0}</h4>
+                                        <p className="text-muted mb-0 text-truncate fs-12">Late</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+
+                    {/* Half Day */}
+                    <Col>
+                        <Card className="card-stat-halfday h-100 mb-0">
+                            <CardBody className="p-3">
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
+                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div className="overflow-hidden">
+                                        <h4 className="mb-0 text-truncate">{summaryData.half_day_count || 0}</h4>
+                                        <p className="text-muted mb-0 text-truncate fs-12">Half Day</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+
+                    {/* On Leave */}
+                    <Col>
+                        <Card className="card-stat-onleave h-100 mb-0">
+                            <CardBody className="p-3">
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
+                                        <IconifyIcon icon="solar:calendar-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div className="overflow-hidden">
+                                        <h4 className="mb-0 text-truncate">{summaryData.on_leave_count || 0}</h4>
+                                        <p className="text-muted mb-0 text-truncate fs-12">On Leave</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+
+                    {/* Holiday */}
+                    <Col>
+                        <Card className="card-stat-holiday h-100 mb-0">
+                            <CardBody className="p-3">
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
+                                        <IconifyIcon icon="solar:sun-fog-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div className="overflow-hidden">
+                                        <h4 className="mb-0 text-truncate">{summaryData.holiday_count || 0}</h4>
+                                        <p className="text-muted mb-0 text-truncate fs-12">Holiday</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+
+                    {/* Exchanged Leave */}
+                    <Col>
+                        <Card className="card-stat-exchanged h-100 mb-0">
+                            <CardBody className="p-3">
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
+                                        <IconifyIcon icon="solar:refresh-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div className="overflow-hidden">
+                                        <h4 className="mb-0 text-truncate">{summaryData.exchanged_leave_count || 0}</h4>
+                                        <p className="text-muted mb-0 text-truncate fs-12">Exchanged Leave</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+
+                    {/* Absent */}
+                    <Col>
+                        <Card className="card-stat-absent h-100 mb-0">
+                            <CardBody className="p-3">
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
                                         <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
                                     </div>
-                                    <div>
-                                        <h4 className="mb-0">{attendanceStats.absentCount}</h4>
-                                        <p className="text-muted mb-0">Absent</p>
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col xl={2} md={4}>
-                        <Card className="bg-warning bg-opacity-10 border-warning">
-                            <CardBody>
-                                <div className="d-flex align-items-center">
-                                    <div className="avatar-sm bg-warning rounded-circle d-flex align-items-center justify-content-center me-3">
-                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                                    </div>
-                                    <div>
-                                        <h4 className="mb-0">{attendanceStats.lateCount}</h4>
-                                        <p className="text-muted mb-0">Late</p>
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col xl={2} md={4}>
-                        <Card className="bg-info bg-opacity-10 border-info">
-                            <CardBody>
-                                <div className="d-flex align-items-center">
-                                    <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
-                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                                    </div>
-                                    <div>
-                                        <h4 className="mb-0">{attendanceStats.halfDayCount}</h4>
-                                        <p className="text-muted mb-0">Half Day</p>
+                                    <div className="overflow-hidden">
+                                        <h4 className="mb-0 text-truncate">{summaryData.absent_count || 0}</h4>
+                                        <p className="text-muted mb-0 text-truncate fs-12">Absent</p>
                                     </div>
                                 </div>
                             </CardBody>
