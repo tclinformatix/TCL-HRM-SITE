@@ -27,10 +27,7 @@ const MessFoodingDetailsPage = () => {
   const pk = params?.pk
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-config', [
-    'view',
-    'update',
-  ])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-config', ['view', 'update'])
 
   const can = useMemo(
     () => ({
@@ -66,7 +63,7 @@ const MessFoodingDetailsPage = () => {
       // Load utils (companies/locations)
       const utils = await messFoodingApi.getUtils(null)
       setCompanies(utils.companies || [])
-      
+
       const companyId = data?.company_information?.id || data?.company
       if (companyId) {
         const locUtils = await messFoodingApi.getUtils(companyId)
@@ -77,7 +74,7 @@ const MessFoodingDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
-  }, [pk])
+  }, [pk, setError])
 
   useEffect(() => {
     loadRecord()
@@ -151,8 +148,7 @@ const MessFoodingDetailsPage = () => {
                   onClick={() => {
                     const params = new URLSearchParams(searchParams.toString())
                     router.push(`/mess-fooding/mess-fooding-config?${params.toString()}`)
-                  }}
-                >
+                  }}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
                 </Button>
@@ -179,8 +175,7 @@ const MessFoodingDetailsPage = () => {
                       size="sm"
                       className="d-inline-flex align-items-center text-nowrap"
                       onClick={handleSaveEdit}
-                      disabled={savingEdit}
-                    >
+                      disabled={savingEdit}>
                       {savingEdit ? (
                         <>
                           <Spinner animation="border" size="sm" className="me-1" />
@@ -205,7 +200,9 @@ const MessFoodingDetailsPage = () => {
             <Col xl={12}>
               <Card>
                 <CardHeader className="py-2 d-flex align-items-center justify-content-between">
-                  <h6 className="mb-0 text-uppercase fw-bold text-muted" style={{ fontSize: '12px' }}>Update Mess Fooding</h6>
+                  <h6 className="mb-0 text-uppercase fw-bold text-muted" style={{ fontSize: '12px' }}>
+                    Update Mess Fooding
+                  </h6>
                   <small className="text-muted">Company is read-only.</small>
                 </CardHeader>
                 <CardBody>

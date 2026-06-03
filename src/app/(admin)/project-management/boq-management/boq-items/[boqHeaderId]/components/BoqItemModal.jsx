@@ -99,6 +99,20 @@ const BoqItemModal = ({
 
                     <Row className="g-3">
 
+                        {/* Item Name */}
+                        <Col md={12}>
+                            <Form.Group>
+                                <Form.Label>Item Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    value={formData.item_name}
+                                    onChange={e => set('item_name', e.target.value)}
+                                    placeholder="Item name…"
+                                    required
+                                />
+                            </Form.Group>
+                        </Col>
+
                         {/* Work Breakdown */}
                         <Col md={6}>
                             <Form.Group>
@@ -133,20 +147,6 @@ const BoqItemModal = ({
                                     }
                                     required
                                     showIcon={false}
-                                />
-                            </Form.Group>
-                        </Col>
-
-                        {/* Item Name */}
-                        <Col md={12}>
-                            <Form.Group>
-                                <Form.Label>Item Name <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
-                                    type="text"
-                                    value={formData.item_name}
-                                    onChange={e => set('item_name', e.target.value)}
-                                    placeholder="Item name…"
-                                    required
                                 />
                             </Form.Group>
                         </Col>

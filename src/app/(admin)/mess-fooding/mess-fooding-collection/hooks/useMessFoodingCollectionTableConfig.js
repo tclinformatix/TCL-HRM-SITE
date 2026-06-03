@@ -26,13 +26,12 @@ export const useMessFoodingCollectionTableConfig = ({
         key: 'employee_name',
         label: 'Employee',
         render: (val, item) => (
-          <div 
-            className="cursor-pointer" 
+          <div
+            className="cursor-pointer"
             onClick={(e) => {
               e.stopPropagation()
               onOpenDetails(item, 'view')
-            }}
-          >
+            }}>
             <div className="fw-medium text-dark text-underline-hover">{val || 'N/A'}</div>
             <div className="fs-12 text-muted">{item.employee_id_display}</div>
           </div>
@@ -41,20 +40,12 @@ export const useMessFoodingCollectionTableConfig = ({
       {
         key: 'pay_period_name',
         label: 'Pay Period',
-        render: (val) => (
-          <div className="fw-medium text-dark">
-            {val || 'N/A'}
-          </div>
-        ),
+        render: (val) => <div className="fw-medium text-dark">{val || 'N/A'}</div>,
       },
       {
         key: 'date',
         label: 'Date',
-        render: (val) => (
-          <div className="fw-medium text-dark">
-            {formatDate(val) || 'N/A'}
-          </div>
-        ),
+        render: (val) => <div className="fw-medium text-dark">{formatDate(val) || 'N/A'}</div>,
       },
       {
         key: 'amount',
@@ -77,23 +68,14 @@ export const useMessFoodingCollectionTableConfig = ({
                       if (e.key === 'Escape') setEditingId(null)
                     }}
                   />
-                  <Button 
-                    variant="primary"
-                    disabled={submittingInline}
-                    onClick={() => onSaveInline(item.pk)}
-                    title="Save"
-                  >
+                  <Button variant="primary" disabled={submittingInline} onClick={() => onSaveInline(item.pk)} title="Save">
                     <IconifyIcon icon="solar:check-read-bold" width={16} />
                   </Button>
                 </InputGroup>
               </div>
             )
           }
-          return (
-            <div className="fw-bold text-danger">
-              {val ? Number(val).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '0.00'}
-            </div>
-          )
+          return <div className="fw-bold text-danger">{val ? Number(val).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '0.00'}</div>
         },
       },
     ],
@@ -137,7 +119,7 @@ export const useMessFoodingCollectionTableConfig = ({
         },
       },
     ],
-    [can, deleteConfirmModal, setSelected, setDeleteError, onOpenDetails, setEditingId, setEditingAmount],
+    [can, deleteConfirmModal, setSelected, setDeleteError, onOpenDetails, setEditingId, setEditingAmount, editingId],
   )
 
   return { columns, actions }
