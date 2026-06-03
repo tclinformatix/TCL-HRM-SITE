@@ -45,8 +45,8 @@ const AttendanceRecordTableSection = ({
     onCustomRangeExport,
 }) => {
     return (
-        <Card>
-            <CardHeader className="border-bottom">
+        <Card className="border-0 shadow-sm animate__animated animate__fadeIn">
+            <CardHeader className="border-bottom bg-light bg-opacity-50 py-3">
                 {/* Title and Action Buttons Row */}
                 <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                     <CardTitle as={'h4'} className="mb-0">
@@ -257,7 +257,7 @@ const AttendanceRecordTableSection = ({
                         loading={loadingStates.attendance}
                         emptyText="No attendance records found."
                         striped={false}
-                        bordered={true}
+                        bordered={false}
                         showSerial={true}
                         srStartsFrom={((currentPage - 1) * pageSize)}
                     />

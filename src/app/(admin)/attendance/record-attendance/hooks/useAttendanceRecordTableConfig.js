@@ -4,6 +4,14 @@ import { useMemo } from 'react';
 import { Badge, Button } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
+const capitalizeStatus = (status) => {
+    if (!status) return '';
+    return status
+        .split(/[_\s]+/)
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(' ');
+};
+
 const renderTimeHoursLines = (decimalHours) => {
     if (!decimalHours || decimalHours === 0) {
         return <span>0 hours</span>;
@@ -89,30 +97,33 @@ export const useAttendanceRecordTableConfig = ({
             key: 'workhours',
             label: 'Work Hours',
             width: '100px',
+            align: 'center',
             render: (value) => (
-                <Badge className="badge-outline-info fs-12 py-1 px-2 d-inline-flex justify-content-center align-items-center" style={{ minWidth: '75px' }}>
+                <div className="fw-semibold fs-13" style={{ color: '#61b5c9' }}>
                     {renderTimeHoursLines(value || 0)}
-                </Badge>
+                </div>
             )
         },
         {
             key: 'overtime_hours',
             label: 'Overtime Hours',
             width: '110px',
+            align: 'center',
             render: (value) => (
-                <Badge className="badge-outline-warning fs-12 py-1 px-2 d-inline-flex justify-content-center align-items-center" style={{ minWidth: '75px' }}>
+                <div className="fw-semibold fs-13" style={{ color: '#de973f' }}>
                     {renderTimeHoursLines(value || 0)}
-                </Badge>
+                </div>
             )
         },
         {
             key: 'status',
             label: 'Status',
             width: '90px',
+            align: 'center',
             render: (value, record) => (
-                <div className="d-flex align-items-center gap-1">
+                <div className="d-flex align-items-center justify-content-center gap-1">
                     <Badge className={`badge-soft-${getStatusColor(value)} fs-12 py-1 px-2`}>
-                        {value || 'No Status'}
+                        {capitalizeStatus(value) || 'No Status'}
                     </Badge>
                     {record.is_locked && (
                         <IconifyIcon
@@ -128,6 +139,7 @@ export const useAttendanceRecordTableConfig = ({
             key: 'display_notes',
             label: 'Notes/Remarks',
             width: '110px',
+            align: 'center',
             render: (value, record) => {
                 const hasNotes = !!record.display_notes;
                 const hasRemarks = !!record.manually_attendance_notes;
@@ -149,7 +161,7 @@ export const useAttendanceRecordTableConfig = ({
                 );
             }
         }
-    ], [formatTime, formatTimeHours, getStatusColor, handleNotesView]);
+    ], [formatTime, getStatusColor, handleNotesView]);
 
     const actions = useMemo(() => [
         {

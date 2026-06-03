@@ -74,6 +74,14 @@ const sanitizePercentage = (value, defaultValue = 0) => {
     return parseFloat(percentage.toFixed(2));
 };
 
+const capitalizeStatus = (status) => {
+    if (!status) return '';
+    return status
+        .split(/[_\s]+/)
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(' ');
+};
+
 const AttendanceRecordPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
@@ -339,7 +347,9 @@ const AttendanceRecordPage = () => {
     // Dynamic fetch filter options using the utils API
     const fetchFiltersData = useCallback(async (companyId = selectedCompany, locationId = selectedLocation) => {
         try {
-            updateLoadingState('initial', true);
+            if (!initialDataFetched.current) {
+                updateLoadingState('initial', true);
+            }
 
             const params = new URLSearchParams();
             if (companyId) {
@@ -390,6 +400,7 @@ const AttendanceRecordPage = () => {
             showAlert('Failed to load filter options', 'danger');
         } finally {
             updateLoadingState('initial', false);
+            initialDataFetched.current = true;
         }
     }, [API_BASE_URL, API_TOKEN, selectedCompany, selectedLocation, updateLoadingState, showAlert]);
 
@@ -2375,7 +2386,13 @@ const AttendanceRecordPage = () => {
                                         <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-18" />
                                     </div>
                                     <div className="overflow-hidden">
-                                        <h4 className="mb-0 text-truncate">{totalRecords}</h4>
+                                        <h4 className="mb-0 text-truncate">
+                                            {loadingStates.attendance ? (
+                                                <Spinner animation="border" size="sm" />
+                                            ) : (
+                                                totalRecords
+                                            )}
+                                        </h4>
                                         <p className="text-muted mb-0 text-truncate fs-12">Total Records</p>
                                     </div>
                                 </div>
@@ -2392,7 +2409,13 @@ const AttendanceRecordPage = () => {
                                         <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
                                     </div>
                                     <div className="overflow-hidden">
-                                        <h4 className="mb-0 text-truncate">{summaryData.present_count || 0}</h4>
+                                        <h4 className="mb-0 text-truncate">
+                                            {loadingStates.attendance ? (
+                                                <Spinner animation="border" size="sm" />
+                                            ) : (
+                                                summaryData.present_count || 0
+                                            )}
+                                        </h4>
                                         <p className="text-muted mb-0 text-truncate fs-12">Present</p>
                                     </div>
                                 </div>
@@ -2409,7 +2432,13 @@ const AttendanceRecordPage = () => {
                                         <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
                                     </div>
                                     <div className="overflow-hidden">
-                                        <h4 className="mb-0 text-truncate">{summaryData.late_count || 0}</h4>
+                                        <h4 className="mb-0 text-truncate">
+                                            {loadingStates.attendance ? (
+                                                <Spinner animation="border" size="sm" />
+                                            ) : (
+                                                summaryData.late_count || 0
+                                            )}
+                                        </h4>
                                         <p className="text-muted mb-0 text-truncate fs-12">Late</p>
                                     </div>
                                 </div>
@@ -2426,7 +2455,13 @@ const AttendanceRecordPage = () => {
                                         <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
                                     </div>
                                     <div className="overflow-hidden">
-                                        <h4 className="mb-0 text-truncate">{summaryData.half_day_count || 0}</h4>
+                                        <h4 className="mb-0 text-truncate">
+                                            {loadingStates.attendance ? (
+                                                <Spinner animation="border" size="sm" />
+                                            ) : (
+                                                summaryData.half_day_count || 0
+                                            )}
+                                        </h4>
                                         <p className="text-muted mb-0 text-truncate fs-12">Half Day</p>
                                     </div>
                                 </div>
@@ -2443,7 +2478,13 @@ const AttendanceRecordPage = () => {
                                         <IconifyIcon icon="solar:calendar-broken" className="text-white fs-18" />
                                     </div>
                                     <div className="overflow-hidden">
-                                        <h4 className="mb-0 text-truncate">{summaryData.on_leave_count || 0}</h4>
+                                        <h4 className="mb-0 text-truncate">
+                                            {loadingStates.attendance ? (
+                                                <Spinner animation="border" size="sm" />
+                                            ) : (
+                                                summaryData.on_leave_count || 0
+                                            )}
+                                        </h4>
                                         <p className="text-muted mb-0 text-truncate fs-12">On Leave</p>
                                     </div>
                                 </div>
@@ -2460,7 +2501,13 @@ const AttendanceRecordPage = () => {
                                         <IconifyIcon icon="solar:sun-fog-broken" className="text-white fs-18" />
                                     </div>
                                     <div className="overflow-hidden">
-                                        <h4 className="mb-0 text-truncate">{summaryData.holiday_count || 0}</h4>
+                                        <h4 className="mb-0 text-truncate">
+                                            {loadingStates.attendance ? (
+                                                <Spinner animation="border" size="sm" />
+                                            ) : (
+                                                summaryData.holiday_count || 0
+                                            )}
+                                        </h4>
                                         <p className="text-muted mb-0 text-truncate fs-12">Holiday</p>
                                     </div>
                                 </div>
@@ -2477,7 +2524,13 @@ const AttendanceRecordPage = () => {
                                         <IconifyIcon icon="solar:refresh-broken" className="text-white fs-18" />
                                     </div>
                                     <div className="overflow-hidden">
-                                        <h4 className="mb-0 text-truncate">{summaryData.exchanged_leave_count || 0}</h4>
+                                        <h4 className="mb-0 text-truncate">
+                                            {loadingStates.attendance ? (
+                                                <Spinner animation="border" size="sm" />
+                                            ) : (
+                                                summaryData.exchanged_leave_count || 0
+                                            )}
+                                        </h4>
                                         <p className="text-muted mb-0 text-truncate fs-12">Exchanged Leave</p>
                                     </div>
                                 </div>
@@ -2494,7 +2547,13 @@ const AttendanceRecordPage = () => {
                                         <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
                                     </div>
                                     <div className="overflow-hidden">
-                                        <h4 className="mb-0 text-truncate">{summaryData.absent_count || 0}</h4>
+                                        <h4 className="mb-0 text-truncate">
+                                            {loadingStates.attendance ? (
+                                                <Spinner animation="border" size="sm" />
+                                            ) : (
+                                                summaryData.absent_count || 0
+                                            )}
+                                        </h4>
                                         <p className="text-muted mb-0 text-truncate fs-12">Absent</p>
                                     </div>
                                 </div>
@@ -2927,7 +2986,7 @@ const AttendanceRecordPage = () => {
                                                         <p className="mb-1">Day: {reportData.report_date.weekday}</p>
                                                         <p className="mb-0">Status:
                                                             <Badge className={`badge-soft-${getStatusColor(reportData.attendance_data?.status)} ms-2`}>
-                                                                {reportData.attendance_data?.status || 'No Record'}
+                                                                {capitalizeStatus(reportData.attendance_data?.status) || 'No Record'}
                                                             </Badge>
                                                         </p>
                                                     </>
@@ -3194,7 +3253,7 @@ const AttendanceRecordPage = () => {
                                                         <td>{record.total_worked_hours}h</td>
                                                         <td>
                                                             <Badge className={`badge-soft-${getStatusColor(record.status)} fs-11`}>
-                                                                {record.status}
+                                                                {capitalizeStatus(record.status)}
                                                             </Badge>
                                                             {record.is_holiday && (
                                                                 <IconifyIcon icon="solar:calendar-broken" className="text-warning ms-1" title="Holiday" />
