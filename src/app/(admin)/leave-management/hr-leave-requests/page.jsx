@@ -96,7 +96,7 @@ const HRLeaveRequestsPage = () => {
   const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || 'Pending')
   const [selectedEmployee, setSelectedEmployee] = useState(() => searchParams.get('employee_id') || '')
   const [selectedLeaveType, setSelectedLeaveType] = useState(() => searchParams.get('policy_id') || '')
-  const [selectedRequestId] = useState(() => searchParams.get('id') || '')
+  const [selectedRequestId, setSelectedRequestId] = useState(() => searchParams.get('id') || '')
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '')
   const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '')
   const searchInputRef = useRef(searchInput)
@@ -1828,13 +1828,15 @@ const HRLeaveRequestsPage = () => {
                 setSelectedStatus('Pending')
                 setSelectedLeaveType('')
                 setSelectedEmployee('')
+                setSelectedRequestId('')
                 setSearchTerm('')
                 setSearchInput('')
                 setDateRange({ start: '', end: '' })
                 setCurrentPage(1)
               }}
               canResetFilter={Boolean(
-                selectedLocation ||
+                selectedRequestId ||
+                  selectedLocation ||
                   (selectedStatus && selectedStatus !== 'Pending') ||
                   selectedLeaveType ||
                   selectedEmployee ||
