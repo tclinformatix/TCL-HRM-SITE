@@ -84,6 +84,14 @@ const AssetSubCategoryPage = () => {
     'audit-view-model',
   ])
 
+  const { loading: fieldReqPermissionsLoading, hasPermission: hasFieldReqPermission } = usePagePermissions('asset-field-requirement', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+  ])
+
   const can = useMemo(
     () => ({
       create: hasPermission('create'),
@@ -94,6 +102,17 @@ const AssetSubCategoryPage = () => {
       auditViewModel: hasPermission('audit-view-model'),
     }),
     [hasPermission],
+  )
+
+  const fieldReqCan = useMemo(
+    () => ({
+      view: hasFieldReqPermission('view'),
+      create: hasFieldReqPermission('create'),
+      update: hasFieldReqPermission('update'),
+      delete: hasFieldReqPermission('delete'),
+      auditView: hasFieldReqPermission('audit-view'),
+    }),
+    [hasFieldReqPermission],
   )
 
 
@@ -482,12 +501,12 @@ const AssetSubCategoryPage = () => {
     recordHistory,
   })
 
-  if (permissionsLoading || initLoading) {
+  if (permissionsLoading || initLoading || fieldReqPermissionsLoading) {
     return (
       <LoadingComponent
         subName="Asset Management"
         title="Asset Sub Categories"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+        message={permissionsLoading || fieldReqPermissionsLoading ? 'Checking Permissions...' : 'Loading...'}
       />
     )
   }
@@ -575,6 +594,7 @@ const AssetSubCategoryPage = () => {
           requirements={requirementsList}
           loading={requirementsLoading}
           error={requirementsError}
+          can={fieldReqCan}
         />
 
         <DeleteConfirmModal
