@@ -1,6 +1,3 @@
-// forceTwoLines: true,
-// use it if its needed to line break manually
-
 export const MENU_ITEMS = [
   {
     key: 'menu',
@@ -349,7 +346,7 @@ export const MENU_ITEMS = [
       },
     ],
   },
-  {
+    {
     key: 'mess-fooding',
     label: 'Mess Fooding',
     icon: 'ri:restaurant-2-line',
@@ -372,7 +369,7 @@ export const MENU_ITEMS = [
         url: '/mess-fooding/mess-fooding-disbursement',
         parentKey: 'mess-fooding',
       },
-      {
+       {
         key: 'mess-fooding-collection',
         label: 'Mess Fooding Collection',
         url: '/mess-fooding/mess-fooding-collection',
@@ -435,6 +432,7 @@ export const MENU_ITEMS = [
       },
     ],
   },
+
   {
     key: 'salary',
     label: 'Salary',
@@ -645,6 +643,209 @@ export const MENU_ITEMS = [
     ],
   },
   {
+    key: 'ERP',
+    label: 'ERP',
+    isTitle: true,
+  },
+  {
+    key: 'accounting',
+    label: 'Accounting',
+    icon: 'ri-wallet-2-line',
+    children: [
+      {
+        key: 'accounting-configuration',
+        label: 'Accounting Configuration',
+        url: '/accounting/accounting-configuration',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'chart-of-accounts',
+        label: 'Chart of Accounts',
+        url: '/accounting/chart-of-accounts',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'voucher-type-management',
+        label: 'Voucher Type Management',
+        url: '/accounting/voucher-type-management',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'voucher-management',
+        label: 'Voucher Management',
+        url: '/accounting/voucher-management',
+        parentKey: 'accounting',
+      },
+    ],
+  },
+  {
+    key: 'project-management',
+    label: 'Project Management',
+    icon: 'ri-projector-2-line',
+    children: [
+      {
+        key: 'project-types',
+        label: 'Project Types',
+        url: '/project-management/project-types',
+        parentKey: 'project-management',
+      },
+      {
+        key: 'project',
+        label: 'Project',
+        url: '/project-management/project',
+        parentKey: 'project-management',
+      },
+      {
+        key: 'boq-management',
+        label: 'BOQ Management',
+        url: '/project-management/boq-management',
+        parentKey: 'project-management',
+      },
+      {
+        key: 'boq-items',
+        label: 'BOQ Items',
+        url: '/project-management/boq-management/boq-items',
+        parentKey: 'project-management',
+      },
+      {
+        key: 'budget-management',
+        label: 'Budget Management',
+        url: '/project-management/budget-management',
+        parentKey: 'project-management',
+      },
+      {
+        key: 'budget-items',
+        label: 'Budget Items',
+        url: '/project-management/budget-management/budget-items',
+        parentKey: 'project-management',
+      },
+    ],
+  },
+  {
+    key: 'requisition-management',
+    label: 'Requisition Management',
+    icon: 'ri:lock-line',
+    children: [
+      {
+        key: 'requisition-list',
+        label: 'Requisition List',
+        url: '/requisition-management/requisition-list',
+        parentKey: 'requisition-management',
+      },
+      {
+        key: 'approved-requisitions',
+        label: 'Approved Requisitions',
+        url: '/requisition-management/approved-requisitions',
+        parentKey: 'requisition-management',
+      },
+    ],
+  },
+  {
+    key: 'asset-management',
+    label: 'Asset Management',
+    icon: 'ri:archive-line',
+    children: [
+      {
+        key: 'asset-category',
+        label: 'Asset Category',
+        url: '/asset-management/asset-category',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'asset-sub-category',
+        label: 'Asset Sub Category',
+        url: '/asset-management/asset-sub-category',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'asset-subcategory-signatory',
+        label: 'Asset Sub Category Signatory',
+        url: '/asset-management/asset-subcategory-signatory',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'asset',
+        label: 'Assets',
+        url: '/asset-management/asset',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'all-asset-requests',
+        label: 'All Asset Requests',
+        url: '/asset-management/all-asset-requests',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'my-asset-requests',
+        label: 'My Asset Requests',
+        url: '/asset-management/my-asset-requests',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'asset-assignment',
+        label: 'Asset Assignments',
+        url: '/asset-management/asset-assignment',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'all-asset-return-requests',
+        label: 'All Asset Return Requests',
+        url: '/asset-management/all-asset-return-requests',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'my-asset-return-requests',
+        label: 'My Asset Return Requests',
+        url: '/asset-management/my-asset-return-requests',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'asset-meter-reading',
+        label: 'Asset Meter Reading',
+        url: '/asset-management/asset-meter-reading',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'asset-fuel-log',
+        label: 'Asset Fuel Log',
+        url: '/asset-management/asset-fuel-log',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'asset-work-log',
+        label: 'Asset Work Log',
+        url: '/asset-management/asset-work-log',
+        parentKey: 'asset-management',
+      },
+      {
+        key: 'asset-maintenance-plan',
+        label: 'Asset Maintenance Plan',
+        url: '/asset-management/asset-maintenance-plan',
+        parentKey: 'asset-management',
+      },
+
+    ],
+  },
+  {
+    key: 'erp-signatory',
+    label: 'ERP Signatory',
+    icon: 'ri-pen-nib-line',
+    children: [
+      {
+        key: 'erp-signatory-engine',
+        label: 'Engine',
+        url: '/erp-signatory/erp-signatory-engine',
+        parentKey: 'erp-signatory',
+      },
+      {
+        key: 'erp-signatory-layers',
+        label: 'Layers',
+        url: '/erp-signatory/erp-signatory-layers',
+        parentKey: 'erp-signatory',
+      },
+    ],
+  },
+  {
     key: 'permissions',
     label: 'Permissions',
     icon: 'ri:lock-line',
@@ -675,6 +876,7 @@ export const MENU_ITEMS = [
       },
     ],
   },
+  
   {
     key: 'settings',
     label: 'Settings',
