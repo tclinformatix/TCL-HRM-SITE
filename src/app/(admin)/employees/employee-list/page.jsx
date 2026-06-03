@@ -232,6 +232,11 @@ const EmployeeListPage = () => {
     include_newcomers: true,
     include_separations: true,
   })
+  const [analyticsLocations, setAnalyticsLocations] = useState([])
+  const [analyticsLocationsLoading, setAnalyticsLocationsLoading] = useState(false)
+  const [exportLocations, setExportLocations] = useState([])
+  const [exportDepartments, setExportDepartments] = useState([])
+  const [exportUtilsLoading, setExportUtilsLoading] = useState(false)
 
   // ADD THESE CHART CONFIGURATION FUNCTIONS
   const SafeChart = ({ chartConfig, type, height = 350 }) => {
@@ -849,6 +854,33 @@ const EmployeeListPage = () => {
   }
 
   // Add these handler functions after the existing handlers (around line 1000)
+  const fetchAnalyticsLocations = useCallback(async (companyId) => {
+    if (!companyId) {
+      setAnalyticsLocations([])
+      return
+    }
+    try {
+      setAnalyticsLocationsLoading(true)
+      const response = await fetch(`${API_BASE_URL}/api/employee/employees/utils/?company_id=${companyId}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${API_TOKEN}`,
+        },
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setAnalyticsLocations(Array.isArray(data.locations) ? data.locations : [])
+      } else {
+        setAnalyticsLocations([])
+      }
+    } catch (error) {
+      // console.error('Error fetching analytics locations:', error)
+      setAnalyticsLocations([])
+    } finally {
+      setAnalyticsLocationsLoading(false)
+    }
+  }, [API_BASE_URL, API_TOKEN])
+
   const handleNewcomerModalOpen = () => {
     if (!uiPermissions.canAnalyze) {
       showPermissionAlert('view')
@@ -857,15 +889,25 @@ const EmployeeListPage = () => {
     setShowNewcomerModal(true)
     setNewcomerData(null)
     setNewcomerError('')
+    
+    const initialCompanyId = companyFilter || ''
+    const initialLocationId = locationFilter || ''
+    
     setNewcomerFilters({
       start_date: new Date().toISOString().split('T')[0],
       end_date: new Date().toISOString().split('T')[0],
-      company_id: companyFilter || '',
-      location_id: locationFilter || '',
+      company_id: initialCompanyId,
+      location_id: initialLocationId,
       status_filter: [],
       include_newcomers: true,
       include_separations: true,
     })
+
+    if (initialCompanyId) {
+      fetchAnalyticsLocations(initialCompanyId)
+    } else {
+      setAnalyticsLocations([])
+    }
   }
 
   const handleNewcomerModalClose = () => {
@@ -874,13 +916,24 @@ const EmployeeListPage = () => {
     setNewcomerError('')
     setNewcomerSearch('') // Add this line
     setSeparationSearch('') // Add this line
+    setAnalyticsLocations([])
   }
 
   const handleNewcomerFiltersChange = (field, value) => {
-    setNewcomerFilters((prev) => ({
-      ...prev,
-      [field]: value,
-    }))
+    setNewcomerFilters((prev) => {
+      const updated = {
+        ...prev,
+        [field]: value,
+      }
+      if (field === 'company_id') {
+        updated.location_id = ''
+      }
+      return updated
+    })
+
+    if (field === 'company_id') {
+      fetchAnalyticsLocations(value)
+    }
   }
 
   const handleStatusFilterChange = (status, checked) => {
@@ -973,6 +1026,41 @@ const EmployeeListPage = () => {
     }
   }, [API_BASE_URL, API_TOKEN])
 
+  // Fetch locations and departments dynamically for Export Modal
+  const fetchExportUtils = useCallback(async (companyId, locationId = '') => {
+    if (!companyId) {
+      setExportLocations([])
+      setExportDepartments([])
+      return
+    }
+    try {
+      setExportUtilsLoading(true)
+      const params = new URLSearchParams()
+      params.append('company_id', companyId)
+      if (locationId) {
+        params.append('location_id', locationId)
+      }
+      
+      const response = await fetch(`${API_BASE_URL}/api/employee/employees/utils/?${params.toString()}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${API_TOKEN}`,
+        },
+      })
+      if (response.ok) {
+        const data = await response.json()
+        if (!locationId) {
+          setExportLocations(Array.isArray(data.locations) ? data.locations : [])
+        }
+        setExportDepartments(Array.isArray(data.departments) ? data.departments : [])
+      }
+    } catch (error) {
+      // console.error('Error fetching export utils:', error)
+    } finally {
+      setExportUtilsLoading(false)
+    }
+  }, [API_BASE_URL, API_TOKEN])
+
   // Handle export modal open
   const handleExportModalOpen = () => {
     if (!uiPermissions.canView) {
@@ -980,11 +1068,15 @@ const EmployeeListPage = () => {
       return
     }
 
+    const initialCompanyId = companyFilter || ''
+    const initialLocationId = locationFilter || ''
+    const initialDepartmentId = departmentFilter || ''
+
     setShowExportModal(true)
     setExportConfig({
-      company_id: companyFilter || '',
-      department_id: departmentFilter || '',
-      location_id: locationFilter || '',
+      company_id: initialCompanyId,
+      department_id: initialDepartmentId,
+      location_id: initialLocationId,
       status: statusFilter || '',
       hire_date_from: '',
       hire_date_to: '',
@@ -994,6 +1086,13 @@ const EmployeeListPage = () => {
     })
     setExportPreview(null)
     fetchExportFormats()
+
+    if (initialCompanyId) {
+      fetchExportUtils(initialCompanyId, initialLocationId)
+    } else {
+      setExportLocations([])
+      setExportDepartments([])
+    }
   }
 
   // Handle export modal close
@@ -1011,6 +1110,8 @@ const EmployeeListPage = () => {
       layout: 'portrait',
     })
     setExportPreview(null)
+    setExportLocations([])
+    setExportDepartments([])
   }
 
   // Handle export preview
@@ -4337,16 +4438,18 @@ const EmployeeListPage = () => {
                     </Form.Label>
                     <Form.Select
                       value={exportConfig.company_id}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const newCompanyId = e.target.value
                         setExportConfig((prev) => ({
                           ...prev,
-                          company_id: e.target.value,
+                          company_id: newCompanyId,
                           // Reset dependent fields when company changes
                           department_id: '',
                           location_id: '',
                         }))
-                      }
-                      disabled={exportLoading}>
+                        fetchExportUtils(newCompanyId)
+                      }}
+                      disabled={exportLoading || exportUtilsLoading}>
                       <option value="">Select Company...</option>
                       {companies.map((company) => (
                         <option key={company.id} value={company.id}>
@@ -4361,21 +4464,26 @@ const EmployeeListPage = () => {
                     <Form.Label className="fw-medium">Location</Form.Label>
                     <Form.Select
                       value={exportConfig.location_id}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const newLocationId = e.target.value
                         setExportConfig((prev) => ({
                           ...prev,
-                          location_id: e.target.value,
+                          location_id: newLocationId,
+                          department_id: '',
                         }))
-                      }
-                      disabled={!exportConfig.company_id || exportLoading}>
+                        fetchExportUtils(exportConfig.company_id, newLocationId)
+                      }}
+                      disabled={!exportConfig.company_id || exportLoading || exportUtilsLoading}>
                       <option value="">All Locations</option>
-                      {filterOptions.locations
-                        .filter((loc) => !exportConfig.company_id || loc.company?.toString() === exportConfig.company_id)
-                        .map((location) => (
+                      {exportUtilsLoading && !exportLocations.length ? (
+                        <option disabled>Loading locations...</option>
+                      ) : (
+                        exportLocations.map((location) => (
                           <option key={location.id} value={location.id}>
                             {location.name || location.location_name}
                           </option>
-                        ))}
+                        ))
+                      )}
                     </Form.Select>
                   </Form.Group>
                 </Col>
@@ -4393,24 +4501,17 @@ const EmployeeListPage = () => {
                           department_id: e.target.value,
                         }))
                       }
-                      disabled={!exportConfig.company_id || exportLoading}>
+                      disabled={!exportConfig.company_id || !exportConfig.location_id || exportLoading || exportUtilsLoading}>
                       <option value="">All Departments</option>
-                      {departments
-                        .filter((dept) => {
-                          // Filter by company first
-                          const companyMatch = dept.company?.toString() === exportConfig.company_id
-
-                          // If location is selected, also filter by location
-                          if (exportConfig.location_id) {
-                            return companyMatch && dept.location?.toString() === exportConfig.location_id
-                          }
-                          return companyMatch
-                        })
-                        .map((dept) => (
+                      {exportUtilsLoading ? (
+                        <option disabled>Loading departments...</option>
+                      ) : (
+                        exportDepartments.map((dept) => (
                           <option key={dept.id} value={dept.id}>
                             {dept.name}
                           </option>
-                        ))}
+                        ))
+                      )}
                     </Form.Select>
                   </Form.Group>
                 </Col>
@@ -5780,15 +5881,17 @@ const EmployeeListPage = () => {
                     <Form.Select
                       value={newcomerFilters.location_id}
                       onChange={(e) => handleNewcomerFiltersChange('location_id', e.target.value)}
-                      disabled={!newcomerFilters.company_id || newcomerLoading}>
+                      disabled={!newcomerFilters.company_id || newcomerLoading || analyticsLocationsLoading}>
                       <option value="">All Locations</option>
-                      {locations
-                        .filter((loc) => !newcomerFilters.company_id || loc.company?.toString() === newcomerFilters.company_id)
-                        .map((location) => (
+                      {analyticsLocationsLoading ? (
+                        <option disabled>Loading locations...</option>
+                      ) : (
+                        analyticsLocations.map((location) => (
                           <option key={location.id} value={location.id}>
                             {location.name || location.location_name}
                           </option>
-                        ))}
+                        ))
+                      )}
                     </Form.Select>
                   </Form.Group>
                 </Col>
@@ -5852,7 +5955,7 @@ const EmployeeListPage = () => {
                   ) : (
                     <>
                       <IconifyIcon icon="solar:chart-broken" className="me-1" />
-                      Generate Report
+                      Generate Table
                     </>
                   )}
                 </Button>
