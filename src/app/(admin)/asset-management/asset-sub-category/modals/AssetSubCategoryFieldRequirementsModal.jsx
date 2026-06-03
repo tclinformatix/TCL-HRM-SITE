@@ -145,6 +145,11 @@ const AssetSubCategoryFieldRequirementsModal = ({
         return
       }
 
+      if (!can.create) {
+        addNotice('You do not have permission to create field requirements.', 'danger')
+        return
+      }
+
       setSavingIndex(index)
       try {
         const saved = await onAddRequirement({
@@ -174,7 +179,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
         setSavingIndex(null)
       }
     },
-    [rows, duplicateFields, onAddRequirement, addNotice, ensureTrailingEmptyRow],
+    [rows, duplicateFields, onAddRequirement, addNotice, ensureTrailingEmptyRow, can.create],
   )
 
   const handleChangeRequirement = useCallback(
@@ -183,7 +188,16 @@ const AssetSubCategoryFieldRequirementsModal = ({
       const row = rows[index]
 
       if (!row?.id) {
+        if (!can.create) {
+          addNotice('You do not have permission to create field requirements.', 'danger')
+          return
+        }
         updateRow(index, { requirement: normalizedLevel })
+        return
+      }
+
+      if (!can.update) {
+        addNotice('You do not have permission to update field requirements.', 'danger')
         return
       }
 
@@ -198,7 +212,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
         setSavingIndex(null)
       }
     },
-    [rows, onUpdateRequirement, updateRow, addNotice],
+    [rows, onUpdateRequirement, updateRow, addNotice, can.create, can.update],
   )
 
   const fieldOptions = useMemo(() => {

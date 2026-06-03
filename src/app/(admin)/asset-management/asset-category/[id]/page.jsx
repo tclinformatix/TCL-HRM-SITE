@@ -468,6 +468,10 @@ const AssetCategoryDetailsPage = () => {
   }, [requirementsFields, requirementsList, newRequirement.field_name])
 
   const handleAddRequirementInline = useCallback(async () => {
+    if (!fieldReqCan.create) {
+      showToast('You do not have permission to create field requirements.', 'danger')
+      return
+    }
     if (!newRequirement.field_name) {
       showToast('Select a field first.', 'danger')
       return
@@ -490,10 +494,14 @@ const AssetCategoryDetailsPage = () => {
     } finally {
       setAddingRequirement(false)
     }
-  }, [newRequirement, requirementsList, handleAddFieldRequirement, requirementLevels])
+  }, [newRequirement, requirementsList, handleAddFieldRequirement, requirementLevels, fieldReqCan.create])
 
   const handleUpdateRequirementInline = useCallback(
     async (requirementId, requirement) => {
+      if (!fieldReqCan.update) {
+        showToast('You do not have permission to update field requirements.', 'danger')
+        return
+      }
       setSavingRequirementId(requirementId)
       try {
         await handleUpdateFieldRequirement(requirementId, { requirement })
@@ -503,10 +511,14 @@ const AssetCategoryDetailsPage = () => {
         setSavingRequirementId(null)
       }
     },
-    [handleUpdateFieldRequirement],
+    [handleUpdateFieldRequirement, fieldReqCan.update],
   )
 
   const handleDeleteRequirementInline = useCallback(async () => {
+    if (!fieldReqCan.delete) {
+      showToast('You do not have permission to delete field requirements.', 'danger')
+      return
+    }
     if (!itemToDelete) return
     setDeletingRequirementId(itemToDelete.id)
     try {
@@ -519,17 +531,25 @@ const AssetCategoryDetailsPage = () => {
     } finally {
       setDeletingRequirementId(null)
     }
-  }, [itemToDelete, handleDeleteFieldRequirement])
+  }, [itemToDelete, handleDeleteFieldRequirement, fieldReqCan.delete])
 
   const confirmDeleteRequirement = useCallback((item) => {
+    if (!fieldReqCan.delete) {
+      showToast('You do not have permission to delete field requirements.', 'danger')
+      return
+    }
     setItemToDelete(item)
     setShowDeleteModal(true)
-  }, [])
+  }, [fieldReqCan.delete])
 
   const handleOpenHistory = useCallback((item) => {
+    if (!fieldReqCan.auditView) {
+      showToast('You do not have permission to view field requirements history.', 'danger')
+      return
+    }
     setHistoryItem(item)
     setShowHistoryModal(true)
-  }, [])
+  }, [fieldReqCan.auditView])
 
   const requirementOptions = useMemo(() => {
     const levels = Object.keys(requirementLevels).length > 0 ? requirementLevels : DEFAULT_LEVELS

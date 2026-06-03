@@ -471,6 +471,10 @@ const AssetSubCategoryDetailsPage = (props) => {
   )
 
   const handleAddRequirementInline = useCallback(async () => {
+    if (!fieldReqCan.create) {
+      showToast('You do not have permission to create field requirements.', 'danger')
+      return
+    }
     console.log('handleAddRequirementInline clicked!')
     console.log('newRequirement:', newRequirement)
 
@@ -510,19 +514,29 @@ const AssetSubCategoryDetailsPage = (props) => {
     } finally {
       setAddingRequirement(false)
     }
-  }, [newRequirement, requirementsList, inheritedRequirements, handleAddFieldRequirement, requirementLevels])
+  }, [newRequirement, requirementsList, inheritedRequirements, handleAddFieldRequirement, requirementLevels, fieldReqCan.create])
 
   const handleUpdateFieldRequirement = useCallback(
     async (requirementId, data) => {
+      if (!fieldReqCan.update) {
+        showToast('You do not have permission to update field requirements.', 'danger')
+        return
+      }
       setSavingRequirementId(requirementId)
-      const updated = await assetSubCategoryApi.updateFieldRequirement(subCategoryId, requirementId, {
-        requirement: data.requirement,
-      })
-      setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? { ...item, ...updated } : item)))
-      setSavingRequirementId(null)
-      return updated
+      try {
+        const updated = await assetSubCategoryApi.updateFieldRequirement(subCategoryId, requirementId, {
+          requirement: data.requirement,
+        })
+        setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? { ...item, ...updated } : item)))
+        showToast('Field requirement updated successfully.', 'success')
+        return updated
+      } catch (err) {
+        showToast(err.message || 'Failed to update field requirement.', 'danger')
+      } finally {
+        setSavingRequirementId(null)
+      }
     },
-    [subCategoryId],
+    [subCategoryId, fieldReqCan.update],
   )
 
   const handleDeleteFieldRequirement = useCallback(
@@ -534,6 +548,10 @@ const AssetSubCategoryDetailsPage = (props) => {
   )
 
   const handleDeleteRequirementInline = useCallback(async () => {
+    if (!fieldReqCan.delete) {
+      showToast('You do not have permission to delete field requirements.', 'danger')
+      return
+    }
     if (!itemToDelete) return
     setDeletingRequirementId(itemToDelete.id)
     try {
@@ -546,17 +564,25 @@ const AssetSubCategoryDetailsPage = (props) => {
     } finally {
       setDeletingRequirementId(null)
     }
-  }, [itemToDelete, handleDeleteFieldRequirement])
+  }, [itemToDelete, handleDeleteFieldRequirement, fieldReqCan.delete])
 
   const confirmDeleteRequirement = useCallback((item) => {
+    if (!fieldReqCan.delete) {
+      showToast('You do not have permission to delete field requirements.', 'danger')
+      return
+    }
     setItemToDelete(item)
     setShowDeleteModal(true)
-  }, [])
+  }, [fieldReqCan.delete])
 
   const handleOpenHistory = useCallback((item) => {
+    if (!fieldReqCan.auditView) {
+      showToast('You do not have permission to view field requirements history.', 'danger')
+      return
+    }
     setHistoryItem(item)
     setShowHistoryModal(true)
-  }, [])
+  }, [fieldReqCan.auditView])
 
   const requirementOptions = useMemo(() => {
     const levels = Object.keys(requirementLevels).length > 0 ? requirementLevels : DEFAULT_LEVELS

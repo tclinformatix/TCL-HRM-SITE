@@ -142,10 +142,13 @@ const AssetCategoryPage = () => {
 
   const handleUpdateFieldRequirement = useCallback(
     async (requirementId, data) => {
+      if (!fieldReqCan.update) {
+        throw new Error('You do not have permission to update field requirements.')
+      }
       await assetCategoryApi.updateFieldRequirement(requirementsCategory.id, requirementId, { requirement: data.requirement })
       setRequirementsList((prev) => prev.map((r) => (r.id === requirementId ? { ...r, ...data } : r)))
     },
-    [requirementsCategory],
+    [requirementsCategory, fieldReqCan.update],
   )
 
   // ── Loading flags ─────────────────────────────────────────────────────────

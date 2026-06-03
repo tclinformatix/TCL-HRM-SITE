@@ -165,6 +165,10 @@ const AssetCategoryFieldRequirementsModal = ({
       const row = rows[index]
 
       if (row.id) {
+        if (!can.delete) {
+          addNotice('You do not have permission to delete field requirements.', 'danger')
+          return
+        }
         // Server delete for persisted rows
         setSavingIndex(index)
         try {
@@ -181,7 +185,7 @@ const AssetCategoryFieldRequirementsModal = ({
         setRows((prev) => ensureTrailingEmptyRow(prev.filter((_, i) => i !== index)))
       }
     },
-    [rows, onDeleteRequirement, addNotice, ensureTrailingEmptyRow],
+    [rows, onDeleteRequirement, addNotice, ensureTrailingEmptyRow, can.delete],
   )
 
   // ── Save and add next row ─────────────────────────────────────────────────
@@ -195,6 +199,18 @@ const AssetCategoryFieldRequirementsModal = ({
       if (duplicateFields.includes(row.field)) {
         addNotice('This field is already selected in another row.', 'danger')
         return
+      }
+
+      if (row.id) {
+        if (!can.update) {
+          addNotice('You do not have permission to update field requirements.', 'danger')
+          return
+        }
+      } else {
+        if (!can.create) {
+          addNotice('You do not have permission to create field requirements.', 'danger')
+          return
+        }
       }
 
       setSavingIndex(index)
@@ -225,12 +241,16 @@ const AssetCategoryFieldRequirementsModal = ({
         setSavingIndex(null)
       }
     },
-    [rows, duplicateFields, onAddRequirement, onUpdateRequirement, addNotice, ensureTrailingEmptyRow],
+    [rows, duplicateFields, onAddRequirement, onUpdateRequirement, addNotice, ensureTrailingEmptyRow, can.create, can.update],
   )
 
   // ── Update requirement level only after saved ─────────────────────────────
   const handleUpdateRequirement = useCallback(
     async (index, level) => {
+      if (!can.update) {
+        addNotice('You do not have permission to update field requirements.', 'danger')
+        return
+      }
       const row = rows[index]
       if (!row.id) {
         addNotice('Save the field first, then change the requirement.', 'danger')
@@ -248,7 +268,7 @@ const AssetCategoryFieldRequirementsModal = ({
         setSavingIndex(null)
       }
     },
-    [rows, onUpdateRequirement, updateRow, addNotice],
+    [rows, onUpdateRequirement, updateRow, addNotice, can.update],
   )
 
   const handleViewHistory = useCallback(
