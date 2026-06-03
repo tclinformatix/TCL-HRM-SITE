@@ -96,6 +96,7 @@ const HRLeaveRequestsPage = () => {
   const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || 'Pending')
   const [selectedEmployee, setSelectedEmployee] = useState(() => searchParams.get('employee_id') || '')
   const [selectedLeaveType, setSelectedLeaveType] = useState(() => searchParams.get('policy_id') || '')
+  const [selectedRequestId] = useState(() => searchParams.get('id') || '')
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '')
   const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '')
   const searchInputRef = useRef(searchInput)
@@ -822,12 +823,8 @@ const HRLeaveRequestsPage = () => {
       if (dateRange.end) filters.end_date = dateRange.end
       if (selectedLeaveType) filters.policy_id = selectedLeaveType
       if (selectedLocation) filters.location_id = selectedLocation
+      if (selectedRequestId) filters.id = selectedRequestId
       if (searchTerm.trim()) filters.search = searchTerm.trim()
-
-      const queryId = searchParams.get('id')
-      if (queryId) {
-        filters.id = queryId
-      }
 
       const data = await hrLeaveRequestsApi.list(pageSize, currentPage, filters)
 
@@ -857,8 +854,8 @@ const HRLeaveRequestsPage = () => {
     currentPage,
     selectedLeaveType,
     selectedLocation,
+    selectedRequestId,
     searchTerm,
-    searchParams,
   ])
 
   const createRequest = async () => {
@@ -1536,7 +1533,7 @@ const HRLeaveRequestsPage = () => {
 
   // Load requests when filters change
   useEffect(() => {
-    if (!selectedCompany || !uiPermissions.canView) {
+    if (!uiPermissions.canView || !selectedCompany) {
       return
     }
     const handler = setTimeout(() => {
@@ -1552,6 +1549,7 @@ const HRLeaveRequestsPage = () => {
       employee_id: selectedEmployee,
       policy_id: selectedLeaveType,
       location_id: selectedLocation,
+      id: selectedRequestId,
       search: searchTerm,
       start_date: dateRange.start,
       end_date: dateRange.end,
@@ -1572,6 +1570,7 @@ const HRLeaveRequestsPage = () => {
     selectedEmployee,
     selectedLeaveType,
     selectedLocation,
+    selectedRequestId,
     searchTerm,
     dateRange.start,
     dateRange.end,
