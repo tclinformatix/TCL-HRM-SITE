@@ -46,6 +46,10 @@ const AssetReturnRequestModal = ({
   const [loadingAssignments, setLoadingAssignments] = useState(false)
   const [loadingSubCategories, setLoadingSubCategories] = useState(false)
 
+  const isCategoryDisabled = Boolean(initialData?.category_id) || !company
+  const isSubCategoryDisabled = Boolean(initialData?.sub_category_id) || !formData.category_id || loadingSubCategories
+  const isAssignmentDisabled = Boolean(initialData?.assignment) || !formData.sub_category_id || loadingAssignments
+
   useEffect(() => {
     if (show) {
       setFormData(initialData || EMPTY_FORM)
@@ -202,7 +206,7 @@ const AssetReturnRequestModal = ({
                 onChange={(e) => handleChange('category_id', e.target.value)}
                 placeholder="Select category..."
                 showIcon={false}
-                disabled={!company}
+                disabled={isCategoryDisabled}
               />
             </Col>
 
@@ -214,7 +218,7 @@ const AssetReturnRequestModal = ({
                 onChange={(e) => handleChange('sub_category_id', e.target.value)}
                 placeholder={loadingSubCategories ? 'Loading sub categories...' : 'Select sub category...'}
                 showIcon={false}
-                disabled={!formData.category_id || loadingSubCategories}
+                disabled={isSubCategoryDisabled}
               />
             </Col>
 
@@ -227,7 +231,7 @@ const AssetReturnRequestModal = ({
                 onChange={(e) => handleChange('assignment', e.target.value)}
                 placeholder={loadingAssignments ? 'Loading assignments...' : 'Select assignment...'}
                 showIcon={false}
-                disabled={!formData.sub_category_id || loadingAssignments}
+                disabled={isAssignmentDisabled}
               />
             </Col>
 
