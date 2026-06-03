@@ -32,6 +32,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
   requirements = [],
   loading = false,
   error = '',
+  can = { view: false, create: false, update: false, delete: false, auditView: false },
 }) => {
   const [rows, setRows] = useState([])
   const [notices, setNotices] = useState([])
@@ -144,6 +145,11 @@ const AssetSubCategoryFieldRequirementsModal = ({
         return
       }
 
+      if (!can.create) {
+        addNotice('You do not have permission to create field requirements.', 'danger')
+        return
+      }
+
       setSavingIndex(index)
       try {
         const saved = await onAddRequirement({
@@ -173,7 +179,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
         setSavingIndex(null)
       }
     },
-    [rows, duplicateFields, onAddRequirement, addNotice, ensureTrailingEmptyRow],
+    [rows, duplicateFields, onAddRequirement, addNotice, ensureTrailingEmptyRow, can.create],
   )
 
   const handleChangeRequirement = useCallback(
@@ -182,7 +188,16 @@ const AssetSubCategoryFieldRequirementsModal = ({
       const row = rows[index]
 
       if (!row?.id) {
+        if (!can.create) {
+          addNotice('You do not have permission to create field requirements.', 'danger')
+          return
+        }
         updateRow(index, { requirement: normalizedLevel })
+        return
+      }
+
+      if (!can.update) {
+        addNotice('You do not have permission to update field requirements.', 'danger')
         return
       }
 
@@ -197,7 +212,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
         setSavingIndex(null)
       }
     },
-    [rows, onUpdateRequirement, updateRow, addNotice],
+    [rows, onUpdateRequirement, updateRow, addNotice, can.create, can.update],
   )
 
   const fieldOptions = useMemo(() => {
@@ -240,7 +255,12 @@ const AssetSubCategoryFieldRequirementsModal = ({
           </Alert>
         ))}
 
-        {loading ? (
+        {!can.view ? (
+          <Alert variant="danger" className="mb-0 text-center">
+            <IconifyIcon icon="solar:lock-keyhole-broken" className="me-2" style={{ fontSize: '1.5rem' }} />
+            You do not have permission to view field requirements.
+          </Alert>
+        ) : loading ? (
           <div className="text-center py-5">
             <Spinner animation="border" className="me-2" />
             Loading field requirements...
@@ -295,7 +315,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
                   <tr>
                     <th>Field</th>
                     <th style={{ width: 220 }}>Requirement</th>
-                    <th style={{ width: 180 }}>Action</th>
+                    {(can.create || can.update || can.delete || can.auditView) && <th style={{ width: 180 }}>Action</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -321,7 +341,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
                             onChange={(e) => updateRow(index, { field: e.target.value })}
                             placeholder="Select asset field..."
                             showIcon={false}
-                            disabled={!!row.id}
+                            disabled={!!row.id || !can.create}
                           />
                           {!!row.id && <small className="text-muted">Field cannot be changed after save.</small>}
                           {hasDuplicate && <div className="text-danger small mt-1">Duplicate field in custom rows.</div>}
@@ -331,7 +351,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
                           <Form.Select
                             value={normalizeKey(row.requirement) || 'OPTIONAL'}
                             onChange={(e) => handleChangeRequirement(index, e.target.value)}
-                            disabled={isSaving}>
+                            disabled={isSaving || (row.id ? !can.update : !can.create)}>
                             {requirementOptions.map((opt) => (
                               <option key={opt.value} value={opt.value}>
                                 {opt.label}
@@ -340,25 +360,27 @@ const AssetSubCategoryFieldRequirementsModal = ({
                           </Form.Select>
                         </td>
 
-                        <td>
-                          <div className="d-flex gap-2">
-                            {!row.id && (
-                              <Button variant="soft-primary" size="sm" disabled={isSaving || !row.field} onClick={() => handleSaveRow(index)}>
-                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                              </Button>
-                            )}
+                        {(can.create || can.update || can.delete || can.auditView) && (
+                          <td>
+                            <div className="d-flex gap-2">
+                              {!row.id && can.create && (
+                                <Button variant="soft-primary" size="sm" disabled={isSaving || !row.field} onClick={() => handleSaveRow(index)}>
+                                  {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                                </Button>
+                              )}
 
-                            {canRemoveRow && (
-                              <Button
-                                variant="outline-danger"
-                                size="sm"
-                                onClick={() => handleRemoveUnsavedRow(index)}
-                                disabled={isSaving || rows.length <= 1}>
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                              </Button>
-                            )}
-                          </div>
-                        </td>
+                              {canRemoveRow && (
+                                <Button
+                                  variant="outline-danger"
+                                  size="sm"
+                                  onClick={() => handleRemoveUnsavedRow(index)}
+                                  disabled={isSaving || rows.length <= 1}>
+                                  <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     )
                   })}

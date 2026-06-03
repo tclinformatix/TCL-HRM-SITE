@@ -28,6 +28,7 @@ const AssetCategoryFieldRequirementsModal = ({
   requirementLevels = {},
   loading = false,
   error = '',
+  can = { view: true, create: true, update: true, delete: true, auditView: true },
 }) => {
   const [rows, setRows] = useState([])
   const [notices, setNotices] = useState([])
@@ -164,6 +165,10 @@ const AssetCategoryFieldRequirementsModal = ({
       const row = rows[index]
 
       if (row.id) {
+        if (!can.delete) {
+          addNotice('You do not have permission to delete field requirements.', 'danger')
+          return
+        }
         // Server delete for persisted rows
         setSavingIndex(index)
         try {
@@ -180,7 +185,7 @@ const AssetCategoryFieldRequirementsModal = ({
         setRows((prev) => ensureTrailingEmptyRow(prev.filter((_, i) => i !== index)))
       }
     },
-    [rows, onDeleteRequirement, addNotice, ensureTrailingEmptyRow],
+    [rows, onDeleteRequirement, addNotice, ensureTrailingEmptyRow, can.delete],
   )
 
   // ── Save and add next row ─────────────────────────────────────────────────
@@ -194,6 +199,18 @@ const AssetCategoryFieldRequirementsModal = ({
       if (duplicateFields.includes(row.field)) {
         addNotice('This field is already selected in another row.', 'danger')
         return
+      }
+
+      if (row.id) {
+        if (!can.update) {
+          addNotice('You do not have permission to update field requirements.', 'danger')
+          return
+        }
+      } else {
+        if (!can.create) {
+          addNotice('You do not have permission to create field requirements.', 'danger')
+          return
+        }
       }
 
       setSavingIndex(index)
@@ -224,12 +241,16 @@ const AssetCategoryFieldRequirementsModal = ({
         setSavingIndex(null)
       }
     },
-    [rows, duplicateFields, onAddRequirement, onUpdateRequirement, addNotice, ensureTrailingEmptyRow],
+    [rows, duplicateFields, onAddRequirement, onUpdateRequirement, addNotice, ensureTrailingEmptyRow, can.create, can.update],
   )
 
   // ── Update requirement level only after saved ─────────────────────────────
   const handleUpdateRequirement = useCallback(
     async (index, level) => {
+      if (!can.update) {
+        addNotice('You do not have permission to update field requirements.', 'danger')
+        return
+      }
       const row = rows[index]
       if (!row.id) {
         addNotice('Save the field first, then change the requirement.', 'danger')
@@ -247,7 +268,7 @@ const AssetCategoryFieldRequirementsModal = ({
         setSavingIndex(null)
       }
     },
-    [rows, onUpdateRequirement, updateRow, addNotice],
+    [rows, onUpdateRequirement, updateRow, addNotice, can.update],
   )
 
   const handleViewHistory = useCallback(
@@ -331,7 +352,12 @@ const AssetCategoryFieldRequirementsModal = ({
             </Alert>
           ))}
 
-          {loading ? (
+          {!can.view ? (
+            <Alert variant="danger" className="mb-0 text-center">
+              <IconifyIcon icon="solar:lock-keyhole-broken" className="me-2" style={{ fontSize: '1.5rem' }} />
+              You do not have permission to view field requirements.
+            </Alert>
+          ) : loading ? (
             <div className="text-center py-5">
               <Spinner animation="border" variant="primary" />
               <p className="mt-3 text-muted">Loading requirements…</p>
@@ -343,9 +369,11 @@ const AssetCategoryFieldRequirementsModal = ({
                   <tr>
                     <th className="px-3 py-2">Field</th>
                     <th className="px-3 py-2">Requirement Level</th>
-                    <th className="px-2 py-2" style={{ width: '150px' }}>
-                      Actions
-                    </th>
+                    {(can.create || can.update || can.delete || can.auditView) && (
+                      <th className="px-2 py-2" style={{ width: '150px' }}>
+                        Actions
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -368,7 +396,7 @@ const AssetCategoryFieldRequirementsModal = ({
                             showIcon={false}
                             renderInPortal
                             portalTarget={portalTargetRef.current}
-                            disabled={isSaved}
+                            disabled={isSaved || !can.create}
                           />
                           {isDuplicate && (
                             <small className="d-block text-warning mt-1">
@@ -388,7 +416,7 @@ const AssetCategoryFieldRequirementsModal = ({
                               showIcon={false}
                               renderInPortal
                               portalTarget={portalTargetRef.current}
-                              disabled={isSaving}
+                              disabled={isSaving || !can.update}
                             />
                           ) : (
                             <UniversalSearchableDropdown
@@ -400,47 +428,56 @@ const AssetCategoryFieldRequirementsModal = ({
                               showIcon={false}
                               renderInPortal
                               portalTarget={portalTargetRef.current}
+                              disabled={!can.create}
                             />
                           )}
                         </td>
-                        <td className="px-2 py-2">
-                          {isSaved ? (
-                            <div className="d-flex align-items-center gap-1">
-                              <Button
-                                variant="soft-secondary"
-                                size="sm"
-                                onClick={() => handleViewHistory(index)}
-                                disabled={isSaving || isHistoryLoading || !onGetRequirementHistory}
-                                title="View requirement history">
-                                {isHistoryLoading ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:history-broken" />}
-                              </Button>
-                              <Button
-                                variant="soft-danger"
-                                size="sm"
-                                onClick={() => handleDeleteRow(index)}
-                                disabled={isSaving}
-                                title="Delete this requirement">
-                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />}
-                              </Button>
-                            </div>
-                          ) : (
-                            <div className="d-flex align-items-center gap-1">
-                              <Button
-                                variant="soft-primary"
-                                size="sm"
-                                onClick={() => handleAddAndSave(index)}
-                                disabled={isSaving || !row.field}
-                                title="Add field requirement">
-                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                              </Button>
-                              {canRemoveRow && (
-                                <Button variant="soft-danger" size="sm" onClick={() => handleDeleteRow(index)} title="Remove this row">
-                                  <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                </Button>
-                              )}
-                            </div>
-                          )}
-                        </td>
+                        {(can.create || can.update || can.delete || can.auditView) && (
+                          <td className="px-2 py-2">
+                            {isSaved ? (
+                              <div className="d-flex align-items-center gap-1">
+                                {can.auditView && (
+                                  <Button
+                                    variant="soft-secondary"
+                                    size="sm"
+                                    onClick={() => handleViewHistory(index)}
+                                    disabled={isSaving || isHistoryLoading || !onGetRequirementHistory}
+                                    title="View requirement history">
+                                    {isHistoryLoading ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:history-broken" />}
+                                  </Button>
+                                )}
+                                {can.delete && (
+                                  <Button
+                                    variant="soft-danger"
+                                    size="sm"
+                                    onClick={() => handleDeleteRow(index)}
+                                    disabled={isSaving}
+                                    title="Delete this requirement">
+                                    {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />}
+                                  </Button>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="d-flex align-items-center gap-1">
+                                {can.create && (
+                                  <Button
+                                    variant="soft-primary"
+                                    size="sm"
+                                    onClick={() => handleAddAndSave(index)}
+                                    disabled={isSaving || !row.field}
+                                    title="Add field requirement">
+                                    {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                                  </Button>
+                                )}
+                                {canRemoveRow && (
+                                  <Button variant="soft-danger" size="sm" onClick={() => handleDeleteRow(index)} title="Remove this row">
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                  </Button>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     )
                   })}

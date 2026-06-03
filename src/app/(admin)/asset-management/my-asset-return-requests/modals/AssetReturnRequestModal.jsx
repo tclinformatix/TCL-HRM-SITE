@@ -37,44 +37,37 @@ const AssetReturnRequestModal = ({
   categoryOptions = [],
   submitting = false,
   error = null,
+  initialData = null,
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [clientValidationError, setClientValidationError] = useTimedState('')
   const [assignmentOptions, setAssignmentOptions] = useState([])
   const [subCategoryOptions, setSubCategoryOptions] = useState([])
   const [loadingAssignments, setLoadingAssignments] = useState(false)
+  const [loadingSubCategories, setLoadingSubCategories] = useState(false)
 
   useEffect(() => {
     if (show) {
-      setFormData(EMPTY_FORM)
+      setFormData(initialData || EMPTY_FORM)
       setClientValidationError('')
       setAssignmentOptions([])
       setSubCategoryOptions([])
     }
-  }, [show])
+  }, [show, initialData])
 
-  // Load Assignments and Sub Categories when Category changes
+  // Load Sub Categories when Category changes
   useEffect(() => {
     if (!show || !company || !formData.category_id) {
-      setAssignmentOptions([])
       setSubCategoryOptions([])
       return
     }
 
     let active = true
     ;(async () => {
-      setLoadingAssignments(true)
+      setLoadingSubCategories(true)
       try {
         const utils = await assetReturnRequestApi.getUtils(company, formData.category_id)
         if (active) {
-          setAssignmentOptions(
-            Array.isArray(utils?.assignments) 
-              ? utils.assignments.map((a) => ({ 
-                  value: String(a.pk), 
-                  label: `${a.asset_name} (${a.asset_code})` 
-                })) 
-              : []
-          )
           setSubCategoryOptions(
             Array.isArray(utils?.sub_categories) 
               ? utils.sub_categories.map((s) => ({ 
@@ -86,8 +79,47 @@ const AssetReturnRequestModal = ({
         }
       } catch (err) {
         if (active) {
-          setAssignmentOptions([])
           setSubCategoryOptions([])
+        }
+      } finally {
+        if (active) setLoadingSubCategories(false)
+      }
+    })()
+
+    return () => {
+      active = false
+    }
+  }, [show, company, formData.category_id])
+
+  // Load Assignments when Category or Sub Category changes
+  useEffect(() => {
+    if (!show || !company || !formData.category_id || !formData.sub_category_id) {
+      setAssignmentOptions([])
+      return
+    }
+
+    let active = true
+    ;(async () => {
+      setLoadingAssignments(true)
+      try {
+        const utils = await assetReturnRequestApi.getUtils(
+          company, 
+          formData.category_id, 
+          formData.sub_category_id
+        )
+        if (active) {
+          setAssignmentOptions(
+            Array.isArray(utils?.assignments) 
+              ? utils.assignments.map((a) => ({ 
+                  value: String(a.pk), 
+                  label: `${a.asset_name} (${a.asset_code})` 
+                })) 
+              : []
+          )
+        }
+      } catch (err) {
+        if (active) {
+          setAssignmentOptions([])
         }
       } finally {
         if (active) setLoadingAssignments(false)
@@ -97,11 +129,15 @@ const AssetReturnRequestModal = ({
     return () => {
       active = false
     }
-  }, [show, company, formData.category_id])
+  }, [show, company, formData.category_id, formData.sub_category_id])
 
   const handleChange = (key, value) => {
     if (key === 'category_id') {
       setFormData((prev) => ({ ...prev, category_id: value, sub_category_id: '', assignment: '' }))
+      return
+    }
+    if (key === 'sub_category_id') {
+      setFormData((prev) => ({ ...prev, sub_category_id: value, assignment: '' }))
       return
     }
     setFormData((prev) => ({ ...prev, [key]: value }))
@@ -176,9 +212,9 @@ const AssetReturnRequestModal = ({
                 options={subCategoryOptions}
                 value={formData.sub_category_id}
                 onChange={(e) => handleChange('sub_category_id', e.target.value)}
-                placeholder={loadingAssignments ? 'Loading sub categories...' : 'Select sub category...'}
+                placeholder={loadingSubCategories ? 'Loading sub categories...' : 'Select sub category...'}
                 showIcon={false}
-                disabled={!formData.category_id || loadingAssignments}
+                disabled={!formData.category_id || loadingSubCategories}
               />
             </Col>
 
@@ -191,7 +227,7 @@ const AssetReturnRequestModal = ({
                 onChange={(e) => handleChange('assignment', e.target.value)}
                 placeholder={loadingAssignments ? 'Loading assignments...' : 'Select assignment...'}
                 showIcon={false}
-                disabled={!formData.category_id || loadingAssignments}
+                disabled={!formData.sub_category_id || loadingAssignments}
               />
             </Col>
 
