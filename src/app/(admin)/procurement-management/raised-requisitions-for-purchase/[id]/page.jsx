@@ -135,6 +135,11 @@ const RaisedRequisitionDetailsPage = () => {
   const canEdit = can.update && isEditable
   const canDelete = can.delete && isEditable
 
+  const items = useMemo(() => {
+    if (!record) return []
+    return record.line_items || []
+  }, [record])
+
   if (permissionsLoading || loading) {
     return (
       <LoadingComponent
@@ -387,7 +392,7 @@ const RaisedRequisitionDetailsPage = () => {
                     <IconifyIcon icon="solar:checklist-minimalistic-broken" className="text-primary fs-20" />
                     Raised Line Items
                     <Badge bg="light" text="dark" className="border ms-1">
-                      {record.raised_items?.length || 0}
+                      {items.length}
                     </Badge>
                   </h5>
 
@@ -405,7 +410,7 @@ const RaisedRequisitionDetailsPage = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {!record.raised_items || record.raised_items.length === 0 ? (
+                        {items.length === 0 ? (
                           <tr>
                             <td colSpan={7} className="text-center py-5 text-muted">
                               <IconifyIcon icon="solar:box-broken" className="fs-32 d-block mx-auto mb-2 opacity-50" />
@@ -413,22 +418,26 @@ const RaisedRequisitionDetailsPage = () => {
                             </td>
                           </tr>
                         ) : (
-                          record.raised_items.map((item, index) => {
-                            const itemName = item.item_name || item.item_info?.item_name || '—'
-                            const itemSku = item.item_sku || item.item_info?.item_sku || item.item_code || '—'
-                            const qty = item.quantity ?? 0
-                            const rate = item.estimated_rate || item.rate || 0
-                            const lineTotal = item.total_amount || item.amount || (qty * rate)
+                          items.map((item, index) => {
+                            const itemName = item.item_name || item.requisition_item_name || item.item_info?.item_name || '—'
+                            const itemSku = item.item_sku || item.requisition_item_sku || item.item_info?.item_sku || item.item_code || '—'
+                            const qty = item.requisition_quantity ?? item.quantity ?? 0
+                            const unitSymbol = item.unit_symbol || item.unit_name || ''
+                            const rate = item.unit_price ?? item.estimated_rate ?? item.rate ?? 0
+                            const lineTotal = item.line_total ?? item.total_amount ?? item.amount ?? (qty * rate)
+                            const itemRemarks = item.requisition_remarks || item.remarks || '—'
 
                             return (
                               <tr key={item.id || index}>
                                 <td className="text-center text-muted">{index + 1}</td>
                                 <td className="fw-medium text-dark">{itemName}</td>
                                 <td className="font-monospace text-muted">{itemSku}</td>
-                                <td className="text-end fw-semibold text-dark">{qty}</td>
+                                <td className="text-end fw-semibold text-dark">
+                                  {qty} {unitSymbol && <span className="text-muted small fw-normal">({unitSymbol})</span>}
+                                </td>
                                 <td className="text-end text-muted">{formatCurrency(rate)}</td>
                                 <td className="text-end fw-semibold text-dark">{formatCurrency(lineTotal)}</td>
-                                <td className="text-muted">{item.remarks || '—'}</td>
+                                <td className="text-muted">{itemRemarks}</td>
                               </tr>
                             )
                           })
