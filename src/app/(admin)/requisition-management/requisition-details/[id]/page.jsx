@@ -82,6 +82,12 @@ const RequisitionDetailsPage = () => {
   const [headerTypeOptions, setHeaderTypeOptions] = useState([])
   const [headerType, setHeaderType] = useState('')
   const [summarySubmitting, setSummarySubmitting] = useState(false)
+  const [selectionMode, setSelectionMode] = useState(null)
+
+  // Clear selection when mode changes
+  useEffect(() => {
+    setSelectedLineIds([])
+  }, [selectionMode])
 
   // ── Derived permissions ────────────────────────────────────────────────
   const isDraft = requisition?.requisition_status === 'DRAFT'
@@ -158,20 +164,32 @@ const RequisitionDetailsPage = () => {
     )
   }, [lineItems, lineItemSearch])
 
-  const selectableLineItemIds = useMemo(() => lineItems.filter((li) => li.can_add_to_summary).map((li) => li.id), [lineItems])
+  const selectableLineItemIds = useMemo(() => {
+    if (selectionMode === 'summary') {
+      return lineItems.filter((li) => li.can_add_to_summary).map((li) => li.id)
+    }
+    return []
+  }, [lineItems, selectionMode])
 
-  const visibleSelectableIds = useMemo(() => filteredLineItems.filter((li) => li.can_add_to_summary).map((li) => li.id), [filteredLineItems])
+  const visibleSelectableIds = useMemo(() => {
+    if (selectionMode === 'summary') {
+      return filteredLineItems.filter((li) => li.can_add_to_summary).map((li) => li.id)
+    }
+    return []
+  }, [filteredLineItems, selectionMode])
 
   const allSelected = visibleSelectableIds.length > 0 && visibleSelectableIds.every((id) => selectedLineIds.includes(id))
   const someSelected = visibleSelectableIds.some((id) => selectedLineIds.includes(id))
 
   useEffect(() => {
-    if (!selectableLineItemIds.length) {
+    if (selectionMode && !selectableLineItemIds.length) {
       setSelectedLineIds([])
       return
     }
-    setSelectedLineIds((prev) => prev.filter((id) => selectableLineItemIds.includes(id)))
-  }, [selectableLineItemIds])
+    if (selectionMode) {
+      setSelectedLineIds((prev) => prev.filter((id) => selectableLineItemIds.includes(id)))
+    }
+  }, [selectableLineItemIds, selectionMode])
 
   // ── Action handlers ────────────────────────────────────────────────────
   const handleEditRequisition = useCallback(
@@ -278,7 +296,6 @@ const RequisitionDetailsPage = () => {
   }, [id, deleteReqModal, router])
 
   const handleToggleRow = useCallback((item, checked) => {
-    if (!item?.can_add_to_summary) return
     const rowId = item.id
     if (!rowId) return
     setSelectedLineIds((prev) => (checked ? Array.from(new Set([...prev, rowId])) : prev.filter((id) => id !== rowId)))
@@ -331,13 +348,14 @@ const RequisitionDetailsPage = () => {
       setSelectedLineIds([])
       setHeaderType('')
       summaryModal.hide()
+      setSelectionMode(null)
       await fetchLineItems()
     } catch (err) {
       setSummaryError(err?.message || 'Failed to add to summary.')
     } finally {
       setSummarySubmitting(false)
     }
-  }, [selectedLineIds, headerType, summaryModal, fetchLineItems, setSummaryError])
+  }, [selectedLineIds, headerType, summaryModal, fetchLineItems, setSummaryError, setSelectionMode])
 
   // ── Loading gate ───────────────────────────────────────────────────────
   if (permissionsLoading || listPermLoading || loadingDetail) {
@@ -396,10 +414,13 @@ const RequisitionDetailsPage = () => {
               selectableCount={visibleSelectableIds.length}
               onToggleAll={handleToggleAll}
               onToggleRow={handleToggleRow}
-              onOpenSummary={canShowAddToSummary ? handleOpenSummary : undefined}
+              onOpenSummary={handleOpenSummary}
               searchText={lineItemSearch}
               onSearchChange={setLineItemSearch}
               onClearSearch={() => setLineItemSearch('')}
+              selectionMode={selectionMode}
+              setSelectionMode={setSelectionMode}
+              canShowAddToSummary={canShowAddToSummary}
               onAddItem={() => {
                 setModalError('')
                 addItemModal.show()
