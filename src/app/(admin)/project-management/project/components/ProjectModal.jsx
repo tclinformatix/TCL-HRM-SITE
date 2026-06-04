@@ -183,7 +183,7 @@ const ProjectModal = ({
 
     const projectTypeOptions = useOpt(projectTypes, 'id', 'type_name');
     const locationOptions    = useOpt(locations,    'id', 'location_name');
-    const managerOptions     = useOpt(managers,     'employee_id', 'employee_full_name');
+    const managerOptions     = useOpt(managers,     'employee_id', e => e.employee_id ? `${e.employee_full_name} (${e.employee_id})` : e.employee_full_name);
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
