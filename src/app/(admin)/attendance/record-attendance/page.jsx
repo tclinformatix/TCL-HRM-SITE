@@ -117,6 +117,8 @@ const AttendanceRecordPage = () => {
   const [showReportSelectionModal, setShowReportSelectionModal] = useState(false)
   const [selectedEmployeeForReport, setSelectedEmployeeForReport] = useState(null)
   const [selectedSyncLocation, setSelectedSyncLocation] = useState('')
+  const [syncLocations, setSyncLocations] = useState([])
+  const [loadingSyncLocations, setLoadingSyncLocations] = useState(false)
 
   // Add these new state variables after the existing ones
   const [showCustomRangeModal, setShowCustomRangeModal] = useState(false)
@@ -599,6 +601,43 @@ const AttendanceRecordPage = () => {
       fetchFiltersData(selectedCompany, selectedLocation)
     }
   }, [permissionsLoading, uiPermissions.canView, API_TOKEN, selectedCompany, selectedLocation, fetchFiltersData])
+
+  // Fetch locations for sync modal from utils API
+  useEffect(() => {
+    if (!showSyncModal || !selectedCompany || !API_TOKEN) {
+      setSyncLocations([])
+      return
+    }
+
+    const fetchSyncLocations = async () => {
+      try {
+        setLoadingSyncLocations(true)
+        const response = await fetch(
+          `${API_BASE_URL}/api/service_attendance/attendance-records/utils/?company_id=${selectedCompany}`,
+          {
+            headers: {
+              Authorization: `Bearer ${API_TOKEN}`,
+              'Content-Type': 'application/json',
+            },
+          }
+        )
+        if (response.ok) {
+          const data = await response.json()
+          if (data.locations) {
+            setSyncLocations(data.locations)
+          } else {
+            setSyncLocations([])
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching sync locations:', error)
+      } finally {
+        setLoadingSyncLocations(false)
+      }
+    }
+
+    fetchSyncLocations()
+  }, [showSyncModal, selectedCompany, API_BASE_URL, API_TOKEN])
 
   // Debounce searchInput and update searchTerm
   useEffect(() => {
@@ -3451,20 +3490,23 @@ const AttendanceRecordPage = () => {
 
               {/* Location Selection */}
               <Form.Group className="mt-3 mb-3">
-                <Form.Label>
-                  Location <small className="text-muted">(Optional)</small>
-                </Form.Label>
-                <Form.Select value={selectedSyncLocation} onChange={(e) => setSelectedSyncLocation(e.target.value)}>
-                  <option value="">All Locations</option>
-                  {locations
-                    .filter((location) => !selectedCompany || safeCompare(location.company, selectedCompany))
-                    .map((location) => (
-                      <option key={location.id} value={location.id}>
-                        {location.name}
-                      </option>
-                    ))}
-                </Form.Select>
-                <Form.Text className="text-muted">
+                <UniversalSearchableDropdown
+                  label={
+                    <span>
+                      Location <small className="text-muted">(Optional)</small>
+                    </span>
+                  }
+                  options={syncLocations}
+                  value={selectedSyncLocation}
+                  onChange={(e) => setSelectedSyncLocation(e.target.value)}
+                  placeholder="All Locations"
+                  valueKey="id"
+                  labelKey="name"
+                  showIcon={false}
+                  compact
+                  disabled={loadingSyncLocations}
+                />
+                <Form.Text className="text-muted mt-1 d-block">
                   Select a specific location to sync only its employees, or leave blank to sync all locations.
                 </Form.Text>
               </Form.Group>
