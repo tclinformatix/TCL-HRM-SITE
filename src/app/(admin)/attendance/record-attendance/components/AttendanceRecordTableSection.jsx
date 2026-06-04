@@ -78,11 +78,7 @@ const AttendanceRecordTableSection = ({
 
             {/* ✅ PERMISSIONS: Protected Sync Button */}
             {uiPermissions.canSync && (
-              <Button
-                variant="outline-info"
-                size="sm"
-                onClick={onSyncClick}
-                disabled={!selectedCompany || !selectedDate || loadingStates.sync}>
+              <Button variant="outline-info" size="sm" onClick={onSyncClick} disabled={!selectedCompany || !selectedDate || loadingStates.sync}>
                 {loadingStates.sync ? (
                   <Spinner animation="border" size="sm" className="me-1" />
                 ) : (
@@ -111,10 +107,7 @@ const AttendanceRecordTableSection = ({
             {/* ✅ PERMISSIONS: Protected Export Button Dropdown */}
             {(uiPermissions.canExport || uiPermissions.canExportExcel) && (
               <Dropdown>
-                <Dropdown.Toggle
-                  variant="outline-primary"
-                  size="sm"
-                  disabled={!selectedCompany || !selectedDate || loadingStates.export}>
+                <Dropdown.Toggle variant="outline-primary" size="sm" disabled={!selectedCompany || !selectedDate || loadingStates.export}>
                   {loadingStates.export ? (
                     <Spinner animation="border" size="sm" className="me-1" />
                   ) : (
