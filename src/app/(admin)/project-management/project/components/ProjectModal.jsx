@@ -22,6 +22,7 @@ const ProjectModal = ({
     const [projectTypes,  setProjectTypes]  = useState([]);
     const [locations,     setLocations]     = useState([]);
     const [managers,      setManagers]      = useState([]);
+    const [localError,    setLocalError]    = useState('');
 
     const [typesLoading,      setTypesLoading]      = useState(false);
     const [locationsLoading,  setLocationsLoading]  = useState(false);
@@ -68,6 +69,7 @@ const ProjectModal = ({
     // ── Seed on open ──────────────────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
+        setLocalError('');
 
         if (mode === 'create') {
             const co = preselectedCompany || '';
@@ -134,7 +136,12 @@ const ProjectModal = ({
         }
     }, [show, mode, project, preselectedCompany]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
+    const set = (key, val) => {
+        setFormData(f => ({ ...f, [key]: val }));
+        if (key === 'project_type' && val) {
+            setLocalError('');
+        }
+    };
 
     const handleCompanyChange = (val) => {
         set('company', val);
@@ -144,6 +151,7 @@ const ProjectModal = ({
         setProjectTypes([]);
         setLocations([]);
         setManagers([]);
+        setLocalError('');
         if (val) loadCompanyData(val);
     };
 
@@ -158,6 +166,11 @@ const ProjectModal = ({
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        setLocalError('');
+        if (mode === 'create' && !formData.project_type) {
+            setLocalError('Project Type is required.');
+            return;
+        }
         const payload = {
             project_name: formData.project_name.trim(),
             project_location: formData.project_location || null,
@@ -170,8 +183,8 @@ const ProjectModal = ({
     };
 
     useEffect(() => {
-        if (error) window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [error]);
+        if (error || localError) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, [error, localError]);
 
     const isEdit = mode === 'edit';
 
@@ -183,7 +196,7 @@ const ProjectModal = ({
 
     const projectTypeOptions = useOpt(projectTypes, 'id', 'type_name');
     const locationOptions    = useOpt(locations,    'id', 'location_name');
-    const managerOptions     = useOpt(managers,     'employee_id', 'employee_full_name');
+    const managerOptions     = useOpt(managers,     'employee_id', e => e.employee_id ? `${e.employee_full_name} (${e.employee_id})` : e.employee_full_name);
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -196,9 +209,9 @@ const ProjectModal = ({
 
             <Form onSubmit={handleSubmit}>
                 <Modal.Body>
-                    {error && (
+                    {(error || localError) && (
                         <Alert variant="danger" className="mb-3">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error}
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error || localError}
                         </Alert>
                     )}
                     {(utilsLoading || detailLoading) && (

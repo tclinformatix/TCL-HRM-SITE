@@ -249,20 +249,22 @@ const ProjectPage = () => {
         setSubmitting(true); setModalError('');
         try {
             if (modalMode === 'create') {
-                await projectApi.create(data);
+                const res = await projectApi.create(data);
                 showAlert('Project created successfully.', 'success');
+                projectModal.hide(); setSelected(null);
+                router.push(`project-works/${res.project_code}`);
             } else {
                 await projectApi.update(selected.project_code, data);
                 showAlert('Project updated successfully.', 'success');
+                projectModal.hide(); setSelected(null);
+                fetchProjects(company, filters, pagination.currentPage);
             }
-            projectModal.hide(); setSelected(null);
-            fetchProjects(company, filters, pagination.currentPage);
         } catch (err) {
             setModalError(err.message || 'Failed to save project.');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selected, company, filters, pagination.currentPage, projectModal, fetchProjects, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [modalMode, selected, company, filters, pagination.currentPage, projectModal, fetchProjects, showAlert, router]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const openModal = (mode, project = null) => {
         setModalMode(mode); setSelected(project); setModalError(''); projectModal.show();

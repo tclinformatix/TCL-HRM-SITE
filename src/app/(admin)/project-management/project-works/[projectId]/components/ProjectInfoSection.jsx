@@ -84,8 +84,14 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
                         <Field label="Short Name"    md={3}>{data.short_name}</Field>
                         <Field label="Project Type"  md={3}>{data.project_type?.type_name}</Field>
                         <Field label="Company"       md={3}>{data.project_type?.company?.company_name}</Field>
-                        <Field label="Location"      md={3}>{data.project_location}</Field>
-                        <Field label="Manager"       md={3}>{data.manager}</Field>
+                        <Field label="Location"      md={3}>
+                            {data.project_location?.location_name ?? (typeof data.project_location === 'string' ? data.project_location : null)}
+                        </Field>
+                        <Field label="Manager"       md={3}>
+                            {data.manager?.employee_full_name 
+                                ? `${data.manager.employee_full_name}${data.manager.employee_id ? ` (${data.manager.employee_id})` : ''}` 
+                                : (typeof data.manager === 'string' ? data.manager : null)}
+                        </Field>
                         <Field label="Project Value" md={3}>{data.project_value}</Field>
                         <Field label="Created"       md={3}>{formatDateText(data.created_at)}</Field>
                         <Field label="Last Updated"  md={3}>{formatDateText(data.updated_at)}</Field>
