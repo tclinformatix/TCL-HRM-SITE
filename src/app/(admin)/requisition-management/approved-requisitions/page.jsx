@@ -22,6 +22,8 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { approvedRequisitionApi } from './utils/approvedRequisitionApi'
 import { showToast } from '@/utils/toast'
+import { raisedRequisitionApi } from '../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
+import RaiseForPoModal from './modals/RaiseForPoModal'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const SEARCH_KEYS = ['requisition_no', 'description']
@@ -43,14 +45,16 @@ const ApprovedRequisitionsPage = () => {
 
   // ── Permissions ───────────────────────────────────────────────────────────
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('approved-requisitions', ['view', 'audit-view', 'audit-view-model'])
+  const { loading: raisedPermissionsLoading, hasPermission: hasRaisedPermission } = usePagePermissions('raised-requisitions-for-purchase', ['create'])
 
   const can = useMemo(
     () => ({
       view: hasPermission('view'),
       auditView: hasPermission('audit-view'),
       auditViewModel: hasPermission('audit-view-model'),
+      raiseForPo: hasRaisedPermission('create'),
     }),
-    [hasPermission],
+    [hasPermission, hasRaisedPermission],
   )
 
   const patchUrl = useUrlFilter()
@@ -121,6 +125,9 @@ const ApprovedRequisitionsPage = () => {
   const [selected, setSelected] = useState(null)
   const historyModal = useModal()
   const recordHistory = useModal()
+  const raiseForPoModal = useModal()
+  const [raisingForPo, setRaisingForPo] = useState(false)
+  const [raiseForPoError, setRaiseForPoError] = useState('')
 
   // ── Tab Title ─────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -352,20 +359,46 @@ const ApprovedRequisitionsPage = () => {
     fetchApprovedRequisitions(1, pageSizeRef.current, '', defaultFilters)
   }, [fetchApprovedRequisitions, company])
 
+  const handleRaiseForPo = useCallback(
+    async (payload) => {
+      setRaisingForPo(true)
+      setRaiseForPoError('')
+      try {
+        const result = await raisedRequisitionApi.create(payload)
+        raiseForPoModal.hide()
+        setSelected(null)
+        showToast('Successfully raised requisition for Purchase Order.', 'success')
+        if (result?.id) {
+          router.push(`/procurement-management/raised-requisitions-for-purchase/${result.id}?company_id=${company}&from=approved-requisitions`)
+        } else {
+          fetchApprovedRequisitions(pagination.currentPage, pageSizeRef.current, activeBackendSearch.current, urlFilters)
+        }
+      } catch (err) {
+        setRaiseForPoError(err.message || 'Failed to raise requisition for Purchase Order.')
+      } finally {
+        setRaisingForPo(false)
+      }
+    },
+    [pagination.currentPage, urlFilters, fetchApprovedRequisitions, raiseForPoModal, router, company],
+  )
+
   // ── Table Configuration Columns & Actions ──────────────────────────────────
   const { columns, actions } = useApprovedRequisitionsTableConfig({
     can,
     setSelected,
     recordHistory,
+    raiseForPoModal,
   })
 
+  const combinedPermissionsLoading = permissionsLoading || raisedPermissionsLoading
+
   // ── Guard ─────────────────────────────────────────────────────────────────
-  if (permissionsLoading || initLoading) {
+  if (combinedPermissionsLoading || initLoading) {
     return (
       <LoadingComponent
         subName="Requisition Management"
         title="Approved Requisitions"
-        message={permissionsLoading ? 'Checking Permissions…' : 'Loading…'}
+        message={combinedPermissionsLoading ? 'Checking Permissions…' : 'Loading…'}
       />
     )
   }
@@ -421,6 +454,19 @@ const ApprovedRequisitionsPage = () => {
         </Row>
 
         {/* ── Modals ──────────────────────────────────────────── */}
+        <RaiseForPoModal
+          show={raiseForPoModal.open}
+          onHide={() => {
+            raiseForPoModal.hide()
+            setSelected(null)
+            setRaiseForPoError('')
+          }}
+          onSave={handleRaiseForPo}
+          requisition={selected}
+          submitting={raisingForPo}
+          error={raiseForPoError}
+        />
+
         <HistoryViewModal show={historyModal.open} fetchData={approvedRequisitionApi.getHistory} onHide={historyModal.hide} />
 
         <RecordHistoryModal

@@ -6,6 +6,7 @@ export const useApprovedRequisitionsTableConfig = ({
   can,
   setSelected,
   recordHistory,
+  raiseForPoModal,
 }) => {
   const columns = useMemo(
     () => [
@@ -96,6 +97,18 @@ export const useApprovedRequisitionsTableConfig = ({
     () =>
       [
         {
+          key: 'raiseForPo',
+          label: 'Raise for PO',
+          icon: 'solar:file-send-broken',
+          variant: 'soft-primary',
+          visible: can.raiseForPo,
+          visibleWhen: (r) => !r.raised_for_po,
+          onClick: (r) => {
+            setSelected(r)
+            raiseForPoModal.show()
+          },
+        },
+        {
           key: 'submit',
           label: 'Submit',
           icon: 'solar:check-circle-broken',
@@ -125,7 +138,7 @@ export const useApprovedRequisitionsTableConfig = ({
           },
         },
       ].filter((a) => a.visible !== false),
-    [can, setSelected, recordHistory],
+    [can, setSelected, recordHistory, raiseForPoModal],
   )
 
   return { columns, actions }
