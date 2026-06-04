@@ -24,6 +24,8 @@ import ApprovedRequisitionStats from '../approved-requisitions/components/Approv
 import { requisitionApi } from './utils/requisitionApi'
 import { useRequisitionTableConfig } from './hooks/useRequisitionTableConfig'
 import { EMPTY_PAGINATION } from './utils/helper'
+import RaiseForPoModal from '../approved-requisitions/modals/RaiseForPoModal'
+import { raisedRequisitionApi } from '../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
 
 // ── Debounce helper ──────────────────────────────────────────────
 const useDebounce = (value, delay = 450) => {
@@ -57,6 +59,8 @@ const RequisitionListPage = () => {
     isSuperUser,
   } = usePagePermissions('requisition-list', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'submit'])
 
+  const { loading: raisePermLoading, hasPermission: hasRaisePermission } = usePagePermissions('raised-requisitions-for-purchase', ['create'])
+
   const uiPermissions = useMemo(
     () => ({
       canView: hasPermission('view'),
@@ -68,9 +72,10 @@ const RequisitionListPage = () => {
       canApprove: hasPermission('approve'),
       canReject: hasPermission('reject'),
       canSubmit: hasPermission('submit'),
+      canRaisePo: hasRaisePermission('create'),
       isSuperUser,
     }),
-    [hasPermission, isSuperUser],
+    [hasPermission, hasRaisePermission, isSuperUser],
   )
 
   const deleteModal = useModal()
@@ -78,6 +83,9 @@ const RequisitionListPage = () => {
   const recordHistory = useModal()
   const submitModal = useModal()
   const createModal = useModal()
+  const raiseForPoModal = useModal()
+  const [raisingForPo, setRaisingForPo] = useState(false)
+  const [raiseForPoError, setRaiseForPoError] = useTimedState('')
 
   const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
@@ -328,11 +336,49 @@ const RequisitionListPage = () => {
     [recordHistory],
   )
 
+  const handleRaiseForPoClick = useCallback(
+    (row) => {
+      setSelectedRecord(row)
+      setRaiseForPoError('')
+      raiseForPoModal.show()
+    },
+    [raiseForPoModal, setRaiseForPoError]
+  )
+
+  const handleRaiseForPoSubmit = useCallback(
+    async (payload) => {
+      setRaisingForPo(true)
+      setRaiseForPoError('')
+      try {
+        const result = await raisedRequisitionApi.create(payload)
+        raiseForPoModal.hide()
+        setSelectedRecord(null)
+        showToast('Successfully raised requisition for Purchase Order.', 'success')
+        if (result?.id) {
+          router.push(`/procurement-management/raised-requisitions-for-purchase/${result.id}?company_id=${company}&from=requisition-list`)
+        } else {
+          fetchRequisitions({
+            ...urlFilters,
+            search: searchParams.get('search') || '',
+            page,
+            page_size: pageSize,
+          })
+        }
+      } catch (err) {
+        setRaiseForPoError(err.message || 'Failed to raise requisition for Purchase Order.')
+      } finally {
+        setRaisingForPo(false)
+      }
+    },
+    [page, pageSize, urlFilters, fetchRequisitions, raiseForPoModal, router, company, searchParams],
+  )
+
   const can = useMemo(
     () => ({
       submit: uiPermissions.canSubmit,
       delete: uiPermissions.canDelete,
       auditView: uiPermissions.canAuditView,
+      raiseForPo: uiPermissions.canRaisePo,
     }),
     [uiPermissions],
   )
@@ -342,18 +388,19 @@ const RequisitionListPage = () => {
     onSubmit: handleSubmitClick,
     onDelete: handleDeleteClick,
     onHistory: handleHistoryClick,
+    onRaiseForPo: handleRaiseForPoClick,
   })
 
   const handlePageSizeChange = useCallback((size) => patchUrl({ page_size: String(size), page: '1' }), [patchUrl])
 
   const handleRowClick = useCallback((row) => router.push(`/requisition-management/requisition-details/${row.id}`), [router])
 
-  if (permissionsLoading || initLoading) {
+  if (permissionsLoading || raisePermLoading || initLoading) {
     return (
       <LoadingComponent
         subName="Requisition Management"
         title="Requisition List"
-        message={permissionsLoading ? 'Checking permissions…' : 'Loading…'}
+        message={permissionsLoading || raisePermLoading ? 'Checking permissions…' : 'Loading…'}
       />
     )
   }
@@ -500,6 +547,19 @@ const RequisitionListPage = () => {
             recordHistory.hide()
             setSelectedRecord(null)
           }}
+        />
+
+        <RaiseForPoModal
+          show={raiseForPoModal.open}
+          onHide={() => {
+            raiseForPoModal.hide()
+            setSelectedRecord(null)
+            setRaiseForPoError('')
+          }}
+          onSave={handleRaiseForPoSubmit}
+          requisition={selectedRecord}
+          submitting={raisingForPo}
+          error={raiseForPoError}
         />
       </>
     </PageAccessGuard>

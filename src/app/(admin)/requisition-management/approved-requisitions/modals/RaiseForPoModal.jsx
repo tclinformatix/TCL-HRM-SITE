@@ -81,15 +81,15 @@ const RaiseForPoModal = ({
           <Button variant="light" size="sm" onClick={onHide} disabled={submitting}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" type="submit" disabled={submitting}>
+          <Button variant="primary" size="sm" type="submit" disabled={submitting} className="d-inline-flex align-items-center justify-content-center gap-1">
             {submitting ? (
               <>
-                <span className="spinner-border spinner-border-sm me-2" />
+                <span className="spinner-border spinner-border-sm" />
                 Raising...
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:file-send-broken" className="me-1.5" />
+                <IconifyIcon icon="solar:file-send-broken" className="fs-16" />
                 Raise for PO
               </>
             )}

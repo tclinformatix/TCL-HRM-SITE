@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { fmtDate, fmt, PRIORITY_COLORS, STATUS_COLORS } from '../utils/helper'
 
-export const useRequisitionTableConfig = ({ can, onSubmit, onDelete, onHistory }) => {
+export const useRequisitionTableConfig = ({ can, onSubmit, onDelete, onHistory, onRaiseForPo }) => {
   const columns = useMemo(
     () => [
       {
@@ -82,6 +82,15 @@ export const useRequisitionTableConfig = ({ can, onSubmit, onDelete, onHistory }
     () =>
       [
         {
+          key: 'raiseForPo',
+          label: 'Raise for PO',
+          icon: 'solar:file-send-broken',
+          variant: 'soft-primary',
+          visible: can.raiseForPo,
+          visibleWhen: (r) => r.requisition_status === 'APPROVED',
+          onClick: onRaiseForPo,
+        },
+        {
           key: 'submit',
           label: 'Submit',
           icon: 'solar:check-circle-broken',
@@ -108,7 +117,7 @@ export const useRequisitionTableConfig = ({ can, onSubmit, onDelete, onHistory }
           onClick: onHistory,
         },
       ].filter((action) => action.visible !== false),
-    [can, onSubmit, onDelete, onHistory],
+    [can, onSubmit, onDelete, onHistory, onRaiseForPo],
   )
 
   return { columns, actions }
