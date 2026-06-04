@@ -57,10 +57,7 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
             <Card className="mb-3">
                 <CardHeader className="py-2 border-bottom">
                     <div className="d-flex align-items-center justify-content-between">
-                        <div className="d-flex align-items-center gap-4">
-                            <Button variant="outline-secondary" size="sm" onClick={() => router.back()}>
-                                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
-                            </Button>
+                        <div className="d-flex align-items-center gap-2">
                             <span className="fw-semibold d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:document-text-broken" className="fs-18" />
                                 Budgeting Header Information

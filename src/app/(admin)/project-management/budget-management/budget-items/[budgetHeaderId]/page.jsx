@@ -164,67 +164,75 @@ const BudgetItemsPage = () => {
                 )}
 
                 {data && !loading && (
-                    <Row>
-                        <Col xl={12}>
-                            <BudgetInfoSection
-                                data={data}
-                                uiPermissions={uiPermissions}
-                                router={router}
-                                onRefresh={() => {
-                                    fetchData();
-                                    showAlert('Budgeting header updated successfully.', 'success');
-                                }}
-                            />
-
-                            <BudgetItemsSection
-                                budgetHeaderId={budgetHeaderId}
-                                budgetVersions={data.boq_budget_versions || []}
-                                latestVersionId={data.boq_budget_latest_version_pk}
-                                headerStatus={data.status_display}
-                                companyId={resolvedCompanyId}
-                                uiPermissions={uiPermissions}
-                                showAlert={showAlert}
-                                onRefresh={fetchData}
-                            />
-
-                            {/* Workflow Actions */}
+                    <>
+                        {/* ── Page Header ────────────────────────────────────────── */}
+                        <section className="d-flex align-items-center justify-content-between mb-3 px-1">
+                            <div className="d-flex align-items-center gap-3">
+                                <Button variant="outline-secondary" size="sm" onClick={() => router.push(`/project-management/budget-management?company_id=${resolvedCompanyId}`)}>
+                                    <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
+                                </Button>
+                                <h5 className="mb-0 fw-bold">Budget: {data.title}</h5>
+                            </div>
                             {(data.can_submit || data.can_resubmit) && (
-                                <Row className="mt-3">
-                                    <Col xl={12} className="d-flex justify-content-end gap-2">
-                                        {data.can_submit && uiPermissions.canSubmit && (
-                                            <Button variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
-                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                {submitting ? 'Submitting...' : 'Submit'}
-                                            </Button>
-                                        )}
-                                        {data.can_resubmit && uiPermissions.canResubmit && (
-                                            <Button variant="primary" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('resubmit')}>
-                                                <IconifyIcon icon="solar:restart-broken" className="me-1" />
-                                                {submitting ? 'Resubmitting...' : 'Resubmit'}
-                                            </Button>
-                                        )}
-                                    </Col>
-                                </Row>
+                                <div className="d-flex align-items-center gap-2">
+                                    {data.can_submit && uiPermissions.canSubmit && (
+                                        <Button variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
+                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                            {submitting ? 'Submitting...' : 'Submit'}
+                                        </Button>
+                                    )}
+                                    {data.can_resubmit && uiPermissions.canResubmit && (
+                                        <Button variant="primary" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('resubmit')}>
+                                            <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                                            {submitting ? 'Resubmitting...' : 'Resubmit'}
+                                        </Button>
+                                    )}
+                                </div>
                             )}
+                        </section>
 
-                            {data.signatory_details && Object.keys(data.signatory_details).length > 0 && (
-                                <Row className="mt-3">
-                                    <Col xl={12}>
-                                        <SignatoryCard
-                                            signatory_details={data.signatory_details}
-                                            signatory_history={data.signatory_history || {}}
-                                            objectId={data.boq_budget_latest_version_pk}
-                                            // taskId={data.id}
-                                            modelName={'boqbudgetversion'}
-                                            status={data.status_display}
-                                            uiPermissions={uiPermissions}
-                                            onActionSuccess={fetchData}
-                                        />
-                                    </Col>
-                                </Row>
-                            )}
-                        </Col>
-                    </Row>
+                        <Row>
+                            <Col xl={12}>
+                                <BudgetInfoSection
+                                    data={data}
+                                    uiPermissions={uiPermissions}
+                                    router={router}
+                                    onRefresh={() => {
+                                        fetchData();
+                                        showAlert('Budgeting header updated successfully.', 'success');
+                                    }}
+                                />
+
+                                <BudgetItemsSection
+                                    budgetHeaderId={budgetHeaderId}
+                                    budgetVersions={data.boq_budget_versions || []}
+                                    latestVersionId={data.boq_budget_latest_version_pk}
+                                    headerStatus={data.status_display}
+                                    companyId={resolvedCompanyId}
+                                    uiPermissions={uiPermissions}
+                                    showAlert={showAlert}
+                                    onRefresh={fetchData}
+                                />
+
+                                {data.signatory_details && Object.keys(data.signatory_details).length > 0 && (
+                                    <Row className="mt-3">
+                                        <Col xl={12}>
+                                            <SignatoryCard
+                                                signatory_details={data.signatory_details}
+                                                signatory_history={data.signatory_history || {}}
+                                                objectId={data.boq_budget_latest_version_pk}
+                                                // taskId={data.id}
+                                                modelName={'boqbudgetversion'}
+                                                status={data.status_display}
+                                                uiPermissions={uiPermissions}
+                                                onActionSuccess={fetchData}
+                                            />
+                                        </Col>
+                                    </Row>
+                                )}
+                            </Col>
+                        </Row>
+                    </>
                 )}
             </>
         </PageAccessGuard>
