@@ -1,7 +1,9 @@
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { Button, Form, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { fmt } from '../../../voucher-management/utils/helper'
+import { fmt, toOpt } from '../../../voucher-management/utils/helper'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { journalLineApi } from '../../../voucher-management/utils/journalApi'
 
 /**
  * Single table row — three display modes:
@@ -11,6 +13,128 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
  *
  * Enter key submits in edit/new mode (Shift+Enter on textarea inserts a newline).
  */
+
+const VoucherLineDropdown = ({
+  compId,
+  type, // 'account' or 'cost_center'
+  value,
+  onChange,
+  placeholder,
+  name,
+  required,
+  initialLabel = '',
+}) => {
+  const [options, setOptions] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [labelCache, setLabelCache] = useState({})
+  const searchTimeoutRef = useRef(null)
+
+  useEffect(() => {
+    if (value && initialLabel) {
+      setLabelCache((prev) => ({
+        ...prev,
+        [value]: initialLabel,
+      }))
+    }
+  }, [value, initialLabel])
+
+  const mergedOptions = useMemo(() => {
+    const hasValue = value !== undefined && value !== null && value !== ''
+    if (hasValue && !options.some((opt) => String(opt.value) === String(value))) {
+      const cachedLabel = labelCache[value] || initialLabel || `ID: ${value}`
+      return [{ value, label: cachedLabel }, ...options]
+    }
+    return options
+  }, [value, initialLabel, options, labelCache])
+
+  const performSearch = useCallback(
+    async (query) => {
+      if (!compId) return
+      setLoading(true)
+      try {
+        const params = {}
+        if (type === 'account') {
+          params.account_search = query
+        } else {
+          params.cost_center_search = query
+        }
+
+        const data = await journalLineApi.getUtils(compId, params)
+        if (type === 'account' && data?.accounts) {
+          const fetchedOpts = toOpt(
+            data.accounts,
+            (a) => a.id,
+            (a) => a.name,
+          )
+          setOptions(fetchedOpts)
+          setLabelCache((prev) => {
+            const next = { ...prev }
+            fetchedOpts.forEach((opt) => {
+              next[opt.value] = opt.label
+            })
+            return next
+          })
+        } else if (type === 'cost_center' && data?.cost_centers) {
+          const fetchedOpts = toOpt(
+            data.cost_centers,
+            (c) => c.id,
+            (c) => c.cost_center_name,
+          )
+          setOptions(fetchedOpts)
+          setLabelCache((prev) => {
+            const next = { ...prev }
+            fetchedOpts.forEach((opt) => {
+              next[opt.value] = opt.label
+            })
+            return next
+          })
+        }
+      } catch (err) {
+        console.error('Failed to search lookup:', err)
+      } finally {
+        setLoading(false)
+      }
+    },
+    [compId, type],
+  )
+
+  const handleSearchTermChange = (term) => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current)
+    }
+
+    if (!term.trim()) {
+      setOptions([])
+      return
+    }
+
+    searchTimeoutRef.current = setTimeout(() => {
+      performSearch(term)
+    }, 400) // 400ms debounce
+  }
+
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current)
+      }
+    }
+  }, [])
+
+  return (
+    <UniversalSearchableDropdown
+      options={mergedOptions}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      name={name}
+      showIcon={false}
+      required={required}
+      onSearchTermChange={handleSearchTermChange}
+      loading={loading}
+    />
+  )
+}
 
 const isLineValid = (d) => !!d.account && !!d.cost_center
 
@@ -36,9 +160,8 @@ const LineRow = ({
   onChange,
   onSubmit,
   onCancel,
-  accountOptions = [],
-  costCenterOptions = [],
   actionLoading = false, // disables / shows spinner on the submit button
+  compId = null,
 }) => {
   // ── Read mode ─────────────────────────────────────────────────────────
   if (mode === 'read') {
@@ -111,23 +234,27 @@ const LineRow = ({
     }
   }
 
-  const selectField = (field, options, placeholder) => (
-    <UniversalSearchableDropdown
-      options={options}
-      value={formData[field] ?? ''}
-      onChange={(e) => onChange(field, e.target.value || '')}
-      placeholder={placeholder}
-      name={field}
-      showIcon={false}
-      required
-    />
-  )
+  const selectField = (field, type, placeholder) => {
+    const initialLabel = mode === 'edit' && line ? (type === 'account' ? line.account_name : line.cost_center_name) : ''
+    return (
+      <VoucherLineDropdown
+        compId={compId}
+        type={type}
+        value={formData[field] ?? ''}
+        onChange={(e) => onChange(field, e.target.value || '')}
+        placeholder={placeholder}
+        name={field}
+        required
+        initialLabel={initialLabel}
+      />
+    )
+  }
 
   return (
     <tr className={isNew ? 'table-light' : 'table-warning'}>
       {/* <td style={{ width: 20 }} /> */}
-      <td style={{ minWidth: 180, padding: '6px 8px' }}>{selectField('account', accountOptions, '-- Account')}</td>
-      <td style={{ minWidth: 160, padding: '6px 8px' }}>{selectField('cost_center', costCenterOptions, '-- Cost Center')}</td>
+      <td style={{ minWidth: 180, padding: '6px 8px' }}>{selectField('account', 'account', '-- Account')}</td>
+      <td style={{ minWidth: 160, padding: '6px 8px' }}>{selectField('cost_center', 'cost_center', '-- Cost Center')}</td>
       <td style={{ width: '40%', padding: '6px 8px' }}>
         <Form.Control
           size="sm"
