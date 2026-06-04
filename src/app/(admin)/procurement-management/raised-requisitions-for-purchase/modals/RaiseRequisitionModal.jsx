@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Modal, Button, Form, Spinner, Alert } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -24,6 +24,7 @@ const RaiseRequisitionModal = ({
   const [loadingLines, setLoadingLines] = useState(false)
   const [selectedLineIds, setSelectedLineIds] = useState([])
   const [linesError, setLinesError] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -34,6 +35,7 @@ const RaiseRequisitionModal = ({
       setLines([])
       setSelectedLineIds([])
       setLinesError('')
+      setSearchTerm('')
     }
   }, [show])
 
@@ -65,14 +67,33 @@ const RaiseRequisitionModal = ({
     }
   }, [requisitionId, raiseEntire, lines.length, fetchRequisitionLines])
 
-  // Handler for toggle all checkboxes
+  // Filter line items based on search term
+  const filteredLines = useMemo(() => {
+    if (!searchTerm) return lines
+    const term = searchTerm.toLowerCase()
+    return lines.filter((item) => {
+      const name = (item.item_name || item.requisition_item_name || '').toLowerCase()
+      const sku = (item.item_sku || item.requisition_item_sku || item.item_code || '').toLowerCase()
+      return name.includes(term) || sku.includes(term)
+    })
+  }, [lines, searchTerm])
+
+  // Handler for toggle select all (only affects filtered results)
   const handleToggleSelectAll = (checked) => {
     if (checked) {
-      setSelectedLineIds(lines.map((item) => String(item.id)))
+      const filteredIds = filteredLines.map((item) => String(item.id))
+      setSelectedLineIds((prev) => Array.from(new Set([...prev, ...filteredIds])))
     } else {
-      setSelectedLineIds([])
+      const filteredIds = new Set(filteredLines.map((item) => String(item.id)))
+      setSelectedLineIds((prev) => prev.filter((id) => !filteredIds.has(id)))
     }
   }
+
+  // Check if all filtered lines are selected
+  const allFilteredSelected = useMemo(() => {
+    if (filteredLines.length === 0) return false
+    return filteredLines.every((item) => selectedLineIds.includes(String(item.id)))
+  }, [filteredLines, selectedLineIds])
 
   // Handler for toggle single checkbox
   const handleToggleRow = (lineId, checked) => {
@@ -141,6 +162,7 @@ const RaiseRequisitionModal = ({
                   setLines([])
                   setSelectedLineIds([])
                   setLinesError('')
+                  setSearchTerm('')
                 }}
               />
               <Form.Check
@@ -155,6 +177,7 @@ const RaiseRequisitionModal = ({
                   setLines([])
                   setSelectedLineIds([])
                   setLinesError('')
+                  setSearchTerm('')
                 }}
               />
             </div>
@@ -171,6 +194,7 @@ const RaiseRequisitionModal = ({
                 setLines([])
                 setSelectedLineIds([])
                 setLinesError('')
+                setSearchTerm('')
                 if (!raiseEntire && val) {
                   fetchRequisitionLines(val)
                 }
@@ -198,51 +222,74 @@ const RaiseRequisitionModal = ({
                   No line items found.
                 </div>
               ) : (
-                <div className="border rounded p-3 bg-light-subtle" style={{ maxHeight: '250px', overflowY: 'auto' }}>
-                  {/* Select All Checkbox */}
-                  <Form.Check
-                    type="checkbox"
-                    id="select-all-lines"
-                    label={<span className="fw-semibold text-primary">Select All Items</span>}
-                    checked={lines.length > 0 && selectedLineIds.length === lines.length}
-                    onChange={(e) => handleToggleSelectAll(e.target.checked)}
-                    className="mb-3 border-bottom pb-2"
+                <>
+                  {/* Search Input */}
+                  <Form.Control
+                    type="text"
+                    placeholder="Search items by name or SKU..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="mb-2"
                   />
 
-                  {/* Individual Checkboxes */}
-                  {lines.map((item) => {
-                    const isSelected = selectedLineIds.includes(String(item.id))
-                    const itemName = item.item_name || item.requisition_item_name || '—'
-                    const qty = item.requisition_quantity ?? 0
-                    const price = item.unit_price || 0
-                    const lineTotal = item.line_total || (qty * price)
-                    const itemSku = item.item_sku || item.requisition_item_sku || item.item_code || '—'
+                  <div className="border rounded p-3 bg-light-subtle" style={{ maxHeight: '250px', overflowY: 'auto' }}>
+                    {filteredLines.length === 0 ? (
+                      <div className="text-center text-muted py-2">
+                        No items match your search.
+                      </div>
+                    ) : (
+                      <>
+                        {/* Select All Checkbox */}
+                        <Form.Check
+                          type="checkbox"
+                          id="select-all-lines"
+                          label={
+                            <span className="fw-semibold text-primary">
+                              Select All Filtered ({filteredLines.length})
+                            </span>
+                          }
+                          checked={allFilteredSelected}
+                          onChange={(e) => handleToggleSelectAll(e.target.checked)}
+                          className="mb-3 border-bottom pb-2"
+                        />
 
-                    return (
-                      <Form.Check
-                        key={item.id}
-                        type="checkbox"
-                        id={`line-checkbox-${item.id}`}
-                        checked={isSelected}
-                        onChange={(e) => handleToggleRow(item.id, e.target.checked)}
-                        className="mb-2"
-                        label={
-                          <div>
-                            <div className="fw-medium text-dark">{itemName}</div>
-                            <small className="text-muted d-block mt-0.5" style={{ fontSize: '0.75rem' }}>
-                              Qty: <span className="fw-semibold text-dark">{qty}</span> • Price: <span className="fw-semibold text-dark">{formatCurrency(price)}</span> • Total: <span className="fw-semibold text-dark">{formatCurrency(lineTotal)}</span>
-                            </small>
-                            {itemSku && itemSku !== '—' && (
-                              <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>
-                                SKU/Code: {itemSku}
-                              </small>
-                            )}
-                          </div>
-                        }
-                      />
-                    )
-                  })}
-                </div>
+                        {/* Individual Checkboxes */}
+                        {filteredLines.map((item) => {
+                          const isSelected = selectedLineIds.includes(String(item.id))
+                          const itemName = item.item_name || item.requisition_item_name || '—'
+                          const qty = item.requisition_quantity ?? 0
+                          const price = item.unit_price || 0
+                          const lineTotal = item.line_total || (qty * price)
+                          const itemSku = item.item_sku || item.requisition_item_sku || item.item_code || '—'
+
+                          return (
+                            <Form.Check
+                              key={item.id}
+                              type="checkbox"
+                              id={`line-checkbox-${item.id}`}
+                              checked={isSelected}
+                              onChange={(e) => handleToggleRow(item.id, e.target.checked)}
+                              className="mb-2"
+                              label={
+                                <div>
+                                  <div className="fw-medium text-dark">{itemName}</div>
+                                  <small className="text-muted d-block mt-0.5" style={{ fontSize: '0.75rem' }}>
+                                    Qty: <span className="fw-semibold text-dark">{qty}</span> • Price: <span className="fw-semibold text-dark">{formatCurrency(price)}</span> • Total: <span className="fw-semibold text-dark">{formatCurrency(lineTotal)}</span>
+                                  </small>
+                                  {itemSku && itemSku !== '—' && (
+                                    <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>
+                                      SKU/Code: {itemSku}
+                                    </small>
+                                  )}
+                                </div>
+                              }
+                            />
+                          )
+                        })}
+                      </>
+                    )}
+                  </div>
+                </>
               )}
             </div>
           )}
