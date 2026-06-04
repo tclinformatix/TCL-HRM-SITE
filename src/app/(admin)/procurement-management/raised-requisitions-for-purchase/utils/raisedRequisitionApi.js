@@ -145,5 +145,17 @@ export const raisedRequisitionApi = {
     return handleApiError(response)
   },
 
-  // Note: Standard audit history & model history will be added here once backend provides them.
+  /**
+   * Fetch history. If ID is provided, fetches status history for that record.
+   * If no ID is provided, fetches global status history.
+   */
+  getHistory: async (id = null) => {
+    const url = id
+      ? `${API_BASE_URL}/api/procurement/purchase-order/raised-for-po/${id}/status-history/`
+      : `${API_BASE_URL}/api/procurement/purchase-order/raised-for-po/get-requisition-raised-for-po-model-history/`
+    const response = await fetch(url, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 }
