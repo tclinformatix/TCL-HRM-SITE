@@ -70,7 +70,7 @@ const AttendanceRecordTableSection = ({
                 variant={isAttendanceLocked ? 'outline-warning' : 'outline-danger'}
                 size="sm"
                 onClick={onLockClick}
-                disabled={!selectedCompany || !selectedDate || totalRecords === 0 || loadingStates.sync}>
+                disabled={!selectedCompany || !selectedDate || loadingStates.sync}>
                 <IconifyIcon icon={isAttendanceLocked ? 'solar:lock-unlocked-broken' : 'solar:lock-broken'} className="me-1" />
                 {isAttendanceLocked ? 'Unlock' : 'Lock'} Attendance
               </Button>
@@ -78,11 +78,7 @@ const AttendanceRecordTableSection = ({
 
             {/* ✅ PERMISSIONS: Protected Sync Button */}
             {uiPermissions.canSync && (
-              <Button
-                variant="outline-info"
-                size="sm"
-                onClick={onSyncClick}
-                disabled={!selectedCompany || !selectedDate || totalRecords === 0 || loadingStates.sync}>
+              <Button variant="outline-info" size="sm" onClick={onSyncClick} disabled={!selectedCompany || !selectedDate || loadingStates.sync}>
                 {loadingStates.sync ? (
                   <Spinner animation="border" size="sm" className="me-1" />
                 ) : (
@@ -98,7 +94,7 @@ const AttendanceRecordTableSection = ({
                 variant="outline-primary"
                 size="sm"
                 onClick={onCompanyReportClick}
-                disabled={!selectedCompany || !selectedDate || totalRecords === 0 || loadingStates.report}>
+                disabled={!selectedCompany || !selectedDate || loadingStates.report}>
                 {loadingStates.report ? (
                   <Spinner animation="border" size="sm" className="me-1" />
                 ) : (
@@ -111,10 +107,7 @@ const AttendanceRecordTableSection = ({
             {/* ✅ PERMISSIONS: Protected Export Button Dropdown */}
             {(uiPermissions.canExport || uiPermissions.canExportExcel) && (
               <Dropdown>
-                <Dropdown.Toggle
-                  variant="outline-primary"
-                  size="sm"
-                  disabled={!selectedCompany || !selectedDate || totalRecords === 0 || loadingStates.export}>
+                <Dropdown.Toggle variant="outline-primary" size="sm" disabled={!selectedCompany || !selectedDate || loadingStates.export}>
                   {loadingStates.export ? (
                     <Spinner animation="border" size="sm" className="me-1" />
                   ) : (
@@ -209,7 +202,7 @@ const AttendanceRecordTableSection = ({
             <p className="text-muted mb-3">
               {records.length === 0 && totalRecords > 0 ? 'Try adjusting your search criteria' : 'No records found for the selected date and filters'}
             </p>
-            {!records.length && totalRecords === 0 && uiPermissions.canSync && (
+            {!records.length && uiPermissions.canSync && (
               <Button variant="primary" size="sm" onClick={onSyncClick} disabled={loadingStates.sync}>
                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                 Sync from BioTime

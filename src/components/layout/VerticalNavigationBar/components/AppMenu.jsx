@@ -118,20 +118,10 @@ const MenuItem = ({ item, className, linkClassName }) => {
   )
 }
 
+import Link from 'next/link'
+
 const MenuItemLink = ({ item, className }) => {
-  // Handle navigation with window.location.href to avoid _rsc parameter issues
-  const handleNavigation = (e) => {
-    e.preventDefault()
-    if (item.url && !item.isDisabled) {
-      // Clean URL without trailing slashes
-      const cleanUrl = item.url.replace(/\/+$/, '') || '/'
-
-      // Use window.location.href for clean navigation
-      window.location.href = cleanUrl
-    }
-  }
-
-  // For external links, use default behavior
+  // For external links, use default anchor tag behavior
   if (item.target === '_blank' || item.url?.startsWith('http')) {
     return (
       <a
@@ -151,14 +141,15 @@ const MenuItemLink = ({ item, className }) => {
     )
   }
 
-  // For internal navigation, use onClick handler with window.location.href
+  // For internal navigation, use Next.js Link component to enable fast SPA client-side navigation without full-page reloads.
+  // We set prefetch={false} to avoid excessive _rsc fetches for all links in the viewport.
   return (
-    <a
+    <Link
       href={item.url ?? '#'}
-      onClick={handleNavigation}
       className={clsx(className, { disabled: item.isDisabled })}
       role="menuitem"
-      title={item.label}>
+      title={item.label}
+      prefetch={false}>
       {item.icon && (
         <span className="nav-icon">
           <IconifyIcon icon={item.icon} />
@@ -166,7 +157,7 @@ const MenuItemLink = ({ item, className }) => {
       )}
       {renderNavText(item.label, item.key)}
       {item.badge && <span className={`badge badge-pill text-end bg-${item.badge.variant}`}>{item.badge.text}</span>}
-    </a>
+    </Link>
   )
 }
 
