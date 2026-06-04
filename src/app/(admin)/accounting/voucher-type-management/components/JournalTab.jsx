@@ -281,7 +281,15 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                                         <td>{journal.code}</td>
                                         <td>{journal.name}</td>
                                         <td>
-                                            <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
+                                            <Badge
+                                                bg="primary"
+                                                className="bg-opacity-10 text-primary fw-normal"
+                                                style={{ cursor: 'pointer' }}
+                                                onClick={() => {
+                                                    window.open(`/accounting/voucher-management?company=${selectedCompany}&journal_id=${journal.id}`, '_blank');
+                                                }}
+                                                title="Filter vouchers by this type"
+                                            >
                                                 {journal.category}
                                             </Badge>
                                         </td>

@@ -21,29 +21,41 @@ export const getMenuItemFromURL = (items, url) => {
   if (!items || !url) return null;
   const cleanUrl = url.replace(/\/+$/, '') || '/';
 
-  if (items instanceof Array) {
-    for (const item of items) {
-      const foundItem = getMenuItemFromURL(item, cleanUrl);
-      if (foundItem) return foundItem;
-    }
-  } else {
-    // 1. Try exact match
-    if (items.url && items.url.replace(/\/+$/, '') === cleanUrl) {
-      return items;
-    }
-    // 2. Try prefix match (e.g., /mess-fooding/mess-fooding-disbursement/19 starts with /mess-fooding/mess-fooding-disbursement/)
-    if (items.url && items.url !== '/' && cleanUrl.startsWith(items.url.replace(/\/+$/, '') + '/')) {
-      return items;
-    }
-    // 3. Recursively check nested children
-    if (items.children) {
-      for (const child of items.children) {
-        const found = getMenuItemFromURL(child, cleanUrl);
-        if (found) return found;
+  const findMatches = (menuItem) => {
+    let matches = [];
+
+    if (menuItem instanceof Array) {
+      for (const item of menuItem) {
+        matches = [...matches, ...findMatches(item)];
+      }
+    } else {
+      if (menuItem.url) {
+        const itemUrl = menuItem.url.replace(/\/+$/, '') || '/';
+        if (itemUrl === cleanUrl) {
+          matches.push({ item: menuItem, score: 2, len: itemUrl.length });
+        } else if (itemUrl !== '/' && cleanUrl.startsWith(itemUrl + '/')) {
+          matches.push({ item: menuItem, score: 1, len: itemUrl.length });
+        }
+      }
+
+      if (menuItem.children) {
+        for (const child of menuItem.children) {
+          matches = [...matches, ...findMatches(child)];
+        }
       }
     }
-  }
-  return null;
+    return matches;
+  };
+
+  const allMatches = findMatches(items);
+  if (allMatches.length === 0) return null;
+
+  allMatches.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return b.len - a.len;
+  });
+
+  return allMatches[0].item;
 };
 
 export const findMenuItem = (menuItems, menuItemKey) => {

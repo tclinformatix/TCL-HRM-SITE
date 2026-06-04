@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Button, Alert, Form, Row, Col, InputGroup, Card, CardBody, CardHeader, Pagination, Spinner, Badge } from 'react-bootstrap'
+import { Button, Alert, Form, Row, Col, InputGroup, Card, CardBody, CardHeader, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { journalEntryApi, utilsApi } from '../utils/journalApi'
 import JournalEntryModal from '../modals/JournalEntryModal'
@@ -60,7 +60,13 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
   const [statuses, setStatuses] = useState([])
   const [journals, setJournals] = useState([])
   const [company, setCompany] = useState('')
-  const [filters, setFilters] = useState(DEFAULT_FILTERS)
+  const [filters, setFilters] = useState(() => ({
+    status: searchParams.get('status') || '',
+    journal_id: searchParams.get('journal_id') || '',
+    start_date: searchParams.get('start_date') || '',
+    end_date: searchParams.get('end_date') || '',
+    search: searchParams.get('search') || '',
+  }))
   const [page, setPage] = useState(DEFAULT_PAGE)
   const [entry, setEntry] = useState(null) // currently selected row
   const [modalMode, setModalMode] = useState('create')
@@ -68,7 +74,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
   const [loading, setLoading] = useState(false)
   const [utilsLoading, setUtilsLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [searchInput, setSearchInput] = useState('') // raw; debounced → filters.search
+  const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '') // raw; debounced → filters.search
 
   // Modal visibility
   const entryModal = useModal()
@@ -85,10 +91,65 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     setFilters((f) => ({ ...f, search: debouncedSearch }))
   }, [debouncedSearch])
 
-  // ── Fetch on filter change ────────────────────────────────────────────────
+  // ── Sync searchParams to company and filters state on mount / load ────────
   useEffect(() => {
-    if (company) fetchEntries(company, 1, filters)
-  }, [filters]) // eslint-disable-line react-hooks/exhaustive-deps
+    const status = searchParams.get('status') || ''
+    const journal_id = searchParams.get('journal_id') || ''
+    const start_date = searchParams.get('start_date') || ''
+    const end_date = searchParams.get('end_date') || ''
+    const search = searchParams.get('search') || ''
+    const urlCompanyId = searchParams.get('company') || searchParams.get('company_id') || ''
+
+    if (urlCompanyId && urlCompanyId !== company) {
+      setCompany(urlCompanyId)
+    }
+
+    setFilters((f) => {
+      if (
+        f.status !== status ||
+        f.journal_id !== journal_id ||
+        f.start_date !== start_date ||
+        f.end_date !== end_date ||
+        f.search !== search
+      ) {
+        return { status, journal_id, start_date, end_date, search }
+      }
+      return f
+    })
+    if (search) {
+      setSearchInput(search)
+    }
+  }, [searchParams, company])
+
+  // ── Fetch entries on company or filter change ─────────────────────────────
+  useEffect(() => {
+    if (company) {
+      fetchEntries(company, 1, filters)
+    }
+  }, [company, filters]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Load journals whenever company changes ───────────────────────────────
+  useEffect(() => {
+    if (company) {
+      loadJournals(company)
+    }
+  }, [company])
+
+  // ── Sync filters to URL query parameters ───────────────────────────────────
+  useEffect(() => {
+    const params = new URLSearchParams()
+    if (company) params.set('company', company)
+    if (filters.status) params.set('status', filters.status)
+    if (filters.journal_id) params.set('journal_id', filters.journal_id)
+    if (filters.start_date) params.set('start_date', filters.start_date)
+    if (filters.end_date) params.set('end_date', filters.end_date)
+    if (filters.search) params.set('search', filters.search)
+
+    const currentParams = new URLSearchParams(window.location.search)
+    if (params.toString() !== currentParams.toString()) {
+      router.replace(`${pathname}?${params.toString()}`)
+    }
+  }, [company, filters, pathname, router])
 
   // ── Initial load ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -122,15 +183,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
       if (targetCompanyId) {
         setCompany(targetCompanyId)
-        loadJournals(targetCompanyId)
-        fetchEntries(targetCompanyId, 1, filters)
-
-        // Sync URL
-        if (!urlCompanyId) {
-          const params = new URLSearchParams(searchParams.toString())
-          params.set('company', targetCompanyId)
-          router.replace(`${pathname}?${params.toString()}`)
-        }
       }
     } catch (error) {
       console.error(error)
@@ -191,17 +243,9 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     setFilters(DEFAULT_FILTERS)
     setSearchInput('')
     setJournals([])
-    if (id) {
-      loadJournals(id)
-      fetchEntries(id, 1, DEFAULT_FILTERS)
-    } else {
+    if (!id) {
       setEntries([])
     }
-
-    // Update URL
-    const params = new URLSearchParams()
-    if (id) params.set('company', id)
-    router.replace(`${pathname}?${params.toString()}`)
   }
 
   const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value }))

@@ -20,7 +20,7 @@ const BoqModal = ({
     // Shape: { project_code, project_name, project_work_id, project_work_name }
     prefilledWork      = null,
 }) => {
-    const [formData,       setFormData]       = useState({ project: '', projectWork: '', title: '', version: 1, status: 'draft' });
+    const [formData,       setFormData]       = useState({ project: '', projectWork: '', title: '', status: 'draft' });
     const [projects,       setProjects]       = useState([]);
     const [projectWorks,   setProjectWorks]   = useState([]);
     const [projectsLoading, setProjectsLoading] = useState(false);
@@ -35,12 +35,12 @@ const BoqModal = ({
                 setFormData({
                     project:     prefilledWork.project_code     || '',
                     projectWork: prefilledWork.project_work_id  || '',
-                    title: '', version: 1, status: 'draft',
+                    title: '', status: 'draft',
                 });
                 setProjects([]);
                 setProjectWorks([]);
             } else {
-                setFormData({ project: '', projectWork: '', title: '', version: 1, status: 'draft' });
+                setFormData({ project: '', projectWork: '', title: '', status: 'draft' });
                 setProjects([]);
                 setProjectWorks([]);
                 if (preselectedCompany) loadProjects(preselectedCompany);
@@ -50,7 +50,6 @@ const BoqModal = ({
                 project:     item.project_code     || '',
                 projectWork: item.project_work_id  || '',
                 title:       item.title            || '',
-                version:     item.version          ?? 1,
                 status:      item.status           || 'draft',
             });
         }
@@ -101,12 +100,10 @@ const BoqModal = ({
                 project:      formData.project,
                 project_work: formData.projectWork,
                 title:        formData.title.trim(),
-                version:      Number(formData.version),
             });
         } else {
             onSave({
                 title:   formData.title.trim(),
-                version: Number(formData.version),
                 status:  formData.status,
             });
         }
@@ -231,19 +228,7 @@ const BoqModal = ({
                             </Form.Group>
                         </Col>
 
-                        {/* Version */}
-                        <Col md={6}>
-                            <Form.Group>
-                                <Form.Label>Version <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
-                                    type="number"
-                                    min={1}
-                                    value={formData.version}
-                                    onChange={e => set('version', e.target.value)}
-                                    required
-                                />
-                            </Form.Group>
-                        </Col>
+
 
                         {/* Status (edit only) */}
                         {isEdit && (

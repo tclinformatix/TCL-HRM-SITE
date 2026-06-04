@@ -338,7 +338,6 @@ const BoqManagementPage = () => {
             ),
         },
         { key: 'title',             label: 'Title'        },
-        { key: 'version',           label: 'Version'      },
         {
             key: 'status_display', label: 'Status',
             render: (val, row) => {

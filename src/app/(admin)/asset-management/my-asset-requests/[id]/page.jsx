@@ -381,6 +381,18 @@ const AssetRequestDetailsPage = () => {
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {!editMode && (
                   <>
+                    {canSubmit && (
+                      <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" disabled={actionLoading} onClick={handleSubmit}>
+                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                        {actionLoading ? 'Submitting...' : 'Submit'}
+                      </Button>
+                    )}
+                    {canResubmit && (
+                      <Button variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" disabled={actionLoading} onClick={handleResubmit}>
+                        <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                        {actionLoading ? 'Resubmitting...' : 'Resubmit'}
+                      </Button>
+                    )}
                     {canEdit && (
                       <Button variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
                         <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
@@ -734,24 +746,7 @@ const AssetRequestDetailsPage = () => {
                 </div>
               </Col>
             </Row>
-            {(request?.can_submit || request?.can_resubmit) && (
-              <Row className="mt-3">
-                <Col xl={12} className="d-flex justify-content-end gap-2">
-                  {canSubmit && (
-                    <Button variant="primary" size="sm" disabled={actionLoading} onClick={handleSubmit}>
-                      <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                      {actionLoading ? 'Submitting...' : 'Submit'}
-                    </Button>
-                  )}
-                  {canResubmit && (
-                    <Button variant="primary" size="sm" disabled={actionLoading} onClick={handleResubmit}>
-                      <IconifyIcon icon="solar:restart-broken" className="me-1" />
-                      {actionLoading ? 'Resubmitting...' : 'Resubmit'}
-                    </Button>
-                  )}
-                </Col>
-              </Row>
-            )}
+
 
             <div className="mt-4">
               <SignatoryCard

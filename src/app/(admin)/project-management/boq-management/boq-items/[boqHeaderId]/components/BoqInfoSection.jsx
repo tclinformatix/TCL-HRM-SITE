@@ -53,7 +53,6 @@ const BoqInfoSection = ({ data, canUpdate, router, onRefresh, statuses }) => {
         project_work_id:   data.project_work?.project_work_id,
         project_work_name: data.project_work?.project_work_name,
         title:             data.title,
-        version:           data.version,
         status:            data.status,
     } : null;
 
@@ -88,7 +87,6 @@ const BoqInfoSection = ({ data, canUpdate, router, onRefresh, statuses }) => {
                             </Badge>
                         </Field>
                         <Field label="Title"   md={3}>{data?.title}</Field>
-                        <Field label="Version" md={3}>{data?.version}</Field>
                         <Field label="Status"  md={3}>
                             <Badge bg={statusCfg.bg}>{statusCfg.label}</Badge>
                         </Field>
