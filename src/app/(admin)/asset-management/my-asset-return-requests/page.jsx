@@ -107,22 +107,23 @@ const MyAssetReturnRequestsPage = () => {
   )
 
   const loadOptions = useCallback(
-    async (companyId, categoryId = null) => {
+    async (companyId, categoryId = null, subCategoryId = null) => {
       if (!companyId) {
         setCategoryOptions([])
         setSubCategoryOptions([])
         setStatusFilterOptions([])
+        setAssignmentOptions([])
         return
       }
 
       try {
-        const utils = await assetReturnRequestApi.getUtils(companyId, categoryId)
+        const utils = await assetReturnRequestApi.getUtils(companyId, categoryId, subCategoryId)
         if (!categoryId) {
           setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories : [])
           setStatusFilterOptions(toStatusOptionsFromUtils(utils))
         }
         setSubCategoryOptions(Array.isArray(utils?.sub_categories) ? utils.sub_categories : [])
-        setAssignmentOptions(Array.isArray(utils?.assignments) ? utils.assignments : [])
+        setAssignmentOptions(subCategoryId && Array.isArray(utils?.assignments) ? utils.assignments : [])
       } catch (err) {
         showToast(err.message || 'Failed to load options.', 'danger')
       }
@@ -147,6 +148,7 @@ const MyAssetReturnRequestsPage = () => {
         if (companyList.length > 0) {
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           const urlCategoryId = searchParams.get('category_id')
+          const urlSubCategoryId = searchParams.get('sub_category_id')
           let targetCompanyId = urlCompanyId
           
           if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
@@ -154,7 +156,7 @@ const MyAssetReturnRequestsPage = () => {
           }
 
           setCompany(targetCompanyId)
-          await loadOptions(targetCompanyId, urlCategoryId)
+          await loadOptions(targetCompanyId, urlCategoryId, urlSubCategoryId)
 
           if (!urlCompanyId) {
             patchUrl('company', targetCompanyId)
@@ -213,10 +215,13 @@ const MyAssetReturnRequestsPage = () => {
     if (key === 'category_id') {
       patchUrl({ category_id: value, page: '1' }, ['sub_category_id', 'assignment_id'])
       await loadOptions(company, value)
+    } else if (key === 'sub_category_id') {
+      patchUrl({ sub_category_id: value, page: '1' }, ['assignment_id'])
+      await loadOptions(company, categoryId, value)
     } else {
       patchUrl({ [key]: value, page: '1' })
     }
-  }, [patchUrl, company, loadOptions])
+  }, [patchUrl, company, categoryId, loadOptions])
 
   const handleResetFilter = useCallback(async () => {
     setSearchText('')

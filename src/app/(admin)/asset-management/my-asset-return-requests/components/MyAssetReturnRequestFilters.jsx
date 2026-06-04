@@ -69,7 +69,7 @@ const MyAssetReturnRequestFilters = ({
               onChange={(e) => onFilterChange('assignment_id', e.target.value)}
               placeholder="Select assignment..."
               showIcon={false}
-              disabled={!company || !filters.category_id}
+              disabled={!company || !filters.sub_category_id}
             />
           </Col>
         </Row>
