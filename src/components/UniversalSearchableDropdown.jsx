@@ -29,6 +29,8 @@ const UniversalSearchableDropdown = ({
   hideSelectedOption = false,
   hidePlaceholderOption = false,
   style = {},
+  onSearchTermChange = null,
+  loading = false,
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
@@ -258,7 +260,11 @@ const UniversalSearchableDropdown = ({
         className={`form-control form-control-sm ${isDarkTheme ? 'bg-dark text-light border-secondary' : ''}`}
         placeholder="Search..."
         value={searchTerm}
-        onChange={(e) => setSearchTerm(e.target.value)}
+        onChange={(e) => {
+          const val = e.target.value
+          setSearchTerm(val)
+          if (onSearchTermChange) onSearchTermChange(val)
+        }}
         onKeyDown={(e) => e.stopPropagation()}
         autoFocus
         style={isDarkTheme ? { backgroundColor: '#1f2937', color: '#e5e7eb', borderColor: '#4b5563' } : {}}
@@ -281,14 +287,24 @@ const UniversalSearchableDropdown = ({
 
   const optionsSection = (
     <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
-      {filteredOptions.length === 0 ? (
+      {loading ? (
         <div
           style={{
             padding: '12px',
             textAlign: 'center',
             color: isDarkTheme ? '#9ca3af' : '#6c757d',
           }}>
-          No options found
+          <div className="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+          Loading...
+        </div>
+      ) : filteredOptions.length === 0 ? (
+        <div
+          style={{
+            padding: '12px',
+            textAlign: 'center',
+            color: isDarkTheme ? '#9ca3af' : '#6c757d',
+          }}>
+          {!searchTerm ? 'Type to search...' : 'No options found'}
         </div>
       ) : (
         filteredOptions.map((opt) => (

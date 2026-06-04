@@ -5,7 +5,7 @@ import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Table, Form, Input
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { journalEntryApi, journalLineApi } from '../../../voucher-management/utils/journalApi'
 import LoadingComponent from '@/components/LoadingComponent'
-import { fmt, toOpt } from '../../../voucher-management/utils/helper'
+import { fmt } from '../../../voucher-management/utils/helper'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import WorkflowActionPanel from '@/components/signatory/WorkflowActionPanel'
 import EntryInfoSection from './EntryInfoSection'
@@ -25,7 +25,7 @@ const ENTRY_ACTIONS = {
 }
 
 const BASE_TABLE_COLS = [
-  //["#","center"],
+  ['#', 'center'],
   ['Account', 'start'],
   ['Cost Center', 'start'],
   ['Description', 'start'],
@@ -38,8 +38,6 @@ const BASE_TABLE_COLS = [
 const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, showAlert }) => {
   // ── Data ───────────────────────────────────────────────────────────────
   const [entry, setEntry] = useState(null)
-  const [accountOptions, setAccountOptions] = useState([])
-  const [costCenterOptions, setCostCenterOptions] = useState([])
   const [resubmitable, setResubmitable] = useState(false)
 
   // ── Line editing ───────────────────────────────────────────────────────
@@ -94,38 +92,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     }
   }, [entryId, showAlert])
 
-  const loadUtils = useCallback(async () => {
-    if (!compId) return
-    setLoad('utils', true)
-    try {
-      const data = await journalLineApi.getUtils(compId)
-      if (data?.accounts)
-        setAccountOptions(
-          toOpt(
-            data.accounts,
-            (a) => a.id,
-            (a) => a.name,
-          ),
-        )
-      if (data?.cost_centers)
-        setCostCenterOptions(
-          toOpt(
-            data.cost_centers,
-            (c) => c.id,
-            (c) => c.cost_center_name,
-          ),
-        )
-    } catch (err) {
-      showAlert(err.message || 'Failed to load dropdowns', 'danger')
-    } finally {
-      setLoad('utils', false)
-    }
-  }, [compId, showAlert])
+
 
   useEffect(() => {
     loadEntry()
-    loadUtils()
-  }, [loadEntry, loadUtils])
+  }, [loadEntry])
 
   // ── Line CRUD ──────────────────────────────────────────────────────────
 
@@ -397,18 +368,19 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredLines.map((line) =>
+                      {filteredLines.map((line, index) =>
                         editingLineId === line.id && canEditLines ? (
                           <LineRow
                             key={line.id}
                             mode="edit"
+                            line={line}
+                            compId={compId}
                             formData={editingData}
                             onChange={(f, v) => setEditingData((p) => ({ ...p, [f]: v }))}
                             onSubmit={() => handleSaveLine(line)}
                             onCancel={cancelEdit}
-                            accountOptions={accountOptions}
-                            costCenterOptions={costCenterOptions}
                             actionLoading={lineOp.saving === line.id}
+                            serialNo={index + 1}
                           />
                         ) : (
                           <LineRow
@@ -427,6 +399,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                             showActionCell={canShowLineActions}
                             isSaving={lineOp.saving === line.id}
                             isDeleting={lineOp.deleting === line.id}
+                            serialNo={index + 1}
                           />
                         ),
                       )}
@@ -434,17 +407,17 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                       {canCreateLines && (
                         <LineRow
                           mode="new"
+                          compId={compId}
                           formData={newLine}
                           onChange={(f, v) => setNewLine((p) => ({ ...p, [f]: v }))}
                           onSubmit={handleAddLine}
-                          accountOptions={accountOptions}
-                          costCenterOptions={costCenterOptions}
                           actionLoading={loading.adding}
+                          serialNo={filteredLines.length + 1}
                         />
                       )}
 
                       <tr className="table-light fw-bold">
-                        <td colSpan={3} className="text-end pe-3 text-muted small">
+                        <td colSpan={4} className="text-end pe-3 text-muted small">
                           Totals
                         </td>
                         <td className="text-end text-success">{fmt(totals.debit)}</td>

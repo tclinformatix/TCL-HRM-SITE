@@ -725,6 +725,7 @@ export const MENU_ITEMS = [
     key: 'requisition-management',
     label: 'Requisition Management',
     icon: 'ri:lock-line',
+    // forceTwoLines: true,
     children: [
       {
         key: 'requisition-list',
@@ -737,6 +738,19 @@ export const MENU_ITEMS = [
         label: 'Approved Requisitions',
         url: '/requisition-management/approved-requisitions',
         parentKey: 'requisition-management',
+      },
+    ],
+  },
+  {
+    key: 'procurement-management',
+    label: 'Procurement Management',
+    icon: 'ri:file-list-3-line',
+    children: [
+      {
+        key: 'raised-requisitions-for-purchase',
+        label: 'Raised Requisitions For Purchase',
+        url: '/procurement-management/raised-requisitions-for-purchase',
+        parentKey: 'procurement-management',
       },
     ],
   },
