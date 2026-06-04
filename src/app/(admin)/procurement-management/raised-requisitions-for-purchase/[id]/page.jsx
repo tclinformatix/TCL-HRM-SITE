@@ -130,6 +130,22 @@ const RaisedRequisitionDetailsPage = () => {
     )
   }
 
+  const getOrderStatusBadge = (statusValue, displayText) => {
+    if (!statusValue) return '—'
+    let variant = 'secondary'
+    if (statusValue.includes('PARTIAL')) variant = 'info'
+    else if (statusValue.includes('FULLY') || (statusValue.includes('ORDERED') && statusValue !== 'NOT_ORDERED')) variant = 'success'
+    return <Badge bg={variant} className="small fw-semibold">{displayText || statusValue}</Badge>
+  }
+
+  const getReceiveStatusBadge = (statusValue, displayText) => {
+    if (!statusValue) return '—'
+    let variant = 'secondary'
+    if (statusValue.includes('PARTIAL')) variant = 'info'
+    else if (statusValue.includes('FULLY') || (statusValue.includes('RECEIVED') && statusValue !== 'NOT_RECEIVED')) variant = 'success'
+    return <Badge bg={variant} className="small fw-semibold">{displayText || statusValue}</Badge>
+  }
+
   // Derived editable permissions
   const isEditable = record?.status === 'PENDING'
   const canEdit = can.update && isEditable
@@ -387,19 +403,21 @@ const RaisedRequisitionDetailsPage = () => {
                     <Table className="table-sm table-bordered table-hover mb-0 align-middle fs-13">
                       <thead className="table-light">
                         <tr>
-                          <th style={{ width: 60 }} className="text-center">#</th>
+                          <th style={{ width: 50 }} className="text-center">#</th>
                           <th>Item Name</th>
                           <th>SKU / Code</th>
-                          <th className="text-end" style={{ width: 150 }}>Quantity</th>
-                          <th className="text-end" style={{ width: 180 }}>Estimated Rate</th>
-                          <th className="text-end" style={{ width: 180 }}>Total Amount</th>
+                          <th className="text-end" style={{ width: 120 }}>Req. Qty</th>
+                          <th className="text-end" style={{ width: 130 }}>Est. Rate</th>
+                          <th className="text-end" style={{ width: 130 }}>Total Amount</th>
+                          <th className="text-center" style={{ width: 150 }}>Order Status</th>
+                          <th className="text-center" style={{ width: 150 }}>Receive Status</th>
                           <th>Remarks</th>
                         </tr>
                       </thead>
                       <tbody>
                         {items.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="text-center py-5 text-muted">
+                            <td colSpan={9} className="text-center py-5 text-muted">
                               <IconifyIcon icon="solar:box-broken" className="fs-32 d-block mx-auto mb-2 opacity-50" />
                               No line items raised for this purchase requisition.
                             </td>
@@ -413,18 +431,42 @@ const RaisedRequisitionDetailsPage = () => {
                             const rate = item.unit_price ?? item.estimated_rate ?? item.rate ?? 0
                             const lineTotal = item.line_total ?? item.total_amount ?? item.amount ?? (qty * rate)
                             const itemRemarks = item.requisition_remarks || item.remarks || '—'
+                            const orderedQty = item.ordered_quantity ?? 0
+                            const receivedQty = item.received_quantity ?? 0
 
                             return (
                               <tr key={item.id || index}>
                                 <td className="text-center text-muted">{index + 1}</td>
-                                <td className="fw-medium text-dark">{itemName}</td>
+                                <td className="fw-medium text-dark">
+                                  <div>{itemName}</div>
+                                  <div className="d-flex flex-wrap gap-1 align-items-center mt-1">
+                                    {item.item_type_display && (
+                                      <Badge bg="light" text="dark" className="border fw-normal" style={{ fontSize: '9px', padding: '2px 4px' }}>
+                                        {item.item_type_display}
+                                      </Badge>
+                                    )}
+                                    {item.specification && (
+                                      <span className="text-muted small fw-normal ms-1" style={{ fontSize: '10px' }} title="Specification">
+                                        • Spec: {item.specification}
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
                                 <td className="font-monospace text-muted">{itemSku}</td>
                                 <td className="text-end fw-semibold text-dark">
                                   {qty} {unitSymbol && <span className="text-muted small fw-normal">({unitSymbol})</span>}
                                 </td>
                                 <td className="text-end text-muted">{formatCurrency(rate)}</td>
                                 <td className="text-end fw-semibold text-dark">{formatCurrency(lineTotal)}</td>
-                                <td className="text-muted">{itemRemarks}</td>
+                                <td className="text-center">
+                                  <span className="fw-semibold text-dark d-block mb-1">{orderedQty}</span>
+                                  {getOrderStatusBadge(item.order_status, item.order_status_display)}
+                                </td>
+                                <td className="text-center">
+                                  <span className="fw-semibold text-dark d-block mb-1">{receivedQty}</span>
+                                  {getReceiveStatusBadge(item.receive_status, item.receive_status_display)}
+                                </td>
+                                <td className="text-muted text-wrap" style={{ maxWidth: '200px' }}>{itemRemarks}</td>
                               </tr>
                             )
                           })
