@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
+import { Modal, Button, Form, Alert, Row, Col, Badge } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 // ─── Status options (reused from WorksSection) ────────────────────────────────
@@ -101,10 +101,23 @@ const WorkModal = ({
                         <Col md={12}>
                             <Form.Group>
                                 <Form.Label>Project</Form.Label>
-                                <Form.Control
-                                    value={projectName || projectCode || '—'}
-                                    disabled
-                                />
+                                <div className="form-control bg-light d-flex align-items-center gap-2" style={{ minHeight: '38.2px', cursor: 'not-allowed' }}>
+                                    {projectCode ? (
+                                        <Badge bg="primary" className="bg-opacity-10 text-primary fw-semibold font-monospace px-2 py-1">
+                                            {projectCode}
+                                        </Badge>
+                                    ) : (
+                                        <span className="text-muted">—</span>
+                                    )}
+                                    {projectCode && projectName && (
+                                        <span className="text-muted">—</span>
+                                    )}
+                                    {projectName && (
+                                        <span className="text-dark fw-medium">
+                                            {projectName}
+                                        </span>
+                                    )}
+                                </div>
                                 <Form.Text className="text-muted">
                                     Work will be added under this project.
                                 </Form.Text>
