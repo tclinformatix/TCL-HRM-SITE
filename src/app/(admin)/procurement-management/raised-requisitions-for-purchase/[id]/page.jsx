@@ -216,7 +216,7 @@ const RaisedRequisitionDetailsPage = () => {
                         }}
                       >
                         <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit Remarks
+                        Edit
                       </Button>
                     )}
                     {canDelete && (
