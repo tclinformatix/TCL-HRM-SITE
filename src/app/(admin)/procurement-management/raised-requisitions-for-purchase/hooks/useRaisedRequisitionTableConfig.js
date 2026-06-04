@@ -8,6 +8,7 @@ export const useRaisedRequisitionTableConfig = ({
   setSelectedRecord,
   setShowDeleteModal,
   recordHistory,
+  onView,
 }) => {
   const columns = useMemo(
     () => [
@@ -15,9 +16,9 @@ export const useRaisedRequisitionTableConfig = ({
         key: 'requisition_no_display',
         label: 'Requisition No',
         render: (value) => (
-          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+          <span className="requisition-no-link fw-semibold cursor-pointer font-monospace fs-14">
             {value ?? '—'}
-          </Badge>
+          </span>
         ),
       },
       {
@@ -84,6 +85,16 @@ export const useRaisedRequisitionTableConfig = ({
   const actions = useMemo(
     () => [
       {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-success',
+        visible: true,
+        onClick: (record) => {
+          onView(record)
+        },
+      },
+      {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
@@ -106,7 +117,7 @@ export const useRaisedRequisitionTableConfig = ({
         },
       },
     ],
-    [can.auditView, can.delete, recordHistory, setSelectedRecord, setShowDeleteModal],
+    [can.auditView, can.delete, recordHistory, setSelectedRecord, setShowDeleteModal, onView],
   )
 
   return { columns, actions }

@@ -292,12 +292,22 @@ const RaisedRequisitionsPage = () => {
     [companies]
   )
 
+  const handleViewDetails = useCallback(
+    (row) => {
+      router.push(
+        `/procurement-management/raised-requisitions-for-purchase/${row.id}?company_id=${company}`
+      )
+    },
+    [router, company]
+  )
+
   // Table Configuration Hook
   const { columns, actions } = useRaisedRequisitionTableConfig({
     can,
     setSelectedRecord,
     setShowDeleteModal,
     recordHistory,
+    onView: handleViewDetails,
   })
 
   if (permissionsLoading || initLoading) {
@@ -410,6 +420,12 @@ const RaisedRequisitionsPage = () => {
           }}
           modelName="Raised Requisition"
         />
+
+        <style jsx global>{`
+          .requisition-no-link:hover {
+            text-decoration: underline !important;
+          }
+        `}</style>
       </>
     </PageAccessGuard>
   )
