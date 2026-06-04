@@ -213,7 +213,6 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
             <Col md={12}>
               <UniversalSearchableDropdown
                 label="Cost Center"
-                required
                 value={form.cost_center}
                 onChange={(e) => set('cost_center', e.target.value)}
                 options={costCenters}

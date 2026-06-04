@@ -132,6 +132,7 @@ const ProjectWorksPage = () => {
                                 //works={works}
                                 uiPermissions={uiPermissions}
                                 projectCode={data.project_code}
+                                projectName={data.project_name}
                                 companyId={companyData.id}
                                 showAlert={showAlert}
                             />

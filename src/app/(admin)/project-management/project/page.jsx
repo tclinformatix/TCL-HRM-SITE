@@ -288,7 +288,7 @@ const ProjectPage = () => {
         { key: 'project_name',      label: 'Project Name' },
         { key: 'project_type_name', label: 'Type'         },
         { key: 'location_name',     label: 'Location'     },
-        { key: 'project_manager',   label: 'Manager'      },
+        { key: 'manager_name',      label: 'Manager'      },
         { key: 'works_count',       label: 'Works Count', },
     ], []);
 

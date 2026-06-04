@@ -95,12 +95,6 @@ const RequisitionInfoHeader = ({
               <IconifyIcon icon="solar:file-download-broken" className="me-1" />
               PDF
             </Button>
-            {canAuditView && (
-              <Button variant="soft-secondary" size="sm" onClick={onHistory}>
-                <IconifyIcon icon="solar:history-broken" className="me-1" />
-                History
-              </Button>
-            )}
             {canEdit && (
               <Button variant="soft-primary" size="sm" onClick={onEdit}>
                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
@@ -117,6 +111,12 @@ const RequisitionInfoHeader = ({
               <Button variant="soft-danger" size="sm" onClick={onDelete}>
                 <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
                 Delete
+              </Button>
+            )}
+            {canAuditView && (
+              <Button variant="soft-secondary" size="sm" onClick={onHistory}>
+                <IconifyIcon icon="solar:history-broken" className="me-1" />
+                History
               </Button>
             )}
           </div>
