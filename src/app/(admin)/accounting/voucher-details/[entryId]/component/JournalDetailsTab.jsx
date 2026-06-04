@@ -304,12 +304,42 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     <>
       <div className="p-3">
         {/* ── Page Header ────────────────────────────────────────── */}
-        <section className="d-flex align-items-center justify-content-between">
-          <div className="d-flex align-items-center gap-3 mb-3">
+        <section className="d-flex align-items-center justify-content-between mb-3">
+          <div className="d-flex align-items-center gap-3">
             <Button variant="outline-secondary" size="sm" onClick={onBack}>
               <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
             </Button>
             <h5 className="mb-0 fw-bold">Voucher No: {docNo}</h5>
+          </div>
+          <div className="d-flex align-items-center gap-2">
+            <WorkflowActionPanel
+              status={entry.status}
+              resubmitable={resubmitable}
+              uiPermissions={uiPermissions}
+              onAction={(action) => setActiveModal(action)}
+              disableSubmit={!isBalanced || editingEntry}
+              loadingAction={loading.action}
+            >
+              {uiPermissions.canExport && (
+                <Button variant="info" onClick={handleExport} disabled={!entry || loading.export}>
+                  {loading.export ? (
+                    <span>
+                      <Spinner size="sm" /> Exporting
+                    </span>
+                  ) : (
+                    <span>
+                      <IconifyIcon icon="solar:download-broken" /> Export
+                    </span>
+                  )}
+                </Button>
+              )}
+
+              {(entry.status === 'POSTED' || entry.status === 'Approved' || entry.status === 'APPROVED') && uiPermissions.canOverride && (
+                <Button variant="info" disabled={loading.action} onClick={() => setActiveModal('reverse')}>
+                  <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse
+                </Button>
+              )}
+            </WorkflowActionPanel>
           </div>
         </section>
 
@@ -431,40 +461,12 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
             </Card>
           </Col>
 
-          {/* ── Action Buttons ─────────────────────────────────── */}
-          <Col xs={12} className="d-flex align-items-center justify-content-between">
-            {entry.signatory_details?.['1'] && <h4 className="fw-bold px-1">Voucher Posting Signatory Layer</h4>}
-            <div className="d-flex flex-column align-items-end gap-1 ms-auto">
-              <WorkflowActionPanel
-                status={entry.status}
-                resubmitable={resubmitable}
-                uiPermissions={uiPermissions}
-                onAction={(action) => setActiveModal(action)}
-                disableSubmit={!isBalanced || editingEntry}
-                loadingAction={loading.action}
-              >
-                {uiPermissions.canExport && (
-                  <Button variant="info" onClick={handleExport} disabled={!entry || loading.export}>
-                    {loading.export ? (
-                      <span>
-                        <Spinner size="sm" /> Exporting
-                      </span>
-                    ) : (
-                      <span>
-                        <IconifyIcon icon="solar:download-broken" /> Export
-                      </span>
-                    )}
-                  </Button>
-                )}
-
-                {(entry.status === 'POSTED' || entry.status === 'Approved' || entry.status === 'APPROVED') && uiPermissions.canOverride && (
-                  <Button variant="info" disabled={loading.action} onClick={() => setActiveModal('reverse')}>
-                    <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse
-                  </Button>
-                )}
-              </WorkflowActionPanel>
-            </div>
-          </Col>
+          {/* ── Signatory Section Header ───────────────────────── */}
+          {entry.signatory_details?.['1'] && (
+            <Col xs={12}>
+              <h4 className="fw-bold px-1">Voucher Posting Signatory Layer</h4>
+            </Col>
+          )}
 
           {/* Signatories full row */}
           <Col xs={12}>
