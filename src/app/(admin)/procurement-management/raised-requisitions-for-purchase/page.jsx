@@ -23,6 +23,7 @@ import RaisedRequisitionEditModal from './modals/RaisedRequisitionEditModal'
 import RaiseRequisitionModal from './modals/RaiseRequisitionModal'
 import { useRaisedRequisitionTableConfig } from './hooks/useRaisedRequisitionTableConfig'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import RaisedRequisitionStats from './components/RaisedRequisitionStats'
 
 const RaisedRequisitionsPage = () => {
   const router = useRouter()
@@ -65,6 +66,8 @@ const RaisedRequisitionsPage = () => {
   const [tableLoading, setTableLoading] = useState(false)
   const [initLoading, setInitLoading] = useState(true)
   const [searchText, setSearchText] = useState(searchTextFromUrl)
+  const [statistics, setStatistics] = useState(null)
+  const [showStats, setShowStats] = useState(false)
   
   // Modals state
   const [showRaiseModal, setShowRaiseModal] = useState(false)
@@ -104,6 +107,7 @@ const RaisedRequisitionsPage = () => {
       try {
         const data = await raisedRequisitionApi.list(compId, size, pageNum, filters)
         setRaisedRequisitions(data.results || [])
+        setStatistics(data.statistics || null)
         setPagination({
           currentPage: data.pagination?.current_page ?? 1,
           totalPage: data.pagination?.total_pages ?? 1,
@@ -369,6 +373,13 @@ const RaisedRequisitionsPage = () => {
               onCreateClick={() => setShowRaiseModal(true)}
               canAuditViewModel={can.auditView}
               onOpenHistory={historyModal.show}
+            />
+
+            <RaisedRequisitionStats
+              stats={statistics}
+              show={showStats}
+              onToggle={() => setShowStats(!showStats)}
+              onStatusClick={(statusKey) => handleFilterChange('status', statusKey)}
             />
 
             <RaisedRequisitionTableSection

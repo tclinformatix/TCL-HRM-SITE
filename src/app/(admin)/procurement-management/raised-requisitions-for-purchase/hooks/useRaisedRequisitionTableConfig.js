@@ -88,7 +88,7 @@ export const useRaisedRequisitionTableConfig = ({
         key: 'view',
         label: 'View',
         icon: 'solar:eye-broken',
-        variant: 'soft-success',
+        variant: 'soft-info',
         visible: true,
         onClick: (record) => {
           onView(record)
