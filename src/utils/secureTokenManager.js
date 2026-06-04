@@ -260,10 +260,6 @@ export const secureTokenManager = {
         localStorage.setItem(`_backup_sec_${key}`, encrypted)
         localStorage.setItem(`_backup_sec_${key}_time`, Date.now().toString())
 
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new Event('secure_token_changed'))
-        }
-
         return true
       }
       return false
@@ -323,10 +319,6 @@ export const secureTokenManager = {
       // Also remove from backup
       localStorage.removeItem(`_backup_sec_${key}`)
       localStorage.removeItem(`_backup_sec_${key}_time`)
-
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('secure_token_changed'))
-      }
     } catch (e) {
       console.error('Token removal error:', e)
     }
@@ -375,9 +367,6 @@ export const secureTokenManager = {
       localStorage.setItem('auth_logout_signal', Date.now().toString())
       setTimeout(() => localStorage.removeItem('auth_logout_signal'), 1000)
 
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('secure_token_changed'))
-      }
       // console.log('✅ All auth data cleared successfully');
     } catch (e) {
       console.error('❌ Clear all error:', e)
@@ -391,10 +380,6 @@ export const secureTokenManager = {
             key.includes('token') || key.includes('user') || key.includes('employee') || key.includes('company') || key.includes('_backup_sec_'),
         )
         keysToRemove.forEach((key) => localStorage.removeItem(key))
-        
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new Event('secure_token_changed'))
-        }
         // console.log('✅ Fallback clear completed');
       } catch (fallbackError) {
         console.error('❌ Fallback clear also failed:', fallbackError)
@@ -610,8 +595,6 @@ if (isBrowser) {
         sessionStorage.removeItem(sessionKey)
         // console.log('🗑️ Token removed in another tab:', sessionKey);
       }
-
-      window.dispatchEvent(new Event('secure_token_changed'))
     }
 
     // Handle logout in other tabs

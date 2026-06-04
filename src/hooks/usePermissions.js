@@ -208,20 +208,6 @@ export const usePermissions = () => {
         setError(null);
     }, []);
 
-    // Listen to token change events to clear permissions cache
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-
-        const handleTokenChange = () => {
-            clearCache();
-        };
-
-        window.addEventListener('secure_token_changed', handleTokenChange);
-        return () => {
-            window.removeEventListener('secure_token_changed', handleTokenChange);
-        };
-    }, [clearCache]);
-
     const isSuperUser = useCallback(() => {
         const { super_user } = getUserData();
         return super_user;
@@ -264,21 +250,6 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
             setLoading(true);
         }
     }, [featureName]);
-
-    // Listen to token changes and refresh page permissions
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-
-        const handleTokenChange = () => {
-            initializedRef.current = false;
-            setLoading(true);
-        };
-
-        window.addEventListener('secure_token_changed', handleTokenChange);
-        return () => {
-            window.removeEventListener('secure_token_changed', handleTokenChange);
-        };
-    }, []);
 
     useEffect(() => {
         let mounted = true;
