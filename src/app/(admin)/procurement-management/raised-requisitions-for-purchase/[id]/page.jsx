@@ -314,22 +314,6 @@ const RaisedRequisitionDetailsPage = () => {
                       <span className="text-dark fw-medium">{record.requisition_info?.project_name || '—'}</span>
                     </Col>
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Raise Entire Requisition</span>
-                      <div className="d-flex align-items-center gap-2 mt-1">
-                        <IconifyIcon
-                          icon={
-                            record.raise_entire
-                              ? 'solar:check-circle-bold'
-                              : 'solar:close-circle-bold'
-                          }
-                          className={record.raise_entire ? 'text-success fs-18' : 'text-danger fs-18'}
-                        />
-                        <span className="text-dark fw-medium small">
-                          {record.raise_entire ? 'Yes' : 'No'}
-                        </span>
-                      </div>
-                    </Col>
 
                     <Col sm={6}>
                       <span className="text-muted d-block small">Created By</span>
