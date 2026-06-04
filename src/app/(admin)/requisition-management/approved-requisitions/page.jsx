@@ -364,18 +364,22 @@ const ApprovedRequisitionsPage = () => {
       setRaisingForPo(true)
       setRaiseForPoError('')
       try {
-        await raisedRequisitionApi.create(payload)
+        const result = await raisedRequisitionApi.create(payload)
         raiseForPoModal.hide()
         setSelected(null)
         showToast('Successfully raised requisition for Purchase Order.', 'success')
-        fetchApprovedRequisitions(pagination.currentPage, pageSizeRef.current, activeBackendSearch.current, urlFilters)
+        if (result?.id) {
+          router.push(`/procurement-management/raised-requisitions-for-purchase/${result.id}?company_id=${company}&from=approved-requisitions`)
+        } else {
+          fetchApprovedRequisitions(pagination.currentPage, pageSizeRef.current, activeBackendSearch.current, urlFilters)
+        }
       } catch (err) {
         setRaiseForPoError(err.message || 'Failed to raise requisition for Purchase Order.')
       } finally {
         setRaisingForPo(false)
       }
     },
-    [pagination.currentPage, urlFilters, fetchApprovedRequisitions, raiseForPoModal],
+    [pagination.currentPage, urlFilters, fetchApprovedRequisitions, raiseForPoModal, router, company],
   )
 
   // ── Table Configuration Columns & Actions ──────────────────────────────────

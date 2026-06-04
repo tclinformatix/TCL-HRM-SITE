@@ -164,11 +164,14 @@ const RaisedRequisitionDetailsPage = () => {
                 <Button
                   variant="outline-secondary"
                   size="sm"
-                  onClick={() =>
-                    router.push(
-                      `/procurement-management/raised-requisitions-for-purchase?company_id=${companyId}`
-                    )
-                  }
+                  onClick={() => {
+                    const fromPage = searchParams.get('from')
+                    if (fromPage === 'approved-requisitions') {
+                      router.push(`/requisition-management/approved-requisitions?company=${companyId}`)
+                    } else {
+                      router.push(`/procurement-management/raised-requisitions-for-purchase?company_id=${companyId}`)
+                    }
+                  }}
                   className="d-inline-flex align-items-center text-nowrap"
                 >
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
