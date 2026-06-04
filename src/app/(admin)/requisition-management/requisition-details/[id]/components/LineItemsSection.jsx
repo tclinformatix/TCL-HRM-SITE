@@ -179,6 +179,7 @@ const LineItemsSection = ({
   onToggleAll,
   onToggleRow,
   onOpenSummary,
+  onOpenRaiseForPo,
   searchText,
   onSearchChange,
   onClearSearch,
@@ -190,6 +191,7 @@ const LineItemsSection = ({
   selectionMode = null,
   setSelectionMode,
   canShowAddToSummary = false,
+  canShowRaiseForPo = false,
 }) => {
   const isEmpty = !loading && lineItems.length === 0
   const selectAllRef = useRef(null)
@@ -239,6 +241,13 @@ const LineItemsSection = ({
                   </Button>
                 )}
 
+                {canShowRaiseForPo && (
+                  <Button variant="outline-primary" size="sm" onClick={() => setSelectionMode('po')} style={{ whiteSpace: 'nowrap' }}>
+                    <IconifyIcon icon="solar:cart-large-bold-duotone" className="me-1" />
+                    Raise for PO
+                  </Button>
+                )}
+
                 {canEdit && (
                   <Button variant="primary" size="sm" onClick={onAddItem} style={{ whiteSpace: 'nowrap' }}>
                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
@@ -254,6 +263,16 @@ const LineItemsSection = ({
                 <Button variant="primary" size="sm" onClick={onOpenSummary} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
                   <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                   Confirm Summary ({selectedLineIds.length})
+                </Button>
+              </>
+            ) : selectionMode === 'po' ? (
+              <>
+                <Button variant="outline-secondary" size="sm" onClick={() => setSelectionMode(null)} style={{ whiteSpace: 'nowrap' }}>
+                  Cancel Selection
+                </Button>
+                <Button variant="primary" size="sm" onClick={onOpenRaiseForPo} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
+                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                  Confirm Raise for PO ({selectedLineIds.length})
                 </Button>
               </>
             ) : null}
@@ -346,7 +365,7 @@ const LineItemsSection = ({
                     onHistory={onViewHistory}
                     onItemHistory={onItemHistory}
                     selected={selectedLineIds.includes(item.id)}
-                    canSelect={Boolean(item.can_add_to_summary)}
+                    canSelect={selectionMode === 'po' ? true : Boolean(item.can_add_to_summary)}
                     onToggleSelect={onToggleRow}
                     selectionMode={selectionMode}
                   />
