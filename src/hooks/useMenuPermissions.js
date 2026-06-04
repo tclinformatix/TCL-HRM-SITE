@@ -240,6 +240,21 @@ export const useMenuPermissions = () => {
         }
     }, [initialized, loadMenuPermissions]);
 
+    // ✅ Listen to token changes and refresh menu permissions
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+
+        const handleTokenChange = () => {
+            setInitialized(false);
+            loadingRef.current = false;
+        };
+
+        window.addEventListener('secure_token_changed', handleTokenChange);
+        return () => {
+            window.removeEventListener('secure_token_changed', handleTokenChange);
+        };
+    }, []);
+
     // ✅ Enhanced permission check that considers public items
     const hasMenuPermission = useCallback((menuKey) => {
         // Public items are always accessible
