@@ -7,7 +7,6 @@ export const useRaisedRequisitionTableConfig = ({
   can,
   setSelectedRecord,
   setShowDeleteModal,
-  setShowEditModal,
   recordHistory,
 }) => {
   const columns = useMemo(
@@ -85,17 +84,6 @@ export const useRaisedRequisitionTableConfig = ({
   const actions = useMemo(
     () => [
       {
-        key: 'edit',
-        label: 'Edit Remarks',
-        icon: 'solar:pen-broken',
-        variant: 'soft-primary',
-        visible: can.update,
-        onClick: (record) => {
-          setSelectedRecord(record)
-          setShowEditModal(true)
-        },
-      },
-      {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
@@ -118,7 +106,7 @@ export const useRaisedRequisitionTableConfig = ({
         },
       },
     ],
-    [can.auditView, can.delete, can.update, recordHistory, setSelectedRecord, setShowDeleteModal, setShowEditModal],
+    [can.auditView, can.delete, recordHistory, setSelectedRecord, setShowDeleteModal],
   )
 
   return { columns, actions }

@@ -297,7 +297,6 @@ const RaisedRequisitionsPage = () => {
     can,
     setSelectedRecord,
     setShowDeleteModal,
-    setShowEditModal,
     recordHistory,
   })
 
