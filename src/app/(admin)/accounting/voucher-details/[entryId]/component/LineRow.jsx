@@ -162,6 +162,7 @@ const LineRow = ({
   onCancel,
   actionLoading = false, // disables / shows spinner on the submit button
   compId = null,
+  serialNo = '',
 }) => {
   // ── Read mode ─────────────────────────────────────────────────────────
   if (mode === 'read') {
@@ -169,7 +170,7 @@ const LineRow = ({
     const shouldShowActionCell = typeof showActionCell === 'boolean' ? showActionCell : canEdit || canDelete
     return (
       <tr>
-        {/* <td className="text-muted text-center" style={{ width: 36 }}>{line.line_no}</td> */}
+        <td className="text-muted text-center small" style={{ width: 36 }}>{serialNo}</td>
         <td style={{ whiteSpace: 'nowrap' }}>
           <div className="fw-medium">{line.account_name}</div>
           <code className="text-primary small">Code: {line.account_code}</code>
@@ -252,7 +253,7 @@ const LineRow = ({
 
   return (
     <tr className={isNew ? 'table-light' : 'table-warning'}>
-      {/* <td style={{ width: 20 }} /> */}
+      <td className="text-muted text-center align-middle small" style={{ width: 36, padding: '6px 8px' }}>{serialNo}</td>
       <td style={{ minWidth: 180, padding: '6px 8px' }}>{selectField('account', 'account', '-- Account')}</td>
       <td style={{ minWidth: 160, padding: '6px 8px' }}>{selectField('cost_center', 'cost_center', '-- Cost Center')}</td>
       <td style={{ width: '40%', padding: '6px 8px' }}>

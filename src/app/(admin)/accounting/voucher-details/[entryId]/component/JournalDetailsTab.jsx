@@ -25,7 +25,7 @@ const ENTRY_ACTIONS = {
 }
 
 const BASE_TABLE_COLS = [
-  //["#","center"],
+  ['#', 'center'],
   ['Account', 'start'],
   ['Cost Center', 'start'],
   ['Description', 'start'],
@@ -368,7 +368,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredLines.map((line) =>
+                      {filteredLines.map((line, index) =>
                         editingLineId === line.id && canEditLines ? (
                           <LineRow
                             key={line.id}
@@ -380,6 +380,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                             onSubmit={() => handleSaveLine(line)}
                             onCancel={cancelEdit}
                             actionLoading={lineOp.saving === line.id}
+                            serialNo={index + 1}
                           />
                         ) : (
                           <LineRow
@@ -398,6 +399,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                             showActionCell={canShowLineActions}
                             isSaving={lineOp.saving === line.id}
                             isDeleting={lineOp.deleting === line.id}
+                            serialNo={index + 1}
                           />
                         ),
                       )}
@@ -410,11 +412,12 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                           onChange={(f, v) => setNewLine((p) => ({ ...p, [f]: v }))}
                           onSubmit={handleAddLine}
                           actionLoading={loading.adding}
+                          serialNo={filteredLines.length + 1}
                         />
                       )}
 
                       <tr className="table-light fw-bold">
-                        <td colSpan={3} className="text-end pe-3 text-muted small">
+                        <td colSpan={4} className="text-end pe-3 text-muted small">
                           Totals
                         </td>
                         <td className="text-end text-success">{fmt(totals.debit)}</td>
