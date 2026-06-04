@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toPositiveInt } from '@/utils/query'
-import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
+import { EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -20,12 +20,12 @@ import { raisedRequisitionApi } from './utils/raisedRequisitionApi'
 import RaisedRequisitionFilters from './components/RaisedRequisitionFilters'
 import RaisedRequisitionTableSection from './components/RaisedRequisitionTableSection'
 import RaisedRequisitionEditModal from './modals/RaisedRequisitionEditModal'
+import RaiseRequisitionModal from './modals/RaiseRequisitionModal'
 import { useRaisedRequisitionTableConfig } from './hooks/useRaisedRequisitionTableConfig'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 
 const RaisedRequisitionsPage = () => {
   const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
@@ -67,6 +67,9 @@ const RaisedRequisitionsPage = () => {
   const [searchText, setSearchText] = useState(searchTextFromUrl)
   
   // Modals state
+  const [showRaiseModal, setShowRaiseModal] = useState(false)
+  const [raiseError, setRaiseError] = useTimedState('')
+
   const [showEditModal, setShowEditModal] = useState(false)
   const [selectedRecord, setSelectedRecord] = useState(null)
   const [modalError, setModalError] = useTimedState('')
@@ -247,6 +250,25 @@ const RaisedRequisitionsPage = () => {
     [patchUrl]
   )
 
+  // Raise Requisition handler (Create)
+  const handleRaiseRequisition = useCallback(
+    async (payload) => {
+      setSubmitting(true)
+      setRaiseError('')
+      try {
+        await raisedRequisitionApi.create(payload)
+        setShowRaiseModal(false)
+        showToast('Requisition raised successfully.', 'success')
+        await fetchRaisedRequisitions(company, page, pageSize, activeFilters)
+      } catch (err) {
+        setRaiseError(err.message || 'Failed to raise requisition.')
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [company, page, pageSize, activeFilters, fetchRaisedRequisitions]
+  )
+
   // Save Remarks handler (Update)
   const handleSaveRemarks = useCallback(
     async (payload) => {
@@ -344,10 +366,7 @@ const RaisedRequisitionsPage = () => {
               onClearFilters={handleResetFilter}
               canResetFilter={canResetFilter}
               canCreate={can.create}
-              onCreateClick={() => {
-                // Future modal toggle or routing:
-                showToast('Creation modal will be implemented in the next step.', 'info')
-              }}
+              onCreateClick={() => setShowRaiseModal(true)}
               canAuditViewModel={can.auditView}
               onOpenHistory={historyModal.show}
             />
@@ -366,7 +385,6 @@ const RaisedRequisitionsPage = () => {
               onPageChange={(page) => patchUrl({ page: String(page) })}
               company={company}
               onRowClick={(row) => {
-                // Standard details page routing:
                 router.push(
                   `/procurement-management/raised-requisitions-for-purchase/${row.id}?company_id=${company}`
                 )
@@ -375,6 +393,16 @@ const RaisedRequisitionsPage = () => {
             />
           </Col>
         </Row>
+
+        <RaiseRequisitionModal
+          show={showRaiseModal}
+          onHide={() => setShowRaiseModal(false)}
+          onSave={handleRaiseRequisition}
+          companyId={company}
+          requisitionOptions={requisitions}
+          submitting={submitting}
+          error={raiseError}
+        />
 
         <RaisedRequisitionEditModal
           show={showEditModal}
