@@ -5,7 +5,6 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 // employee `fetch-all` removed: attendance list provides employee_name/designation
 import Link from 'next/link'
 import {
-  Button,
   Card,
   CardBody,
   CardFooter,
@@ -25,6 +24,7 @@ import {
   Tooltip,
   Collapse,
 } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams, usePathname } from 'next/navigation'
 import { usePagePermissions } from '@/hooks/usePermissions'
@@ -2822,7 +2822,7 @@ const AttendanceRecordPage = () => {
             </div>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowReportSelectionModal(false)}>
+            <Button variant="secondary" size="sm" className='text-nowrap' onClick={() => setShowReportSelectionModal(false)}>
               Cancel
             </Button>
           </Modal.Footer>
