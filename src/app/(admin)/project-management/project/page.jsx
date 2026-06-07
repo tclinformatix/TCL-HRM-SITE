@@ -1,19 +1,16 @@
 'use client';
 
 import PageTitle from '@/components/PageTitle';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Badge, Button, Card, CardBody, CardHeader, Col, Row, Alert, Form,
-} from 'react-bootstrap';
+import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import PageAccessGuard  from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import ProjectModal       from './components/ProjectModal';
+import ProjectFilters     from './components/ProjectFilters';
 import ProjectTableSection from './components/ProjectTableSection';
 import { useProjectTableConfig } from './hooks/useProjectTableConfig';
 
@@ -344,89 +341,28 @@ const ProjectPage = () => {
                 <Row>
                     <Col xl={12}>
 
-                        {/* ── Company selector ────────────────────────── */}
-                        <Card className="mb-3">
-                            <CardBody className="py-2">
-                                <Row className="align-items-end g-2">
-                                    <Col xs={12} sm={6} md={4} lg={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Company" required
-                                            options={companyOptions} value={company}
-                                            onChange={e => handleCompanyChange(e.target.value)}
-                                            placeholder="Select company…" showIcon={false}
-                                        />
-                                    </Col>
-                                    <Col className="d-flex justify-content-end gap-2 pb-1">
-                                        {can.create && (
-                                            <Button variant="primary" size="sm" onClick={() => openModal('create')} disabled={!company}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Project
-                                            </Button>
-                                        )}
-                                        {can.auditViewModel && (
-                                            <Button variant="secondary" size="sm" onClick={historyModal.show}>
-                                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                            </Button>
-                                        )}
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
-
-                        {/* ── Filters ─────────────────────────────────── */}
-                        <Card className="mb-3 border">
-                            <CardHeader className="py-2 border-bottom">
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <span className="fw-medium d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:filter-broken" className="fs-16" /> Filters
-                                        {activeFilterCount > 0 && <Badge bg="primary" pill>{activeFilterCount}</Badge>}
-                                    </span>
-                                    {activeFilterCount > 0 && (
-                                        <Button variant="outline-secondary" size="sm" onClick={clearFilters}>
-                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
-                                        </Button>
-                                    )}
-                                </div>
-                            </CardHeader>
-                            <CardBody className="py-2">
-                                <Row className="g-2 align-items-end">
-                                    <Col xs={12} sm={6} md={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Location" options={locationOptions} value={location}
-                                            onChange={e => handleLocationChange(e.target.value)}
-                                            placeholder={utilsLoading ? 'Loading…' : 'All locations'}
-                                            showIcon={false} disabled={!company || utilsLoading}
-                                        />
-                                    </Col>
-                                    <Col xs={12} sm={6} md={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Project Type" options={projectTypeOptions} value={projectType}
-                                            onChange={e => handleProjectTypeChange(e.target.value)}
-                                            placeholder={utilsLoading ? 'Loading…' : 'All types'}
-                                            showIcon={false} disabled={!company || utilsLoading}
-                                        />
-                                    </Col>
-                                    <Col xs={12} sm={6} md={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Manager" options={managerOptions} value={manager}
-                                            onChange={e => handleManagerChange(e.target.value)}
-                                            placeholder={!location ? 'Select location first' : managersLoading ? 'Loading…' : 'All managers'}
-                                            showIcon={false} disabled={!location || managersLoading}
-                                        />
-                                    </Col>
-                                    <Col xs={12} sm={6} md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Search</Form.Label>
-                                            <Form.Control
-                                                placeholder="Name, code, short name…"
-                                                value={searchText}
-                                                onChange={e => setSearchText(e.target.value)}
-                                                disabled={!company}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
+                        <ProjectFilters
+                            companyOptions={companyOptions}
+                            company={company}
+                            onCompanyChange={handleCompanyChange}
+                            locationOptions={locationOptions}
+                            location={location}
+                            onLocationChange={handleLocationChange}
+                            projectTypeOptions={projectTypeOptions}
+                            projectType={projectType}
+                            onProjectTypeChange={handleProjectTypeChange}
+                            managerOptions={managerOptions}
+                            manager={manager}
+                            onManagerChange={handleManagerChange}
+                            onResetFilters={clearFilters}
+                            activeFilterCount={activeFilterCount}
+                            canCreate={can.create}
+                            canAuditViewModel={can.auditViewModel}
+                            onCreateProject={() => openModal('create')}
+                            onOpenHistory={historyModal.show}
+                            utilsLoading={utilsLoading}
+                            managersLoading={managersLoading}
+                        />
 
                         {/* ── Table ───────────────────────────────────── */}
                         <ProjectTableSection
@@ -441,6 +377,9 @@ const ProjectPage = () => {
                             onPageSizeChange={size => patchUrl({ page_size: String(size), page: '1' })}
                             onPageChange={pageNum => patchUrl({ page: String(pageNum) })}
                             onRowClick={row => router.push(`project-works/${row.project_code}`)}
+                            searchText={searchText}
+                            onSearchChange={setSearchText}
+                            onClearSearch={() => setSearchText('')}
                         />
 
                     </Col>

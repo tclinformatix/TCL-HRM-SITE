@@ -60,8 +60,8 @@ export const useProjectTableConfig = ({
             {
                 key: 'view',
                 label: 'Project Works',
-                icon: 'solar:arrow-right-up-broken',
-                variant: 'soft-primary',
+                icon: 'solar:eye-broken',
+                variant: 'soft-info',
                 visible: true,
                 onClick: (p) => router.push(`project-works/${p.project_code}`),
             },
