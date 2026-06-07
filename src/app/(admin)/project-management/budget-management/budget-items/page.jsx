@@ -675,9 +675,55 @@ const BudgetItemsAllPage = () => {
                                             showIcon={false} disabled={!selectedBudgetHeaderId || filterVersions.length === 0}
                                         />
                                     </Col>
+                                </Row>
 
-                                    <Col xs={12} sm={6} lg={4} xl={3} className="ms-auto">
-                                        <Form.Label>Search</Form.Label>
+                            </CardBody>
+                        </Card>
+
+                        {/* ── Grand Total Summary ───────────────────────── */}
+                        {!tableLoading && grandTotal && (
+                            <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
+                                <CardBody className="py-2">
+                                    <div className="d-flex align-items-center flex-wrap gap-3">
+                                        <span className="d-flex align-items-center gap-2 fw-semibold text-dark">
+                                            <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18 text-primary" />
+                                            Budget Items
+                                            <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
+                                                {pagination.totalRecords}
+                                            </Badge>
+                                        </span>
+                                        <div className="vr mx-1" />
+                                        <span className="text-uppercase text-muted fw-semibold" style={{ fontSize: '0.72rem', letterSpacing: '0.07em' }}>
+                                            Grand Total
+                                        </span>
+                                        <span className="text-muted" style={{ fontSize: '0.92rem' }}>
+                                            Quantity:{' '}
+                                            <strong className="text-dark">{formatQuantity(grandTotal.total_quantity)}</strong>
+                                        </span>
+                                        <span className="text-muted" style={{ fontSize: '0.92rem' }}>
+                                            Cost:{' '}
+                                            <strong className="text-primary">{formatCost(grandTotal.total_cost)}</strong>
+                                        </span>
+                                    </div>
+                                </CardBody>
+                            </Card>
+                        )}
+
+                        {/* ── Items Table ───────────────────────────────── */}
+                        <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
+                            <CardHeader className="py-2 border-bottom bg-transparent">
+                                <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                    <small className="text-muted">
+                                        {selectedCompanyId && !tableLoading && (
+                                            <>
+                                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                                                <span className="fw-semibold text-dark">{pagination.totalPage}</span> —{' '}
+                                                <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
+                                                {pagination.totalRecords !== 1 ? 's' : ''}
+                                            </>
+                                        )}
+                                    </small>
+                                    <div style={{ maxWidth: 320, width: '100%' }}>
                                         <InputGroup>
                                             <InputGroup.Text className="bg-light border-end-0">
                                                 <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
@@ -695,47 +741,7 @@ const BudgetItemsAllPage = () => {
                                                 </Button>
                                             )}
                                         </InputGroup>
-                                    </Col>
-                                </Row>
-
-                                
-
-                            </CardBody>
-                        </Card>
-
-                        {/* ── Items Table ───────────────────────────────── */}
-                        <Card className="mb-3">
-                            <CardHeader className="py-2 border-bottom">
-                                <div className="d-flex align-items-center justify-content-between">
-                                    <span className="fw-semibold fs-16 d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18" />
-                                        Budget Items
-                                        <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                                            {pagination.totalRecords}
-                                        </Badge>
-
-                                        {!tableLoading && grandTotal && (
-                                            <Badge bg="secondary" className="bg-opacity-10 text-secondary fs-14 fw-normal p-2 ms-2">
-                                                <div className="d-flex gap-2"  style={{ letterSpacing: '0.06em' }}>
-                                                    <span className="text-uppercase text-muted fw-semibold" >
-                                                        Grand Total
-                                                    </span>
-                                                    
-                                                    <span className="text-muted">Quantity: <strong className="text-dark">{formatQuantity(grandTotal.total_quantity)}</strong></span>
-                                                    <span className="text-muted">Cost: <strong className="text-primary">{formatCost(grandTotal.total_cost)}</strong></span>
-                                                </div>
-                                            </Badge>
-                                        )}
-                                        
-                                    </span>
-                                    {selectedCompanyId && !tableLoading && (
-                                        <small className="text-muted">
-                                            Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
-                                            {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                                            {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
-                                            {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
-                                        </small>
-                                    )}
+                                    </div>
                                 </div>
                             </CardHeader>
 
