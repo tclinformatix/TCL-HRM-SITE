@@ -42,6 +42,7 @@ export const projectWorkApi = {
         if (params.parentWork)   queryParams.append('parent_work', params.parentWork);
         if (params.search)       queryParams.append('search',      params.search);
         if (params.page)         queryParams.append('page',        params.page);
+        if (params.pageSize)     queryParams.append('page_size',   params.pageSize);
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/project-works/fetch-project-works/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,

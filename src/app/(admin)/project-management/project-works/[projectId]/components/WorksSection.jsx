@@ -1,8 +1,11 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Badge, Button, Card, CardBody, CardHeader, InputGroup, Col, Form, Row } from 'react-bootstrap';
+import useUrlFilter    from '@/hooks/useUrlFilter';
+import { toPositiveInt } from '@/utils/query';
+import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 import IconifyIcon         from '@/components/wrappers/IconifyIcon';
 import TableView           from '@/components/TableView';
 import PaginationBar       from '@/components/PaginationBar';
@@ -41,11 +44,6 @@ const STATUS_OPTIONS = [
     { value: 'closed',      label: 'Closed'       },
 ];
 
-const EMPTY_PAGINATION = {
-    currentPage: 1, totalPage: 1,
-    previousPage: null, nextPage: null,
-    totalRecords: 0,
-};
 
 // ─────────────────────────────────────────────────────────────────────────────
 const WorksSection = ({
@@ -57,17 +55,42 @@ const WorksSection = ({
 }) => {
 
     const router = useRouter();
+    const searchParams = useSearchParams();
+
+    // ── URL synchronized filters ──────────────────────────────────────────────
+    const  patchUrl  = useUrlFilter();
+
+    const urlStatus = searchParams.get('status') || '';
+    const urlSearch = searchParams.get('search') || '';
+    const page      = toPositiveInt(searchParams.get('page'), 1);
+    const pageSize  = toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE);
+
+    // ── Search State (Local mirror for debouncing) ────────────────────────────
+    const [searchText, setSearchText] = useState(urlSearch);
+
+    useEffect(() => {
+        setSearchText(urlSearch);
+    }, [urlSearch]);
+
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            if (searchText !== urlSearch) {
+                patchUrl({ search: searchText, page: '1' });
+            }
+        }, 450);
+        return () => clearTimeout(handler);
+    }, [searchText, patchUrl, urlSearch]);
 
     // ── Table data ────────────────────────────────────────────────────────────
     const [works,        setWorks]        = useState([]);
     const [pagination,   setPagination]   = useState(EMPTY_PAGINATION);
     const [tableLoading, setTableLoading] = useState(false);
 
-    // ── Filters ───────────────────────────────────────────────────────────────
-    const [filters, setFilters] = useState({ status: '', search: '' });
-    const setFilter = (key, val) => setFilters(f => ({ ...f, [key]: val }));
-    const activeFilterCount = Object.values(filters).filter(Boolean).length;
-    const clearFilters = () => setFilters({ status: '', search: '' });
+    const activeFilterCount = [urlStatus, urlSearch].filter(Boolean).length;
+    const clearFilters = () => {
+        setSearchText('');
+        patchUrl({}, ['status', 'search', 'page']);
+    };
 
     // ── Work modal state ──────────────────────────────────────────────────────
     const [selectedWork, setSelectedWork] = useState(null);
@@ -135,17 +158,17 @@ const WorksSection = ({
     };
 
     // ── Fetch works ───────────────────────────────────────────────────────────
-    // Accepts explicit (f, page) args to avoid stale closure issues
-    const fetchWorks = useCallback(async (f = filters, page = 1) => {
+    const fetchWorks = useCallback(async (status, search, pg, size) => {
         if (!companyId) return;
         setTableLoading(true);
         try {
             const data = await projectWorkApi.getAll({
                 companyId,
                 projectCode,
-                status: f.status || undefined,
-                search: f.search || undefined,
-                page,
+                status: status || undefined,
+                search: search || undefined,
+                page: pg,
+                pageSize: size,
             });
             setWorks(data.results || []);
             setPagination({
@@ -160,21 +183,11 @@ const WorksSection = ({
         } finally {
             setTableLoading(false);
         }
-    }, [companyId, projectCode, showAlert]); 
+    }, [companyId, projectCode, showAlert]);
 
-    // Initial load
-    useEffect(() => { fetchWorks(); }, [fetchWorks]);
-
-    // Re-fetch when filters change; debounce search field only
-    const searchDebounce = useRef(null);
     useEffect(() => {
-        if (searchDebounce.current) clearTimeout(searchDebounce.current);
-        searchDebounce.current = setTimeout(
-            () => fetchWorks(filters, 1),
-            filters.search ? 400 : 0,
-        );
-        return () => clearTimeout(searchDebounce.current);
-    }, [filters.status, filters.search]); 
+        fetchWorks(urlStatus, urlSearch, page, pageSize);
+    }, [fetchWorks, urlStatus, urlSearch, page, pageSize]);
 
     // ── Save (create / edit) ──────────────────────────────────────────────────
     const handleSaveWork = useCallback(async ({ payload, newStatus, statusChanged }) => {
@@ -196,13 +209,13 @@ const WorksSection = ({
                 showAlert('Work updated successfully.', 'success');
             }
             closeWorkModal();
-            fetchWorks(filters, pagination.currentPage);
+            fetchWorks(urlStatus, urlSearch, page, pageSize);
         } catch (err) {
             setModalError(err.message || 'Failed to save work.');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selectedWork, filters, pagination.currentPage, fetchWorks, showAlert]); 
+    }, [modalMode, selectedWork, urlStatus, urlSearch, page, pageSize, fetchWorks, showAlert]); 
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDeleteConfirm = useCallback(async () => {
@@ -211,13 +224,13 @@ const WorksSection = ({
             await projectWorkApi.delete(selectedWork.project_work_id);
             showAlert('Work deleted successfully.', 'success');
             closeDeleteModal();
-            fetchWorks(filters, pagination.currentPage);
+            fetchWorks(urlStatus, urlSearch, page, pageSize);
         } catch (err) {
             setDeleteError(err.message || 'Failed to delete work.');
         } finally {
             setDeleting(false);
         }
-    }, [selectedWork, filters, pagination.currentPage, fetchWorks, showAlert]);
+    }, [selectedWork, urlStatus, urlSearch, page, pageSize, fetchWorks, showAlert]);
 
     // ── Create BOQ Header from this page ─────────────────────────────────────
     const handleCreateBoq = useCallback(async (data) => {
@@ -324,8 +337,8 @@ const WorksSection = ({
                             <UniversalSearchableDropdown
                                 label="Status"
                                 options={STATUS_OPTIONS}
-                                value={filters.status}
-                                onChange={e => setFilter('status', e.target.value)}
+                                value={urlStatus}
+                                onChange={e => patchUrl({ status: e.target.value || '', page: '1' })}
                                 placeholder="All statuses"
                                 showIcon={false}
                             />
@@ -341,12 +354,12 @@ const WorksSection = ({
                                 <Form.Control
                                     className="border-start-0 bg-light"
                                     placeholder="Search work name…"
-                                    value={filters.search}
-                                    onChange={e => setFilter('search', e.target.value)}
+                                    value={searchText}
+                                    onChange={e => setSearchText(e.target.value)}
                                 />
                                 {/* Clear search only when search has a value */}
-                                {filters.search && (
-                                    <Button variant="outline-secondary" onClick={() => setFilter('search', '')}>
+                                {searchText && (
+                                    <Button variant="outline-secondary" onClick={() => { setSearchText(''); patchUrl({ search: '', page: '1' }); }}>
                                         <IconifyIcon icon="solar:close-circle-broken" />
                                     </Button>
                                 )}
@@ -399,14 +412,16 @@ const WorksSection = ({
                                 ? 'No works match the selected filters.'
                                 : 'No works have been added to this project yet.'
                         }
-                        srStartsFrom={(pagination.currentPage - 1) * 10}
+                        srStartsFrom={(pagination.currentPage - 1) * pageSize}
                     />
 
                     {!tableLoading && (
                         <div className="px-3 pb-3 pt-2">
                             <PaginationBar
                                 info={pagination}
-                                onPage={page => fetchWorks(filters, page)}
+                                onPage={pg => patchUrl({ page: String(pg) })}
+                                pageSize={pageSize}
+                                onPageSizeChange={size => patchUrl({ page_size: String(size), page: '1' })}
                             />
                         </div>
                     )}
