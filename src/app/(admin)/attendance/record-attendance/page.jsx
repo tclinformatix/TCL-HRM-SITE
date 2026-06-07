@@ -5,7 +5,6 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 // employee `fetch-all` removed: attendance list provides employee_name/designation
 import Link from 'next/link'
 import {
-  Button,
   Card,
   CardBody,
   CardFooter,
@@ -25,6 +24,7 @@ import {
   Tooltip,
   Collapse,
 } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams, usePathname } from 'next/navigation'
 import { usePagePermissions } from '@/hooks/usePermissions'
@@ -38,6 +38,7 @@ import PaginationBar from '@/components/PaginationBar'
 import TableView from '@/components/TableView'
 import AttendanceRecordFilters from './components/AttendanceRecordFilters'
 import AttendanceRecordTableSection from './components/AttendanceRecordTableSection'
+import AttendanceStatistics from './components/AttendanceStatistics'
 import { useAttendanceRecordTableConfig } from './hooks/useAttendanceRecordTableConfig'
 
 // Chart.js imports
@@ -227,12 +228,18 @@ const AttendanceRecordPage = () => {
     present_count: 0,
     late_count: 0,
     half_day_count: 0,
+    on_leave_count: 0,
+    holiday_count: 0,
+    exchanged_leave_count: 0,
     absent_count: 0,
     status_breakdown: {},
     department_breakdown: {},
     location_breakdown: {},
     is_holiday: false,
+    holiday_name: null,
     holiday_info: null,
+    weekday: '',
+    date: '',
   })
 
   // Optimized loading state setter
@@ -489,13 +496,18 @@ const AttendanceRecordPage = () => {
             present_count: data.summary?.present_count || 0,
             late_count: data.summary?.late_count || 0,
             half_day_count: data.summary?.half_day_count || 0,
+            on_leave_count: data.summary?.on_leave_count || 0,
+            holiday_count: data.summary?.holiday_count || 0,
+            exchanged_leave_count: data.summary?.exchanged_leave_count || 0,
             absent_count: data.summary?.absent_count || 0,
             status_breakdown: data.summary?.status_breakdown || {},
             department_breakdown: data.summary?.department_breakdown || {},
             location_breakdown: data.summary?.location_breakdown || {},
             is_holiday: data.is_holiday || false,
+            holiday_name: data.holiday_name || null,
             holiday_info: data.holiday_info || null,
             weekday: data.weekday || '',
+            date: data.date || '',
             company: data.company || null,
           })
         }
@@ -2461,161 +2473,17 @@ const AttendanceRecordPage = () => {
         )}
 
         {/* Summary Cards */}
-        <Collapse in={showStats}>
-          <div>
-            <Row className="row-cols-1 row-cols-sm-2 row-cols-md-4 row-cols-xl-8 g-3 mb-4">
-              {/* Total Records */}
-              <Col>
-                <Card className="card-stat-records h-100 mb-0">
-                  <CardBody className="p-3">
-                    <div className="d-flex align-items-center">
-                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
-                        <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-18" />
-                      </div>
-                      <div className="overflow-hidden">
-                        <h4 className="mb-0 text-truncate">{loadingStates.attendance ? <Spinner animation="border" size="sm" /> : totalRecords}</h4>
-                        <p className="text-muted mb-0 text-truncate fs-12">Total Records</p>
-                      </div>
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-
-              {/* Present */}
-              <Col>
-                <Card className="card-stat-present h-100 mb-0">
-                  <CardBody className="p-3">
-                    <div className="d-flex align-items-center">
-                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
-                        <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
-                      </div>
-                      <div className="overflow-hidden">
-                        <h4 className="mb-0 text-truncate">
-                          {loadingStates.attendance ? <Spinner animation="border" size="sm" /> : summaryData.present_count || 0}
-                        </h4>
-                        <p className="text-muted mb-0 text-truncate fs-12">Present</p>
-                      </div>
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-
-              {/* Late */}
-              <Col>
-                <Card className="card-stat-late h-100 mb-0">
-                  <CardBody className="p-3">
-                    <div className="d-flex align-items-center">
-                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
-                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                      </div>
-                      <div className="overflow-hidden">
-                        <h4 className="mb-0 text-truncate">
-                          {loadingStates.attendance ? <Spinner animation="border" size="sm" /> : summaryData.late_count || 0}
-                        </h4>
-                        <p className="text-muted mb-0 text-truncate fs-12">Late</p>
-                      </div>
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-
-              {/* Half Day */}
-              <Col>
-                <Card className="card-stat-halfday h-100 mb-0">
-                  <CardBody className="p-3">
-                    <div className="d-flex align-items-center">
-                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
-                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                      </div>
-                      <div className="overflow-hidden">
-                        <h4 className="mb-0 text-truncate">
-                          {loadingStates.attendance ? <Spinner animation="border" size="sm" /> : summaryData.half_day_count || 0}
-                        </h4>
-                        <p className="text-muted mb-0 text-truncate fs-12">Half Day</p>
-                      </div>
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-
-              {/* On Leave */}
-              <Col>
-                <Card className="card-stat-onleave h-100 mb-0">
-                  <CardBody className="p-3">
-                    <div className="d-flex align-items-center">
-                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
-                        <IconifyIcon icon="solar:calendar-broken" className="text-white fs-18" />
-                      </div>
-                      <div className="overflow-hidden">
-                        <h4 className="mb-0 text-truncate">
-                          {loadingStates.attendance ? <Spinner animation="border" size="sm" /> : summaryData.on_leave_count || 0}
-                        </h4>
-                        <p className="text-muted mb-0 text-truncate fs-12">On Leave</p>
-                      </div>
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-
-              {/* Holiday */}
-              <Col>
-                <Card className="card-stat-holiday h-100 mb-0">
-                  <CardBody className="p-3">
-                    <div className="d-flex align-items-center">
-                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
-                        <IconifyIcon icon="solar:sun-fog-broken" className="text-white fs-18" />
-                      </div>
-                      <div className="overflow-hidden">
-                        <h4 className="mb-0 text-truncate">
-                          {loadingStates.attendance ? <Spinner animation="border" size="sm" /> : summaryData.holiday_count || 0}
-                        </h4>
-                        <p className="text-muted mb-0 text-truncate fs-12">Holiday</p>
-                      </div>
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-
-              {/* Exchanged Leave */}
-              <Col>
-                <Card className="card-stat-exchanged h-100 mb-0">
-                  <CardBody className="p-3">
-                    <div className="d-flex align-items-center">
-                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
-                        <IconifyIcon icon="solar:refresh-broken" className="text-white fs-18" />
-                      </div>
-                      <div className="overflow-hidden">
-                        <h4 className="mb-0 text-truncate">
-                          {loadingStates.attendance ? <Spinner animation="border" size="sm" /> : summaryData.exchanged_leave_count || 0}
-                        </h4>
-                        <p className="text-muted mb-0 text-truncate fs-12">Exchanged Leave</p>
-                      </div>
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-
-              {/* Absent */}
-              <Col>
-                <Card className="card-stat-absent h-100 mb-0">
-                  <CardBody className="p-3">
-                    <div className="d-flex align-items-center">
-                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0">
-                        <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
-                      </div>
-                      <div className="overflow-hidden">
-                        <h4 className="mb-0 text-truncate">
-                          {loadingStates.attendance ? <Spinner animation="border" size="sm" /> : summaryData.absent_count || 0}
-                        </h4>
-                        <p className="text-muted mb-0 text-truncate fs-12">Absent</p>
-                      </div>
-                    </div>
-                  </CardBody>
-                </Card>
-              </Col>
-            </Row>
-          </div>
-        </Collapse>
+        <AttendanceStatistics
+          summaryData={summaryData}
+          loading={loadingStates.attendance}
+          showStats={showStats}
+          statusChoices={statusChoices}
+          selectedStatus={selectedStatus}
+          onStatusChange={(status) => {
+            setSelectedStatus(status)
+            setCurrentPage(1)
+          }}
+        />
 
         {/* Main Content */}
         <AttendanceRecordFilters
@@ -2993,7 +2861,7 @@ const AttendanceRecordPage = () => {
             </div>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowReportSelectionModal(false)}>
+            <Button variant="secondary" size="sm" className='text-nowrap' onClick={() => setShowReportSelectionModal(false)}>
               Cancel
             </Button>
           </Modal.Footer>
