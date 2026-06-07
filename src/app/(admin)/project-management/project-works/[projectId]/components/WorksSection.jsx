@@ -190,22 +190,14 @@ const WorksSection = ({
     }, [fetchWorks, urlStatus, urlSearch, page, pageSize]);
 
     // ── Save (create / edit) ──────────────────────────────────────────────────
-    const handleSaveWork = useCallback(async ({ payload, newStatus, statusChanged }) => {
+    const handleSaveWork = useCallback(async ({ payload }) => {
         setSubmitting(true); setModalError('');
         try {
             if (modalMode === 'create') {
                 await projectWorkApi.create(payload);
                 showAlert('Work created successfully.', 'success');
-
             } else {
-                // Run both calls concurrently when status also changed
-                const calls = [
-                    projectWorkApi.update(selectedWork.project_work_id, payload),
-                ];
-                if (statusChanged) {
-                    calls.push(projectWorkApi.updateStatus(selectedWork.project_work_id, newStatus));
-                }
-                await Promise.all(calls);
+                await projectWorkApi.update(selectedWork.project_work_id, payload);
                 showAlert('Work updated successfully.', 'success');
             }
             closeWorkModal();

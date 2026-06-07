@@ -27,18 +27,19 @@ const WorkModal = ({
     error,
 }) => {
 
-    const [formData, setFormData] = useState({ project_work_name: '', status: 'pending' });
+    const [formData, setFormData] = useState({ project_work_name: '', status: 'pending', expected_delivery_date: '' });
 
     // ── Seed form on open ─────────────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
 
         if (mode === 'create') {
-            setFormData({ project_work_name: '', status: 'pending' });
+            setFormData({ project_work_name: '', status: 'pending', expected_delivery_date: '' });
         } else if (mode === 'edit' && work) {
             setFormData({
                 project_work_name: work.project_work_name || '',
                 status:            work.project_work_status || 'pending',
+                expected_delivery_date: work.expected_delivery_date || '',
             });
         }
     }, [show, mode, work]);
@@ -54,17 +55,22 @@ const WorkModal = ({
     const handleSubmit = (e) => {
         e.preventDefault();
         if (mode === 'create') {
-            // POST: { project, project_work_name }
+            // POST: { project, project_work_name, expected_delivery_date }
             onSave({
-                payload:       { project: projectCode, project_work_name: formData.project_work_name.trim() },
-                statusChanged: false,
+                payload:       { 
+                    project: projectCode, 
+                    project_work_name: formData.project_work_name.trim(),
+                    expected_delivery_date: formData.expected_delivery_date || null
+                }
             });
         } else {
-            // PATCH: { project_work_name } — status goes through a separate endpoint
+            // PATCH: { project_work_name, expected_delivery_date, project_work_status }
             onSave({
-                payload:       { project_work_name: formData.project_work_name.trim() },
-                newStatus:     formData.status,
-                statusChanged: formData.status !== (work?.project_work_status ?? ''),
+                payload:       { 
+                    project_work_name: formData.project_work_name.trim(),
+                    expected_delivery_date: formData.expected_delivery_date || null,
+                    project_work_status: formData.status
+                }
             });
         }
     };
@@ -125,7 +131,7 @@ const WorkModal = ({
                         </Col>
 
                         {/* Work Name */}
-                        <Col md={isEdit ? 6 : 12}>
+                        <Col md={isEdit ? 4 : 6}>
                             <Form.Group>
                                 <Form.Label>
                                     Work Name <span className="text-danger">*</span>
@@ -140,9 +146,21 @@ const WorkModal = ({
                             </Form.Group>
                         </Col>
 
+                        {/* Expected Delivery Date */}
+                        <Col md={isEdit ? 4 : 6}>
+                            <Form.Group>
+                                <Form.Label>Expected Delivery Date</Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    value={formData.expected_delivery_date}
+                                    onChange={e => set('expected_delivery_date', e.target.value)}
+                                />
+                            </Form.Group>
+                        </Col>
+
                         {/* Status — edit only */}
                         {isEdit && (
-                            <Col md={6}>
+                            <Col md={4}>
                                 <Form.Group>
                                     <Form.Label>
                                         Status <span className="text-danger">*</span>
