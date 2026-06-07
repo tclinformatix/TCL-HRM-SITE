@@ -186,25 +186,6 @@ const AttendanceStatistics = ({
           }
         `}</style>
 
-        {/* Date and Holiday Banner */}
-        <div className="d-flex justify-content-between align-items-center mb-3 bg-light bg-opacity-50 p-2 rounded border border-light flex-wrap gap-2">
-          <div className="d-flex align-items-center gap-2">
-            <IconifyIcon icon="solar:calendar-date-broken" className="text-primary fs-18" />
-            <span className="fw-semibold text-dark fs-12">
-              Attendance Date: <span className="text-primary">{date || 'N/A'}</span> 
-              {weekday && <span className="text-muted ms-1">({weekday})</span>}
-            </span>
-          </div>
-          {isHoliday && (
-            <div className="d-flex align-items-center gap-2 text-warning fw-semibold fs-12">
-              <IconifyIcon icon="solar:confetti-broken" className="fs-18" />
-              <span>
-                Holiday today: <span className="text-decoration-underline">{holidayName || 'Public Holiday'}</span>
-                {holidayInfo && <span className="text-muted ms-1 fw-normal">({holidayInfo})</span>}
-              </span>
-            </div>
-          )}
-        </div>
 
         {/* Statistics Grid */}
         <Row className="row-cols-1 row-cols-sm-2 row-cols-md-4 row-cols-xl-8 g-3 mb-3">
