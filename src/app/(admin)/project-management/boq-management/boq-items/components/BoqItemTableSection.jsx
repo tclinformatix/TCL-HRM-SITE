@@ -18,6 +18,8 @@ const BoqItemTableSection = ({
     onSearchChange = () => {},
     onClearSearch = () => {},
     onPageChange = () => {},
+    pageSize = 10,
+    onPageSizeChange = () => {},
 }) => {
     return (
         <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
@@ -82,6 +84,8 @@ const BoqItemTableSection = ({
                         <PaginationBar
                             info={pagination}
                             onPage={onPageChange}
+                            pageSize={pageSize}
+                            onPageSizeChange={onPageSizeChange}
                         />
                     </div>
                 )}

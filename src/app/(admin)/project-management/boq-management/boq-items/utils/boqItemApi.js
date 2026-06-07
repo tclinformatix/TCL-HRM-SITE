@@ -39,13 +39,14 @@ export const boqLineItemApi = {
         return handleApiError(response);
     },
 
-    getAllCompany: async ({ companyId, projectCode, boqHeaderCode, workBreakdownId, page, search } = {}) => {
+    getAllCompany: async ({ companyId, projectCode, boqHeaderCode, workBreakdownId, page, pageSize, search } = {}) => {
         const queryParams = new URLSearchParams();
         if (companyId)       queryParams.append('company_id',        companyId);
         if (projectCode)     queryParams.append('project_code',      projectCode);
         if (boqHeaderCode)   queryParams.append('boq_header_code',   boqHeaderCode);
         if (workBreakdownId) queryParams.append('work_breakdown_id', workBreakdownId);
         if (page)            queryParams.append('page',              page);
+        if (pageSize)        queryParams.append('page_size',         pageSize);
         if (search)          queryParams.append('search',            search);
 
         const response = await fetch(

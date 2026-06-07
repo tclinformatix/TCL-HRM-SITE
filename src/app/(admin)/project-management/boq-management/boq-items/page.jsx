@@ -13,17 +13,13 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
 import useUrlFilter           from '@/hooks/useUrlFilter';
+import { toPositiveInt }      from '@/utils/query';
+import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 import { boqLineItemApi, boqBudgetingApi } from './utils/boqItemApi';
 import BoqItemAllModal from './components/BoqItemAllModal';
 import BoqItemFilters from './components/BoqItemFilters';
 import BoqItemTableSection from './components/BoqItemTableSection';
 import { useBoqItemTableConfig } from './hooks/useBoqItemTableConfig';
-
-const EMPTY_PAGINATION = {
-    currentPage: 1, totalPage: 1,
-    previousPage: null, nextPage: null,
-    totalRecords: 0,
-};
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqItemsAllPage = () => {
@@ -37,6 +33,7 @@ const BoqItemsAllPage = () => {
     const selectedBoqHeaderCode = searchParams.get('boq_header') || '';
     const selectedWorkBreakdownId = searchParams.get('work_breakdown') || '';
     const currentPage = useMemo(() => Number(searchParams.get('page') || 1), [searchParams]);
+    const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams]);
     const urlSearch = searchParams.get('search') || '';
 
     // ── Permissions ───────────────────────────────────────────────────────────
@@ -155,7 +152,7 @@ const BoqItemsAllPage = () => {
             });
             showAlert('Budgeting header created successfully.', 'success');
             closeBudgetCreateModal();
-            fetchItems(pagination.currentPage, urlSearch);
+            fetchItems(pagination.currentPage, pageSize, urlSearch);
         } catch (err) {
             setBudgetCreateError(err.message || 'Failed to create budgeting header.');
         } finally {
@@ -233,7 +230,7 @@ const BoqItemsAllPage = () => {
     }, [selectedCompanyId, selectedProjectCode]);
 
     // ── Fetch items ───────────────────────────────────────────────────────────
-    const fetchItems = useCallback(async (page = 1, search = '') => {
+    const fetchItems = useCallback(async (page = 1, size = DEFAULT_PAGE_SIZE, search = '') => {
         if (!selectedCompanyId) return;
         setTableLoading(true);
         try {
@@ -243,6 +240,7 @@ const BoqItemsAllPage = () => {
                 boqHeaderCode:   selectedBoqHeaderCode   || undefined,
                 workBreakdownId: selectedWorkBreakdownId || undefined,
                 page,
+                pageSize:        size,
                 search,
             });
             setItems(data.results || []);
@@ -261,8 +259,12 @@ const BoqItemsAllPage = () => {
     }, [selectedCompanyId, selectedProjectCode, selectedBoqHeaderCode, selectedWorkBreakdownId, showAlert]);
 
     useEffect(() => {
-        fetchItems(currentPage, urlSearch);
-    }, [fetchItems, currentPage, urlSearch]);
+        fetchItems(currentPage, pageSize, urlSearch);
+    }, [fetchItems, currentPage, pageSize, urlSearch]);
+
+    const handlePageSizeChange = useCallback((size) => {
+        patchUrl({ page_size: String(size), page: '1' });
+    }, [patchUrl]);
 
     // Debounced URL search sync
     useEffect(() => {
@@ -381,13 +383,13 @@ const BoqItemsAllPage = () => {
                 showAlert('BOQ item updated successfully.', 'success');
             }
             closeItemModal();
-            fetchItems(currentPage, urlSearch);
+            fetchItems(currentPage, pageSize, urlSearch);
         } catch (err) {
             setModalError(err.message || 'Failed to save BOQ item.');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selected, currentPage, urlSearch, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [modalMode, selected, currentPage, pageSize, urlSearch, fetchItems, showAlert]);
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDeleteConfirm = useCallback(async () => {
@@ -396,13 +398,13 @@ const BoqItemsAllPage = () => {
             await boqLineItemApi.delete(selected.id);
             showAlert('BOQ item deleted successfully.', 'success');
             closeDeleteModal();
-            fetchItems(currentPage, urlSearch);
+            fetchItems(currentPage, pageSize, urlSearch);
         } catch (err) {
             setDeleteError(err.message || 'Failed to delete BOQ item.');
         } finally {
             setDeleting(false);
         }
-    }, [selected, currentPage, urlSearch, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [selected, currentPage, pageSize, urlSearch, fetchItems, showAlert]);
 
     // ── Table Config ──────────────────────────────────────────────────────────
     const { columns, actions } = useBoqItemTableConfig({
@@ -475,6 +477,8 @@ const BoqItemsAllPage = () => {
                             onSearchChange={setSearchText}
                             onClearSearch={() => patchUrl({ search: '', page: '1' })}
                             onPageChange={(page) => patchUrl({ page: String(page) })}
+                            pageSize={pageSize}
+                            onPageSizeChange={handlePageSizeChange}
                         />
                     </Col>
                 </Row>
