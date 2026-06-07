@@ -1,8 +1,11 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Collapse, Form, InputGroup, Row, Spinner } from 'react-bootstrap';
+import useUrlFilter    from '@/hooks/useUrlFilter';
+import { toPositiveInt } from '@/utils/query';
+import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 import IconifyIcon          from '@/components/wrappers/IconifyIcon';
 import PageTitle            from '@/components/PageTitle';
 import PageAccessGuard      from '@/components/PageAccessGuard';
@@ -14,7 +17,7 @@ import DeleteConfirmModal   from '@/components/modals/DeleteConfirmModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
-import { boqBudgetingApi, boqBudgetingLineApi } from '@/utils/projectManagementApi';
+import { boqBudgetingApi, boqBudgetingLineApi } from '../utils/budgetApi';
 import { formatNumber } from '@/utils/numberFormatter';
 
 import BudgetItemsTable      from './[budgetHeaderId]/components/BudgetItemsTable';
@@ -24,17 +27,22 @@ import BudgetItemAllModal    from './components/BudgetItemAllModal';
 const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
-const EMPTY_PAGINATION = {
-    currentPage: 1, totalPage: 1,
-    previousPage: null, nextPage: null,
-    totalRecords: 0,
-};
-
 // ─────────────────────────────────────────────────────────────────────────────
 const BudgetItemsAllPage = () => {
     const router = useRouter();
-    const pathname = usePathname();
     const searchParams = useSearchParams();
+    const patchUrl    = useUrlFilter();
+
+    // ── URL-driven filter params ───────────────────────────────────────────────
+    const urlCompany        = searchParams.get('company')         || '';
+    const urlProject        = searchParams.get('project')         || '';
+    const urlBoqHeader      = searchParams.get('boq_header')      || '';
+    const urlBoqItem        = searchParams.get('boq_item')        || '';
+    const urlBudgetHeader   = searchParams.get('budget_header')   || '';
+    const urlVersion        = searchParams.get('version')         || '';
+    const urlSearch         = searchParams.get('search')          || '';
+    const page     = useMemo(() => toPositiveInt(searchParams.get('page'),      1),                [searchParams]);
+    const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE),[searchParams]);
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permLoading, hasPermission, isSuperUser } =
@@ -66,13 +74,14 @@ const BudgetItemsAllPage = () => {
         setTimeout(() => setAlert(a => ({ ...a, show: false })), 5000);
     }, []);
 
-    // ── Filter state ──────────────────────────────────────────────────────────
-    const [selectedCompanyId,       setSelectedCompanyId]       = useState('');
-    const [selectedProjectCode,     setSelectedProjectCode]     = useState('');
-    const [selectedBoqHeaderPk,     setSelectedBoqHeaderPk]     = useState('');
-    const [selectedBoqItemPk,       setSelectedBoqItemPk]       = useState('');
-    const [selectedBudgetHeaderId,  setSelectedBudgetHeaderId]  = useState('');
-    const [selectedVersionId,       setSelectedVersionId]       = useState('');
+    // ── Filter state (local mirror for dependent dropdowns) ───────────────────
+    const [selectedCompanyId,      setSelectedCompanyId]      = useState(urlCompany);
+    const [selectedProjectCode,    setSelectedProjectCode]    = useState(urlProject);
+    const [selectedBoqHeaderPk,    setSelectedBoqHeaderPk]   = useState(urlBoqHeader);
+    const [selectedBoqItemPk,      setSelectedBoqItemPk]     = useState(urlBoqItem);
+    const [selectedBudgetHeaderId, setSelectedBudgetHeaderId]= useState(urlBudgetHeader);
+    const [selectedVersionId,      setSelectedVersionId]     = useState(urlVersion);
+    const [searchText,             setSearchText]            = useState(urlSearch);
 
     // ── Utils / filter lists ──────────────────────────────────────────────────
     const [companies,        setCompanies]        = useState([]);
@@ -110,11 +119,10 @@ const BudgetItemsAllPage = () => {
         });
     };
 
-    // ── Search ────────────────────────────────────────────────────────────────
-    const [searchText,         setSearchText]         = useState('');
-    const searchTimerRef       = useRef(null);
-    const activeBackendSearch  = useRef('');
-    const allItemsRef          = useRef([]);
+    // ── Search refs ───────────────────────────────────────────────────────────
+    const searchTimerRef      = useRef(null);
+    const activeBackendSearch = useRef('');
+    const allItemsRef         = useRef([]);
 
     // ── Modal state ───────────────────────────────────────────────────────────
     const [selected,       setSelected]       = useState(null);
@@ -165,9 +173,7 @@ const BudgetItemsAllPage = () => {
 
                         // Sync URL
                         if (!companyIdFromUrl) {
-                            const params = new URLSearchParams(searchParams.toString());
-                            params.set('company', targetCompanyId);
-                            router.replace(`${pathname}?${params.toString()}`);
+                            patchUrl('company', targetCompanyId);
                         }
                     }
                 }
@@ -302,7 +308,7 @@ const BudgetItemsAllPage = () => {
     }, [selectedBudgetHeaderId]);
 
     // ── Fetch items ───────────────────────────────────────────────────────────
-    const fetchItems = useCallback(async (page = 1, search = '') => {
+    const fetchItems = useCallback(async (pg = 1, search = '', size = DEFAULT_PAGE_SIZE) => {
         if (!selectedCompanyId) return;
         setTableLoading(true);
         try {
@@ -313,11 +319,12 @@ const BudgetItemsAllPage = () => {
                 boqHeaderLineItemPk:  selectedBoqItemPk       || undefined,
                 boqBudgetingHeaderId: selectedBudgetHeaderId  || undefined,
                 versionId:            selectedVersionId       || undefined,
-                page,
-                search: search || undefined,
+                page:     pg,
+                pageSize: size,
+                search:   search || undefined,
             });
 
-            const results    = data.results || {};
+            const results     = data.results || {};
             const sectionData = {};
             for (const itemTypeObj of (results.item_types || [])) {
                 const typeKey = Object.keys(itemTypeObj).find(k => k !== 'total_cost' && k !== 'total_quantity');
@@ -331,7 +338,7 @@ const BudgetItemsAllPage = () => {
 
             setSections(sectionData);
             setGrandTotal(results.grand_total || null);
-            setPageTotal(results.page_total || null);
+            setPageTotal(results.page_total   || null);
             allItemsRef.current = Object.values(sectionData).flatMap(t => t.categories.flatMap(c => c.data));
 
             setPagination({
@@ -348,42 +355,24 @@ const BudgetItemsAllPage = () => {
         }
     }, [selectedCompanyId, selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk, selectedBudgetHeaderId, selectedVersionId, showAlert]);
 
+    // Re-fetch when filters or page/pageSize change
     useEffect(() => {
-        activeBackendSearch.current = '';
-        setSearchText('');
-        fetchItems(1, '');
-    }, [fetchItems]);
+        activeBackendSearch.current = urlSearch;
+        fetchItems(page, urlSearch, pageSize);
+    }, [fetchItems, page, pageSize]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── Debounced backend search ──────────────────────────────────────────────
-    const SEARCH_KEYS = ['boq_item_type'];
+    // Sync search input with URL
+    useEffect(() => { setSearchText(urlSearch); }, [urlSearch]);
+
+    // Debounce search → URL
     useEffect(() => {
-        clearTimeout(searchTimerRef.current);
-
-        if (!searchText) {
-            if (activeBackendSearch.current !== '') {
-                activeBackendSearch.current = '';
-                fetchItems(1, '');
+        const t = setTimeout(() => {
+            if (searchText !== urlSearch) {
+                patchUrl({ search: searchText, page: '1' });
             }
-            return;
-        }
-
-        const q = searchText.toLowerCase();
-        const clientHasMatch = allItemsRef.current.some(row => {
-            if ((row.boq_item?.name ?? '').toLowerCase().includes(q)) return true;
-            if ((row.boq_item?.category_name ?? '').toLowerCase().includes(q)) return true;
-            if ((row.boq_item?.sub_category_name ?? '').toLowerCase().includes(q)) return true;
-            return SEARCH_KEYS.some(k => String(row[k] ?? '').toLowerCase().includes(q));
-        });
-
-        if (clientHasMatch) return;
-
-        searchTimerRef.current = setTimeout(() => {
-            activeBackendSearch.current = searchText;
-            fetchItems(1, searchText);
-        }, 500);
-
-        return () => clearTimeout(searchTimerRef.current);
-    }, [searchText, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
+        }, 450);
+        return () => clearTimeout(t);
+    }, [searchText, patchUrl, urlSearch]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Client-side filtered sections ─────────────────────────────────────────
     const filteredSections = useMemo(() => {
@@ -395,69 +384,75 @@ const BudgetItemsAllPage = () => {
                 ...cat,
                 data: cat.data.filter(row => {
                     if ((row.boq_item?.name ?? '').toLowerCase().includes(q)) return true;
-                    return SEARCH_KEYS.some(k => String(row[k] ?? '').toLowerCase().includes(q));
+                    if ((row.boq_item?.sub_category_name ?? '').toLowerCase().includes(q)) return true;
+                    return false;
                 }),
             })).filter(cat => cat.data.length > 0);
             if (filteredCats.length > 0) result[typeKey] = { ...typeData, categories: filteredCats };
         });
         return Object.keys(result).length > 0 ? result : sections;
-    }, [sections, searchText]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [sections, searchText]);
 
-    // ── Filter change handlers ────────────────────────────────────────────────
+    // ── Filter change handlers (all URL-synced) ───────────────────────────────
     const handleCompanyChange = (id) => {
         setSelectedCompanyId(id);
-        setSelectedProjectCode('');  setProjects([]);
-        setSelectedBoqHeaderPk('');  setFilterBoqHeaders([]);
-        setSelectedBoqItemPk('');    setFilterBoqItems([]);
-        setSelectedBudgetHeaderId(''); setFilterBudgetHeaders([]);
-        setSelectedVersionId('');    setFilterVersions([]);
+        setSelectedProjectCode('');     setProjects([]);
+        setSelectedBoqHeaderPk('');     setFilterBoqHeaders([]);
+        setSelectedBoqItemPk('');       setFilterBoqItems([]);
+        setSelectedBudgetHeaderId('');  setFilterBudgetHeaders([]);
+        setSelectedVersionId('');       setFilterVersions([]);
         setBudgetHeaderData(null);
-
-        // Update URL
-        const params = new URLSearchParams(searchParams.toString());
-        if (id) params.set('company', id);
-        else params.delete('company');
-        router.replace(`${pathname}?${params.toString()}`);
+        patchUrl({ company: id }, ['project', 'boq_header', 'boq_item', 'budget_header', 'version', 'search', 'page']);
     };
 
     const handleProjectChange = (code) => {
         setSelectedProjectCode(code);
-        setSelectedBoqHeaderPk('');  setFilterBoqHeaders([]);
-        setSelectedBoqItemPk('');    setFilterBoqItems([]);
-        setSelectedBudgetHeaderId(''); setFilterBudgetHeaders([]);
-        setSelectedVersionId('');    setFilterVersions([]);
+        setSelectedBoqHeaderPk('');     setFilterBoqHeaders([]);
+        setSelectedBoqItemPk('');       setFilterBoqItems([]);
+        setSelectedBudgetHeaderId('');  setFilterBudgetHeaders([]);
+        setSelectedVersionId('');       setFilterVersions([]);
         setBudgetHeaderData(null);
+        patchUrl({ project: code }, ['boq_header', 'boq_item', 'budget_header', 'version', 'page']);
     };
 
     const handleBoqHeaderChange = (pk) => {
         setSelectedBoqHeaderPk(pk);
-        setSelectedBoqItemPk('');    setFilterBoqItems([]);
-        setSelectedBudgetHeaderId(''); setFilterBudgetHeaders([]);
-        setSelectedVersionId('');    setFilterVersions([]);
+        setSelectedBoqItemPk('');       setFilterBoqItems([]);
+        setSelectedBudgetHeaderId('');  setFilterBudgetHeaders([]);
+        setSelectedVersionId('');       setFilterVersions([]);
         setBudgetHeaderData(null);
+        patchUrl({ boq_header: pk }, ['boq_item', 'budget_header', 'version', 'page']);
     };
 
     const handleBoqItemChange = (pk) => {
         setSelectedBoqItemPk(pk);
-        setSelectedBudgetHeaderId(''); setFilterBudgetHeaders([]);
-        setSelectedVersionId('');    setFilterVersions([]);
+        setSelectedBudgetHeaderId('');  setFilterBudgetHeaders([]);
+        setSelectedVersionId('');       setFilterVersions([]);
         setBudgetHeaderData(null);
+        patchUrl({ boq_item: pk }, ['budget_header', 'version', 'page']);
     };
 
     const handleBudgetHeaderChange = (id) => {
         setSelectedBudgetHeaderId(id);
-        setSelectedVersionId('');    setFilterVersions([]);
+        setSelectedVersionId('');       setFilterVersions([]);
         setBudgetHeaderData(null);
+        patchUrl({ budget_header: id }, ['version', 'page']);
+    };
+
+    const handleVersionChange = (v) => {
+        setSelectedVersionId(v);
+        patchUrl({ version: v, page: '1' });
     };
 
     const clearFilters = () => {
-        setSelectedProjectCode('');
-        setSelectedBoqHeaderPk('');  setFilterBoqHeaders([]);
-        setSelectedBoqItemPk('');    setFilterBoqItems([]);
-        setSelectedBudgetHeaderId(''); setFilterBudgetHeaders([]);
-        setSelectedVersionId('');    setFilterVersions([]);
+        setSelectedProjectCode('');     setProjects([]);
+        setSelectedBoqHeaderPk('');     setFilterBoqHeaders([]);
+        setSelectedBoqItemPk('');       setFilterBoqItems([]);
+        setSelectedBudgetHeaderId('');  setFilterBudgetHeaders([]);
+        setSelectedVersionId('');       setFilterVersions([]);
         setSearchText('');
         setBudgetHeaderData(null);
+        patchUrl({}, ['project', 'boq_header', 'boq_item', 'budget_header', 'version', 'search', 'page']);
     };
 
     // ── Open modals ───────────────────────────────────────────────────────────
@@ -522,13 +517,13 @@ const BudgetItemsAllPage = () => {
                 showAlert('Budget item updated successfully.', 'success');
             }
             closeItemModal();
-            fetchItems(pagination.currentPage, activeBackendSearch.current);
+            fetchItems(page, activeBackendSearch.current, pageSize);
         } catch (err) {
             setModalError(err.message || 'Failed to save budget item.');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selected, budgetHeaderData, pagination.currentPage, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [modalMode, selected, budgetHeaderData, page, pageSize, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDeleteConfirm = useCallback(async () => {
@@ -537,13 +532,13 @@ const BudgetItemsAllPage = () => {
             await boqBudgetingLineApi.delete(selected.id);
             showAlert('Budget item deleted successfully.', 'success');
             closeDeleteModal();
-            fetchItems(pagination.currentPage, activeBackendSearch.current);
+            fetchItems(page, activeBackendSearch.current, pageSize);
         } catch (err) {
             setDeleteError(err.message || 'Failed to delete budget item.');
         } finally {
             setDeleting(false);
         }
-    }, [selected, pagination.currentPage, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [selected, page, pageSize, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Table actions ─────────────────────────────────────────────────────────
     const tableActions = useMemo(() => [
@@ -560,7 +555,7 @@ const BudgetItemsAllPage = () => {
     const budgetHeaderOptions = useMemo(() => filterBudgetHeaders.map(b => ({ value: String(b.boq_budgeting_header_pk), label: b.title })), [filterBudgetHeaders]);
     const versionOptions      = useMemo(() => filterVersions.map(v => ({ value: String(v.boq_budget_version_pk), label: `Version ${v.version_no}` })), [filterVersions]);
 
-    const activeFilterCount = [selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk, selectedBudgetHeaderId, selectedVersionId].filter(Boolean).length + (searchText ? 1 : 0);
+    const activeFilterCount = [selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk, selectedBudgetHeaderId, selectedVersionId].filter(Boolean).length + (urlSearch ? 1 : 0);
 
     // ─────────────────────────────────────────────────────────────────────────
     if (permLoading) {
@@ -670,14 +665,60 @@ const BudgetItemsAllPage = () => {
                                     <Col xs={12} sm={6} lg={4} xl={3}>
                                         <UniversalSearchableDropdown
                                             label="Version" options={versionOptions} value={selectedVersionId}
-                                            onChange={e => setSelectedVersionId(e.target.value)}
+                                            onChange={e => handleVersionChange(e.target.value)}
                                             placeholder="All versions"
                                             showIcon={false} disabled={!selectedBudgetHeaderId || filterVersions.length === 0}
                                         />
                                     </Col>
+                                </Row>
 
-                                    <Col xs={12} sm={6} lg={4} xl={3} className="ms-auto">
-                                        <Form.Label>Search</Form.Label>
+                            </CardBody>
+                        </Card>
+
+                        {/* ── Grand Total Summary ───────────────────────── */}
+                        {!tableLoading && grandTotal && (
+                            <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
+                                <CardBody className="py-2">
+                                    <div className="d-flex align-items-center flex-wrap gap-3">
+                                        <span className="d-flex align-items-center gap-2 fw-semibold text-dark">
+                                            <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18 text-primary" />
+                                            Budget Items
+                                            <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
+                                                {pagination.totalRecords}
+                                            </Badge>
+                                        </span>
+                                        <div className="vr mx-1" />
+                                        <span className="text-uppercase text-muted fw-semibold" style={{ fontSize: '0.72rem', letterSpacing: '0.07em' }}>
+                                            Grand Total
+                                        </span>
+                                        <span className="text-muted" style={{ fontSize: '0.92rem' }}>
+                                            Quantity:{' '}
+                                            <strong className="text-dark">{formatQuantity(grandTotal.total_quantity)}</strong>
+                                        </span>
+                                        <span className="text-muted" style={{ fontSize: '0.92rem' }}>
+                                            Cost:{' '}
+                                            <strong className="text-primary">{formatCost(grandTotal.total_cost)}</strong>
+                                        </span>
+                                    </div>
+                                </CardBody>
+                            </Card>
+                        )}
+
+                        {/* ── Items Table ───────────────────────────────── */}
+                        <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
+                            <CardHeader className="py-2 border-bottom bg-transparent">
+                                <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                    <small className="text-muted">
+                                        {selectedCompanyId && !tableLoading && (
+                                            <>
+                                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                                                <span className="fw-semibold text-dark">{pagination.totalPage}</span> —{' '}
+                                                <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
+                                                {pagination.totalRecords !== 1 ? 's' : ''}
+                                            </>
+                                        )}
+                                    </small>
+                                    <div style={{ maxWidth: 320, width: '100%' }}>
                                         <InputGroup>
                                             <InputGroup.Text className="bg-light border-end-0">
                                                 <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
@@ -695,47 +736,7 @@ const BudgetItemsAllPage = () => {
                                                 </Button>
                                             )}
                                         </InputGroup>
-                                    </Col>
-                                </Row>
-
-                                
-
-                            </CardBody>
-                        </Card>
-
-                        {/* ── Items Table ───────────────────────────────── */}
-                        <Card className="mb-3">
-                            <CardHeader className="py-2 border-bottom">
-                                <div className="d-flex align-items-center justify-content-between">
-                                    <span className="fw-semibold fs-16 d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18" />
-                                        Budget Items
-                                        <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                                            {pagination.totalRecords}
-                                        </Badge>
-
-                                        {!tableLoading && grandTotal && (
-                                            <Badge bg="secondary" className="bg-opacity-10 text-secondary fs-14 fw-normal p-2 ms-2">
-                                                <div className="d-flex gap-2"  style={{ letterSpacing: '0.06em' }}>
-                                                    <span className="text-uppercase text-muted fw-semibold" >
-                                                        Grand Total
-                                                    </span>
-                                                    
-                                                    <span className="text-muted">Quantity: <strong className="text-dark">{formatQuantity(grandTotal.total_quantity)}</strong></span>
-                                                    <span className="text-muted">Cost: <strong className="text-primary">{formatCost(grandTotal.total_cost)}</strong></span>
-                                                </div>
-                                            </Badge>
-                                        )}
-                                        
-                                    </span>
-                                    {selectedCompanyId && !tableLoading && (
-                                        <small className="text-muted">
-                                            Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
-                                            {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                                            {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
-                                            {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
-                                        </small>
-                                    )}
+                                    </div>
                                 </div>
                             </CardHeader>
 
@@ -806,11 +807,14 @@ const BudgetItemsAllPage = () => {
                                 )}
 
                                 {/* Pagination */}
-                                {!tableLoading && selectedCompanyId && (
+                                {selectedCompanyId && (
                                     <div className="px-3 pb-3 pt-2">
                                         <PaginationBar
                                             info={pagination}
-                                            onPage={page => fetchItems(page, activeBackendSearch.current)}
+                                            onPage={pg => patchUrl({ page: String(pg) })}
+                                            pageSize={pageSize}
+                                            onPageSizeChange={size => patchUrl({ page_size: String(size), page: '1' })}
+                                            disabled={tableLoading}
                                         />
                                     </div>
                                 )}
@@ -831,7 +835,7 @@ const BudgetItemsAllPage = () => {
                                         uiPermissions={uiPermissions}
                                         onActionSuccess={() => {
                                             fetchBudgetHeaderData();
-                                            fetchItems(pagination.currentPage, activeBackendSearch.current);
+                                            fetchItems(page, activeBackendSearch.current, pageSize);
                                         }}
                                     />
                                 </Col>

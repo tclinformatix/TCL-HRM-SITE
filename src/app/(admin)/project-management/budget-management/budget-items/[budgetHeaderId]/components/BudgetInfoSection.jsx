@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Badge, Button, Card, CardBody, CardHeader, Col, Collapse, Row, Table } from 'react-bootstrap';
 import IconifyIcon        from '@/components/wrappers/IconifyIcon';
 import { useModal }       from '@/hooks/useModalView';
-import { boqBudgetingApi } from '@/utils/projectManagementApi';
+import { boqBudgetingApi } from '../../../utils/budgetApi';
 
 import BudgetingModal     from '../../../components/BudgetingModal';
 import formatDateText     from '@/utils/formatDateText';

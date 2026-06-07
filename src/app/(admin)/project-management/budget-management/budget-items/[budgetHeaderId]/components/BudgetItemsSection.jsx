@@ -12,7 +12,7 @@ import DeleteConfirmModal  from '@/components/modals/DeleteConfirmModal';
 import ActionConfirmModal  from '@/components/modals/ActionConfirmModal';
 import BudgetItemModal     from './BudgetItemModal';
 import { useModal }       from '@/hooks/useModalView';
-import { boqBudgetingApi, boqBudgetingLineApi } from '@/utils/projectManagementApi';
+import { boqBudgetingApi, boqBudgetingLineApi } from '../../../utils/budgetApi';
 import formatDateText     from '@/utils/formatDateText';
 
 const formatUom = (name, symbol) => {

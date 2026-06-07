@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Badge, Button, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useModal }    from '@/hooks/useModalView';
-import { projectApi }  from '@/utils/projectManagementApi';
+import { projectApi }  from '../../../project/utils/projectApi';
 import ProjectModal from '../../../project/components/ProjectModal';
 import formatDateText from '@/utils/formatDateText';
 

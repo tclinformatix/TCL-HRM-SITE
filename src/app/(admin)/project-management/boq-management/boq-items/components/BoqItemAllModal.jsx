@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon      from '@/components/wrappers/IconifyIcon';
-import { boqLineItemApi } from '@/utils/projectManagementApi';
+import { boqLineItemApi } from '../utils/boqItemApi';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
 

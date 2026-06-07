@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col, Badge, Spinner, Table } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { projectTypeApi } from '@/utils/projectManagementApi';
+import { projectTypeApi } from '../utils/projectTypeApi';
 import { useRouter } from 'next/navigation';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
