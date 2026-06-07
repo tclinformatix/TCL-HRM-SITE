@@ -205,7 +205,7 @@ export const budgetLineApi = {
      */
     getAllCompany: async ({
         companyId, projectCode, boqHeaderPk, boqHeaderLineItemPk,
-        boqBudgetingHeaderId, versionId, page, search,
+        boqBudgetingHeaderId, versionId, page, pageSize, search,
     } = {}) => {
         const queryParams = new URLSearchParams();
         queryParams.append('company_id', companyId);
@@ -215,6 +215,7 @@ export const budgetLineApi = {
         if (boqBudgetingHeaderId) queryParams.append('boq_budgeting_header_id',  boqBudgetingHeaderId);
         if (versionId)            queryParams.append('version_id',               versionId);
         if (page)                 queryParams.append('page',                     page);
+        if (pageSize)             queryParams.append('page_size',                pageSize);
         if (search)               queryParams.append('search',                   search);
 
         const response = await fetch(
