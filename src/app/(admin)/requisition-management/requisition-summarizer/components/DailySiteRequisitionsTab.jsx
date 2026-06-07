@@ -425,7 +425,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
         <Card className="rs-card rs-empty-card py-5 text-center">
           <Card.Body className="px-3">
             <IconifyIcon icon="solar:box-broken" className="fs-60 text-muted mb-3" />
-            <h5 className="fw-semibold text-dark">No daily site requisitions found</h5>
+            <h5 className="fw-semibold text-body">No daily site requisitions found</h5>
             <p className="text-muted small mb-0">There are no line items added for this date or matching your filter parameters.</p>
           </Card.Body>
         </Card>

@@ -67,27 +67,27 @@ export const useDailySiteTableConfig = ({
         key: 'project',
         label: 'Project',
         width: 110,
-        render: (val, row) => <span className="fw-semibold text-dark">{resolveProject(row)}</span>,
+        render: (val, row) => <span className="fw-semibold">{resolveProject(row)}</span>,
       },
       {
         key: 'requisition_no',
         label: 'ERP Requisition No.',
         width: 130,
-        render: (val, row) => <span className="fw-semibold text-dark rs-erp-link">{resolveRequisitionNo(row)}</span>,
+        render: (val, row) => <span className="fw-semibold rs-erp-link">{resolveRequisitionNo(row)}</span>,
       },
       {
         key: 'description',
         label: 'Description',
         width: 280,
         wrap: true,
-        render: (val, row) => <span className="text-dark">{resolveDescription(row)}</span>,
+        render: (val, row) => <span>{resolveDescription(row)}</span>,
       },
       {
         key: 'amount',
         label: 'Amount (BDT)',
         align: 'end',
         width: 110,
-        render: (val, row) => <span className="fw-semibold text-dark">{formatAmount(resolveAmount(row, val))}</span>,
+        render: (val, row) => <span className="fw-semibold">{formatAmount(resolveAmount(row, val))}</span>,
       },
       {
         key: 'paid',
@@ -113,7 +113,7 @@ export const useDailySiteTableConfig = ({
             )
           }
 
-          return <span className="text-dark">{formatAmount(val)}</span>
+          return <span>{formatAmount(val)}</span>
         },
       },
       {
@@ -125,7 +125,7 @@ export const useDailySiteTableConfig = ({
           const dueAmount = editingRowId === row.id ? resolveDueAmount(row) : Number(val || row?.due || 0)
           const isNegative = dueAmount < 0
 
-          return <span className={isNegative ? 'text-danger fw-semibold' : 'text-dark'}>{formatAmount(dueAmount)}</span>
+          return <span className={isNegative ? 'text-danger fw-semibold' : ''}>{formatAmount(dueAmount)}</span>
         },
       },
       {
@@ -152,7 +152,7 @@ export const useDailySiteTableConfig = ({
             )
           }
 
-          return <span className="text-dark">{formatAmount(val)}</span>
+          return <span>{formatAmount(val)}</span>
         },
       },
       {
@@ -177,7 +177,7 @@ export const useDailySiteTableConfig = ({
             )
           }
 
-          return <span className="text-dark">{val || '—'}</span>
+          return <span>{val || '—'}</span>
         },
       },
     ],

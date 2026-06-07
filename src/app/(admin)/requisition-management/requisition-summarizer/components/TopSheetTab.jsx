@@ -306,7 +306,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
               <div className="small text-muted">
                 {summarizeStatus === 'SUCCESS' && headers.length > 0 ? (
                   <>
-                    <span className="fw-semibold text-dark">{headers.length}</span> total record{headers.length !== 1 ? 's' : ''} in the current view
+                    <span className="fw-semibold text-body">{headers.length}</span> total record{headers.length !== 1 ? 's' : ''} in the current view
                   </>
                 ) : (
                   'Summary records will appear here once the top sheet is generated.'
@@ -396,7 +396,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
           {!loading && summarizeStatus === 'SUCCESS' && headers.length === 0 && (
             <div className="text-center py-5 px-3">
               <IconifyIcon icon="solar:document-broken" className="fs-60 text-muted mb-3" />
-              <h5 className="fw-semibold text-dark">No summary has been generated yet</h5>
+              <h5 className="fw-semibold text-body">No summary has been generated yet</h5>
               <p className="text-muted small mb-4">
                 Click the button below to generate a new top-sheet daily requisition summary for {formatDate(date)}.
               </p>

@@ -415,7 +415,7 @@ const UniversalSearchableDropdown = ({
             ))
           ) : selected ? (
             <span
-              className="text-dark text-truncate text-start d-block w-100"
+              className={`${isDarkTheme ? 'text-light' : 'text-dark'} text-truncate text-start d-block w-100`}
               title={getDisplayText(selected)}
               style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
             >
