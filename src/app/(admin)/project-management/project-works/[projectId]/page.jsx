@@ -8,7 +8,7 @@ import PageTitle        from '@/components/PageTitle';
 import PageAccessGuard  from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { projectApi }         from '@/utils/projectManagementApi';
+import { projectApi }         from '../../project/utils/projectApi';
 
 import ProjectInfoSection from './components/ProjectInfoSection';
 import WorksSection       from './components/WorksSection';

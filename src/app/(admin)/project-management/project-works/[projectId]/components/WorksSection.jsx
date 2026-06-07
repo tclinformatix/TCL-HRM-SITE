@@ -13,7 +13,8 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import WorkModal           from './WorkModal';
 import BoqModal            from '@/app/(admin)/project-management/boq-management/components/BoqModal';
 import { useModal }        from '@/hooks/useModalView';
-import { projectWorkApi, boqHeaderApi } from '@/utils/projectManagementApi';
+import { projectWorkApi } from '../../utils/projectWorkApi';
+import { boqApi } from '../../../boq-management/utils/boqApi';
 import formatDateText      from '@/utils/formatDateText';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -222,7 +223,7 @@ const WorksSection = ({
     const handleCreateBoq = useCallback(async (data) => {
         setBoqSubmitting(true); setBoqModalError('');
         try {
-            const created = await boqHeaderApi.create(data);
+            const created = await boqApi.create(data);
             boqCreateModal.hide();
             setBoqCreateWork(null);
             router.push(`/project-management/boq-management/boq-items/${created.id}?company_id=${companyId}`);
