@@ -7,6 +7,7 @@ import { boqBudgetingLineApi } from '../../../utils/budgetApi';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
+import { formatNumber } from '@/utils/numberFormatter';
 
 
 const EMPTY_FORM = {
@@ -56,6 +57,15 @@ const BudgetItemModal = ({
         const currentItemCost = mode === 'edit' ? parseFloat(item?.planned_cost || 0) : 0;
         const limit = (remainingAmount || 0) + currentItemCost;
         return costVal > limit;
+    }, [plannedCost, remainingAmount, mode, item]);
+
+    const exceedAmountText = useMemo(() => {
+        const costVal = parseFloat(plannedCost) || 0;
+        const currentItemCost = mode === 'edit' ? parseFloat(item?.planned_cost || 0) : 0;
+        const limit = (remainingAmount || 0) + currentItemCost;
+        const diff = costVal - limit;
+        if (diff <= 0) return '0.00';
+        return formatNumber(diff, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }, [plannedCost, remainingAmount, mode, item]);
 
     // ── Fetch sub-categories when category changes ────────────────────────────
@@ -404,7 +414,7 @@ const BudgetItemModal = ({
             onConfirm={handleConfirmSave}
             actionName="Save"
             variant="warning"
-            message="It already exceeds the BOQ Estimated Cost, are you sure?"
+            message={`It already exceeds the BOQ Estimated Cost by ${exceedAmountText}, are you sure?`}
             itemName={modalItems.find(i => i.id === formData.boq_item)?.name}
         />
     </>
