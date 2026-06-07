@@ -87,14 +87,14 @@ const ProjectWorksPage = () => {
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permissionsLoading || projectPermissionsLoading) {
-        return <LoadingComponent subName="Project Management" title="Project Works" message="Checking Permissions…" />;
+        return <LoadingComponent subName="Project Management" title="Project Details" message="Checking Permissions…" />;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
         <PageAccessGuard featureName="project-works" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Project Works" />
+                <PageTitle subName="Project Management" title="Project Details" />
 
                 {alert.show && (
                     <Row><Col xl={12}>
@@ -113,7 +113,7 @@ const ProjectWorksPage = () => {
                 )}
 
                 {loading && (
-                    <LoadingComponent subName="Project Management" title="Project Works" message="Loading…" />
+                    <LoadingComponent subName="Project Management" title="Project Details" message="Loading…" />
                 )}
 
                 {data && !loading && (

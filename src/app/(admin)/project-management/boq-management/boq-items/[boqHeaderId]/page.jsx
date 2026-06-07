@@ -8,7 +8,7 @@ import PageTitle        from '@/components/PageTitle';
 import PageAccessGuard  from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { boqHeaderApi, projectApi } from '@/utils/projectManagementApi';
+import { boqHeaderApi, projectApi } from './utils/boqDetailApi';
 
 import BoqInfoSection  from './components/BoqInfoSection';
 import BoqItemsSection from './components/BoqItemsSection';
