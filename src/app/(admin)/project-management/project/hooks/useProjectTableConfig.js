@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
 import { truncateText } from '@/utils/text';
+import { formatAmount } from '@/utils/numberFormatter';
 
 export const useProjectTableConfig = ({
     can,
@@ -32,6 +33,11 @@ export const useProjectTableConfig = ({
                 ),
             },
             {
+                key: 'short_name',
+                label: 'Short Name',
+                render: (val) => (val ? truncateText(val, 20) : '—'),
+            },
+            {
                 key: 'project_type_name',
                 label: 'Type',
                 render: (val) => truncateText(val, 20),
@@ -45,6 +51,11 @@ export const useProjectTableConfig = ({
                 key: 'manager_name',
                 label: 'Manager',
                 render: (val) => truncateText(val, 20),
+            },
+            {
+                key: 'project_value',
+                label: 'Project Value',
+                render: (val) => (val !== undefined && val !== null ? formatAmount(val) : '—'),
             },
             {
                 key: 'works_count',

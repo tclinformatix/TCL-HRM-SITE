@@ -8,6 +8,8 @@ import { projectApi }  from '../../../project/utils/projectApi';
 import ProjectModal from '../../../project/components/ProjectModal';
 import formatDateText from '@/utils/formatDateText';
 
+import { formatAmount } from '@/utils/numberFormatter';
+
 const Field = ({ label, children, md = 3 }) => (
     <Col md={md} xs={6}>
         <div className="mb-3">
@@ -92,7 +94,7 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
                                 ? `${data.manager.employee_full_name}${data.manager.employee_id ? ` (${data.manager.employee_id})` : ''}` 
                                 : (typeof data.manager === 'string' ? data.manager : null)}
                         </Field>
-                        <Field label="Project Value" md={3}>{data.project_value}</Field>
+                        <Field label="Project Value" md={3}>{data.project_value ? formatAmount(data.project_value) : null}</Field>
                         <Field label="Created"       md={3}>{formatDateText(data.created_at)}</Field>
                         <Field label="Last Updated"  md={3}>{formatDateText(data.updated_at)}</Field>
                     </Row>
@@ -102,10 +104,7 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
             <ProjectModal
                 show={projectModal.open}
                 mode="edit"
-                project={{
-                    project_type_name: data?.project_type?.type_name || "",
-                    project_name: data?.project_name || "",
-                }}
+                project={data}
                 onHide={() => { projectModal.hide(); setModalError(''); }}
                 onSave={handleSave}
                 submitting={submitting}
