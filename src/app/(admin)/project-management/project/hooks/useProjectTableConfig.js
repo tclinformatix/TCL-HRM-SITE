@@ -96,7 +96,7 @@ export const useProjectTableConfig = ({
                     recordHistory.show();
                 },
             },
-        ],
+        ].filter(action => action.visible !== false),
         [can.update, can.delete, can.auditView, recordHistory, setSelectedProject, setDeleteError, setShowDeleteModal, openModal, router]
     );
 

@@ -16,7 +16,7 @@ import { useProjectTableConfig } from './hooks/useProjectTableConfig';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
-import { projectApi }         from '@/utils/projectManagementApi';
+import { projectApi }         from './utils/projectApi';
 import { useSearchParams, useRouter } from 'next/navigation';
 import useUrlFilter           from '@/hooks/useUrlFilter';
 import { toPositiveInt }      from '@/utils/query';

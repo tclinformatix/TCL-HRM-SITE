@@ -1,30 +1,31 @@
 'use client';
 
+import React from 'react';
 import { Button, Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/TableView';
 import PaginationBar from '@/components/PaginationBar';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const ProjectTypeTableSection = ({
-    data = [],
+    company = '',
+    projectTypes = [],
     columns = [],
     actions = [],
-    pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
+    pagination = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 },
     tableLoading = false,
-    searchText = '',
-    onSearchChange = () => {},
-    onClearSearch = () => {},
     pageSize = 10,
     onPageSizeChange = () => {},
     onPageChange = () => {},
-    company = '',
     onRowClick = () => {},
-    rowClassName = null,
-    emptyAction = null,
+    searchText = '',
+    onSearchChange = () => {},
+    onClearSearch = () => {},
 }) => {
+    const isSearchActive = !!searchText;
+
     return (
-        <Card>
-            <CardHeader className="py-2 border-bottom">
+        <Card className="border-0 shadow-sm animate__animated animate__fadeIn">
+            <CardHeader className="py-2 border-bottom bg-transparent">
                 <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
                     <small className="text-muted">
                         {company && !tableLoading && (
@@ -33,6 +34,11 @@ const ProjectTypeTableSection = ({
                                 <span className="fw-semibold text-dark">{pagination.totalPage}</span> —{' '}
                                 <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
                                 {pagination.totalRecords !== 1 ? 's' : ''}
+                                {isSearchActive && (
+                                    <span className="fst-italic ms-2">
+                                        (showing <span className="fw-semibold text-dark">{projectTypes.length}</span> filtered result{projectTypes.length !== 1 ? 's' : ''})
+                                    </span>
+                                )}
                             </>
                         )}
                     </small>
@@ -61,21 +67,18 @@ const ProjectTypeTableSection = ({
 
             <CardBody className="p-3">
                 <TableView
-                    data={data}
+                    data={projectTypes}
                     columns={columns}
                     actions={actions}
                     loading={tableLoading}
                     emptyText={
-                        !company
-                            ? 'Select A Company To Load Project Types.'
-                            : searchText
-                            ? `No project types match "${searchText}".`
-                            : 'No Project Types Found. Create The First One.'
+                        !company      ? 'Select a company to load project types.'      :
+                        isSearchActive ? `No project types match "${searchText}".`       :
+                                        'No types found for this company. Create the first one.'
                     }
-                    emptyAction={company && !tableLoading ? emptyAction : null}
-                    onRowClick={onRowClick}
-                    rowClassName={rowClassName}
                     srStartsFrom={(pagination.currentPage - 1) * pageSize}
+                    onRowClick={onRowClick}
+                    rowClassName={() => 'entity-list-row'}
                 />
 
                 {company && !tableLoading && (
