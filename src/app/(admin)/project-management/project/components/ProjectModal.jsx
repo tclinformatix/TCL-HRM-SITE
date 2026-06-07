@@ -18,7 +18,7 @@ const ProjectModal = ({
     preselectedCompany = '',
     utilsLoading     = false,
 }) => {
-    const [formData,      setFormData]      = useState({ company: '', project_type: '', project_name: '', project_location: '', manager: '' });
+    const [formData,      setFormData]      = useState({ company: '', project_type: '', project_name: '', short_name: '', project_value: '', project_location: '', manager: '' });
     const [projectTypes,  setProjectTypes]  = useState([]);
     const [locations,     setLocations]     = useState([]);
     const [managers,      setManagers]      = useState([]);
@@ -77,6 +77,8 @@ const ProjectModal = ({
                 company: co,
                 project_type: '',
                 project_name: '',
+                short_name: '',
+                project_value: '',
                 project_location: '',
                 manager: '',
             });
@@ -99,6 +101,8 @@ const ProjectModal = ({
                         company: companyId,
                         project_type: detail.project_type?.id || '',
                         project_name: detail.project_name || '',
+                        short_name: detail.short_name || '',
+                        project_value: detail.project_value || '',
                         project_location: locationId,
                         manager: managerId,
                     });
@@ -173,6 +177,8 @@ const ProjectModal = ({
         }
         const payload = {
             project_name: formData.project_name.trim(),
+            short_name: formData.short_name?.trim() || null,
+            project_value: formData.project_value ? parseFloat(formData.project_value) : null,
             project_location: formData.project_location || null,
             manager: formData.manager || null,
         };
@@ -230,7 +236,7 @@ const ProjectModal = ({
                                     value={formData.company}
                                     onChange={e => handleCompanyChange(e.target.value)}
                                     required
-                                    disabled={isEdit || utilsLoading || detailLoading}
+                                    disabled={true}
                                 >
                                     <option value="">Select Company</option>
                                     {companies.map(c => (
@@ -243,13 +249,39 @@ const ProjectModal = ({
                             </Form.Group>
                         </Col>
 
+                        {/* Project Name */}
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Project Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    value={formData.project_name}
+                                    onChange={e => set('project_name', e.target.value)}
+                                    placeholder="e.g. Dhaka Ring Road Phase 2"
+                                    required
+                                />
+                            </Form.Group>
+                        </Col>
+
+                        {/* Short Name */}
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>Short Name</Form.Label>
+                                <Form.Control
+                                    value={formData.short_name}
+                                    onChange={e => set('short_name', e.target.value)}
+                                    placeholder="e.g. DRR-P2"
+                                    maxLength={50}
+                                />
+                            </Form.Group>
+                        </Col>
+
                         {/* Project Type */}
                         <Col md={6}>
                             <Form.Group>
                                 {isEdit ? (
                                     <>
                                         <Form.Label>Project Type <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control value={project?.project_type_name || '—'} disabled />
+                                        <Form.Control value={project?.project_type_name || project?.project_type?.type_name || '—'} disabled />
                                     </>
                                 ) : (
                                     <UniversalSearchableDropdown
@@ -276,15 +308,17 @@ const ProjectModal = ({
                             </Form.Group>
                         </Col>
 
-                        {/* Project Name */}
+                        {/* Project Value */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Project Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Label>Project Value</Form.Label>
                                 <Form.Control
-                                    value={formData.project_name}
-                                    onChange={e => set('project_name', e.target.value)}
-                                    placeholder="e.g. Dhaka Ring Road Phase 2"
-                                    required
+                                    type="number"
+                                    step="0.01"
+                                    min="0.01"
+                                    value={formData.project_value}
+                                    onChange={e => set('project_value', e.target.value)}
+                                    placeholder="e.g. 5000000.00"
                                 />
                             </Form.Group>
                         </Col>
@@ -325,7 +359,7 @@ const ProjectModal = ({
                         <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                         <small>
                             <strong>Note:</strong> Project code is auto-generated by the system.
-                            {isEdit && ' Only the project name, location, and manager can be updated.'}
+                            {isEdit && ' Only the project name, short name, project value, location, and manager can be updated.'}
                         </small>
                     </Alert>
                 </Modal.Body>

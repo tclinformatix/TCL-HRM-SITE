@@ -6,6 +6,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { boqBudgetingLineApi } from '../../../utils/budgetApi';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
+import { formatNumber } from '@/utils/numberFormatter';
 
 
 const EMPTY_FORM = {
@@ -33,6 +35,7 @@ const BudgetItemModal = ({
     remainingAmount,
 }) => {
     const [formData, setFormData] = useState(EMPTY_FORM);
+    const [showExceedConfirm, setShowExceedConfirm] = useState(false);
 
     // ── Cascading selection state ─────────────────────────────────────────────
     const [selectedCategory,    setSelectedCategory]    = useState('');
@@ -54,6 +57,15 @@ const BudgetItemModal = ({
         const currentItemCost = mode === 'edit' ? parseFloat(item?.planned_cost || 0) : 0;
         const limit = (remainingAmount || 0) + currentItemCost;
         return costVal > limit;
+    }, [plannedCost, remainingAmount, mode, item]);
+
+    const exceedAmountText = useMemo(() => {
+        const costVal = parseFloat(plannedCost) || 0;
+        const currentItemCost = mode === 'edit' ? parseFloat(item?.planned_cost || 0) : 0;
+        const limit = (remainingAmount || 0) + currentItemCost;
+        const diff = costVal - limit;
+        if (diff <= 0) return '0.00';
+        return formatNumber(diff, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }, [plannedCost, remainingAmount, mode, item]);
 
     // ── Fetch sub-categories when category changes ────────────────────────────
@@ -87,6 +99,7 @@ const BudgetItemModal = ({
     // ── Seed on open ──────────────────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
+        setShowExceedConfirm(false);
 
         if (mode === 'create') {
             setFormData(EMPTY_FORM);
@@ -165,8 +178,7 @@ const BudgetItemModal = ({
         setFormData(f => ({ ...f, boq_item: '' }));
     };
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
+    const handleConfirmSave = () => {
         onSave({
             boq_item:         formData.boq_item,
             boq_item_type:    formData.boq_item_type,
@@ -175,6 +187,16 @@ const BudgetItemModal = ({
             planned_rate:     Number(formData.planned_rate),
             planned_cost:     Number(plannedCost),
         });
+        setShowExceedConfirm(false);
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        if (showLimitWarning) {
+            setShowExceedConfirm(true);
+        } else {
+            handleConfirmSave();
+        }
     };
 
     const isEdit    = mode === 'edit';
@@ -193,7 +215,15 @@ const BudgetItemModal = ({
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
-        <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
+        <>
+            <Modal
+                show={show}
+                onHide={onHide}
+                size="lg"
+                centered
+                backdrop={showExceedConfirm ? false : 'static'}
+                dialogClassName={showExceedConfirm ? 'd-none' : ''}
+            >
             <Modal.Header closeButton>
                 <Modal.Title>
                     <IconifyIcon icon={icon} className="me-2" />{label}
@@ -218,15 +248,6 @@ const BudgetItemModal = ({
                         {error && (
                             <Alert variant="danger" className="mb-3">
                                 <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error}
-                            </Alert>
-                        )}
-
-                        {showLimitWarning && (
-                            <Alert variant="warning" className="mb-3 py-2 d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 text-warning" />
-                                <div>
-                                    <strong>Warning:</strong> The planned cost of this item ({(parseFloat(plannedCost) || 0).toFixed(2)}) exceeds the remaining BOQ estimated cost limit ({(remainingAmount + (mode === 'edit' ? parseFloat(item?.planned_cost || 0) : 0)).toFixed(2)}).
-                                </div>
                             </Alert>
                         )}
 
@@ -386,7 +407,18 @@ const BudgetItemModal = ({
                 </Form>
             )}
         </Modal>
-    );
+
+        <ActionConfirmModal
+            show={showExceedConfirm}
+            onHide={() => setShowExceedConfirm(false)}
+            onConfirm={handleConfirmSave}
+            actionName="Save"
+            variant="warning"
+            message={`It already exceeds the BOQ Estimated Cost by ${exceedAmountText}, are you sure?`}
+            itemName={modalItems.find(i => i.id === formData.boq_item)?.name}
+        />
+    </>
+);
 };
 
 export default BudgetItemModal;

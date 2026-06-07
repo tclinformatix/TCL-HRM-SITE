@@ -75,7 +75,7 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                     <Alert variant="danger" className="mt-3 mb-0 py-2 d-flex align-items-center gap-2">
                         <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 text-danger" />
                         <div>
-                            <strong>Warning:</strong> The allocated budget (Grand Total) exceeds the BOQ Estimated Cost. Please reduce the quantities or rates.
+                            <strong>Warning:</strong> The allocated budget (Grand Total) exceeds the BOQ Estimated Cost.
                         </div>
                     </Alert>
                 )}
