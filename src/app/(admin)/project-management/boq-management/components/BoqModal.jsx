@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { boqHeaderApi } from '@/utils/projectManagementApi';
+import { boqApi } from '../utils/boqApi';
 
-// ─────────────────────────────────────────────────────────────────────────────
+// ── ───────────────────────────────────────────────────────────────────────────
 const BoqModal = ({
     show,
     mode,                        // 'create' | 'edit'
@@ -12,7 +12,6 @@ const BoqModal = ({
     onSave,
     submitting,
     error,
-    companies         = [],
     preselectedCompany = '',
     statuses           = [],
     // When provided in create mode, project + project work fields are locked
@@ -61,7 +60,7 @@ const BoqModal = ({
         setProjects([]);
         setProjectWorks([]);
         try {
-            const data = await boqHeaderApi.getUtils({ companyId });
+            const data = await boqApi.getUtils({ companyId });
             setProjects(data.projects || []);
         } catch {
             setProjects([]);
@@ -75,7 +74,7 @@ const BoqModal = ({
         setWorksLoading(true);
         setProjectWorks([]);
         try {
-            const data = await boqHeaderApi.getUtils({ companyId, projectCode });
+            const data = await boqApi.getUtils({ companyId, projectCode });
             setProjectWorks(data.project_works || []);
         } catch {
             setProjectWorks([]);

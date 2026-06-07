@@ -30,6 +30,7 @@ const BudgetItemModal = ({
     itemCategories,     // item_category list from initial utils call
     units,              // units from initial utils call
     companyId,          // needed for cascading utils fetches
+    remainingAmount,
 }) => {
     const [formData, setFormData] = useState(EMPTY_FORM);
 
@@ -47,6 +48,13 @@ const BudgetItemModal = ({
         const rate = parseFloat(formData.planned_rate)     || 0;
         return (qty * rate).toFixed(2);
     }, [formData.planned_quantity, formData.planned_rate]);
+
+    const showLimitWarning = useMemo(() => {
+        const costVal = parseFloat(plannedCost) || 0;
+        const currentItemCost = mode === 'edit' ? parseFloat(item?.planned_cost || 0) : 0;
+        const limit = (remainingAmount || 0) + currentItemCost;
+        return costVal > limit;
+    }, [plannedCost, remainingAmount, mode, item]);
 
     // ── Fetch sub-categories when category changes ────────────────────────────
     useEffect(() => {
@@ -210,6 +218,15 @@ const BudgetItemModal = ({
                         {error && (
                             <Alert variant="danger" className="mb-3">
                                 <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error}
+                            </Alert>
+                        )}
+
+                        {showLimitWarning && (
+                            <Alert variant="warning" className="mb-3 py-2 d-flex align-items-center gap-2">
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 text-warning" />
+                                <div>
+                                    <strong>Warning:</strong> The planned cost of this item ({(parseFloat(plannedCost) || 0).toFixed(2)}) exceeds the remaining BOQ estimated cost limit ({(remainingAmount + (mode === 'edit' ? parseFloat(item?.planned_cost || 0) : 0)).toFixed(2)}).
+                                </div>
                             </Alert>
                         )}
 

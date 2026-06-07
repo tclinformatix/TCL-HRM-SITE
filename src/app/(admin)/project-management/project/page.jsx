@@ -1,46 +1,46 @@
 'use client';
 
 import PageTitle from '@/components/PageTitle';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Badge, Button, Card, CardBody, CardHeader, Col, Row, Alert, Form,
-} from 'react-bootstrap';
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Col, Row, Alert } from 'react-bootstrap';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import PageAccessGuard  from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
-import TableView     from '@/components/TableView';
-import PaginationBar from '@/components/PaginationBar';
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import ProjectModal       from './components/ProjectModal';
+import ProjectFilters     from './components/ProjectFilters';
+import ProjectTableSection from './components/ProjectTableSection';
+import { useProjectTableConfig } from './hooks/useProjectTableConfig';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
-import { projectApi }         from '@/utils/projectManagementApi';
-import { useSearchParams, usePathname, useRouter } from 'next/navigation';
+import { projectApi }         from './utils/projectApi';
+import { useSearchParams, useRouter } from 'next/navigation';
+import useUrlFilter           from '@/hooks/useUrlFilter';
+import { toPositiveInt }      from '@/utils/query';
+import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const toOpt = (arr, valFn, labelFn) => arr.map(i => ({ value: valFn(i), label: labelFn(i) }));
-
-const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 };
-
-const STATUS_MAP = {
-    active:    { bg: 'success', label: 'Active'    },
-    inactive:  { bg: 'danger',  label: 'Inactive'  },
-    completed: { bg: 'primary', label: 'Completed' },
-};
 
 // ─────────────────────────────────────────────────────────────────────────────
 const ProjectPage = () => {
 
     const router = useRouter();
-    const pathname = usePathname();
     const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
 
-    const { loading: permissionsLoading, hasPermission, isSuperUser } =
+    const company = searchParams.get('company') || searchParams.get('company_id') || '';
+    const location = searchParams.get('location_id') || '';
+    const projectType = searchParams.get('project_type') || '';
+    const manager = searchParams.get('manager_id') || '';
+    const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams]);
+    const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams]);
+    const searchFromUrl = searchParams.get('search') || '';
+
+    const { loading: permissionsLoading, hasPermission } =
         usePagePermissions('project', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
 
     const can = useMemo(() => ({
@@ -49,7 +49,7 @@ const ProjectPage = () => {
         delete:       hasPermission('delete'),
         auditView:    hasPermission('audit-view'),
         auditViewModel: hasPermission('audit-view-model'),
-    }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
+    }), [hasPermission]);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -65,12 +65,8 @@ const ProjectPage = () => {
     const [projectTypes, setProjectTypes] = useState([]);
     const [managers,     setManagers]     = useState([]);
 
-    // ── Company (mandatory selector) ──────────────────────────────────────────
-    const [company, setCompany] = useState('');
-
-    // ── Filters (single object — one state update = one re-render) ────────────
-    const [filters, setFilters] = useState({ location: '', projectType: '', manager: '', search: '' });
-    const setFilter = (key, val) => setFilters(f => ({ ...f, [key]: val }));
+    // ── Search State ──────────────────────────────────────────────────────────
+    const [searchText, setSearchText] = useState(searchFromUrl);
 
     // ── Table ─────────────────────────────────────────────────────────────────
     const [projects,       setProjects]       = useState([]);
@@ -106,20 +102,18 @@ const ProjectPage = () => {
     }, [companyName]);
 
     // ── Fetch helpers ─────────────────────────────────────────────────────────
-
-    // Fetch projects — accepts an explicit page so pagination handler doesn't
-    // need to read stale filter state from a closure
-    const fetchProjects = useCallback(async (companyId, f = filters, page = 1) => {
+    const fetchProjects = useCallback(async (companyId, f = {}, pageNum = 1, size = DEFAULT_PAGE_SIZE) => {
         if (!companyId) return;
         setTableLoading(true);
         try {
             const data = await projectApi.get({
                 companyId,
-                location_id: f.location    || undefined,
+                location_id: f.location_id || undefined,
                 projectType: f.projectType || undefined,
-                manager_id:  f.manager     || undefined,
+                manager_id:  f.manager_id  || undefined,
                 search:      f.search      || undefined,
-                page,
+                page:        pageNum,
+                pageSize:    size,
             });
             setProjects(data.results || []);
             setPagination({
@@ -134,7 +128,7 @@ const ProjectPage = () => {
         } finally {
             setTableLoading(false);
         }
-    }, [showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [showAlert]);
 
     // Load locations + project_types for a company
     const loadCompanyUtils = useCallback(async (companyId) => {
@@ -165,7 +159,7 @@ const ProjectPage = () => {
         }
     }, [showAlert]);
 
-    // ── Bootstrap: companies + auto-select first ──────────────────────────────
+    // ── Bootstrap: companies + auto-select first + autofill URL ─────────────────
     useEffect(() => {
         (async () => {
             try {
@@ -173,23 +167,22 @@ const ProjectPage = () => {
                 const list = data.companies || [];
                 setCompanies(list);
                 
-                // URL as source of truth
                 const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+                let targetCompanyId = urlCompanyId;
 
-                if (urlCompanyId) {
-                    setCompany(urlCompanyId);
-                    await loadCompanyUtils(urlCompanyId);
-                    await fetchProjects(urlCompanyId, filters);
-                } else if (list.length > 0) {
-                    const firstCompanyId = list[0].id.toString();
-                    setCompany(firstCompanyId);
-                    await loadCompanyUtils(firstCompanyId);
-                    await fetchProjects(firstCompanyId, filters);
+                if (!targetCompanyId && list.length > 0) {
+                    targetCompanyId = list[0].id.toString();
+                }
 
-                    // Sync URL
-                    const params = new URLSearchParams(searchParams.toString());
-                    params.set('company', firstCompanyId);
-                    router.replace(`${pathname}?${params.toString()}`);
+                if (targetCompanyId) {
+                    await loadCompanyUtils(targetCompanyId);
+                    const urlLocationId = searchParams.get('location_id');
+                    if (urlLocationId) {
+                        await loadManagers(targetCompanyId, urlLocationId);
+                    }
+                    if (!urlCompanyId) {
+                        patchUrl('company', targetCompanyId);
+                    }
                 }
             } catch (err) {
                 showAlert(err.message || 'Failed to load companies.', 'danger');
@@ -199,37 +192,62 @@ const ProjectPage = () => {
         })();
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── Re-fetch table when filters change (debounce search only) ────────────
-    const searchDebounce = useRef(null);
+    // Sync search input state with URL search parameters
     useEffect(() => {
-        if (!company) return;
-        // Debounce only the search field; all other filter changes fire immediately
-        if (searchDebounce.current) clearTimeout(searchDebounce.current);
-        searchDebounce.current = setTimeout(() => {
-            fetchProjects(company, filters, 1);
-        }, filters.search ? 400 : 0);
-        return () => clearTimeout(searchDebounce.current);
-    }, [company, filters.location, filters.projectType, filters.manager, filters.search]); // eslint-disable-line react-hooks/exhaustive-deps
+        setSearchText(searchFromUrl);
+    }, [searchFromUrl]);
+
+    // Debounce search input changes to the URL
+    useEffect(() => {
+        const timeout = setTimeout(() => {
+            if (searchText !== (searchParams.get('search') || '')) {
+                patchUrl({ search: searchText, page: '1' });
+            }
+        }, 450);
+        return () => clearTimeout(timeout);
+    }, [searchText, patchUrl, searchParams]);
+
+    // Main fetch effect triggered by query parameter changes
+    const activeFilters = useMemo(() => {
+        const f = {};
+        if (location) f.location_id = location;
+        if (projectType) f.projectType = projectType;
+        if (manager) f.manager_id = manager;
+        if (searchFromUrl) f.search = searchFromUrl;
+        return f;
+    }, [location, projectType, manager, searchFromUrl]);
+
+    useEffect(() => {
+        if (!company || initLoading) return;
+
+        const debounce = setTimeout(() => {
+            fetchProjects(company, activeFilters, page, pageSize);
+        }, 350);
+
+        return () => clearTimeout(debounce);
+    }, [company, page, pageSize, activeFilters, fetchProjects, initLoading]);
 
     // ── Handlers ──────────────────────────────────────────────────────────────
     const handleCompanyChange = useCallback(async (id) => {
-        setCompany(id);
-        setFilters({ location: '', projectType: '', manager: '', search: '' });
         setProjects([]); setPagination(EMPTY_PAGINATION);
+        setSearchText('');
         await loadCompanyUtils(id);
-
-        // Update URL
-        const params = new URLSearchParams();
-        if (id) params.set('company', id);
-        router.replace(`${pathname}?${params.toString()}`);
-    }, [loadCompanyUtils, pathname, router]);
+        patchUrl({ company: id }, ['location_id', 'project_type', 'manager_id', 'search', 'page']);
+    }, [loadCompanyUtils, patchUrl]);
 
     const handleLocationChange = useCallback(async (id) => {
-        setFilter('location', id);
-        setFilter('manager', '');
         setManagers([]);
         await loadManagers(company, id);
-    }, [company, loadManagers]);
+        patchUrl({ location_id: id, page: '1' }, ['manager_id']);
+    }, [company, loadManagers, patchUrl]);
+
+    const handleProjectTypeChange = useCallback((id) => {
+        patchUrl({ project_type: id, page: '1' });
+    }, [patchUrl]);
+
+    const handleManagerChange = useCallback((id) => {
+        patchUrl({ manager_id: id, page: '1' });
+    }, [patchUrl]);
 
     const handleDeleteConfirm = useCallback(async () => {
         setDeleting(true); setDeleteError('');
@@ -237,13 +255,13 @@ const ProjectPage = () => {
             await projectApi.delete(selected.project_code);
             showAlert('Project deleted successfully.', 'success');
             deleteModal.hide(); setSelected(null);
-            fetchProjects(company, filters, pagination.currentPage);
+            fetchProjects(company, activeFilters, page, pageSize);
         } catch (err) {
             setDeleteError(err.message || 'Failed to delete project.');
         } finally {
             setDeleting(false);
         }
-    }, [selected, company, filters, pagination.currentPage, deleteModal, fetchProjects, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [selected, company, activeFilters, page, pageSize, deleteModal, fetchProjects, showAlert]);
 
     const handleSaveProject = useCallback(async (data) => {
         setSubmitting(true); setModalError('');
@@ -257,21 +275,33 @@ const ProjectPage = () => {
                 await projectApi.update(selected.project_code, data);
                 showAlert('Project updated successfully.', 'success');
                 projectModal.hide(); setSelected(null);
-                fetchProjects(company, filters, pagination.currentPage);
+                fetchProjects(company, activeFilters, page, pageSize);
             }
         } catch (err) {
             setModalError(err.message || 'Failed to save project.');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selected, company, filters, pagination.currentPage, projectModal, fetchProjects, showAlert, router]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [modalMode, selected, company, activeFilters, page, pageSize, projectModal, fetchProjects, showAlert, router]);
 
     const openModal = (mode, project = null) => {
         setModalMode(mode); setSelected(project); setModalError(''); projectModal.show();
     };
 
-    const activeFilterCount = Object.values(filters).filter(Boolean).length;
-    const clearFilters = () => { setFilters({ location: '', projectType: '', manager: '', search: '' }); setManagers([]); };
+    const activeFilterCount = useMemo(() => {
+        let count = 0;
+        if (location) count++;
+        if (projectType) count++;
+        if (manager) count++;
+        if (searchFromUrl) count++;
+        return count;
+    }, [location, projectType, manager, searchFromUrl]);
+
+    const clearFilters = useCallback(() => {
+        setSearchText('');
+        patchUrl({}, ['location_id', 'project_type', 'manager_id', 'search', 'page']);
+        setManagers([]);
+    }, [patchUrl]);
 
     // ── Options ───────────────────────────────────────────────────────────────
     const companyOptions     = useMemo(() => toOpt(companies,    c => c.id,          c => c.company_name),       [companies]);
@@ -279,28 +309,15 @@ const ProjectPage = () => {
     const projectTypeOptions = useMemo(() => toOpt(projectTypes, p => p.id,          p => p.type_name),          [projectTypes]);
     const managerOptions     = useMemo(() => toOpt(managers,     e => e.employee_id, e => e.employee_full_name), [managers]);
 
-    // ── Columns ───────────────────────────────────────────────────────────────
-    const columns = useMemo(() => [
-        {
-            key: 'project_code', label: 'Code',
-            render: val => (
-                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">{val ?? '—'}</Badge>
-            ),
-        },
-        { key: 'project_name',      label: 'Project Name' },
-        { key: 'project_type_name', label: 'Type'         },
-        { key: 'location_name',     label: 'Location'     },
-        { key: 'manager_name',      label: 'Manager'      },
-        { key: 'works_count',       label: 'Works Count', },
-    ], []);
-
-    // ── Actions ───────────────────────────────────────────────────────────────
-    const actions = useMemo(() => [
-        { key: 'view',    label: 'Project Works',         icon: 'solar:arrow-right-up-broken',         variant: 'soft-primary',   visible: true,            onClick: p => router.push(`project-works/${p.project_code}`)},
-        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: can.update,      onClick: p => openModal('edit', p)},
-        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: can.delete,      onClick: p => { setSelected(p); setDeleteError(''); deleteModal.show(); }},
-        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: can.auditView,   onClick: p => { setSelected(p); recordHistory.show(); }},
-    ], [can, deleteModal, recordHistory]); // eslint-disable-line react-hooks/exhaustive-deps
+    const { columns, actions } = useProjectTableConfig({
+        can,
+        setSelectedProject: setSelected,
+        setDeleteError,
+        setShowDeleteModal: deleteModal.show,
+        recordHistory,
+        openModal,
+        router,
+    });
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permissionsLoading || initLoading) {
@@ -324,131 +341,46 @@ const ProjectPage = () => {
                 <Row>
                     <Col xl={12}>
 
-                        {/* ── Company selector ────────────────────────── */}
-                        <Card className="mb-3">
-                            <CardBody className="py-2">
-                                <Row className="align-items-end g-2">
-                                    <Col xs={12} sm={6} md={4} lg={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Company" required
-                                            options={companyOptions} value={company}
-                                            onChange={e => handleCompanyChange(e.target.value)}
-                                            placeholder="Select company…" showIcon={false}
-                                        />
-                                    </Col>
-                                    <Col className="d-flex justify-content-end gap-2 pb-1">
-                                        {can.create && (
-                                            <Button variant="primary" size="sm" onClick={() => openModal('create')} disabled={!company}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Project
-                                            </Button>
-                                        )}
-                                        {can.auditViewModel && (
-                                            <Button variant="secondary" size="sm" onClick={historyModal.show}>
-                                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                            </Button>
-                                        )}
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
-
-                        {/* ── Filters ─────────────────────────────────── */}
-                        <Card className="mb-3 border">
-                            <CardHeader className="py-2 border-bottom">
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <span className="fw-medium d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:filter-broken" className="fs-16" /> Filters
-                                        {activeFilterCount > 0 && <Badge bg="primary" pill>{activeFilterCount}</Badge>}
-                                    </span>
-                                    {activeFilterCount > 0 && (
-                                        <Button variant="outline-secondary" size="sm" onClick={clearFilters}>
-                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
-                                        </Button>
-                                    )}
-                                </div>
-                            </CardHeader>
-                            <CardBody className="py-2">
-                                <Row className="g-2 align-items-end">
-                                    <Col xs={12} sm={6} md={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Location" options={locationOptions} value={filters.location}
-                                            onChange={e => handleLocationChange(e.target.value)}
-                                            placeholder={utilsLoading ? 'Loading…' : 'All locations'}
-                                            showIcon={false} disabled={!company || utilsLoading}
-                                        />
-                                    </Col>
-                                    <Col xs={12} sm={6} md={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Project Type" options={projectTypeOptions} value={filters.projectType}
-                                            onChange={e => setFilter('projectType', e.target.value)}
-                                            placeholder={utilsLoading ? 'Loading…' : 'All types'}
-                                            showIcon={false} disabled={!company || utilsLoading}
-                                        />
-                                    </Col>
-                                    <Col xs={12} sm={6} md={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Manager" options={managerOptions} value={filters.manager}
-                                            onChange={e => setFilter('manager', e.target.value)}
-                                            placeholder={!filters.location ? 'Select location first' : managersLoading ? 'Loading…' : 'All managers'}
-                                            showIcon={false} disabled={!filters.location || managersLoading}
-                                        />
-                                    </Col>
-                                    <Col xs={12} sm={6} md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Search</Form.Label>
-                                            <Form.Control
-                                                placeholder="Name, code, short name…"
-                                                value={filters.search}
-                                                onChange={e => setFilter('search', e.target.value)}
-                                                disabled={!company}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
+                        <ProjectFilters
+                            companyOptions={companyOptions}
+                            company={company}
+                            onCompanyChange={handleCompanyChange}
+                            locationOptions={locationOptions}
+                            location={location}
+                            onLocationChange={handleLocationChange}
+                            projectTypeOptions={projectTypeOptions}
+                            projectType={projectType}
+                            onProjectTypeChange={handleProjectTypeChange}
+                            managerOptions={managerOptions}
+                            manager={manager}
+                            onManagerChange={handleManagerChange}
+                            onResetFilters={clearFilters}
+                            activeFilterCount={activeFilterCount}
+                            canCreate={can.create}
+                            canAuditViewModel={can.auditViewModel}
+                            onCreateProject={() => openModal('create')}
+                            onOpenHistory={historyModal.show}
+                            utilsLoading={utilsLoading}
+                            managersLoading={managersLoading}
+                        />
 
                         {/* ── Table ───────────────────────────────────── */}
-                        <Card>
-                            <CardBody className="p-3">
-                                {company && !tableLoading && (
-                                    <div className="d-flex align-items-center justify-content-between mb-2">
-                                        <small className="text-muted">
-                                            Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
-                                            {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                                            {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
-                                            {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
-                                        </small>
-                                        {activeFilterCount > 0 && (
-                                            <small className="text-muted fst-italic">
-                                                Showing <span className="fw-semibold text-dark">{projects.length}</span> filtered result{projects.length !== 1 ? 's' : ''}
-                                            </small>
-                                        )}
-                                    </div>
-                                )}
-
-                                <TableView
-                                    data={projects} columns={columns} actions={actions}
-                                    loading={tableLoading}
-                                    emptyText={
-                                        !company          ? 'Select a company to load projects.'         :
-                                        activeFilterCount ? 'No projects match the selected filters.'    :
-                                                           'No projects found. Create the first one.'
-                                    }
-                                    srStartsFrom={(pagination.currentPage - 1) * 10}
-                                    onRowClick={row => router.push(`project-works/${row.project_code}`)}
-                                />
-
-                                {company && !tableLoading && (
-                                    <div className="mt-3">
-                                        <PaginationBar
-                                            info={pagination}
-                                            onPage={page => fetchProjects(company, filters, page)}
-                                        />
-                                    </div>
-                                )}
-                            </CardBody>
-                        </Card>
+                        <ProjectTableSection
+                            company={company}
+                            projects={projects}
+                            columns={columns}
+                            actions={actions}
+                            pagination={pagination}
+                            tableLoading={tableLoading}
+                            activeFilterCount={activeFilterCount}
+                            pageSize={pageSize}
+                            onPageSizeChange={size => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageChange={pageNum => patchUrl({ page: String(pageNum) })}
+                            onRowClick={row => router.push(`project-works/${row.project_code}`)}
+                            searchText={searchText}
+                            onSearchChange={setSearchText}
+                            onClearSearch={() => setSearchText('')}
+                        />
 
                     </Col>
                 </Row>
@@ -466,12 +398,6 @@ const ProjectPage = () => {
                     preselectedCompany={company}
                     utilsLoading={utilsLoading}
                 />
-
-                {/* <ProjectViewModal
-                    show={modalMode === 'view' && projectModal.open}
-                    projectCode={selected?.project_code}
-                    onHide={() => { projectModal.hide(); setSelected(null); }}
-                /> */}
 
                 <DeleteConfirmModal
                     show={deleteModal.open}

@@ -11,6 +11,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import { boqBudgetingApi, projectApi } from '@/utils/projectManagementApi';
 
 import BudgetInfoSection       from './components/BudgetInfoSection';
+import BudgetSummarySection    from './components/BudgetSummarySection';
 import BudgetItemsSection      from './components/BudgetItemsSection';
 import SignatoryCard from '@/components/signatory/SignatoryCard';
 
@@ -46,6 +47,12 @@ const BudgetItemsPage = () => {
     const [data,    setData]    = useState(null);
     const [loading, setLoading] = useState(true);
     const [resolvedCompanyId, setResolvedCompanyId] = useState(companyId);
+    const [boqHeaderLineEstimatedCost, setBoqHeaderLineEstimatedCost] = useState(0);
+    const [grandTotal, setGrandTotal] = useState({ total_cost: 0, total_quantity: 0 });
+
+    const remainingAmount = useMemo(() => {
+        return boqHeaderLineEstimatedCost - grandTotal.total_cost;
+    }, [boqHeaderLineEstimatedCost, grandTotal.total_cost]);
 
     // Keep resolvedCompanyId in sync with valid query parameters
     useEffect(() => {
@@ -79,6 +86,7 @@ const BudgetItemsPage = () => {
         try {
             const headerData = await boqBudgetingApi.getById(budgetHeaderId);
             setData(headerData);
+            setBoqHeaderLineEstimatedCost(headerData?.boq_header_line_estimated_cost || 0);
 
             // Auto-resolve companyId if it is missing or "null"
             let compId = companyId;
@@ -203,6 +211,12 @@ const BudgetItemsPage = () => {
                                     }}
                                 />
 
+                                <BudgetSummarySection
+                                    estimatedCost={boqHeaderLineEstimatedCost}
+                                    grandTotal={grandTotal}
+                                    remainingAmount={remainingAmount}
+                                />
+
                                 <BudgetItemsSection
                                     budgetHeaderId={budgetHeaderId}
                                     budgetVersions={data.boq_budget_versions || []}
@@ -212,6 +226,8 @@ const BudgetItemsPage = () => {
                                     uiPermissions={uiPermissions}
                                     showAlert={showAlert}
                                     onRefresh={fetchData}
+                                    remainingAmount={remainingAmount}
+                                    onGrandTotalChange={setGrandTotal}
                                 />
 
                                 {data.signatory_details && Object.keys(data.signatory_details).length > 0 && (

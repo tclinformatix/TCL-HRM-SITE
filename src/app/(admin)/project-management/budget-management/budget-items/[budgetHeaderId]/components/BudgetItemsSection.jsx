@@ -48,6 +48,8 @@ const BudgetItemsSection = ({
     uiPermissions,
     showAlert,
     onRefresh,
+    remainingAmount,
+    onGrandTotalChange,
 }) => {
 
     // ── Utils ─────────────────────────────────────────────────────────────────
@@ -156,6 +158,13 @@ const BudgetItemsSection = ({
             setPageTotal(results.page_total || null);
             allItemsRef.current = Object.values(sectionData).flatMap(t => t.categories.flatMap(c => c.data));
 
+            if (onGrandTotalChange) {
+                onGrandTotalChange({
+                    total_cost: Number(results.grand_total?.total_cost || 0),
+                    total_quantity: Number(results.grand_total?.total_quantity || 0),
+                });
+            }
+
             setPagination({
                 currentPage:  data.current_page ?? 1,
                 totalPage:    data.total_pages  ?? 1,
@@ -168,7 +177,7 @@ const BudgetItemsSection = ({
         } finally {
             setTableLoading(false);
         }
-    }, [budgetHeaderId, selectedVersionId, showAlert]);
+    }, [budgetHeaderId, selectedVersionId, showAlert, onGrandTotalChange]);
 
     useEffect(() => { fetchItems(); }, [fetchItems]);
 
@@ -342,18 +351,7 @@ const BudgetItemsSection = ({
                                 {pagination.totalRecords}
                             </Badge>
 
-                            {!tableLoading && grandTotal && (
-                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fs-14 fw-normal p-2 ms-2">
-                                    <div className="d-flex gap-2"  style={{ letterSpacing: '0.06em' }}>
-                                        <span className="text-uppercase text-muted fw-semibold" >
-                                            Grand Total
-                                        </span>
-                                        
-                                        <span className="text-muted">Quantity: <strong className="text-dark">{Number(grandTotal.total_quantity).toFixed(3)}</strong></span>
-                                        <span className="text-muted">Cost: <strong className="text-primary">{Number(grandTotal.total_cost).toFixed(3)}</strong></span>
-                                    </div>
-                                </Badge>
-                            )}
+
                         </span>
 
                         <div className="d-flex gap-2 align-items-center flex-wrap">
@@ -520,6 +518,7 @@ const BudgetItemsSection = ({
                 itemCategories={itemCategories}
                 units={units}
                 companyId={companyId}
+                remainingAmount={remainingAmount}
             />
 
             <DeleteConfirmModal

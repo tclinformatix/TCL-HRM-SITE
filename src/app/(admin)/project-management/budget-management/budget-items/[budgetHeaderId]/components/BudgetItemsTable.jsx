@@ -166,6 +166,14 @@ const BudgetItemsTable = ({
 
     return (
         <div className="table-responsive p-2">
+            <style>{`
+                .name-hover-underline {
+                    cursor: pointer;
+                }
+                .name-hover-underline:hover {
+                    text-decoration: underline;
+                }
+            `}</style>
             <table className={TABLE_CLASS} style={TABLE_STYLE}>
                 {/* <SharedColgroup hasActions={hasActions} /> */}
                 {categories.map(category => {
@@ -190,7 +198,11 @@ const BudgetItemsTable = ({
                                                     ? <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">{bi.sku}</Badge>
                                                     : '—'}
                                             </td>
-                                            <td style={NAME_CELL}>{bi.name ?? '—'}</td>
+                                            <td style={NAME_CELL}>
+                                                <span className="name-hover-underline">
+                                                    {bi.name ?? '—'}
+                                                </span>
+                                            </td>
                                             <td style={SUBCAT_CELL}>{bi.sub_category_name ?? '—'}</td>
                                             <td className="text-end" style={NOWRAP_CELL}>{formatQty(item.planned_quantity)}</td>
                                             <td style={NOWRAP_CELL}>{formatUom(bi.base_uom_name,     bi.base_uom_symbol)}</td>
