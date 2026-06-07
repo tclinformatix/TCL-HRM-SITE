@@ -22,9 +22,6 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
   const holidayCount = stats.holiday_count ?? 0
   const exchangedLeaveCount = stats.exchanged_leave_count ?? 0
   const absentCount = stats.absent_count ?? 0
-  const departmentBreakdown = stats.department_breakdown ?? {}
-  
-  const deptEntries = Object.entries(departmentBreakdown)
 
   return (
     <Collapse in={showStats}>
@@ -273,49 +270,7 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
           </Col>
         </Row>
 
-        {/* Department Breakdown Section */}
-        {deptEntries.length > 0 && (
-          <Card className="border-0 shadow-sm mb-3">
-            <CardBody className="p-3">
-              <div className="d-flex align-items-center gap-2 mb-2">
-                <IconifyIcon icon="solar:folder-with-files-broken" className="text-primary fs-18" />
-                <h6 className="mb-0 fw-semibold text-dark fs-12">Department Breakdown</h6>
-              </div>
-              <Row className="row-cols-2 row-cols-md-4 row-cols-lg-6 g-3">
-                {deptEntries.map(([dept, count]) => {
-                  const percentage = totalRecords > 0 ? Math.round((count / totalRecords) * 100) : 0
-                  return (
-                    <Col key={dept}>
-                      <div className="bg-light bg-opacity-50 p-2 rounded border border-light">
-                        <div className="d-flex justify-content-between align-items-center mb-1">
-                          <span className="text-dark text-truncate fs-12 fw-medium" title={dept} style={{ fontSize: '11px' }}>
-                            {dept}
-                          </span>
-                          <span className="badge bg-primary bg-opacity-10 text-primary fs-10 px-2 py-1 rounded-pill">
-                            {count}
-                          </span>
-                        </div>
-                        <div className="progress" style={{ height: '4px' }}>
-                          <div
-                            className="progress-bar bg-primary"
-                            role="progressbar"
-                            style={{ width: `${percentage}%` }}
-                            aria-valuenow={percentage}
-                            aria-valuemin="0"
-                            aria-valuemax="100"
-                          />
-                        </div>
-                        <div className="d-flex justify-content-end mt-1">
-                          <span className="text-muted" style={{ fontSize: '9px' }}>{percentage}%</span>
-                        </div>
-                      </div>
-                    </Col>
-                  )
-                })}
-              </Row>
-            </CardBody>
-          </Card>
-        )}
+
       </div>
     </Collapse>
   )
