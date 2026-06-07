@@ -121,6 +121,7 @@ export const projectApi = {
         if(params.manager_id)  queryParams.append('manager',      params.manager_id);
         if(params.search)      queryParams.append('search',       params.search);// Name, Code, Short Name
         if(params.page)        queryParams.append('page',         params.page);
+        if(params.pageSize)    queryParams.append('page_size',    params.pageSize);
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/projects/fetch-projects/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
