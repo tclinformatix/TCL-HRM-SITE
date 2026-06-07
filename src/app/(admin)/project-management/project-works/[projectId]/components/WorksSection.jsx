@@ -286,7 +286,13 @@ const WorksSection = ({
             render: val => {
                 const s = WORK_STATUS[val] ?? { bg: 'secondary', label: val ?? '—' };
                 return (
-                    <Badge bg={s.bg} className="bg-opacity-10 fw-normal" style={{ color: `var(--bs-${s.bg})` }}>
+                    <Badge 
+                        bg={s.bg} 
+                        className="bg-opacity-10 fw-normal" 
+                        style={{ color: `var(--bs-${s.bg})`, cursor: 'pointer' }}
+                        onClick={() => patchUrl({ status: val || '', page: '1' })}
+                        title={`Filter by ${s.label}`}
+                    >
                         {s.label}
                     </Badge>
                 );
@@ -294,7 +300,7 @@ const WorksSection = ({
         },
         { key: 'expected_delivery_date', label: 'Expected Delivery', render: formatDateText },
         { key: 'created_at',             label: 'Created',           render: formatDateText },
-    ], [companyId, router, boqCreateModal]);
+    ], [companyId, router, boqCreateModal, patchUrl]);
 
     // ── Table row actions ─────────────────────────────────────────────────────
     const actions = useMemo(() => [
