@@ -635,13 +635,14 @@ export const boqBudgetingApi = {
      * @param {string} [params.search]      - Search by title
      * @param {number} [params.page]        - Page number for pagination
      */
-    get: async (params = {}) => {
+    get: async ({ companyId, projectCode, status, search, page, pageSize } = {}) => {
         const queryParams = new URLSearchParams();
-        if (params.companyId)   queryParams.append('company_id',   params.companyId);
-        if (params.projectCode) queryParams.append('project_code', params.projectCode);
-        if (params.status)      queryParams.append('status',       params.status);
-        if (params.search)      queryParams.append('search',       params.search);
-        if (params.page)        queryParams.append('page',         params.page);
+        if (companyId)          queryParams.append('company_id',   companyId);
+        if (projectCode)        queryParams.append('project_code', projectCode);
+        if (status)             queryParams.append('status',       status);
+        if (search)             queryParams.append('search',       search);
+        if (page)               queryParams.append('page',         page);
+        if (pageSize)           queryParams.append('page_size',    pageSize);
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/fetch-boq-budgeting-header/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,

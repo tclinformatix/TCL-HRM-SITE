@@ -1,48 +1,45 @@
 'use client';
 
-import { useRouter, useSearchParams, usePathname }    from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import PageTitle        from '@/components/PageTitle';
-import IconifyIcon      from '@/components/wrappers/IconifyIcon';
-import {
-    Badge, Button, Card, CardBody, CardHeader, Col, Row, Alert, Form, InputGroup,
-} from 'react-bootstrap';
+import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import PageAccessGuard          from '@/components/PageAccessGuard';
 import LoadingComponent         from '@/components/LoadingComponent';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
-import TableView                from '@/components/TableView';
-import PaginationBar            from '@/components/PaginationBar';
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import BudgetingModal     from './components/BudgetingModal';
+import BudgetFilters      from './components/BudgetFilters';
+import BudgetTableSection from './components/BudgetTableSection';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
+import useUrlFilter           from '@/hooks/useUrlFilter';
+import { toPositiveInt }      from '@/utils/query';
+import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 import { boqBudgetingApi }    from '@/utils/projectManagementApi';
+import { useBudgetTableConfig } from './hooks/useBudgetTableConfig';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const toOpt = (arr, valFn, labelFn) => arr.map(i => ({ value: valFn(i), label: labelFn(i) }));
-
 const SEARCH_KEYS = ['title'];
-
-const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 };
-
-const STATUS_BADGE = {
-    draft:     { bg: 'secondary', label: 'Draft'     },
-    submitted: { bg: 'warning',   label: 'Submitted' },
-    approved:  { bg: 'success',   label: 'Approved'  },
-    rejected:  { bg: 'danger',    label: 'Rejected'  },
-    deleted:   { bg: 'dark',      label: 'Deleted'   },
-};
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BudgetingPage = () => {
 
     const router = useRouter();
-    const pathname = usePathname();
     const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
+
+    // ── URL Synchronization ───────────────────────────────────────────────────
+    const selectedCompanyId = searchParams.get('company') || '';
+    const selectedProjectCode = searchParams.get('project') || '';
+    const selectedStatus = searchParams.get('status') || '';
+    const currentPage = useMemo(() => Number(searchParams.get('page') || 1), [searchParams]);
+    const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams]);
+    const urlSearch = searchParams.get('search') || '';
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, hasPermission, isSuperUser } =
@@ -54,7 +51,7 @@ const BudgetingPage = () => {
         delete:         hasPermission('delete'),
         auditView:      hasPermission('audit-view'),
         auditViewModel: hasPermission('audit-view-model'),
-    }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
+    }), [hasPermission, isSuperUser]);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -69,17 +66,9 @@ const BudgetingPage = () => {
     const [statuses,  setStatuses]  = useState([]);
     const [projects,  setProjects]  = useState([]);
 
-    // ── Company (mandatory selector) ──────────────────────────────────────────
-    const [company, setCompany] = useState('');
-
-    // ── Filters ───────────────────────────────────────────────────────────────
-    const [filters, setFilters] = useState({ project: '', status: '' });
-    const setFilter = (key, val) => setFilters(f => ({ ...f, [key]: val }));
-
     // ── Search ────────────────────────────────────────────────────────────────
-    const [searchText,        setSearchText]        = useState('');
+    const [searchText, setSearchText] = useState(urlSearch);
     const searchTimerRef      = useRef(null);
-    const activeBackendSearch = useRef('');
     const budgetingHeadersRef = useRef([]);
 
     // ── Table ─────────────────────────────────────────────────────────────────
@@ -117,8 +106,8 @@ const BudgetingPage = () => {
 
     // ── Tab title ─────────────────────────────────────────────────────────────
     const companyName = useMemo(
-        () => companies.find(c => c.id === company)?.company_name ?? '',
-        [companies, company]
+        () => companies.find(c => c.id === selectedCompanyId)?.company_name ?? '',
+        [companies, selectedCompanyId]
     );
     useEffect(() => {
         document.title = companyName ? `Budgeting - ${companyName} - NEXORA` : 'Budgeting - NEXORA';
@@ -126,16 +115,17 @@ const BudgetingPage = () => {
     }, [companyName]);
 
     // ── Fetch helpers ─────────────────────────────────────────────────────────
-    const fetchHeaders = useCallback(async (companyId, f = filters, page = 1, search = '') => {
+    const fetchHeaders = useCallback(async (companyId, projectCode, status, page = 1, size = DEFAULT_PAGE_SIZE, search = '') => {
         if (!companyId) return;
         setTableLoading(true);
         try {
             const data = await boqBudgetingApi.get({
                 companyId,
-                projectCode: f.project || undefined,
-                status:      f.status  || undefined,
-                search:      search    || undefined,
+                projectCode: projectCode || undefined,
+                status:      status      || undefined,
+                search:      search      || undefined,
                 page,
+                pageSize:    size,
             });
             setBudgetingHeaders(data.results || []);
             setPagination({
@@ -150,7 +140,7 @@ const BudgetingPage = () => {
         } finally {
             setTableLoading(false);
         }
-    }, [showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [showAlert]);
 
     const loadCompanyUtils = useCallback(async (companyId) => {
         setUtilsLoading(true);
@@ -165,38 +155,19 @@ const BudgetingPage = () => {
         }
     }, [showAlert]);
 
-    // ── Bootstrap: companies + statuses + auto-select first ───────────────────
+    // ── Step 1: Load companies and statuses on mount ───────────────────────────
     useEffect(() => {
         (async () => {
             try {
                 const data = await boqBudgetingApi.getUtils({});
                 const list = data.companies || [];
                 setCompanies(list);
-                // status values come back capitalized — lowercase for consistent filtering
                 setStatuses((data.status || []).map(s => s.toLowerCase()));
-                
-                // URL as source of truth
-                const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-                let targetCompanyId = urlCompanyId;
 
-                if (!targetCompanyId && list.length > 0) {
-                    targetCompanyId = list[0].id.toString();
-                }
-
-                if (targetCompanyId) {
-                    const exists = list.some(c => String(c.id) === String(targetCompanyId));
-                    if (exists) {
-                        setCompany(targetCompanyId);
-                        await loadCompanyUtils(targetCompanyId);
-                        await fetchHeaders(targetCompanyId, filters);
-
-                        // Sync URL
-                        if (!urlCompanyId) {
-                            const params = new URLSearchParams(searchParams.toString());
-                            params.set('company', targetCompanyId);
-                            router.replace(`${pathname}?${params.toString()}`);
-                        }
-                    }
+                const companyIdFromUrl = searchParams.get('company');
+                if (!companyIdFromUrl && list.length > 0) {
+                    const firstCompany = list[0].id.toString();
+                    patchUrl({ company: firstCompany });
                 }
             } catch (err) {
                 showAlert(err.message || 'Failed to load companies.', 'danger');
@@ -206,21 +177,32 @@ const BudgetingPage = () => {
         })();
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── Re-fetch when non-search filters change ───────────────────────────────
+    // ── Step 2: Load projects when company changes ─────────────────────────────
     useEffect(() => {
-        if (!company) return;
-        activeBackendSearch.current = '';
-        fetchHeaders(company, filters, 1, '');
-    }, [company, filters.project, filters.status]); // eslint-disable-line react-hooks/exhaustive-deps
+        if (!selectedCompanyId) {
+            setProjects([]);
+            return;
+        }
+        loadCompanyUtils(selectedCompanyId);
+    }, [selectedCompanyId, loadCompanyUtils]);
 
-    // ── Debounced backend search fallback ─────────────────────────────────────
+    // ── Fetch headers ──────────────────────────────────────────────────────────
+    useEffect(() => {
+        fetchHeaders(selectedCompanyId, selectedProjectCode, selectedStatus, currentPage, pageSize, urlSearch);
+    }, [fetchHeaders, selectedCompanyId, selectedProjectCode, selectedStatus, currentPage, pageSize, urlSearch]);
+
+    // Sync input field value to URL search param
+    useEffect(() => {
+        setSearchText(urlSearch);
+    }, [urlSearch]);
+
+    // Debounced URL search sync
     useEffect(() => {
         clearTimeout(searchTimerRef.current);
 
         if (!searchText) {
-            if (activeBackendSearch.current !== '') {
-                activeBackendSearch.current = '';
-                fetchHeaders(company, filters, 1, '');
+            if (urlSearch) {
+                patchUrl({ search: '', page: '1' });
             }
             return;
         }
@@ -233,27 +215,45 @@ const BudgetingPage = () => {
         if (clientHasMatch) return;
 
         searchTimerRef.current = setTimeout(() => {
-            activeBackendSearch.current = searchText;
-            fetchHeaders(company, filters, 1, searchText);
+            patchUrl({ search: searchText, page: '1' });
         }, 500);
 
         return () => clearTimeout(searchTimerRef.current);
-    }, [searchText, fetchHeaders]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [searchText, urlSearch, patchUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Handlers ──────────────────────────────────────────────────────────────
-    const handleCompanyChange = useCallback(async (id) => {
-        setCompany(id);
-        setFilters({ project: '', status: '' });
+    const handleCompanyChange = (companyId) => {
+        patchUrl({
+            company: companyId,
+            project: '',
+            status: '',
+            page: '1',
+            search: '',
+        });
         setSearchText('');
-        setBudgetingHeaders([]); setPagination(EMPTY_PAGINATION);
-        setProjects([]);
-        await loadCompanyUtils(id);
+    };
 
-        // Update URL
-        const params = new URLSearchParams();
-        if (id) params.set('company', id);
-        router.replace(`${pathname}?${params.toString()}`);
-    }, [loadCompanyUtils, pathname, router]);
+    const handleProjectChange = (projectCode) => {
+        patchUrl({ project: projectCode, page: '1' });
+    };
+
+    const handleStatusChange = (status) => {
+        patchUrl({ status, page: '1' });
+    };
+
+    const handleClearFilters = () => {
+        patchUrl({
+            project: '',
+            status: '',
+            page: '1',
+            search: '',
+        });
+        setSearchText('');
+    };
+
+    const handlePageSizeChange = useCallback((size) => {
+        patchUrl({ page_size: String(size), page: '1' });
+    }, [patchUrl]);
 
     const handleDeleteConfirm = useCallback(async () => {
         setDeleting(true); setDeleteError('');
@@ -261,13 +261,13 @@ const BudgetingPage = () => {
             await boqBudgetingApi.delete(selected.id);
             showAlert('Budgeting header deleted successfully.', 'success');
             deleteModal.hide(); setSelected(null);
-            fetchHeaders(company, filters, pagination.currentPage, activeBackendSearch.current);
+            fetchHeaders(selectedCompanyId, selectedProjectCode, selectedStatus, currentPage, pageSize, urlSearch);
         } catch (err) {
             setDeleteError(err.message || 'Failed to delete budgeting header.');
         } finally {
             setDeleting(false);
         }
-    }, [selected, company, filters, pagination.currentPage, deleteModal, fetchHeaders, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [selected, selectedCompanyId, selectedProjectCode, selectedStatus, currentPage, pageSize, urlSearch, deleteModal, fetchHeaders, showAlert]);
 
     const handleSave = useCallback(async (data) => {
         setSubmitting(true); setModalError('');
@@ -280,23 +280,31 @@ const BudgetingPage = () => {
                 showAlert('Budgeting header updated successfully.', 'success');
             }
             budgetingModal.hide(); setSelected(null);
-            fetchHeaders(company, filters, pagination.currentPage, activeBackendSearch.current);
+            fetchHeaders(selectedCompanyId, selectedProjectCode, selectedStatus, currentPage, pageSize, urlSearch);
         } catch (err) {
             setModalError(err.message || 'Failed to save budgeting header.');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selected, company, filters, pagination.currentPage, budgetingModal, fetchHeaders, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [modalMode, selected, selectedCompanyId, selectedProjectCode, selectedStatus, currentPage, pageSize, urlSearch, budgetingModal, fetchHeaders, showAlert]);
 
-    const openModal = (mode, item = null) => {
-        setModalMode(mode); setSelected(item); setModalError(''); budgetingModal.show();
+    const openEditModal = (item) => {
+        setModalMode('edit'); setSelected(item); setModalError(''); budgetingModal.show();
     };
 
-    const activeFilterCount = Object.values(filters).filter(Boolean).length + (searchText ? 1 : 0);
-    const clearFilters = () => {
-        setFilters({ project: '', status: '' });
-        setSearchText('');
+    const openDeleteModal = (item) => {
+        setSelected(item); setDeleteError(''); deleteModal.show();
     };
+
+    const openRecordHistory = (item) => {
+        setSelected(item); recordHistory.show();
+    };
+
+    const openCreateModal = () => {
+        setModalMode('create'); setSelected(null); setModalError(''); budgetingModal.show();
+    };
+
+    const activeFilterCount = Object.values({ project: selectedProjectCode, status: selectedStatus }).filter(Boolean).length + (urlSearch ? 1 : 0);
 
     // ── Options ───────────────────────────────────────────────────────────────
     const companyOptions = useMemo(() => toOpt(companies, c => c.id, c => c.company_name), [companies]);
@@ -307,36 +315,14 @@ const BudgetingPage = () => {
     })), [statuses]);
 
     // ── Columns ───────────────────────────────────────────────────────────────
-    const columns = useMemo(() => [
-        { key: 'title', label: 'Title' },
-        {
-            key: 'boq_header_project_code', label: 'Project Code',
-            render: val => (
-                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">{val ?? '—'}</Badge>
-            ),
-        },
-        {
-            key: 'boq_header_code', label: 'BOQ Header Code',
-            render: val => (
-                <Badge bg="info" className="bg-opacity-10 text-info fw-normal fs-14 font-monospace">{val ?? '—'}</Badge>
-            ),
-        },
-        {
-            key: 'status_display', label: 'Status',
-            render: (val) => {
-                const key = val?.toLowerCase() ?? '';
-                const cfg = STATUS_BADGE[key] ?? { bg: 'secondary', label: val };
-                return <Badge className="fs-12" bg={cfg.bg}>{cfg.label}</Badge>;
-            },
-        },
-    ], []);
-
-    // ── Actions ───────────────────────────────────────────────────────────────
-    const actions = useMemo(() => [
-        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: can.update,    onClick: h => openModal('edit', h) },
-        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: can.delete,    onClick: h => { setSelected(h); setDeleteError(''); deleteModal.show(); } },
-        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: can.auditView, onClick: h => { setSelected(h); recordHistory.show(); } },
-    ], [can, deleteModal, recordHistory]); // eslint-disable-line react-hooks/exhaustive-deps
+    const { columns, actions } = useBudgetTableConfig({
+        can,
+        openEditModal,
+        openDeleteModal,
+        openRecordHistory,
+        router,
+        companyId: selectedCompanyId,
+    });
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permissionsLoading || initLoading) {
@@ -359,136 +345,39 @@ const BudgetingPage = () => {
 
                 <Row>
                     <Col xl={12}>
+                        <BudgetFilters
+                            companyOptions={companyOptions}
+                            company={selectedCompanyId}
+                            onCompanyChange={handleCompanyChange}
+                            projectOptions={projectOptions}
+                            project={selectedProjectCode}
+                            onProjectChange={handleProjectChange}
+                            statusOptions={statusOptions}
+                            status={selectedStatus}
+                            onStatusChange={handleStatusChange}
+                            onClearFilters={handleClearFilters}
+                            activeFilterCount={activeFilterCount}
+                            canCreate={can.create}
+                            canAuditViewModel={can.auditViewModel}
+                            onCreateClick={openCreateModal}
+                            onHistoryClick={historyModal.show}
+                            utilsLoading={utilsLoading}
+                        />
 
-                        {/* ── Company selector ────────────────────────── */}
-                        <Card className="mb-3">
-                            <CardBody className="py-2">
-                                <Row className="align-items-end g-2">
-                                    <Col xs={12} sm={6} md={4}>
-                                        <UniversalSearchableDropdown
-                                            label="Company" required
-                                            options={companyOptions} value={company}
-                                            onChange={e => handleCompanyChange(e.target.value)}
-                                            placeholder="Select company…" showIcon={false}
-                                        />
-                                    </Col>
-                                    <Col className="d-flex justify-content-end gap-2 pb-1">
-                                        {can.create && (
-                                            <Button variant="primary" size="sm" onClick={() => openModal('create')} disabled={!company}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Budgeting Header
-                                            </Button>
-                                        )}
-                                        {can.auditViewModel && (
-                                            <Button variant="secondary" size="sm" onClick={historyModal.show}>
-                                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                            </Button>
-                                        )}
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
-
-                        {/* ── Filters ─────────────────────────────────── */}
-                        <Card className="mb-3 border">
-                            <CardHeader className="py-2 border-bottom">
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <span className="fw-medium d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:filter-broken" className="fs-16" /> Filters
-                                        {activeFilterCount > 0 && <Badge bg="primary" pill>{activeFilterCount}</Badge>}
-                                    </span>
-                                    {activeFilterCount > 0 && (
-                                        <Button variant="outline-secondary" size="sm" onClick={clearFilters}>
-                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
-                                        </Button>
-                                    )}
-                                </div>
-                            </CardHeader>
-                            <CardBody className="py-2">
-                                <Row className="g-2 align-items-end">
-                                    <Col xs={12} sm={6} md={4} lg={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Project" options={projectOptions} value={filters.project}
-                                            onChange={e => setFilter('project', e.target.value)}
-                                            placeholder={utilsLoading ? 'Loading…' : 'All projects'}
-                                            showIcon={false} disabled={!company || utilsLoading}
-                                        />
-                                    </Col>
-
-                                    <Col xs={12} sm={6} md={4} lg={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Status" options={statusOptions} value={filters.status}
-                                            onChange={e => setFilter('status', e.target.value)}
-                                            placeholder="All statuses"
-                                            showIcon={false} disabled={!company}
-                                        />
-                                    </Col>
-
-                                    <Col xs={12} sm={6} md={4} lg={3} className="ms-auto">
-                                        <Form.Label>Search</Form.Label>
-                                        <InputGroup>
-                                            <InputGroup.Text className="bg-light border-end-0">
-                                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                className="border-start-0 bg-light"
-                                                placeholder="Title…"
-                                                value={searchText}
-                                                onChange={e => setSearchText(e.target.value)}
-                                                disabled={!company}
-                                            />
-                                            {searchText && (
-                                                <Button variant="outline-secondary" onClick={() => setSearchText('')}>
-                                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                                </Button>
-                                            )}
-                                        </InputGroup>
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
-
-                        {/* ── Table ───────────────────────────────────── */}
-                        <Card>
-                            <CardBody className="p-3">
-                                {company && !tableLoading && (
-                                    <div className="d-flex align-items-center justify-content-between mb-2">
-                                        <small className="text-muted">
-                                            Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
-                                            {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                                            {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
-                                            {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
-                                        </small>
-                                        {activeFilterCount > 0 && (
-                                            <small className="text-muted fst-italic">
-                                                Showing <span className="fw-semibold text-dark">{budgetingHeaders.length}</span> filtered result{budgetingHeaders.length !== 1 ? 's' : ''}
-                                            </small>
-                                        )}
-                                    </div>
-                                )}
-
-                                <TableView
-                                    data={displayHeaders} columns={columns} actions={actions}
-                                    loading={tableLoading}
-                                    onRowClick={row => router.push(`/project-management/budget-management/budget-items/${row.id}?company_id=${company}`)}
-                                    emptyText={
-                                        !company          ? 'Select a company to load budgeting headers.'      :
-                                        activeFilterCount ? 'No budgeting headers match the selected filters.' :
-                                                           'No budgeting headers found. Create the first one.'
-                                    }
-                                    srStartsFrom={(pagination.currentPage - 1) * 10}
-                                />
-
-                                {company && !tableLoading && (
-                                    <div className="mt-3">
-                                        <PaginationBar
-                                            info={pagination}
-                                            onPage={page => fetchHeaders(company, filters, page, activeBackendSearch.current)}
-                                        />
-                                    </div>
-                                )}
-                            </CardBody>
-                        </Card>
-
+                        <BudgetTableSection
+                            company={selectedCompanyId}
+                            displayHeaders={displayHeaders}
+                            columns={columns}
+                            actions={actions}
+                            pagination={pagination}
+                            tableLoading={tableLoading}
+                            searchText={searchText}
+                            onSearchChange={setSearchText}
+                            onClearSearch={() => patchUrl({ search: '', page: '1' })}
+                            onPageChange={(page) => patchUrl({ page: String(page) })}
+                            pageSize={pageSize}
+                            onPageSizeChange={handlePageSizeChange}
+                        />
                     </Col>
                 </Row>
 
@@ -501,7 +390,7 @@ const BudgetingPage = () => {
                     onSave={handleSave}
                     submitting={submitting}
                     error={modalError}
-                    preselectedCompany={company}
+                    preselectedCompany={selectedCompanyId}
                 />
 
                 <DeleteConfirmModal
