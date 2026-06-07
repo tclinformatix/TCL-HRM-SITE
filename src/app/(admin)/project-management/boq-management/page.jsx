@@ -1,48 +1,45 @@
 'use client';
 
-import { useRouter, useSearchParams, usePathname }    from 'next/navigation';
 import PageTitle        from '@/components/PageTitle';
-import IconifyIcon      from '@/components/wrappers/IconifyIcon';
-import {
-    Badge, Button, Card, CardBody, CardHeader, Col, Row, Alert, Form, InputGroup,
-} from 'react-bootstrap';
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Col, Row, Alert } from 'react-bootstrap';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import PageAccessGuard          from '@/components/PageAccessGuard';
 import LoadingComponent         from '@/components/LoadingComponent';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
-import TableView                from '@/components/TableView';
-import PaginationBar            from '@/components/PaginationBar';
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import BoqModal           from './components/BoqModal';
+import BoqFilters         from './components/BoqFilters';
+import BoqTableSection    from './components/BoqTableSection';
+import { useBoqTableConfig } from './hooks/useBoqTableConfig';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
-import { boqHeaderApi }       from '@/utils/projectManagementApi';
+import { boqApi }             from './utils/boqApi';
+import { useSearchParams, useRouter } from 'next/navigation';
+import useUrlFilter           from '@/hooks/useUrlFilter';
+import { toPositiveInt }      from '@/utils/query';
+import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const toOpt = (arr, valFn, labelFn) => arr.map(i => ({ value: valFn(i), label: labelFn(i) }));
 
-const SEARCH_KEYS = ['code', 'title']; // 'version', 'status_display', 'project_name', 'project_work_name'
-
-const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 };
-
-const STATUS_BADGE = {
-    draft:    { bg: 'secondary', label: 'Draft'    },
-    pending:  { bg: 'warning',   label: 'Pending'  },
-    approved: { bg: 'success',   label: 'Approved' },
-};
-
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqManagementPage = () => {
     const router = useRouter();
-    const pathname = usePathname();
     const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
+
+    const company = searchParams.get('company') || '';
+    const project = searchParams.get('project') || '';
+    const status = searchParams.get('status') || '';
+    const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams]);
+    const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams]);
+    const searchTextFromUrl = searchParams.get('search') || '';
 
     // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permissionsLoading, hasPermission, isSuperUser } =
+    const { loading: permissionsLoading, hasPermission } =
         usePagePermissions('boq-management', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
 
     const can = useMemo(() => ({
@@ -51,7 +48,7 @@ const BoqManagementPage = () => {
         delete:         hasPermission('delete'),
         auditView:      hasPermission('audit-view'),
         auditViewModel: hasPermission('audit-view-model'),
-    }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
+    }), [hasPermission]);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -62,39 +59,17 @@ const BoqManagementPage = () => {
     }, []);
 
     // ── Utils data ────────────────────────────────────────────────────────────
-    const [companies,    setCompanies]    = useState([]);
-    const [statuses,     setStatuses]     = useState([]);
-    const [projects,     setProjects]     = useState([]);
-    const [projectWorks, setProjectWorks] = useState([]);
+    const [companies, setCompanies] = useState([]);
+    const [statuses,  setStatuses]  = useState([]);
+    const [projects,  setProjects]  = useState([]);
 
-    // ── Company (mandatory selector) ──────────────────────────────────────────
-    const [company, setCompany] = useState('');
-
-    // ── Filters ───────────────────────────────────────────────────────────────
-    const [filters, setFilters] = useState({ project: '', projectWork: '', status: '' });
-    const setFilter = (key, val) => setFilters(f => ({ ...f, [key]: val }));
-
-    // ── Search ────────────────────────────────────────────────────────────────
-    const [searchText,        setSearchText]        = useState('');
-    const searchTimerRef      = useRef(null);
-    const activeBackendSearch = useRef('');
-    const boqHeadersRef       = useRef([]);
+    // ── Search State ──────────────────────────────────────────────────────────
+    const [searchText, setSearchText] = useState(searchTextFromUrl);
 
     // ── Table ─────────────────────────────────────────────────────────────────
     const [boqHeaders,   setBoqHeaders]   = useState([]);
     const [pagination,   setPagination]   = useState(EMPTY_PAGINATION);
     const [tableLoading, setTableLoading] = useState(false);
-
-    useEffect(() => { boqHeadersRef.current = boqHeaders; }, [boqHeaders]);
-
-    const displayBoqHeaders = useMemo(() => {
-        if (!searchText) return boqHeaders;
-        const q = searchText.toLowerCase();
-        const filtered = boqHeaders.filter(row =>
-            SEARCH_KEYS.some(k => String(row[k] ?? '').toLowerCase().includes(q))
-        );
-        return filtered.length > 0 ? filtered : boqHeaders;
-    }, [boqHeaders, searchText]);
 
     // ── Loading flags ─────────────────────────────────────────────────────────
     const [initLoading,  setInitLoading]  = useState(true);
@@ -124,18 +99,17 @@ const BoqManagementPage = () => {
     }, [companyName]);
 
     // ── Fetch helpers ─────────────────────────────────────────────────────────
-
-    const fetchBoqHeaders = useCallback(async (companyId, f = filters, page = 1, search = '') => {
+    const fetchBoqHeaders = useCallback(async (companyId, f = {}, pageNum = 1, size = DEFAULT_PAGE_SIZE) => {
         if (!companyId) return;
         setTableLoading(true);
         try {
-            const data = await boqHeaderApi.get({
+            const data = await boqApi.get({
                 companyId,
-                projectCode: f.project     || undefined,
-                projectWork: f.projectWork || undefined,
+                projectCode: f.projectCode || undefined,
                 status:      f.status      || undefined,
-                search:      search        || undefined,
-                page,
+                search:      f.search      || undefined,
+                page:        pageNum,
+                pageSize:    size,
             });
             setBoqHeaders(data.results || []);
             setPagination({
@@ -150,31 +124,17 @@ const BoqManagementPage = () => {
         } finally {
             setTableLoading(false);
         }
-    }, [showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [showAlert]);
 
     // Load projects for a company
     const loadCompanyUtils = useCallback(async (companyId) => {
         setUtilsLoading(true);
-        setProjects([]); setProjectWorks([]);
+        setProjects([]);
         try {
-            const data = await boqHeaderApi.getUtils({ companyId });
+            const data = await boqApi.getUtils({ companyId });
             setProjects(data.projects || []);
         } catch (err) {
             showAlert(err.message || 'Failed to load company data.', 'danger');
-        } finally {
-            setUtilsLoading(false);
-        }
-    }, [showAlert]);
-
-    // Load project works for a project
-    const loadProjectWorks = useCallback(async (companyId, projectCode) => {
-        if (!projectCode) { setProjectWorks([]); return; }
-        setUtilsLoading(true);
-        try {
-            const data = await boqHeaderApi.getUtils({ companyId, projectCode });
-            setProjectWorks(data.project_works || []);
-        } catch (err) {
-            showAlert(err.message || 'Failed to load project works.', 'danger');
         } finally {
             setUtilsLoading(false);
         }
@@ -184,12 +144,11 @@ const BoqManagementPage = () => {
     useEffect(() => {
         (async () => {
             try {
-                const data = await boqHeaderApi.getUtils({});
+                const data = await boqApi.getUtils({});
                 const list = data.companies || [];
                 setCompanies(list);
                 setStatuses(data.boq_header_statuses || []);
-                
-                // URL as source of truth
+
                 const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
                 let targetCompanyId = urlCompanyId;
 
@@ -198,18 +157,9 @@ const BoqManagementPage = () => {
                 }
 
                 if (targetCompanyId) {
-                    const exists = list.some(c => String(c.id) === String(targetCompanyId));
-                    if (exists) {
-                        setCompany(targetCompanyId);
-                        await loadCompanyUtils(targetCompanyId);
-                        await fetchBoqHeaders(targetCompanyId, filters);
-
-                        // Sync URL
-                        if (!urlCompanyId) {
-                            const params = new URLSearchParams(searchParams.toString());
-                            params.set('company', targetCompanyId);
-                            router.replace(`${pathname}?${params.toString()}`);
-                        }
+                    await loadCompanyUtils(targetCompanyId);
+                    if (!urlCompanyId) {
+                        patchUrl('company', targetCompanyId);
                     }
                 }
             } catch (err) {
@@ -220,141 +170,122 @@ const BoqManagementPage = () => {
         })();
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── Re-fetch when non-search filters change ───────────────────────────────
+    // Sync search input state with URL search parameters
     useEffect(() => {
-        if (!company) return;
-        activeBackendSearch.current = '';
-        fetchBoqHeaders(company, filters, 1, '');
-    }, [company, filters.project, filters.projectWork, filters.status]); // eslint-disable-line react-hooks/exhaustive-deps
+        setSearchText(searchTextFromUrl);
+    }, [searchTextFromUrl]);
 
-    // ── Debounced backend search fallback ─────────────────────────────────────
+    // Debounce search input changes to the URL
     useEffect(() => {
-        clearTimeout(searchTimerRef.current);
-
-        if (!searchText) {
-            if (activeBackendSearch.current !== '') {
-                activeBackendSearch.current = '';
-                fetchBoqHeaders(company, filters, 1, '');
+        const timeout = setTimeout(() => {
+            if (searchText !== (searchParams.get('search') || '')) {
+                patchUrl({ search: searchText, page: '1' });
             }
-            return;
-        }
+        }, 450);
+        return () => clearTimeout(timeout);
+    }, [searchText, patchUrl, searchParams]);
 
-        const q = searchText.toLowerCase();
-        const clientHasMatch = boqHeadersRef.current.some(row =>
-            SEARCH_KEYS.some(k => String(row[k] ?? '').toLowerCase().includes(q))
-        );
+    // Main fetch effect triggered by query parameter changes
+    const activeFilters = useMemo(() => {
+        const f = {};
+        if (project) f.projectCode = project;
+        if (status) f.status = status;
+        if (searchTextFromUrl) f.search = searchTextFromUrl;
+        return f;
+    }, [project, status, searchTextFromUrl]);
 
-        if (clientHasMatch) return;
+    useEffect(() => {
+        if (!company || initLoading) return;
 
-        searchTimerRef.current = setTimeout(() => {
-            activeBackendSearch.current = searchText;
-            fetchBoqHeaders(company, filters, 1, searchText);
-        }, 500);
+        const debounce = setTimeout(() => {
+            fetchBoqHeaders(company, activeFilters, page, pageSize);
+        }, 350);
 
-        return () => clearTimeout(searchTimerRef.current);
-    }, [searchText, fetchBoqHeaders]); // eslint-disable-line react-hooks/exhaustive-deps
+        return () => clearTimeout(debounce);
+    }, [company, page, pageSize, activeFilters, fetchBoqHeaders, initLoading]);
 
     // ── Handlers ──────────────────────────────────────────────────────────────
     const handleCompanyChange = useCallback(async (id) => {
-        setCompany(id);
-        setFilters({ project: '', projectWork: '', status: '' });
-        setSearchText('');
         setBoqHeaders([]); setPagination(EMPTY_PAGINATION);
-        setProjects([]); setProjectWorks([]);
+        setSearchText('');
         await loadCompanyUtils(id);
+        patchUrl({ company: id }, ['project', 'status', 'search', 'page']);
+    }, [loadCompanyUtils, patchUrl]);
 
-        // Update URL
-        const params = new URLSearchParams();
-        if (id) params.set('company', id);
-        router.replace(`${pathname}?${params.toString()}`);
-    }, [loadCompanyUtils, pathname, router]);
+    const handleProjectChange = useCallback((projCode) => {
+        patchUrl({ project: projCode, page: '1' });
+    }, [patchUrl]);
 
-    const handleProjectFilterChange = useCallback(async (projectCode) => {
-        setFilter('project', projectCode);
-        setFilter('projectWork', '');
-        setProjectWorks([]);
-        if (projectCode) await loadProjectWorks(company, projectCode);
-    }, [company, loadProjectWorks]); // eslint-disable-line react-hooks/exhaustive-deps
+    const handleStatusChange = useCallback((st) => {
+        patchUrl({ status: st, page: '1' });
+    }, [patchUrl]);
 
     const handleDeleteConfirm = useCallback(async () => {
         setDeleting(true); setDeleteError('');
         try {
-            await boqHeaderApi.delete(selected.id);
+            await boqApi.delete(selected.id);
             showAlert('BOQ Header deleted successfully.', 'success');
             deleteModal.hide(); setSelected(null);
-            fetchBoqHeaders(company, filters, pagination.currentPage, activeBackendSearch.current);
+            fetchBoqHeaders(company, activeFilters, page, pageSize);
         } catch (err) {
             setDeleteError(err.message || 'Failed to delete BOQ Header.');
         } finally {
             setDeleting(false);
         }
-    }, [selected, company, filters, pagination.currentPage, deleteModal, fetchBoqHeaders, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [selected, company, activeFilters, page, pageSize, deleteModal, fetchBoqHeaders, showAlert]);
 
     const handleSaveBoq = useCallback(async (data) => {
         setSubmitting(true); setModalError('');
         try {
             if (modalMode === 'create') {
-                await boqHeaderApi.create(data);
+                await boqApi.create(data);
                 showAlert('BOQ Header created successfully.', 'success');
             } else {
-                await boqHeaderApi.update(selected.id, data);
+                await boqApi.update(selected.id, data);
                 showAlert('BOQ Header updated successfully.', 'success');
             }
             boqModal.hide(); setSelected(null);
-            fetchBoqHeaders(company, filters, pagination.currentPage, activeBackendSearch.current);
+            fetchBoqHeaders(company, activeFilters, page, pageSize);
         } catch (err) {
             setModalError(err.message || 'Failed to save BOQ Header.');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selected, company, filters, pagination.currentPage, boqModal, fetchBoqHeaders, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [modalMode, selected, company, activeFilters, page, pageSize, boqModal, fetchBoqHeaders, showAlert]);
 
     const openModal = (mode, item = null) => {
         setModalMode(mode); setSelected(item); setModalError(''); boqModal.show();
     };
 
-    const activeFilterCount = Object.values(filters).filter(Boolean).length + (searchText ? 1 : 0);
-    const clearFilters = () => {
-        setFilters({ project: '', projectWork: '', status: '' });
+    const activeFilterCount = useMemo(() => {
+        let count = 0;
+        if (project) count++;
+        if (status) count++;
+        if (searchTextFromUrl) count++;
+        return count;
+    }, [project, status, searchTextFromUrl]);
+
+    const clearFilters = useCallback(() => {
         setSearchText('');
-        setProjectWorks([]);
-    };
+        patchUrl({}, ['project', 'status', 'search', 'page']);
+    }, [patchUrl]);
 
     // ── Options ───────────────────────────────────────────────────────────────
-    const companyOptions     = useMemo(() => toOpt(companies,    c => c.id,               c => c.company_name),      [companies]);
-    const projectOptions     = useMemo(() => toOpt(projects,     p => p.project_code,     p => p.project_name),      [projects]);
-    const projectWorkOptions = useMemo(() => toOpt(projectWorks, w => w.project_work_id,  w => w.project_work_name), [projectWorks]);
+    const companyOptions     = useMemo(() => toOpt(companies,    c => c.id,           c => c.company_name),      [companies]);
+    const projectOptions     = useMemo(() => toOpt(projects,     p => p.project_code, p => p.project_name),      [projects]);
     const statusOptions      = useMemo(() => statuses.map(s => ({
         value: s,
         label: s.charAt(0).toUpperCase() + s.slice(1),
     })), [statuses]);
 
-    // ── Columns ───────────────────────────────────────────────────────────────
-    const columns = useMemo(() => [
-        {
-            key: 'code', label: 'Code',
-            render: val => (
-                <Badge bg="secondary" className="bg-opacity-10 text-secondary fs-14 fw-normal font-monospace">{val ?? '—'}</Badge>
-            ),
-        },
-        { key: 'title',             label: 'Title'        },
-        {
-            key: 'status_display', label: 'Status',
-            render: (val, row) => {
-                const cfg = STATUS_BADGE[row?.status] ?? { bg: 'secondary', label: val };
-                return <Badge className=" fs-12" bg={cfg.bg}>{cfg.label}</Badge>;
-            },
-        },
-        { key: 'project_name',      label: 'Project'      },
-        { key: 'project_work_name', label: 'Project Work' },
-    ], []);
-
-    // ── Actions ───────────────────────────────────────────────────────────────
-    const actions = useMemo(() => [
-        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: can.update,    onClick: b => openModal('edit', b) },
-        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: can.delete,    onClick: b => { setSelected(b); setDeleteError(''); deleteModal.show(); } },
-        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: can.auditView, onClick: b => { setSelected(b); recordHistory.show(); } },
-    ], [can, deleteModal, recordHistory]); // eslint-disable-line react-hooks/exhaustive-deps
+    const { columns, actions } = useBoqTableConfig({
+        can,
+        setSelectedBoq: setSelected,
+        setDeleteError,
+        setShowDeleteModal: deleteModal.show,
+        recordHistory,
+        openModal,
+    });
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permissionsLoading || initLoading) {
@@ -378,142 +309,42 @@ const BoqManagementPage = () => {
                 <Row>
                     <Col xl={12}>
 
-                        {/* ── Company selector ────────────────────────── */}
-                        <Card className="mb-3">
-                            <CardBody className="py-2">
-                                <Row className="align-items-end g-2">
-                                    <Col xs={12} sm={6} md={4}>
-                                        <UniversalSearchableDropdown
-                                            label="Company" required
-                                            options={companyOptions} value={company}
-                                            onChange={e => handleCompanyChange(e.target.value)}
-                                            placeholder="Select company…" showIcon={false}
-                                        />
-                                    </Col>
-                                    <Col className="d-flex justify-content-end gap-2 pb-1">
-                                        {can.create && (
-                                            <Button variant="primary" size="sm" onClick={() => openModal('create')} disabled={!company}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create BOQ Header
-                                            </Button>
-                                        )}
-                                        {can.auditViewModel && (
-                                            <Button variant="secondary" size="sm" onClick={historyModal.show}>
-                                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                            </Button>
-                                        )}
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
-
-                        {/* ── Filters ─────────────────────────────────── */}
-                        <Card className="mb-3 border">
-                            <CardHeader className="py-2 border-bottom">
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <span className="fw-medium d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:filter-broken" className="fs-16" /> Filters
-                                        {activeFilterCount > 0 && <Badge bg="primary" pill>{activeFilterCount}</Badge>}
-                                    </span>
-                                    {activeFilterCount > 0 && (
-                                        <Button variant="outline-secondary" size="sm" onClick={clearFilters}>
-                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
-                                        </Button>
-                                    )}
-                                </div>
-                            </CardHeader>
-                            <CardBody className="py-2">
-                                <Row className="g-2 align-items-end">
-                                    <Col xs={12} sm={6} md={4} lg={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Project" options={projectOptions} value={filters.project}
-                                            onChange={e => handleProjectFilterChange(e.target.value)}
-                                            placeholder={utilsLoading ? 'Loading…' : 'All projects'}
-                                            showIcon={false} disabled={!company || utilsLoading}
-                                        />
-                                    </Col>
-
-                                    {/* <Col xs={12} sm={6} md={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Project Work" options={projectWorkOptions} value={filters.projectWork}
-                                            onChange={e => setFilter('projectWork', e.target.value)}
-                                            placeholder={!filters.project ? 'Select project first' : utilsLoading ? 'Loading…' : 'All works'}
-                                            showIcon={false} disabled={!filters.project || utilsLoading}
-                                        />
-                                    </Col> */}
-
-                                    <Col xs={12} sm={6} md={4} lg={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Status" options={statusOptions} value={filters.status}
-                                            onChange={e => setFilter('status', e.target.value)}
-                                            placeholder="All statuses"
-                                            showIcon={false} disabled={!company}
-                                        />
-                                    </Col>
-                                    <Col xs={12} sm={6} md={4} lg={3} className="ms-auto">
-                                        <Form.Label>Search</Form.Label>
-                                        <InputGroup>
-                                            <InputGroup.Text className="bg-light border-end-0">
-                                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                className="border-start-0 bg-light"
-                                                placeholder="Code, title…"
-                                                value={searchText}
-                                                onChange={e => setSearchText(e.target.value)}
-                                                disabled={!company}
-                                            />
-                                            {searchText && (
-                                                <Button variant="outline-secondary" onClick={() => setSearchText('')}>
-                                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                                </Button>
-                                            )}
-                                        </InputGroup>
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
+                        <BoqFilters
+                            companyOptions={companyOptions}
+                            company={company}
+                            onCompanyChange={handleCompanyChange}
+                            projectOptions={projectOptions}
+                            project={project}
+                            onProjectChange={handleProjectChange}
+                            statusOptions={statusOptions}
+                            status={status}
+                            onStatusChange={handleStatusChange}
+                            onResetFilters={clearFilters}
+                            activeFilterCount={activeFilterCount}
+                            canCreate={can.create}
+                            canAuditViewModel={can.auditViewModel}
+                            onCreateBoqHeader={() => openModal('create')}
+                            onOpenHistory={historyModal.show}
+                            utilsLoading={utilsLoading}
+                        />
 
                         {/* ── Table ───────────────────────────────────── */}
-                        <Card>
-                            <CardBody className="p-3">
-                                {company && !tableLoading && (
-                                    <div className="d-flex align-items-center justify-content-between mb-2">
-                                        <small className="text-muted">
-                                            Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
-                                            {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                                            {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
-                                            {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
-                                        </small>
-                                        {activeFilterCount > 0 && (
-                                            <small className="text-muted fst-italic">
-                                                Showing <span className="fw-semibold text-dark">{boqHeaders.length}</span> filtered result{boqHeaders.length !== 1 ? 's' : ''}
-                                            </small>
-                                        )}
-                                    </div>
-                                )}
-
-                                <TableView
-                                    data={displayBoqHeaders} columns={columns} actions={actions}
-                                    loading={tableLoading}
-                                    emptyText={
-                                        !company          ? 'Select a company to load BOQ headers.'         :
-                                        activeFilterCount ? 'No BOQ headers match the selected filters.'    :
-                                                           'No BOQ headers found. Create the first one.'
-                                    }
-                                    srStartsFrom={(pagination.currentPage - 1) * 10}
-                                    onRowClick={row => router.push(`/project-management/boq-management/boq-items/${row.id}?company_id=${company}`)}
-                                />
-
-                                {company && !tableLoading && (
-                                    <div className="mt-3">
-                                        <PaginationBar
-                                            info={pagination}
-                                            onPage={page => fetchBoqHeaders(company, filters, page, activeBackendSearch.current)}
-                                        />
-                                    </div>
-                                )}
-                            </CardBody>
-                        </Card>
+                        <BoqTableSection
+                            company={company}
+                            boqHeaders={boqHeaders}
+                            columns={columns}
+                            actions={actions}
+                            pagination={pagination}
+                            tableLoading={tableLoading}
+                            activeFilterCount={activeFilterCount}
+                            pageSize={pageSize}
+                            onPageSizeChange={size => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageChange={pageNum => patchUrl({ page: String(pageNum) })}
+                            onRowClick={row => router.push(`/project-management/boq-management/boq-items/${row.id}?company_id=${company}`)}
+                            searchText={searchText}
+                            onSearchChange={setSearchText}
+                            onClearSearch={() => setSearchText('')}
+                        />
 
                     </Col>
                 </Row>
@@ -527,7 +358,6 @@ const BoqManagementPage = () => {
                     onSave={handleSaveBoq}
                     submitting={submitting}
                     error={modalError}
-                    companies={companies}
                     preselectedCompany={company}
                     statuses={statuses}
                 />
@@ -541,12 +371,12 @@ const BoqManagementPage = () => {
                 />
 
                 <HistoryViewModal
-                    show={historyModal.open} fetchData={boqHeaderApi.getHistory} onHide={historyModal.hide}
+                    show={historyModal.open} fetchData={boqApi.getHistory} onHide={historyModal.hide}
                 />
 
                 <RecordHistoryModal
                     show={recordHistory.open}
-                    fetchData={() => boqHeaderApi.getHistory(selected?.id)}
+                    fetchData={() => boqApi.getHistory(selected?.id)}
                     onHide={() => { recordHistory.hide(); setSelected(null); }}
                     modelName="BOQ Header"
                 />

@@ -1,0 +1,99 @@
+import { useMemo } from 'react';
+import { Badge } from 'react-bootstrap';
+import { truncateText } from '@/utils/text';
+
+const STATUS_BADGE = {
+    draft:    { bg: 'secondary', label: 'Draft'    },
+    pending:  { bg: 'warning',   label: 'Pending'  },
+    approved: { bg: 'success',   label: 'Approved' },
+};
+
+export const useBoqTableConfig = ({
+    can,
+    setSelectedBoq,
+    setDeleteError,
+    setShowDeleteModal,
+    recordHistory,
+    openModal,
+}) => {
+    const columns = useMemo(
+        () => [
+            {
+                key: 'code',
+                label: 'Code',
+                render: (val) => (
+                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fs-14 fw-normal font-monospace">
+                        {val ?? '—'}
+                    </Badge>
+                ),
+            },
+            {
+                key: 'title',
+                label: 'Title',
+                render: (val) => (
+                    <span className="entity-name-link fw-medium text-dark">
+                        {truncateText(val, 35)}
+                    </span>
+                ),
+            },
+            {
+                key: 'status_display',
+                label: 'Status',
+                render: (val, row) => {
+                    const cfg = STATUS_BADGE[row?.status] ?? { bg: 'secondary', label: val };
+                    return <Badge className="fs-12" bg={cfg.bg}>{cfg.label}</Badge>;
+                },
+            },
+            {
+                key: 'project_name',
+                label: 'Project',
+                render: (val) => truncateText(val, 30),
+            },
+            {
+                key: 'project_work_name',
+                label: 'Project Work',
+                render: (val) => truncateText(val, 30),
+            },
+        ],
+        []
+    );
+
+    const actions = useMemo(
+        () => [
+            {
+                key: 'edit',
+                label: 'Edit',
+                icon: 'solar:pen-2-broken',
+                variant: 'soft-warning',
+                visible: can.update,
+                onClick: (b) => openModal('edit', b),
+            },
+            {
+                key: 'delete',
+                label: 'Delete',
+                icon: 'solar:trash-bin-minimalistic-broken',
+                variant: 'soft-danger',
+                visible: can.delete,
+                onClick: (b) => {
+                    setSelectedBoq(b);
+                    setDeleteError('');
+                    setShowDeleteModal(true);
+                },
+            },
+            {
+                key: 'history',
+                label: 'View History',
+                icon: 'solar:history-broken',
+                variant: 'soft-secondary',
+                visible: can.auditView,
+                onClick: (b) => {
+                    setSelectedBoq(b);
+                    recordHistory.show();
+                },
+            },
+        ].filter(action => action.visible !== false),
+        [can.update, can.delete, can.auditView, recordHistory, setSelectedBoq, setDeleteError, setShowDeleteModal, openModal]
+    );
+
+    return { columns, actions };
+};
