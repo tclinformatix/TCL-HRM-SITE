@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { boqBudgetingLineApi } from '@/utils/projectManagementApi';
+import { boqBudgetingLineApi } from '../../utils/budgetApi';
 import { formatNumber } from '@/utils/numberFormatter';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';

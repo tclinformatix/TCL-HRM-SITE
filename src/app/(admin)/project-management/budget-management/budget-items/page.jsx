@@ -14,7 +14,7 @@ import DeleteConfirmModal   from '@/components/modals/DeleteConfirmModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
-import { boqBudgetingApi, boqBudgetingLineApi } from '@/utils/projectManagementApi';
+import { boqBudgetingApi, boqBudgetingLineApi } from '../utils/budgetApi';
 import { formatNumber } from '@/utils/numberFormatter';
 
 import BudgetItemsTable      from './[budgetHeaderId]/components/BudgetItemsTable';

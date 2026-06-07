@@ -67,6 +67,14 @@ export const useBudgetTableConfig = ({
 
     const actions = useMemo(() => [
         {
+            key: 'view',
+            label: 'View',
+            icon: 'solar:eye-broken',
+            variant: 'soft-info',
+            visible: can.update,
+            onClick: row => router.push(`/project-management/budget-management/budget-items/${row.id}`),
+        },
+        {
             key: 'edit',
             label: 'Edit',
             icon: 'solar:pen-2-broken',

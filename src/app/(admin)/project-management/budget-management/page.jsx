@@ -19,7 +19,7 @@ import { useModal }           from '@/hooks/useModalView';
 import useUrlFilter           from '@/hooks/useUrlFilter';
 import { toPositiveInt }      from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
-import { boqBudgetingApi }    from '@/utils/projectManagementApi';
+import { boqBudgetingApi }    from './utils/budgetApi';
 import { useBudgetTableConfig } from './hooks/useBudgetTableConfig';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
