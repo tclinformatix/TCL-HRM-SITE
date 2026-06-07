@@ -2438,6 +2438,12 @@ const AttendanceRecordPage = () => {
           summaryData={summaryData}
           loading={loadingStates.attendance}
           showStats={showStats}
+          statusChoices={statusChoices}
+          selectedStatus={selectedStatus}
+          onStatusChange={(status) => {
+            setSelectedStatus(status)
+            setCurrentPage(1)
+          }}
         />
 
         {/* Main Content */}

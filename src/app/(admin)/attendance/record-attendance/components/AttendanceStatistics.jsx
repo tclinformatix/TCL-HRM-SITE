@@ -4,7 +4,14 @@ import React from 'react'
 import { Card, CardBody, Col, Row, Spinner, Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
-const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = false }) => {
+const AttendanceStatistics = ({
+  summaryData = {},
+  loading = false,
+  showStats = false,
+  statusChoices = [],
+  selectedStatus = '',
+  onStatusChange,
+}) => {
   // Extract info from summaryData supporting both flat and nested schemas
   const stats = summaryData?.summary || summaryData || {}
   
@@ -23,10 +30,54 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
   const exchangedLeaveCount = stats.exchanged_leave_count ?? 0
   const absentCount = stats.absent_count ?? 0
 
+  // Maps card identifier to backend status key from statusChoices
+  const getStatusKey = (cardType) => {
+    if (cardType === 'total') return ''
+
+    const mapping = {
+      present: 'present',
+      late: 'late',
+      halfday: 'half day',
+      onleave: 'on leave',
+      holiday: 'holiday',
+      exchanged: 'exchanged leave',
+      absent: 'absent',
+    }
+
+    const targetKey = mapping[cardType]
+
+    if (statusChoices && statusChoices.length > 0) {
+      const match = statusChoices.find((opt) => {
+        const val = opt.value.toLowerCase().replace(/[^a-z0-9]/g, '')
+        const target = targetKey.replace(/[^a-z0-9]/g, '')
+        return val === target
+      })
+      if (match) return match.value
+    }
+
+    return targetKey
+  }
+
+  // Determines if a statistics card matches the current filter status
+  const isCardSelected = (cardType) => {
+    const key = getStatusKey(cardType)
+    if (key === '') {
+      return !selectedStatus
+    }
+    return selectedStatus && selectedStatus.toLowerCase() === key.toLowerCase()
+  }
+
+  // Handlers for card click events
+  const handleCardClick = (cardType) => {
+    if (onStatusChange) {
+      onStatusChange(getStatusKey(cardType))
+    }
+  }
+
   return (
     <Collapse in={showStats}>
       <div className="mb-4 animate__animated animate__fadeIn">
-        {/* Style block for self-contained theme colors */}
+        {/* Style block for self-contained theme colors, click effects, and active state styles */}
         <style>{`
           .card-stat-records {
               background-color: rgba(93, 109, 126, 0.08) !important;
@@ -34,6 +85,10 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
           }
           .card-stat-records .avatar-sm {
               background-color: #5d6d7e !important;
+          }
+          .card-stat-active-records {
+              border: 2px solid #5d6d7e !important;
+              box-shadow: 0 0 12px rgba(93, 109, 126, 0.4) !important;
           }
 
           .card-stat-present {
@@ -43,6 +98,10 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
           .card-stat-present .avatar-sm {
               background-color: #79b97d !important;
           }
+          .card-stat-active-present {
+              border: 2px solid #79b97d !important;
+              box-shadow: 0 0 12px rgba(121, 185, 125, 0.4) !important;
+          }
 
           .card-stat-late {
               background-color: rgba(222, 151, 63, 0.08) !important;
@@ -50,6 +109,10 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
           }
           .card-stat-late .avatar-sm {
               background-color: #de973f !important;
+          }
+          .card-stat-active-late {
+              border: 2px solid #de973f !important;
+              box-shadow: 0 0 12px rgba(222, 151, 63, 0.4) !important;
           }
 
           .card-stat-halfday {
@@ -59,6 +122,10 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
           .card-stat-halfday .avatar-sm {
               background-color: #61b5c9 !important;
           }
+          .card-stat-active-halfday {
+              border: 2px solid #61b5c9 !important;
+              box-shadow: 0 0 12px rgba(97, 181, 201, 0.4) !important;
+          }
 
           .card-stat-onleave {
               background-color: rgba(166, 166, 166, 0.08) !important;
@@ -66,6 +133,10 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
           }
           .card-stat-onleave .avatar-sm {
               background-color: #a6a6a6 !important;
+          }
+          .card-stat-active-onleave {
+              border: 2px solid #a6a6a6 !important;
+              box-shadow: 0 0 12px rgba(166, 166, 166, 0.4) !important;
           }
 
           .card-stat-holiday {
@@ -75,6 +146,10 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
           .card-stat-holiday .avatar-sm {
               background-color: #f39c12 !important;
           }
+          .card-stat-active-holiday {
+              border: 2px solid #f39c12 !important;
+              box-shadow: 0 0 12px rgba(243, 156, 18, 0.4) !important;
+          }
 
           .card-stat-exchanged {
               background-color: rgba(74, 83, 88, 0.08) !important;
@@ -82,6 +157,10 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
           }
           .card-stat-exchanged .avatar-sm {
               background-color: #4a5358 !important;
+          }
+          .card-stat-active-exchanged {
+              border: 2px solid #4a5358 !important;
+              box-shadow: 0 0 12px rgba(74, 83, 88, 0.4) !important;
           }
 
           .card-stat-absent {
@@ -91,9 +170,19 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
           .card-stat-absent .avatar-sm {
               background-color: #d66f6a !important;
           }
+          .card-stat-active-absent {
+              border: 2px solid #d66f6a !important;
+              box-shadow: 0 0 12px rgba(214, 111, 106, 0.4) !important;
+          }
 
-          .progress {
-              background-color: rgba(0, 0, 0, 0.05);
+          .stat-card-clickable {
+              cursor: pointer;
+              transition: all 0.2s ease-in-out;
+              user-select: none;
+          }
+          .stat-card-clickable:hover {
+              transform: translateY(-3px);
+              box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1) !important;
           }
         `}</style>
 
@@ -121,7 +210,12 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
         <Row className="row-cols-1 row-cols-sm-2 row-cols-md-4 row-cols-xl-8 g-3 mb-3">
           {/* Total Records */}
           <Col>
-            <Card className="card-stat-records h-100 mb-0 shadow-sm border-0">
+            <Card
+              className={`card-stat-records stat-card-clickable h-100 mb-0 border-0 ${
+                isCardSelected('total') ? 'card-stat-active-records' : 'shadow-sm'
+              }`}
+              onClick={() => handleCardClick('total')}
+            >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
                   <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
@@ -138,7 +232,12 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
 
           {/* Present */}
           <Col>
-            <Card className="card-stat-present h-100 mb-0 shadow-sm border-0">
+            <Card
+              className={`card-stat-present stat-card-clickable h-100 mb-0 border-0 ${
+                isCardSelected('present') ? 'card-stat-active-present' : 'shadow-sm'
+              }`}
+              onClick={() => handleCardClick('present')}
+            >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
                   <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
@@ -157,7 +256,12 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
 
           {/* Late */}
           <Col>
-            <Card className="card-stat-late h-100 mb-0 shadow-sm border-0">
+            <Card
+              className={`card-stat-late stat-card-clickable h-100 mb-0 border-0 ${
+                isCardSelected('late') ? 'card-stat-active-late' : 'shadow-sm'
+              }`}
+              onClick={() => handleCardClick('late')}
+            >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
                   <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
@@ -176,7 +280,12 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
 
           {/* Half Day */}
           <Col>
-            <Card className="card-stat-halfday h-100 mb-0 shadow-sm border-0">
+            <Card
+              className={`card-stat-halfday stat-card-clickable h-100 mb-0 border-0 ${
+                isCardSelected('halfday') ? 'card-stat-active-halfday' : 'shadow-sm'
+              }`}
+              onClick={() => handleCardClick('halfday')}
+            >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
                   <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
@@ -195,7 +304,12 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
 
           {/* On Leave */}
           <Col>
-            <Card className="card-stat-onleave h-100 mb-0 shadow-sm border-0">
+            <Card
+              className={`card-stat-onleave stat-card-clickable h-100 mb-0 border-0 ${
+                isCardSelected('onleave') ? 'card-stat-active-onleave' : 'shadow-sm'
+              }`}
+              onClick={() => handleCardClick('onleave')}
+            >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
                   <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
@@ -214,7 +328,12 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
 
           {/* Holiday */}
           <Col>
-            <Card className="card-stat-holiday h-100 mb-0 shadow-sm border-0">
+            <Card
+              className={`card-stat-holiday stat-card-clickable h-100 mb-0 border-0 ${
+                isCardSelected('holiday') ? 'card-stat-active-holiday' : 'shadow-sm'
+              }`}
+              onClick={() => handleCardClick('holiday')}
+            >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
                   <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
@@ -233,7 +352,12 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
 
           {/* Exchanged Leave */}
           <Col>
-            <Card className="card-stat-exchanged h-100 mb-0 shadow-sm border-0">
+            <Card
+              className={`card-stat-exchanged stat-card-clickable h-100 mb-0 border-0 ${
+                isCardSelected('exchanged') ? 'card-stat-active-exchanged' : 'shadow-sm'
+              }`}
+              onClick={() => handleCardClick('exchanged')}
+            >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
                   <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
@@ -252,7 +376,12 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
 
           {/* Absent */}
           <Col>
-            <Card className="card-stat-absent h-100 mb-0 shadow-sm border-0">
+            <Card
+              className={`card-stat-absent stat-card-clickable h-100 mb-0 border-0 ${
+                isCardSelected('absent') ? 'card-stat-active-absent' : 'shadow-sm'
+              }`}
+              onClick={() => handleCardClick('absent')}
+            >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
                   <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
@@ -269,8 +398,6 @@ const AttendanceStatistics = ({ summaryData = {}, loading = false, showStats = f
             </Card>
           </Col>
         </Row>
-
-
       </div>
     </Collapse>
   )
