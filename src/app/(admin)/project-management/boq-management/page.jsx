@@ -285,6 +285,7 @@ const BoqManagementPage = () => {
         setShowDeleteModal: deleteModal.show,
         recordHistory,
         openModal,
+        router
     });
 
     // ── Guard ─────────────────────────────────────────────────────────────────

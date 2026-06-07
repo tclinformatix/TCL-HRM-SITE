@@ -15,6 +15,7 @@ export const useBoqTableConfig = ({
     setShowDeleteModal,
     recordHistory,
     openModal,
+    router
 }) => {
     const columns = useMemo(
         () => [
@@ -60,6 +61,14 @@ export const useBoqTableConfig = ({
 
     const actions = useMemo(
         () => [
+            {
+                key: 'view',
+                label: 'View',
+                icon: 'solar:eye-broken',
+                variant: 'soft-info',
+                visible: can.view,
+                onClick: (b) => router.push(`/project-management/boq-management/boq-items/${b.id}`),
+            },
             {
                 key: 'edit',
                 label: 'Edit',
