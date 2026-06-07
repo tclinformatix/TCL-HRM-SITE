@@ -738,6 +738,11 @@ export const MENU_ITEMS = [
         label: 'Approved Requisitions',
         url: '/requisition-management/approved-requisitions',
         parentKey: 'requisition-management',
+      },{
+        key: 'requisition-summarizer',
+        label: 'Requisition Summarizer',
+        url: '/requisition-management/requisition-summarizer',
+        parentKey: 'requisition-management',
       },
     ],
   },
