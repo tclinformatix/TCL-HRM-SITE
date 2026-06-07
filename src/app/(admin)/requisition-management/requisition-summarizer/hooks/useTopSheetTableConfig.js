@@ -58,7 +58,7 @@ export const useTopSheetTableConfig = ({
         label: 'SL',
         align: 'center',
         width: 60,
-        render: (val) => <span className="fw-semibold text-dark">{val ?? '—'}</span>,
+        render: (val) => <span className="fw-semibold">{val ?? '—'}</span>,
       },
       {
         key: 'project',
@@ -66,7 +66,7 @@ export const useTopSheetTableConfig = ({
         width: 220,
         render: (val, row) => (
           <div>
-            <span className="fw-semibold text-dark">{row.project_name || '—'}</span>
+            <span className="fw-semibold">{row.project_name || '—'}</span>
           </div>
         ),
       },
@@ -88,7 +88,7 @@ export const useTopSheetTableConfig = ({
               />
             )
           }
-          return <span className="text-dark">{val || '—'}</span>
+          return <span>{val || '—'}</span>
         },
       },
       {
