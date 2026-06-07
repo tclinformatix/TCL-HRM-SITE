@@ -257,7 +257,30 @@ const WorksSection = ({
                 </Badge>
             ),
         },
-        { key: 'project_work_name', label: 'Work Name' },
+        {
+            key: 'project_work_name',
+            label: 'Work Name',
+            render: (val, row) => {
+                const hasBoq = row.boq_header_pk != null;
+                const handleClick = () => {
+                    if (hasBoq) {
+                        router.push(`/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${companyId}`);
+                    } else {
+                        setBoqCreateWork(row);
+                        setBoqModalError('');
+                        boqCreateModal.show();
+                    }
+                };
+                return (
+                    <span
+                        className="name-hover-underline"
+                        onClick={handleClick}
+                    >
+                        {val ?? '—'}
+                    </span>
+                );
+            }
+        },
         {
             key: 'project_work_status', label: 'Status',
             render: val => {
@@ -271,7 +294,7 @@ const WorksSection = ({
         },
         { key: 'expected_delivery_date', label: 'Expected Delivery', render: formatDateText },
         { key: 'created_at',             label: 'Created',           render: formatDateText },
-    ], []);
+    ], [companyId, router, boqCreateModal]);
 
     // ── Table row actions ─────────────────────────────────────────────────────
     const actions = useMemo(() => [
@@ -297,6 +320,14 @@ const WorksSection = ({
     // ─────────────────────────────────────────────────────────────────────────
     return (
         <>
+            <style>{`
+                .name-hover-underline {
+                    cursor: pointer;
+                }
+                .name-hover-underline:hover {
+                    text-decoration: underline;
+                }
+            `}</style>
             <Card className="mb-3">
 
                 {/* ── Header ───────────────────────────────────── */}
