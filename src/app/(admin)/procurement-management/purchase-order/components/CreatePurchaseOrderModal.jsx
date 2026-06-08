@@ -1,0 +1,896 @@
+'use client'
+
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { Modal, Form, Row, Col, Table, Spinner, Alert, Card } from 'react-bootstrap'
+import Button from '@/components/AppButton'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { purchaseOrderApi } from '../utils/purchaseOrderApi'
+import { showToast } from '@/utils/toast'
+
+const CreatePurchaseOrderModal = ({
+  show = false,
+  onHide = () => {},
+  companyId = '',
+  onSuccess = () => {},
+}) => {
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [loadingOptions, setLoadingOptions] = useState(false)
+
+  // Dropdown Options
+  const [supplierOptions, setSupplierOptions] = useState([])
+  const [currencyOptions, setCurrencyOptions] = useState([])
+  const [employeeOptions, setEmployeeOptions] = useState([])
+  const [itemOptions, setItemOptions] = useState([])
+  const [uomOptions, setUomOptions] = useState([])
+
+  // Parent PO Form Fields
+  const [creationType, setCreationType] = useState('')
+  const [supplierId, setSupplierId] = useState('')
+  const [purchaseCurrencyId, setPurchaseCurrencyId] = useState('')
+  const [exchangeCurrencyId, setExchangeCurrencyId] = useState('')
+  const [exchangeRate, setExchangeRate] = useState('1.000000')
+  const [defaultVatPercent, setDefaultVatPercent] = useState('15.000')
+  const [defaultAitPercent, setDefaultAitPercent] = useState('5.000')
+  const [discountAmount, setDiscountAmount] = useState('0.000')
+  const [othersParticulars, setOthersParticulars] = useState('')
+  const [othersAmount, setOthersAmount] = useState('0.000')
+  const [expectedDeliveryDate, setExpectedDeliveryDate] = useState('')
+  const [deliveryAddress, setDeliveryAddress] = useState('')
+  const [deliveryContactPerson, setDeliveryContactPerson] = useState('')
+  const [deliveryContactPhone, setDeliveryContactPhone] = useState('')
+  const [remarks, setRemarks] = useState('')
+
+  // Line Items State
+  // { item_id, order_unit_id, ordered_quantity, unit_price, description, value_added_tax_percentage, advance_income_tax_percentage, discount_amount }
+  const [lineItems, setLineItems] = useState([])
+
+  // Reset form when modal opens/closes
+  useEffect(() => {
+    if (show) {
+      setCreationType('')
+      setSupplierId('')
+      setPurchaseCurrencyId('')
+      setExchangeCurrencyId('')
+      setExchangeRate('1.000000')
+      setDefaultVatPercent('15.000')
+      setDefaultAitPercent('5.000')
+      setDiscountAmount('0.000')
+      setOthersParticulars('')
+      setOthersAmount('0.000')
+      setExpectedDeliveryDate('')
+      setDeliveryAddress('')
+      setDeliveryContactPerson('')
+      setDeliveryContactPhone('')
+      setRemarks('')
+      setLineItems([
+        {
+          item_id: '',
+          order_unit_id: '',
+          ordered_quantity: '1',
+          unit_price: '0.00',
+          description: '',
+          value_added_tax_percentage: '15.000',
+          advance_income_tax_percentage: '5.000',
+          discount_amount: '0.000',
+        },
+      ])
+      setError('')
+    }
+  }, [show])
+
+  // Load dropdown options based on creation type
+  const loadOptions = useCallback(async (mode) => {
+    if (!companyId) return
+    setLoadingOptions(true)
+    setError('')
+    try {
+      const data = await purchaseOrderApi.getUtils({
+        company_id: companyId,
+        po_creation_type: mode,
+      })
+
+      // Map suppliers
+      const rawSuppliers = data?.suppliers || []
+      setSupplierOptions(
+        rawSuppliers.map((s) => ({
+          value: String(s.id),
+          label: s.supplier_name,
+        }))
+      )
+
+      // Map currencies
+      const rawCurrencies = data?.currencies || []
+      const currencies = rawCurrencies.map((c) => ({
+        value: String(c.id),
+        label: `${c.code} (${c.symbol})`,
+        code: c.code,
+      }))
+      setCurrencyOptions(currencies)
+
+      // Set default currencies if BDT exists
+      if (currencies.length > 0) {
+        const bdtCurrency = currencies.find((c) => c.code === 'BDT')
+        const defaultId = bdtCurrency ? bdtCurrency.value : currencies[0].value
+        setPurchaseCurrencyId((prev) => prev || defaultId)
+        setExchangeCurrencyId((prev) => prev || defaultId)
+      }
+
+      // Map employees for delivery contact person
+      const rawEmployees = data?.employees || []
+      setEmployeeOptions(
+        rawEmployees.map((e) => ({
+          value: e.employee_id,
+          label: `${e.employee_full_name} (${e.employee_id})`,
+        }))
+      )
+
+      // Map items (returned in direct mode)
+      const rawItems = data?.items || []
+      setItemOptions(
+        rawItems.map((item) => ({
+          value: String(item.id),
+          label: `${item.name} (${item.sku || 'No SKU'})`,
+        }))
+      )
+
+      // Map UOMs (returned in direct mode)
+      const rawUoms = data?.uom || []
+      setUomOptions(
+        rawUoms.map((u) => ({
+          value: String(u.id),
+          label: `${u.name} (${u.symbol})`,
+        }))
+      )
+    } catch (err) {
+      setError(err.message || 'Failed to load configuration options.')
+    } finally {
+      setLoadingOptions(false)
+    }
+  }, [companyId])
+
+  // Manage direct mode line items
+  const addLineItem = () => {
+    setLineItems((prev) => [
+      ...prev,
+      {
+        item_id: '',
+        order_unit_id: '',
+        ordered_quantity: '1',
+        unit_price: '0.00',
+        description: '',
+        value_added_tax_percentage: defaultVatPercent,
+        advance_income_tax_percentage: defaultAitPercent,
+        discount_amount: '0.000',
+      },
+    ])
+  }
+
+  const removeLineItem = (index) => {
+    setLineItems((prev) => prev.filter((_, idx) => idx !== index))
+  }
+
+  const updateLineItem = (index, key, val) => {
+    setLineItems((prev) =>
+      prev.map((item, idx) => (idx === index ? { ...item, [key]: val } : item))
+    )
+  }
+
+  // Apply default tax values to all lines
+  const applyDefaultVatToAll = () => {
+    setLineItems((prev) =>
+      prev.map((item) => ({ ...item, value_added_tax_percentage: defaultVatPercent }))
+    )
+    showToast('Applied VAT % to all items.', 'success')
+  }
+
+  const applyDefaultAitToAll = () => {
+    setLineItems((prev) =>
+      prev.map((item) => ({ ...item, advance_income_tax_percentage: defaultAitPercent }))
+    )
+    showToast('Applied AIT % to all items.', 'success')
+  }
+
+  // Totals calculations
+  const totals = useMemo(() => {
+    let subtotal = 0
+    let vatAmount = 0
+    let aitAmount = 0
+    let itemDiscounts = 0
+
+    lineItems.forEach((item) => {
+      const qty = Number(item.ordered_quantity) || 0
+      const price = Number(item.unit_price) || 0
+      const lineSubtotal = qty * price
+      const vatPercent = Number(item.value_added_tax_percentage) || 0
+      const aitPercent = Number(item.advance_income_tax_percentage) || 0
+      const lineDiscount = Number(item.discount_amount) || 0
+
+      subtotal += lineSubtotal
+      vatAmount += (lineSubtotal * vatPercent) / 100
+      aitAmount += (lineSubtotal * aitPercent) / 100
+      itemDiscounts += lineDiscount
+    })
+
+    const parentDiscount = Number(discountAmount) || 0
+    const parentOthers = Number(othersAmount) || 0
+    const grandTotal = subtotal + vatAmount - aitAmount - itemDiscounts - parentDiscount + parentOthers
+
+    return {
+      subtotal,
+      vatAmount,
+      aitAmount,
+      itemDiscounts,
+      grandTotal: Math.max(0, grandTotal),
+    }
+  }, [lineItems, discountAmount, othersAmount])
+
+  // Submit Handler
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+
+    // Basic Validation
+    if (!companyId) {
+      setError('Company is required.')
+      return
+    }
+    if (!supplierId) {
+      setError('Supplier is required.')
+      return
+    }
+    if (!purchaseCurrencyId || !exchangeCurrencyId) {
+      setError('Currencies are required.')
+      return
+    }
+    if (!expectedDeliveryDate) {
+      setError('Expected Delivery Date is required.')
+      return
+    }
+    if (!deliveryAddress) {
+      setError('Delivery Address is required.')
+      return
+    }
+    if (lineItems.length === 0) {
+      setError('Please add at least one line item.')
+      return
+    }
+
+    // Validate line items
+    for (let i = 0; i < lineItems.length; i++) {
+      const line = lineItems[i]
+      if (!line.item_id) {
+        setError(`Item is missing at row ${i + 1}.`)
+        return
+      }
+      if (!line.order_unit_id) {
+        setError(`UOM is missing at row ${i + 1}.`)
+        return
+      }
+      if (Number(line.ordered_quantity) <= 0) {
+        setError(`Ordered quantity must be greater than 0 at row ${i + 1}.`)
+        return
+      }
+      if (Number(line.unit_price) < 0) {
+        setError(`Unit price cannot be negative at row ${i + 1}.`)
+        return
+      }
+    }
+
+    setSubmitting(true)
+    try {
+      const payload = {
+        company_id: companyId,
+        po_creation_type: creationType,
+        supplier_id: supplierId,
+        purchase_currency_id: Number(purchaseCurrencyId),
+        exchange_currency_id: Number(exchangeCurrencyId),
+        exchange_rate: Number(exchangeRate).toFixed(6),
+        value_added_tax_percentage: Number(defaultVatPercent).toFixed(3),
+        advance_income_tax_percentage: Number(defaultAitPercent).toFixed(3),
+        discount_amount: Number(discountAmount).toFixed(3),
+        others_additional_particulars: othersParticulars || null,
+        others_additional_particulars_amount: Number(othersAmount).toFixed(3),
+        expected_delivery_date: expectedDeliveryDate,
+        delivery_address: deliveryAddress,
+        delivery_contact_person: deliveryContactPerson || null,
+        delivery_contact_person_contact_no: deliveryContactPhone || null,
+        terms_and_conditions_id: null,
+        remarks: remarks || null,
+        line_items: lineItems.map((line) => ({
+          item_id: line.item_id,
+          order_unit_id: line.order_unit_id,
+          ordered_quantity: Number(line.ordered_quantity).toFixed(3),
+          unit_price: Number(line.unit_price).toFixed(3),
+          description: line.description || null,
+          value_added_tax_percentage: Number(line.value_added_tax_percentage).toFixed(3),
+          advance_income_tax_percentage: Number(line.advance_income_tax_percentage).toFixed(3),
+          discount_amount: Number(line.discount_amount).toFixed(3),
+        })),
+      }
+
+      const res = await purchaseOrderApi.create(payload)
+      showToast('Purchase Order created successfully!', 'success')
+      onSuccess(res)
+      onHide()
+    } catch (err) {
+      setError(err.message || 'Failed to create Purchase Order.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const formatCurrency = (val) => {
+    return Number(val).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+  }
+
+  return (
+    <Modal show={show} onHide={onHide} centered size="xl" backdrop="static">
+      <Modal.Header closeButton>
+        <Modal.Title className="fs-18 fw-semibold text-primary d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:document-add-broken" />
+          Create Purchase Order
+        </Modal.Title>
+      </Modal.Header>
+      <Form onSubmit={handleSubmit}>
+        <Modal.Body style={{ maxHeight: '78vh', overflowY: 'auto' }}>
+          {error && (
+            <Alert variant="danger" className="d-flex align-items-center gap-2 py-2">
+              <IconifyIcon icon="solar:danger-broken" className="fs-18" />
+              <span>{error}</span>
+            </Alert>
+          )}
+
+          {/* PO Creation Mode Dropdown */}
+          <div className="bg-light-subtle p-3 rounded border mb-3">
+            <Form.Group className="mb-0">
+              <UniversalSearchableDropdown
+                options={[
+                  { label: 'Direct Purchase', value: 'direct' },
+                  { label: 'From Requisition', value: 'from_requisition' },
+                  { label: 'From Raised PO', value: 'from_raised_po' }
+                ]}
+                value={creationType}
+                onChange={(e) => {
+                  const mode = e.target.value
+                  setCreationType(mode)
+                  if (mode) {
+                    loadOptions(mode)
+                  }
+                }}
+                label="PO Creation Mode"
+                placeholder="Select PO Creation Mode..."
+                showIcon={false}
+                required
+                disabled={submitting}
+              />
+            </Form.Group>
+          </div>
+
+          {!creationType && (
+            <div className="text-center py-5 border border-dashed rounded bg-light">
+              <IconifyIcon icon="solar:document-add-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
+              <div className="text-muted fw-semibold fs-14">Choose a creation mode above to create your Purchase Order</div>
+            </div>
+          )}
+
+          {creationType && creationType !== 'direct' && (
+            <Alert variant="info" className="d-flex align-items-center gap-2 py-3">
+              <IconifyIcon icon="solar:info-circle-broken" className="fs-20 text-info" />
+              <span>Only <strong>Direct Purchase</strong> mode is currently implemented. Please select "Direct Purchase" to continue.</span>
+            </Alert>
+          )}
+
+          {creationType === 'direct' && (
+            <>
+
+          {/* Section 1: General PO Info */}
+          <div className="bg-light-subtle p-3 rounded mb-3 border">
+            <h5 className="fs-14 fw-semibold text-dark mb-3 d-flex align-items-center gap-1 border-bottom pb-2">
+              <IconifyIcon icon="solar:info-square-broken" className="text-primary" />
+              Purchase & Supplier Information
+            </h5>
+            {loadingOptions ? (
+              <div className="text-center py-4">
+                <Spinner size="md" className="text-primary mb-2" />
+                <div className="text-muted fs-13">Loading configuration options...</div>
+              </div>
+            ) : (
+              <Row className="g-3">
+                <Col md={4}>
+                  <Form.Group>
+                    <UniversalSearchableDropdown
+                      options={supplierOptions}
+                      value={supplierId}
+                      label="Supplier"
+                      onChange={(e) => setSupplierId(e.target.value)}
+                      placeholder="Select Supplier..."
+                      showIcon={false}
+                      required
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={4}>
+                  <Form.Group>
+                    <Form.Label className="fw-semibold">Expected Delivery Date <span className="text-danger">*</span></Form.Label>
+                    <Form.Control
+                      type="date"
+                      value={expectedDeliveryDate}
+                      onChange={(e) => setExpectedDeliveryDate(e.target.value)}
+                      required
+                      min={new Date().toISOString().split('T')[0]}
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={4}>
+                  <Form.Group>
+                    <UniversalSearchableDropdown
+                      options={employeeOptions}
+                      value={deliveryContactPerson}
+                      label="Delivery Contact Person"
+                      onChange={(e) => setDeliveryContactPerson(e.target.value)}
+                      placeholder="Select Person..."
+                      showIcon={false}
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={4}>
+                  <Form.Group>
+                    <Form.Label className="fw-semibold">Contact Person Phone</Form.Label>
+                    <Form.Control
+                      type="text"
+                      placeholder="Enter phone number..."
+                      value={deliveryContactPhone}
+                      onChange={(e) => setDeliveryContactPhone(e.target.value)}
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={8}>
+                  <Form.Group>
+                    <Form.Label className="fw-semibold">Delivery Address <span className="text-danger">*</span></Form.Label>
+                    <Form.Control
+                      type="text"
+                      placeholder="Enter delivery address..."
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      required
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                {/* Financial Fields */}
+                <Col md={4}>
+                  <Form.Group>
+                    <UniversalSearchableDropdown
+                      options={currencyOptions}
+                      value={purchaseCurrencyId}
+                      label="Purchase Currency"
+                      onChange={(e) => setPurchaseCurrencyId(e.target.value)}
+                      placeholder="Select Currency"
+                      showIcon={false}
+                      required
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={4}>
+                  <Form.Group>
+                    <UniversalSearchableDropdown
+                      options={currencyOptions}
+                      value={exchangeCurrencyId}
+                      label="Exchange Currency"
+                      onChange={(e) => setExchangeCurrencyId(e.target.value)}
+                      placeholder="Select Currency"
+                      showIcon={false}
+                      required
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={4}>
+                  <Form.Group>
+                    <Form.Label className="fw-semibold">Exchange Rate <span className="text-danger">*</span></Form.Label>
+                    <Form.Control
+                      type="number"
+                      step="0.000001"
+                      min="0.000001"
+                      value={exchangeRate}
+                      onChange={(e) => setExchangeRate(e.target.value)}
+                      required
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={3}>
+                  <Form.Group>
+                    <Form.Label className="fw-semibold d-flex justify-content-between align-items-center">
+                      <span>Default VAT %</span>
+                      {lineItems.length > 0 && (
+                        <span 
+                          onClick={applyDefaultVatToAll}
+                          className="text-primary cursor-pointer fs-11"
+                          style={{ textDecoration: 'underline' }}
+                        >
+                          Apply to All
+                        </span>
+                      )}
+                    </Form.Label>
+                    <Form.Control
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      value={defaultVatPercent}
+                      onChange={(e) => setDefaultVatPercent(e.target.value)}
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={3}>
+                  <Form.Group>
+                    <Form.Label className="fw-semibold d-flex justify-content-between align-items-center">
+                      <span>Default AIT %</span>
+                      {lineItems.length > 0 && (
+                        <span 
+                          onClick={applyDefaultAitToAll}
+                          className="text-primary cursor-pointer fs-11"
+                          style={{ textDecoration: 'underline' }}
+                        >
+                          Apply to All
+                        </span>
+                      )}
+                    </Form.Label>
+                    <Form.Control
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      value={defaultAitPercent}
+                      onChange={(e) => setDefaultAitPercent(e.target.value)}
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={3}>
+                  <Form.Group>
+                    <Form.Label className="fw-semibold">Discount Amount</Form.Label>
+                    <Form.Control
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      value={discountAmount}
+                      onChange={(e) => setDiscountAmount(e.target.value)}
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={3}>
+                  <Form.Group>
+                    <Form.Label className="fw-semibold">Others Amount</Form.Label>
+                    <Form.Control
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      value={othersAmount}
+                      onChange={(e) => setOthersAmount(e.target.value)}
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={12}>
+                  <Form.Group>
+                    <Form.Label className="fw-semibold">Others Particulars Description</Form.Label>
+                    <Form.Control
+                      type="text"
+                      placeholder="e.g. Shipping charges, handling fees..."
+                      value={othersParticulars}
+                      onChange={(e) => setOthersParticulars(e.target.value)}
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+
+                <Col md={12}>
+                  <Form.Group>
+                    <Form.Label className="fw-semibold">Remarks / Terms</Form.Label>
+                    <Form.Control
+                      as="textarea"
+                      rows={2}
+                      placeholder="Enter general remarks..."
+                      value={remarks}
+                      onChange={(e) => setRemarks(e.target.value)}
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+              </Row>
+            )}
+          </div>
+
+          {/* Section 2: Line Items */}
+          <div className="bg-light-subtle p-3 rounded mb-3 border">
+            <div className="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+              <h5 className="fs-14 fw-semibold text-dark mb-0 d-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:playlist-2-broken" className="text-primary" />
+                PO Line Items
+              </h5>
+              <Button
+                variant="soft-primary"
+                size="sm"
+                onClick={addLineItem}
+                disabled={submitting || loadingOptions}
+              >
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                Add Item
+              </Button>
+            </div>
+
+            {lineItems.length === 0 ? (
+              <div className="text-center py-4 text-muted border border-dashed rounded bg-light">
+                No items added. Click "Add Item" to start.
+              </div>
+            ) : (
+              <div className="table-responsive">
+                <Table bordered hover className="align-middle fs-13" style={{ minWidth: '100%' }}>
+                  <thead className="table-light">
+                    <tr>
+                      <th style={{ minWidth: '280px' }}>Item Details & Specs <span className="text-danger">*</span></th>
+                      <th style={{ width: '230px', minWidth: '230px' }}>Qty & UOM <span className="text-danger">*</span></th>
+                      <th style={{ width: '150px', minWidth: '150px' }}>Price & Discount <span className="text-danger">*</span></th>
+                      <th style={{ width: '140px', minWidth: '140px' }}>Taxes (VAT / AIT)</th>
+                      <th style={{ width: '120px', minWidth: '120px' }}>Total</th>
+                      <th style={{ width: '60px', minWidth: '60px' }} className="text-center">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lineItems.map((item, index) => {
+                      const qty = Number(item.ordered_quantity) || 0
+                      const price = Number(item.unit_price) || 0
+                      const vatPercent = Number(item.value_added_tax_percentage) || 0
+                      const aitPercent = Number(item.advance_income_tax_percentage) || 0
+                      const discount = Number(item.discount_amount) || 0
+                      
+                      const sub = qty * price
+                      const vat = (sub * vatPercent) / 100
+                      const ait = (sub * aitPercent) / 100
+                      const itemTotal = Math.max(0, sub + vat - ait - discount)
+
+                      return (
+                        <tr key={index} className="po-line-row">
+                          {/* Item Selector & Description */}
+                          <td>
+                            <div className="d-flex flex-column gap-1">
+                              <UniversalSearchableDropdown
+                                options={itemOptions}
+                                value={item.item_id}
+                                onChange={(e) => updateLineItem(index, 'item_id', e.target.value)}
+                                placeholder="Choose Item..."
+                                showIcon={false}
+                                compact
+                                disabled={submitting}
+                              />
+                              <Form.Control
+                                type="text"
+                                placeholder="Specs / Line remarks..."
+                                value={item.description || ''}
+                                onChange={(e) => updateLineItem(index, 'description', e.target.value)}
+                                className="form-control-sm mt-1"
+                                disabled={submitting}
+                              />
+                            </div>
+                          </td>
+
+                          {/* Quantity & UOM (Stacked) */}
+                          <td>
+                            <div className="d-flex flex-column gap-1">
+                              <div className="d-flex align-items-center gap-1">
+                                <span className="text-muted fs-11" style={{ minWidth: '32px' }}>Qty:</span>
+                                <Form.Control
+                                  type="number"
+                                  step="0.001"
+                                  min="0"
+                                  value={item.ordered_quantity}
+                                  onChange={(e) => updateLineItem(index, 'ordered_quantity', e.target.value)}
+                                  className="form-control-sm"
+                                  required
+                                  disabled={submitting}
+                                />
+                              </div>
+                              <div className="d-flex align-items-center gap-1">
+                                <span className="text-muted fs-11" style={{ minWidth: '32px' }}>UOM:</span>
+                                <div style={{ flex: 1 }}>
+                                  <UniversalSearchableDropdown
+                                    options={uomOptions}
+                                    value={item.order_unit_id}
+                                    onChange={(e) => updateLineItem(index, 'order_unit_id', e.target.value)}
+                                    placeholder="Choose UOM"
+                                    showIcon={false}
+                                    compact
+                                    disabled={submitting}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Price & Discount (Stacked) */}
+                          <td>
+                            <div className="d-flex flex-column gap-1">
+                              <div className="d-flex align-items-center gap-1">
+                                <span className="text-muted fs-11" style={{ minWidth: '32px' }}>Price:</span>
+                                <Form.Control
+                                  type="number"
+                                  step="0.001"
+                                  min="0"
+                                  value={item.unit_price}
+                                  onChange={(e) => updateLineItem(index, 'unit_price', e.target.value)}
+                                  className="form-control-sm"
+                                  required
+                                  disabled={submitting}
+                                />
+                              </div>
+                              <div className="d-flex align-items-center gap-1">
+                                <span className="text-muted fs-11" style={{ minWidth: '32px' }}>Disc:</span>
+                                <Form.Control
+                                  type="number"
+                                  step="0.001"
+                                  min="0"
+                                  value={item.discount_amount}
+                                  onChange={(e) => updateLineItem(index, 'discount_amount', e.target.value)}
+                                  className="form-control-sm"
+                                  disabled={submitting}
+                                />
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Taxes: VAT & AIT (Stacked) */}
+                          <td>
+                            <div className="d-flex flex-column gap-1">
+                              <div className="d-flex align-items-center gap-1">
+                                <span className="text-muted fs-11" style={{ minWidth: '35px' }}>VAT%:</span>
+                                <Form.Control
+                                  type="number"
+                                  step="0.001"
+                                  min="0"
+                                  value={item.value_added_tax_percentage}
+                                  onChange={(e) => updateLineItem(index, 'value_added_tax_percentage', e.target.value)}
+                                  className="form-control-sm"
+                                  disabled={submitting}
+                                />
+                              </div>
+                              <div className="d-flex align-items-center gap-1">
+                                <span className="text-muted fs-11" style={{ minWidth: '35px' }}>AIT%:</span>
+                                <Form.Control
+                                  type="number"
+                                  step="0.001"
+                                  min="0"
+                                  value={item.advance_income_tax_percentage}
+                                  onChange={(e) => updateLineItem(index, 'advance_income_tax_percentage', e.target.value)}
+                                  className="form-control-sm"
+                                  disabled={submitting}
+                                />
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Total */}
+                          <td className="fw-semibold text-end pr-2 text-dark pt-3">
+                            {formatCurrency(itemTotal)}
+                          </td>
+
+                          {/* Action Button */}
+                          <td className="text-center pt-3">
+                            <Button
+                              variant="soft-danger"
+                              onClick={() => removeLineItem(index)}
+                              disabled={submitting || lineItems.length <= 1}
+                              className="d-inline-flex align-items-center justify-content-center text-danger"
+                              style={{ width: '32px', height: '32px', borderRadius: '50%', padding: 0 }}
+                            >
+                              <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" />
+                            </Button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </Table>
+              </div>
+            )}
+          </div>
+
+          {/* Section 3: Totals Summary Card */}
+          <Row className="g-3 justify-content-end">
+            <Col md={5}>
+              <Card className="border-primary-subtle bg-light">
+                <Card.Body className="p-3">
+                  <h6 className="fs-14 fw-semibold text-primary mb-3 border-bottom pb-2 d-flex align-items-center gap-1">
+                    <IconifyIcon icon="solar:calculator-minimalistic-broken" />
+                    Estimated Totals
+                  </h6>
+                  <div className="d-flex justify-content-between mb-2">
+                    <span className="text-muted">Subtotal:</span>
+                    <span className="fw-semibold text-dark">{formatCurrency(totals.subtotal)}</span>
+                  </div>
+                  <div className="d-flex justify-content-between mb-2">
+                    <span className="text-muted">VAT (+):</span>
+                    <span className="text-dark">{formatCurrency(totals.vatAmount)}</span>
+                  </div>
+                  <div className="d-flex justify-content-between mb-2">
+                    <span className="text-muted">AIT (-):</span>
+                    <span className="text-dark">-{formatCurrency(totals.aitAmount)}</span>
+                  </div>
+                  {(totals.itemDiscounts > 0 || Number(discountAmount) > 0) && (
+                    <div className="d-flex justify-content-between mb-2 text-danger">
+                      <span>Total Discounts (-):</span>
+                      <span>-{formatCurrency(totals.itemDiscounts + (Number(discountAmount) || 0))}</span>
+                    </div>
+                  )}
+                  {Number(othersAmount) > 0 && (
+                    <div className="d-flex justify-content-between mb-2">
+                      <span className="text-muted">Others (+):</span>
+                      <span className="text-dark">{formatCurrency(othersAmount)}</span>
+                    </div>
+                  )}
+                  <div className="d-flex justify-content-between pt-2 border-top">
+                    <span className="fw-bold text-dark fs-14">Estimated Grand Total:</span>
+                    <span className="fw-bold text-primary fs-15">{formatCurrency(totals.grandTotal)}</span>
+                  </div>
+                </Card.Body>
+              </Card>
+            </Col>
+          </Row>
+        </>
+      )}
+        </Modal.Body>
+        <Modal.Footer className="border-top py-2 bg-light">
+          <Button variant="light" onClick={onHide} disabled={submitting}>
+            Cancel
+          </Button>
+          <Button 
+            variant="primary" 
+            type="submit" 
+            disabled={submitting || loadingOptions || lineItems.length === 0}
+          >
+            {submitting ? (
+              <>
+                <Spinner size="sm" className="me-2" />
+                Creating...
+              </>
+            ) : (
+              'Create Purchase Order'
+            )}
+          </Button>
+        </Modal.Footer>
+        <style jsx global>{`
+          .po-line-row td {
+            padding-top: 12px !important;
+            padding-bottom: 12px !important;
+            border-bottom: 2px solid var(--bs-border-color) !important;
+          }
+        `}</style>
+      </Form>
+    </Modal>
+  )
+}
+
+export default CreatePurchaseOrderModal

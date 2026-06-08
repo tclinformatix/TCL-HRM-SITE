@@ -19,6 +19,7 @@ import { purchaseOrderApi } from './utils/purchaseOrderApi'
 import PurchaseOrderFilters from './components/PurchaseOrderFilters'
 import PurchaseOrderTableSection from './components/PurchaseOrderTableSection'
 import { usePurchaseOrderTableConfig } from './hooks/usePurchaseOrderTableConfig'
+import CreatePurchaseOrderModal from './components/CreatePurchaseOrderModal'
 
 const PurchaseOrdersPage = () => {
   const router = useRouter()
@@ -73,6 +74,7 @@ const PurchaseOrdersPage = () => {
 
   const recordHistory = useModal()
   const historyModal = useModal()
+  const createModal = useModal()
 
   const companyName = useMemo(
     () => companies.find((item) => String(item.id) === String(company))?.company_name ?? '',
@@ -327,10 +329,7 @@ const PurchaseOrdersPage = () => {
               onClearFilters={handleResetFilter}
               canResetFilter={canResetFilter}
               canCreate={can.create}
-              onCreateClick={() => {
-                // To be implemented when we build the creation modal
-                showToast('Creation modal to be developed in the next step.', 'info')
-              }}
+              onCreateClick={createModal.show}
               canAuditViewModel={can.auditView}
               onOpenHistory={historyModal.show}
             />
@@ -369,6 +368,19 @@ const PurchaseOrdersPage = () => {
             setSelectedRecord(null)
           }}
           modelName="Purchase Order"
+        />
+
+        <CreatePurchaseOrderModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          companyId={company}
+          onSuccess={(newPo) => {
+            if (newPo?.id) {
+              router.push(`/procurement-management/purchase-order/${newPo.id}?company_id=${company}`)
+            } else {
+              fetchPurchaseOrders(company, page, pageSize, activeFilters)
+            }
+          }}
         />
 
         <style jsx global>{`
