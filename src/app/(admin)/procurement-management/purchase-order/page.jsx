@@ -27,7 +27,7 @@ const PurchaseOrdersPage = () => {
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions(
     'purchase-order',
-    ['view', 'create', 'update', 'audit-view','submit', 'cancel']
+    ['view', 'create', 'update', 'audit-view','submit', 'cancel', 'resubmit']
   )
 
   const can = useMemo(
