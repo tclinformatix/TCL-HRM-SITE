@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Modal, Button, Form, Alert } from 'react-bootstrap'
+import { Modal, Form, Alert } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 
 const RaisedRequisitionEditModal = ({
   show = false,

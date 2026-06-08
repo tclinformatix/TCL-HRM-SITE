@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Button, Badge, Card, CardBody, CardHeader, Col, Form, Row } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 

@@ -1,6 +1,7 @@
 'use client'
 
-import { Button, Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
