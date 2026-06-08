@@ -666,7 +666,7 @@ export const MENU_ITEMS = [
       },
       {
         key: 'voucher-type-management',
-        label: 'Voucher Type',
+        label: 'Voucher Types',
         url: '/accounting/voucher-type-management',
         parentKey: 'accounting',
       },
