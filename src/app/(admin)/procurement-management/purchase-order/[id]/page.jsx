@@ -983,40 +983,12 @@ const PurchaseOrderDetailsPage = () => {
                         )}
                         {/* Financial Summaries inside table */}
                         {items.length > 0 && (
-                          <>
-                            <tr>
-                              <td colSpan={10} className="text-end fw-semibold align-middle bg-light-subtle py-2">Subtotal:</td>
-                              <td className="text-end fw-semibold align-middle bg-light-subtle pr-2">{formatCurrency(record.subtotal)}</td>
-                            </tr>
-                            <tr>
-                              <td colSpan={10} className="text-end fw-semibold align-middle bg-light-subtle py-2">Total VAT:</td>
-                              <td className="text-end fw-semibold align-middle bg-light-subtle pr-2 text-danger">+{formatCurrency(record.value_added_tax_amount)}</td>
-                            </tr>
-                            <tr>
-                              <td colSpan={10} className="text-end fw-semibold align-middle bg-light-subtle py-2">Total AIT:</td>
-                              <td className="text-end fw-semibold align-middle bg-light-subtle pr-2 text-danger">+{formatCurrency(record.advance_income_tax_amount)}</td>
-                            </tr>
-                            <tr>
-                              <td colSpan={10} className="text-end fw-semibold align-middle bg-light-subtle py-2">Total Discount:</td>
-                              <td className="text-end fw-semibold align-middle bg-light-subtle pr-2 text-success">-{formatCurrency(record.discount_amount)}</td>
-                            </tr>
-                            {Number(record.others_additional_particulars_amount) > 0 && (
-                              <tr>
-                                <td colSpan={10} className="text-end fw-semibold align-middle bg-light-subtle py-2">
-                                  Others ({record.others_additional_particulars || 'Additional Charges'}):
-                                </td>
-                                <td className="text-end fw-semibold align-middle bg-light-subtle pr-2 text-danger">
-                                  +{formatCurrency(record.others_additional_particulars_amount)}
-                                </td>
-                              </tr>
-                            )}
-                            <tr>
-                              <td colSpan={10} className="text-end fw-bold align-middle bg-light-subtle py-2 fs-14">Grand Total:</td>
-                              <td className="text-end fw-bold align-middle bg-light-subtle text-primary pr-2 fs-14">
-                                {record.purchase_currency_code || 'BDT'} {formatCurrency(record.grand_total)}
-                              </td>
-                            </tr>
-                          </>
+                          <tr>
+                            <td colSpan={10} className="text-end fw-bold align-middle bg-light-subtle py-2 fs-14">Grand Total:</td>
+                            <td className="text-end fw-bold align-middle bg-light-subtle text-primary pr-2 fs-14">
+                              {record.purchase_currency_code || 'BDT'} {formatCurrency(record.grand_total)}
+                            </td>
+                          </tr>
                         )}
                       </tbody>
                     </Table>
