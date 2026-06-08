@@ -681,20 +681,21 @@ const CreatePurchaseOrderModal = ({
                 <IconifyIcon icon="solar:playlist-2-broken" className="text-primary" />
                 PO Line Items
               </h5>
-              <Button
-                variant="soft-primary"
-                size="sm"
-                onClick={addLineItem}
-                disabled={submitting || loadingOptions}
-              >
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                Add Item
-              </Button>
             </div>
 
             {lineItems.length === 0 ? (
-              <div className="text-center py-4 text-muted border border-dashed rounded bg-light">
-                No items added. Click "Add Item" to start.
+              <div className="text-center py-5 border border-dashed rounded bg-light">
+                <IconifyIcon icon="solar:playlist-2-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
+                <div className="text-muted fw-semibold fs-14 mb-3">No items added to this Purchase Order</div>
+                <Button
+                  variant="soft-primary"
+                  size="sm"
+                  onClick={addLineItem}
+                  disabled={submitting || loadingOptions}
+                >
+                  <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                  Add First Item
+                </Button>
               </div>
             ) : (
               <div className="table-responsive">
@@ -876,53 +877,33 @@ const CreatePurchaseOrderModal = ({
                         </tr>
                       )
                     })}
+                    <tr>
+                      <td colSpan={3} className="py-2 border-0 bg-transparent">
+                        <Button
+                          variant="soft-primary"
+                          size="sm"
+                          onClick={addLineItem}
+                          disabled={submitting || loadingOptions}
+                          className="d-inline-flex align-items-center gap-1"
+                        >
+                          <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+                          Add Item
+                        </Button>
+                      </td>
+                      <td className="text-end fw-bold align-middle bg-light-subtle">
+                        Grand Total:
+                      </td>
+                      <td className="fw-bold align-middle text-end text-primary bg-light-subtle pr-2 fs-14">
+                        {formatCurrency(totals.grandTotal)}
+                      </td>
+                      <td className="bg-light-subtle"></td>
+                    </tr>
                   </tbody>
                 </Table>
               </div>
             )}
           </div>
 
-          {/* Section 3: Totals Summary Card */}
-          <Row className="g-3 justify-content-end">
-            <Col md={5}>
-              <Card className="border-primary-subtle bg-light">
-                <Card.Body className="p-3">
-                  <h6 className="fs-14 fw-semibold text-primary mb-3 border-bottom pb-2 d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:calculator-minimalistic-broken" />
-                    Estimated Totals
-                  </h6>
-                  <div className="d-flex justify-content-between mb-2">
-                    <span className="text-muted">Subtotal:</span>
-                    <span className="fw-semibold text-dark">{formatCurrency(totals.subtotal)}</span>
-                  </div>
-                  <div className="d-flex justify-content-between mb-2">
-                    <span className="text-muted">VAT (+):</span>
-                    <span className="text-dark">{formatCurrency(totals.vatAmount)}</span>
-                  </div>
-                  <div className="d-flex justify-content-between mb-2">
-                    <span className="text-muted">AIT (-):</span>
-                    <span className="text-dark">-{formatCurrency(totals.aitAmount)}</span>
-                  </div>
-                  {(totals.itemDiscounts > 0 || Number(discountAmount) > 0) && (
-                    <div className="d-flex justify-content-between mb-2 text-danger">
-                      <span>Total Discounts (-):</span>
-                      <span>-{formatCurrency(totals.itemDiscounts + (Number(discountAmount) || 0))}</span>
-                    </div>
-                  )}
-                  {Number(othersAmount) > 0 && (
-                    <div className="d-flex justify-content-between mb-2">
-                      <span className="text-muted">Others (+):</span>
-                      <span className="text-dark">{formatCurrency(othersAmount)}</span>
-                    </div>
-                  )}
-                  <div className="d-flex justify-content-between pt-2 border-top">
-                    <span className="fw-bold text-dark fs-14">Estimated Grand Total:</span>
-                    <span className="fw-bold text-primary fs-15">{formatCurrency(totals.grandTotal)}</span>
-                  </div>
-                </Card.Body>
-              </Card>
-            </Col>
-          </Row>
         </>
       )}
         </Modal.Body>
