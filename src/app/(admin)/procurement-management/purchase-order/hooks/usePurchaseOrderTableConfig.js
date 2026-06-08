@@ -20,14 +20,6 @@ export const usePurchaseOrderTableConfig = ({
         ),
       },
       {
-        key: 'po_creation_mode',
-        label: 'Creation Type',
-        render: (value, row) => {
-          const mode = row.po_creation_mode || row.po_creation_type || '—'
-          return <span className="text-dark fw-medium text-capitalize">{mode.replace(/_/g, ' ')}</span>
-        },
-      },
-      {
         key: 'requisition_no',
         label: 'Requisition No',
         render: (value, row) => truncateText(row.requisition_no || value || '—',15),

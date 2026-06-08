@@ -238,7 +238,9 @@ const PurchaseOrderDetailsPage = () => {
       setEditMode(false)
       showToast('Purchase Order updated successfully.', 'success')
     } catch (err) {
-      setActionError(err.message || 'Failed to update Purchase Order.')
+      const msg = err.message || 'Failed to update Purchase Order.'
+      setActionError(msg)
+      showToast(msg, 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -271,7 +273,9 @@ const PurchaseOrderDetailsPage = () => {
       submitModal.hide()
       showToast('Purchase Order submitted successfully.', 'success')
     } catch (err) {
-      setActionError(err.message || 'Failed to submit Purchase Order.')
+      const msg = err.message || 'Failed to submit Purchase Order.'
+      setActionError(msg)
+      showToast(msg, 'danger')
     } finally {
       setActionLoading(false)
     }
@@ -288,7 +292,9 @@ const PurchaseOrderDetailsPage = () => {
       cancelModal.hide()
       showToast('Purchase Order cancelled successfully.', 'success')
     } catch (err) {
-      setActionError(err.message || 'Failed to cancel Purchase Order.')
+      const msg = err.message || 'Failed to cancel Purchase Order.'
+      setActionError(msg)
+      showToast(msg, 'danger')
     } finally {
       setActionLoading(false)
     }
@@ -323,9 +329,10 @@ const PurchaseOrderDetailsPage = () => {
   }
 
   // Derived variables
-  const isEditable = record?.status === 'DRAFT'
+  const isEditable = record?.status === 'DRAFT' || record?.status === 'REJECTED'
   const canEdit = can.update && isEditable
   const canSubmit = record?.can_submit && can.submit
+  const canResubmit = record?.can_resubmit && can.submit
   const canCancel = record?.can_cancel && can.cancel
   const creationMode = record?.po_creation_mode || record?.po_creation_type || '—'
   const hasSignatories = record?.signatory_details && Object.keys(record.signatory_details).length > 0
@@ -404,6 +411,17 @@ const PurchaseOrderDetailsPage = () => {
                       >
                         <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                         Submit
+                      </Button>
+                    )}
+                    {canResubmit && (
+                      <Button
+                        variant="success"
+                        size="sm"
+                        className="d-inline-flex align-items-center text-nowrap"
+                        onClick={submitModal.show}
+                      >
+                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                        Resubmit
                       </Button>
                     )}
                     {canCancel && (
@@ -511,16 +529,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold text-muted small">Creation Mode</Form.Label>
-                          <Form.Control
-                            type="text"
-                            value={creationMode ? creationMode.replace(/_/g, ' ').toUpperCase() : '—'}
-                            disabled
-                          />
-                        </Form.Group>
-                      </Col>
+
 
                       <Col sm={6}>
                         <Form.Group>
@@ -750,12 +759,7 @@ const PurchaseOrderDetailsPage = () => {
                         <span className="fw-semibold font-monospace">{record.po_no || '—'}</span>
                       </Col>
 
-                      <Col sm={6}>
-                        <span className="text-muted d-block small">Creation Mode</span>
-                        <span className="text-dark fw-medium text-capitalize">
-                          {creationMode ? creationMode.replace(/_/g, ' ') : '—'}
-                        </span>
-                      </Col>
+
 
                       <Col sm={6}>
                         <span className="text-muted d-block small">Supplier</span>
@@ -986,12 +990,15 @@ const PurchaseOrderDetailsPage = () => {
         <ActionConfirmModal
           show={submitModal.open}
           onHide={submitModal.hide}
-          actionName="Submit"
+          actionName={canResubmit && !canSubmit ? "Resubmit" : "Submit"}
           variant="success"
-          message="Are you sure you want to submit this purchase order for approval?"
+          message={
+            canResubmit && !canSubmit
+              ? "Are you sure you want to resubmit this purchase order for approval?"
+              : "Are you sure you want to submit this purchase order for approval?"
+          }
           onConfirm={handleSubmitConfirm}
           submitting={actionLoading}
-          error={actionError}
         />
 
         <ActionConfirmModal
@@ -1002,7 +1009,6 @@ const PurchaseOrderDetailsPage = () => {
           message="Are you sure you want to cancel this purchase order?"
           onConfirm={handleCancelConfirm}
           submitting={actionLoading}
-          error={actionError}
         />
 
 

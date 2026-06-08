@@ -52,6 +52,7 @@ const PurchaseOrderLineItemsSection = ({
     handleDeleteLineItemConfirm,
     handleViewLineItemHistory,
     handleViewModelHistory,
+    handleIncludeExcludedLine,
     historyLineItemId,
   } = usePurchaseOrderLineItems(id, companyId, record, fetchDetails)
 
@@ -98,7 +99,7 @@ const PurchaseOrderLineItemsSection = ({
                     <th className="text-end" style={{ width: 110 }}>AIT Amount</th>
                     <th className="text-end" style={{ width: 100 }}>Discount</th>
                     <th className="text-end" style={{ width: 120 }}>Line Total</th>
-                    {(lineItemCan.update || lineItemCan.auditView || (creationMode === 'direct' && lineItemCan.delete)) && (
+                    {(lineItemCan.update || lineItemCan.auditView || (lineItemCan.delete && record?.status === 'DRAFT')) && (
                       <th style={{ width: 120 }} className="text-center">Actions</th>
                     )}
                   </tr>
@@ -108,7 +109,7 @@ const PurchaseOrderLineItemsSection = ({
                     <tr>
                       <td
                         colSpan={
-                          lineItemCan.update || lineItemCan.auditView || (creationMode === 'direct' && lineItemCan.delete)
+                          lineItemCan.update || lineItemCan.auditView || (lineItemCan.delete && record?.status === 'DRAFT')
                             ? 12
                             : 11
                         }
@@ -154,7 +155,7 @@ const PurchaseOrderLineItemsSection = ({
                           <td className="text-end text-muted">{formatCurrency(aitAmount)}</td>
                           <td className="text-end text-muted">{formatCurrency(discount)}</td>
                           <td className="text-end fw-semibold text-dark">{formatCurrency(lineTotal)}</td>
-                          {(lineItemCan.update || lineItemCan.auditView || (creationMode === 'direct' && lineItemCan.delete)) && (
+                          {(lineItemCan.update || lineItemCan.auditView || (lineItemCan.delete && record?.status === 'DRAFT')) && (
                             <td className="text-center">
                               <div className="d-flex justify-content-center gap-1">
                                 {lineItemCan.auditView && (
@@ -177,14 +178,14 @@ const PurchaseOrderLineItemsSection = ({
                                     <IconifyIcon icon="solar:pen-2-broken" />
                                   </Button>
                                 )}
-                                {creationMode === 'direct' && lineItemCan.delete && isEditable && (
+                                {lineItemCan.delete && record?.status === 'DRAFT' && (
                                   <Button
                                     variant="soft-danger"
                                     size="xs"
-                                    title="Delete Line Item"
+                                    title={creationMode === 'direct' ? "Delete Line Item" : "Deselect Line Item"}
                                     onClick={() => handleStartDeleteLineItem(item)}
                                   >
-                                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                    <IconifyIcon icon={creationMode === 'direct' ? "solar:trash-bin-minimalistic-broken" : "solar:close-circle-broken"} />
                                   </Button>
                                 )}
                               </div>
@@ -206,7 +207,7 @@ const PurchaseOrderLineItemsSection = ({
                       <td className="text-end fw-bold align-middle bg-light-subtle text-primary pr-2 fs-14">
                         {record.purchase_currency_code || 'BDT'} {formatCurrency(record.grand_total)}
                       </td>
-                      {(lineItemCan.update || lineItemCan.auditView || (creationMode === 'direct' && lineItemCan.delete)) && (
+                      {(lineItemCan.update || lineItemCan.auditView || (lineItemCan.delete && record?.status === 'DRAFT')) && (
                         <td className="bg-light-subtle" />
                       )}
                     </tr>
@@ -231,6 +232,96 @@ const PurchaseOrderLineItemsSection = ({
           </CardBody>
         </Card>
       </Col>
+
+      {creationMode !== 'direct' && record?.excluded_lines?.length > 0 && (
+        <Col xs={12} className="mt-4">
+          <Card className="border border-warning shadow-none bg-light-subtle bg-opacity-10">
+            <CardBody className="p-4">
+              <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                <h5 className="card-title text-warning mb-0 fw-semibold d-flex align-items-center gap-2">
+                  <IconifyIcon icon="solar:close-circle-broken" className="text-warning fs-20" />
+                  Excluded Requisition Lines
+                  <Badge bg="warning" className="bg-opacity-10 text-warning border border-warning-subtle ms-1">
+                    {record.excluded_lines.length}
+                  </Badge>
+                </h5>
+              </div>
+
+              <div className="table-responsive">
+                <Table className="table-sm table-bordered table-hover mb-0 align-middle fs-13">
+                  <thead className="table-light">
+                    <tr>
+                      <th style={{ width: 50 }} className="text-center">#</th>
+                      <th>Item Name</th>
+                      <th>SKU / Code</th>
+                      <th className="text-end" style={{ width: 100 }}>Ordered Qty</th>
+                      <th className="text-end" style={{ width: 110 }}>Unit Price</th>
+                      <th className="text-end" style={{ width: 90 }}>VAT %</th>
+                      <th className="text-end" style={{ width: 90 }}>AIT %</th>
+                      <th className="text-end" style={{ width: 100 }}>Discount</th>
+                      <th className="text-end" style={{ width: 120 }}>Line Total</th>
+                      {record?.status === 'DRAFT' && lineItemCan.create && (
+                        <th style={{ width: 120 }} className="text-center">Actions</th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {record.excluded_lines.map((line, index) => {
+                      const itemName = line.item_name || '—'
+                      const itemSku = line.item_sku || '—'
+                      const qty = line.ordered_quantity ?? 0
+                      const unitSymbol = line.unit_symbol || ''
+                      const rate = line.unit_price ?? 0
+                      const vatPercent = line.value_added_tax_percentage ?? 0
+                      const aitPercent = line.advance_income_tax_percentage ?? 0
+                      const discount = line.discount_amount ?? 0
+                      const lineTotal = line.line_total ?? 0
+
+                      return (
+                        <tr key={line.id || index} className="text-muted">
+                          <td className="text-center">{index + 1}</td>
+                          <td className="text-decoration-line-through">
+                            <div>{itemName}</div>
+                            {line.description && (
+                              <div className="text-muted small mt-1" style={{ fontSize: '11px' }}>
+                                {line.description}
+                              </div>
+                            )}
+                          </td>
+                          <td className="font-monospace text-decoration-line-through">{itemSku}</td>
+                          <td className="text-end">
+                            {qty} {unitSymbol && <span>({unitSymbol})</span>}
+                          </td>
+                          <td className="text-end">{formatCurrency(rate)}</td>
+                          <td className="text-end">{Number(vatPercent).toFixed(1)}%</td>
+                          <td className="text-end">{Number(aitPercent).toFixed(1)}%</td>
+                          <td className="text-end">{formatCurrency(discount)}</td>
+                          <td className="text-end">{formatCurrency(lineTotal)}</td>
+                          {record?.status === 'DRAFT' && lineItemCan.create && (
+                            <td className="text-center">
+                              <Button
+                                variant="soft-success"
+                                size="xs"
+                                className="d-inline-flex align-items-center"
+                                title="Include Line Item"
+                                onClick={() => handleIncludeExcludedLine(line)}
+                                disabled={actionLoading}
+                              >
+                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                Include
+                              </Button>
+                            </td>
+                          )}
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </Table>
+              </div>
+            </CardBody>
+          </Card>
+        </Col>
+      )}
 
       {/* Line Item Specific History Modal */}
       <RecordHistoryModal
@@ -417,12 +508,15 @@ const PurchaseOrderLineItemsSection = ({
       <ActionConfirmModal
         show={deleteLineItemModal.open}
         onHide={deleteLineItemModal.hide}
-        actionName="Delete"
+        actionName={creationMode === 'direct' ? "Delete" : "Deselect"}
         variant="danger"
-        message={`Are you sure you want to delete this line item?`}
+        message={
+          creationMode === 'direct'
+            ? "Are you sure you want to delete this line item?"
+            : "Are you sure you want to deselect/exclude this line item?"
+        }
         onConfirm={handleDeleteLineItemConfirm}
         submitting={actionLoading}
-        error={actionError}
       />
     </>
   )
