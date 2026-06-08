@@ -236,6 +236,14 @@ const CreatePurchaseOrderModal = ({
       setError('Company is required.')
       return
     }
+    if (!creationType) {
+      setError('PO Creation Mode is required.')
+      return
+    }
+    if (creationType !== 'direct') {
+      setError('Only Direct Purchase is supported at this moment.')
+      return
+    }
     if (!supplierId) {
       setError('Supplier is required.')
       return
@@ -244,12 +252,37 @@ const CreatePurchaseOrderModal = ({
       setError('Currencies are required.')
       return
     }
+    if (Number(exchangeRate) <= 0) {
+      setError('Exchange rate must be greater than 0.')
+      return
+    }
     if (!expectedDeliveryDate) {
       setError('Expected Delivery Date is required.')
       return
     }
+    const today = new Date().toISOString().split('T')[0]
+    if (expectedDeliveryDate < today) {
+      setError('Expected Delivery Date cannot be in the past.')
+      return
+    }
     if (!deliveryAddress) {
       setError('Delivery Address is required.')
+      return
+    }
+    if (Number(defaultVatPercent) < 0) {
+      setError('Default VAT percentage cannot be negative.')
+      return
+    }
+    if (Number(defaultAitPercent) < 0) {
+      setError('Default AIT percentage cannot be negative.')
+      return
+    }
+    if (Number(discountAmount) < 0) {
+      setError('Discount amount cannot be negative.')
+      return
+    }
+    if (Number(othersAmount) < 0) {
+      setError('Others amount cannot be negative.')
       return
     }
     if (lineItems.length === 0) {
@@ -274,6 +307,18 @@ const CreatePurchaseOrderModal = ({
       }
       if (Number(line.unit_price) < 0) {
         setError(`Unit price cannot be negative at row ${i + 1}.`)
+        return
+      }
+      if (Number(line.value_added_tax_percentage) < 0) {
+        setError(`VAT percentage cannot be negative at row ${i + 1}.`)
+        return
+      }
+      if (Number(line.advance_income_tax_percentage) < 0) {
+        setError(`AIT percentage cannot be negative at row ${i + 1}.`)
+        return
+      }
+      if (Number(line.discount_amount) < 0) {
+        setError(`Discount amount cannot be negative at row ${i + 1}.`)
         return
       }
     }
@@ -724,6 +769,7 @@ const CreatePurchaseOrderModal = ({
                                     placeholder="Choose UOM"
                                     showIcon={false}
                                     compact
+                                    required
                                     disabled={submitting}
                                   />
                                 </div>
@@ -804,9 +850,21 @@ const CreatePurchaseOrderModal = ({
                               onClick={() => removeLineItem(index)}
                               disabled={submitting || lineItems.length <= 1}
                               className="d-inline-flex align-items-center justify-content-center text-danger"
-                              style={{ width: '32px', height: '32px', borderRadius: '50%', padding: 0 }}
+                              style={{ 
+                                width: '32px', 
+                                height: '32px', 
+                                borderRadius: '50%', 
+                                padding: 0,
+                                ...( (submitting || lineItems.length <= 1) ? {
+                                  backgroundColor: '#f8f9fa',
+                                  color: '#adb5bd',
+                                  border: '1px solid #dee2e6',
+                                  cursor: 'not-allowed',
+                                  opacity: 0.7
+                                } : {} )
+                              }}
                             >
-                              <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" />
+                              <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" style={{ color: (submitting || lineItems.length <= 1) ? '#adb5bd' : undefined }} />
                             </Button>
                           </td>
                         </tr>
@@ -869,7 +927,7 @@ const CreatePurchaseOrderModal = ({
           <Button 
             variant="primary" 
             type="submit" 
-            disabled={submitting || loadingOptions || lineItems.length === 0}
+            disabled={submitting || loadingOptions || !creationType || lineItems.length === 0}
           >
             {submitting ? (
               <>
