@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Button, Card, CardBody, Col, Row, Table, Badge, Spinner, Form, Alert } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Table, Badge, Spinner, Form, Alert } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'

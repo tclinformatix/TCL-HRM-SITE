@@ -757,6 +757,12 @@ export const MENU_ITEMS = [
         url: '/procurement-management/raised-requisitions-for-purchase',
         parentKey: 'procurement-management',
       },
+      {
+        key: 'purchase-order',
+        label: 'Purchase Order',
+        url: '/procurement-management/purchase-order',
+        parentKey: 'procurement-management',
+      },
     ],
   },
   {

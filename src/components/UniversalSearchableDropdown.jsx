@@ -29,8 +29,7 @@ const UniversalSearchableDropdown = ({
   hideSelectedOption = false,
   hidePlaceholderOption = false,
   style = {},
-  onSearchTermChange = null,
-  loading = false,
+  truncateLength = 35,
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
@@ -67,7 +66,9 @@ const UniversalSearchableDropdown = ({
         position: 'absolute',
         top: '100%',
         left: 0,
-        width: '100%',
+        minWidth: '100%',
+        width: 'max-content',
+        maxWidth: 'min(450px, 95vw)',
         zIndex: 'auto',
         maxHeight: '350px',
         overflowY: 'auto',
@@ -93,7 +94,9 @@ const UniversalSearchableDropdown = ({
       top: openUpward ? 'auto' : rect.bottom,
       bottom: openUpward ? window.innerHeight - rect.top : 'auto',
       left: computedLeft,
-      width: rect.width,
+      minWidth: `${rect.width}px`,
+      width: 'max-content',
+      maxWidth: 'min(450px, 95vw)',
       zIndex: 9999,
       maxHeight: `${Math.floor(computedMaxHeight)}px`,
       overflowY: 'auto',
@@ -239,9 +242,15 @@ const UniversalSearchableDropdown = ({
     }
   }
 
-  const getDisplayText = (item) => {
+  const getDisplayText = (item, truncate = false) => {
     if (!item) return ''
-    return showLabelAndValue ? `${item[labelKey]} (${item[valueKey]})` : item[labelKey]
+    const baseText = showLabelAndValue 
+      ? `${item[labelKey]} (${item[valueKey]})` 
+      : (item[labelKey]?.toString() || '')
+    if (truncate && truncateLength && typeof truncateLength === 'number' && baseText.length > truncateLength) {
+      return baseText.substring(0, truncateLength) + '...'
+    }
+    return baseText
   }
 
   const isOptionSelected = (opt) => isMulti && selected.some((sel) => sel[valueKey] === opt[valueKey])
@@ -337,7 +346,7 @@ const UniversalSearchableDropdown = ({
                 </div>
               </div>
             )}
-            <div style={{ fontWeight: 500 }}>{getDisplayText(opt)}</div>
+            <div style={{ fontWeight: 500 }}>{getDisplayText(opt, false)}</div>
           </button>
         ))
       )}
@@ -400,7 +409,7 @@ const UniversalSearchableDropdown = ({
             selected.map((item) => (
               <span key={item[valueKey]} className="badge bg-primary-subtle text-primary d-flex align-items-center gap-1">
                 {showIcon && <IconifyIcon icon={icon} className="fs-12" />}
-                {getDisplayText(item)}
+                {getDisplayText(item, true)}
                 {!disabled && (
                   <IconifyIcon
                     icon="solar:close-circle-bold-duotone"
@@ -415,12 +424,12 @@ const UniversalSearchableDropdown = ({
             ))
           ) : selected ? (
             <span
-              className={`${isDarkTheme ? 'text-light' : 'text-dark'} text-truncate text-start d-block w-100`}
+              className="text-dark text-truncate text-start d-block w-100"
               title={getDisplayText(selected)}
               style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
             >
               {showIcon && <IconifyIcon icon={icon} className="fs-14 me-1 d-inline-block" style={{ verticalAlign: 'middle' }} />}
-              <span style={{ verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{getDisplayText(selected)}</span>
+              <span style={{ verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{getDisplayText(selected, true)}</span>
             </span>
           ) : (
             <span className="text-muted text-truncate text-start d-block w-100" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

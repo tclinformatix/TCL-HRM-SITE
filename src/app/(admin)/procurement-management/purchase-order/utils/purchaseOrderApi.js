@@ -1,0 +1,195 @@
+import { ERP_BASE_URL } from '@/components/BaseURL'
+import { secureTokenManager } from '@/utils/secureTokenManager'
+
+const API_BASE_URL = ERP_BASE_URL
+
+const getHeaders = () => {
+  const token = secureTokenManager.getToken('access_token')
+  return {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  }
+}
+
+const handleApiError = async (response) => {
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
+    const message = error.error || error.detail || 'API request failed'
+    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
+    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
+  }
+
+  if (response.status === 204 || response.headers.get('content-length') === '0') {
+    return null
+  }
+
+  return response.json()
+}
+
+export const purchaseOrderApi = {
+  /**
+   * Fetch utilities for dropdowns and filters
+   * Supports: company_id, po_creation_type, raised_for_po_id
+   */
+  getUtils: async (params = {}) => {
+    const queryParams = new URLSearchParams()
+    const companyId = params.companyId || params.company_id
+    const poCreationType = params.poCreationType || params.po_creation_type
+    const raisedForPoId = params.raisedForPoId || params.raised_for_po_id
+    const requisitionPk = params.requisitionPk || params.requisition_pk || params.requisitionId || params.requisition_id
+
+    if (companyId) queryParams.set('company_id', companyId)
+    if (poCreationType) queryParams.set('po_creation_type', poCreationType)
+    if (raisedForPoId) queryParams.set('raised_for_po_id', raisedForPoId)
+    if (requisitionPk) queryParams.set('requisition_pk', requisitionPk)
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/utils/po/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Fetch list of purchase orders with optional filters and pagination
+   */
+  list: async (companyId, pageSize = 10, page = 1, filters = {}) => {
+    const params = new URLSearchParams({
+      company_id: companyId,
+      page_size: String(pageSize),
+      page: String(page),
+    })
+
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return
+      
+      // Map camelCase to snake_case if necessary
+      let queryKey = key
+      if (key === 'dateFrom') queryKey = 'date_from'
+      else if (key === 'dateTo') queryKey = 'date_to'
+      else if (key === 'raisedForPo') queryKey = 'raised_for_po'
+      
+      params.set(queryKey, String(value))
+    })
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/fetch/?${params.toString()}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Fetch details of a specific purchase order by ID
+   */
+  getDetails: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/detail/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Create a new purchase order
+   */
+  create: async (data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/create/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Update fields of a specific purchase order by ID (PATCH)
+   */
+  update: async (id, data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/update/`,
+      {
+        method: 'PATCH',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Submit a purchase order
+   */
+  submit: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/submit/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Cancel a purchase order
+   */
+  cancel: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/cancel/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Fetch audit history for a specific purchase order
+   */
+  getPoHistory: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/get-po-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Fetch audit model history for all purchase orders
+   */
+  getPoModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/get-po-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Fetch status history / status transaction log for a specific purchase order
+   */
+  getStatusHistory: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/status-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+}
