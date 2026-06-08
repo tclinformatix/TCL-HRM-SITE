@@ -29,6 +29,7 @@ const UniversalSearchableDropdown = ({
   hideSelectedOption = false,
   hidePlaceholderOption = false,
   style = {},
+  truncateLength = 35,
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
@@ -237,9 +238,15 @@ const UniversalSearchableDropdown = ({
     }
   }
 
-  const getDisplayText = (item) => {
+  const getDisplayText = (item, truncate = false) => {
     if (!item) return ''
-    return showLabelAndValue ? `${item[labelKey]} (${item[valueKey]})` : item[labelKey]
+    const baseText = showLabelAndValue 
+      ? `${item[labelKey]} (${item[valueKey]})` 
+      : (item[labelKey]?.toString() || '')
+    if (truncate && truncateLength && typeof truncateLength === 'number' && baseText.length > truncateLength) {
+      return baseText.substring(0, truncateLength) + '...'
+    }
+    return baseText
   }
 
   const isOptionSelected = (opt) => isMulti && selected.some((sel) => sel[valueKey] === opt[valueKey])
@@ -321,7 +328,7 @@ const UniversalSearchableDropdown = ({
                 </div>
               </div>
             )}
-            <div style={{ fontWeight: 500 }}>{getDisplayText(opt)}</div>
+            <div style={{ fontWeight: 500 }}>{getDisplayText(opt, false)}</div>
           </button>
         ))
       )}
@@ -384,7 +391,7 @@ const UniversalSearchableDropdown = ({
             selected.map((item) => (
               <span key={item[valueKey]} className="badge bg-primary-subtle text-primary d-flex align-items-center gap-1">
                 {showIcon && <IconifyIcon icon={icon} className="fs-12" />}
-                {getDisplayText(item)}
+                {getDisplayText(item, true)}
                 {!disabled && (
                   <IconifyIcon
                     icon="solar:close-circle-bold-duotone"
@@ -400,11 +407,11 @@ const UniversalSearchableDropdown = ({
           ) : selected ? (
             <span
               className="text-dark text-truncate text-start d-block w-100"
-              title={getDisplayText(selected)}
+              title={getDisplayText(selected, false)}
               style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
             >
               {showIcon && <IconifyIcon icon={icon} className="fs-14 me-1 d-inline-block" style={{ verticalAlign: 'middle' }} />}
-              <span style={{ verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{getDisplayText(selected)}</span>
+              <span style={{ verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{getDisplayText(selected, true)}</span>
             </span>
           ) : (
             <span className="text-muted text-truncate text-start d-block w-100" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

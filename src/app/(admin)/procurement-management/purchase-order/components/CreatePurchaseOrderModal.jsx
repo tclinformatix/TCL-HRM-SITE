@@ -131,7 +131,7 @@ const CreatePurchaseOrderModal = ({
       setItemOptions(
         rawItems.map((item) => ({
           value: String(item.id),
-          label: `${item.name} (${item.sku || 'No SKU'})`,
+          label: item.sku ? `${item.name} (${item.sku})` : item.name,
         }))
       )
 
@@ -140,7 +140,7 @@ const CreatePurchaseOrderModal = ({
       setUomOptions(
         rawUoms.map((u) => ({
           value: String(u.id),
-          label: `${u.name} (${u.symbol})`,
+          label: u.symbol ? `${u.name} (${u.symbol})` : u.name,
         }))
       )
     } catch (err) {
@@ -244,10 +244,7 @@ const CreatePurchaseOrderModal = ({
       setError('Only Direct Purchase is supported at this moment.')
       return
     }
-    if (!supplierId) {
-      setError('Supplier is required.')
-      return
-    }
+    // Supplier is optional now
     if (!purchaseCurrencyId || !exchangeCurrencyId) {
       setError('Currencies are required.')
       return
@@ -283,6 +280,10 @@ const CreatePurchaseOrderModal = ({
     }
     if (Number(othersAmount) < 0) {
       setError('Others amount cannot be negative.')
+      return
+    }
+    if (Number(othersAmount) > 0 && !othersParticulars) {
+      setError('Others Particulars Description is required when Others Amount is provided.')
       return
     }
     if (lineItems.length === 0) {
@@ -328,14 +329,14 @@ const CreatePurchaseOrderModal = ({
       const payload = {
         company_id: companyId,
         po_creation_type: creationType,
-        supplier_id: supplierId,
+        supplier_id: supplierId ? Number(supplierId) : null,
         purchase_currency_id: Number(purchaseCurrencyId),
         exchange_currency_id: Number(exchangeCurrencyId),
         exchange_rate: Number(exchangeRate).toFixed(6),
         value_added_tax_percentage: Number(defaultVatPercent).toFixed(3),
         advance_income_tax_percentage: Number(defaultAitPercent).toFixed(3),
         discount_amount: Number(discountAmount).toFixed(3),
-        others_additional_particulars: othersParticulars || null,
+        others_additional_particulars: Number(othersAmount) > 0 ? (othersParticulars || null) : null,
         others_additional_particulars_amount: Number(othersAmount).toFixed(3),
         expected_delivery_date: expectedDeliveryDate,
         delivery_address: deliveryAddress,
@@ -455,8 +456,8 @@ const CreatePurchaseOrderModal = ({
                       onChange={(e) => setSupplierId(e.target.value)}
                       placeholder="Select Supplier..."
                       showIcon={false}
-                      required
                       disabled={submitting}
+                      truncateLength={28}
                     />
                   </Form.Group>
                 </Col>
@@ -640,18 +641,21 @@ const CreatePurchaseOrderModal = ({
                   </Form.Group>
                 </Col>
 
-                <Col md={12}>
-                  <Form.Group>
-                    <Form.Label className="fw-semibold">Others Particulars Description</Form.Label>
-                    <Form.Control
-                      type="text"
-                      placeholder="e.g. Shipping charges, handling fees..."
-                      value={othersParticulars}
-                      onChange={(e) => setOthersParticulars(e.target.value)}
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
+                {Number(othersAmount) > 0 && (
+                  <Col md={12}>
+                    <Form.Group>
+                      <Form.Label className="fw-semibold">Others Particulars Description <span className="text-danger">*</span></Form.Label>
+                      <Form.Control
+                        type="text"
+                        placeholder="e.g. Shipping charges, handling fees..."
+                        value={othersParticulars}
+                        onChange={(e) => setOthersParticulars(e.target.value)}
+                        required
+                        disabled={submitting}
+                      />
+                    </Form.Group>
+                  </Col>
+                )}
 
                 <Col md={12}>
                   <Form.Group>
@@ -731,6 +735,7 @@ const CreatePurchaseOrderModal = ({
                                 showIcon={false}
                                 compact
                                 disabled={submitting}
+                                truncateLength={30}
                               />
                               <Form.Control
                                 type="text"
@@ -771,6 +776,7 @@ const CreatePurchaseOrderModal = ({
                                     compact
                                     required
                                     disabled={submitting}
+                                    truncateLength={15}
                                   />
                                 </div>
                               </div>

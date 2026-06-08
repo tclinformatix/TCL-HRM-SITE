@@ -63,6 +63,7 @@ const PurchaseOrderFilters = ({
               placeholder="Select Company"
               showIcon={false}
               required
+              truncateLength={30}
             />
           </Col>
 
