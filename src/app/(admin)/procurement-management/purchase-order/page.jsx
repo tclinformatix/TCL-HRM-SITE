@@ -44,13 +44,13 @@ const PurchaseOrdersPage = () => {
   )
 
   // Query Params
-  const companyId = searchParams.get('company_id') || ''
   const status = searchParams.get('status') || ''
   const supplier = searchParams.get('supplier') || ''
   const rfq = searchParams.get('rfq') || ''
   const raisedForPo = searchParams.get('raised_for_po') || ''
   const dateFrom = searchParams.get('date_from') || ''
   const dateTo = searchParams.get('date_to') || ''
+  const poCreationType = searchParams.get('po_creation_type') || ''
   const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
   const searchTextFromUrl = searchParams.get('search') || ''
@@ -208,7 +208,7 @@ const PurchaseOrdersPage = () => {
       setPagination(EMPTY_PAGINATION)
       setSearchText('')
       await loadCompanyUtils(id)
-      patchUrl({ company_id: id }, ['status', 'supplier', 'rfq', 'raised_for_po', 'date_from', 'date_to', 'search', 'page'])
+      patchUrl({ company_id: id }, ['status', 'supplier', 'rfq', 'raised_for_po', 'date_from', 'date_to', 'po_creation_type', 'search', 'page'])
     },
     [loadCompanyUtils, patchUrl]
   )
@@ -223,7 +223,7 @@ const PurchaseOrdersPage = () => {
 
   const handleResetFilter = useCallback(() => {
     setSearchText('')
-    patchUrl({}, ['status', 'supplier', 'rfq', 'raised_for_po', 'date_from', 'date_to', 'search', 'page'])
+    patchUrl({}, ['status', 'supplier', 'rfq', 'raised_for_po', 'date_from', 'date_to', 'po_creation_type', 'search', 'page'])
   }, [patchUrl])
 
   const activeFilters = useMemo(() => {
@@ -234,13 +234,14 @@ const PurchaseOrdersPage = () => {
     if (raisedForPo) filters.raised_for_po = raisedForPo
     if (dateFrom) filters.date_from = dateFrom
     if (dateTo) filters.date_to = dateTo
+    if (poCreationType) filters.po_creation_type = poCreationType
     if (searchTextFromUrl) filters.search = searchTextFromUrl
     return filters
-  }, [status, supplier, rfq, raisedForPo, dateFrom, dateTo, searchTextFromUrl])
+  }, [status, supplier, rfq, raisedForPo, dateFrom, dateTo, poCreationType, searchTextFromUrl])
 
   const canResetFilter = useMemo(
-    () => Boolean(status || supplier || rfq || raisedForPo || dateFrom || dateTo || searchTextFromUrl),
-    [status, supplier, rfq, raisedForPo, dateFrom, dateTo, searchTextFromUrl]
+    () => Boolean(status || supplier || rfq || raisedForPo || dateFrom || dateTo || poCreationType || searchTextFromUrl),
+    [status, supplier, rfq, raisedForPo, dateFrom, dateTo, poCreationType, searchTextFromUrl]
   )
 
   // Fetch list on filter / pagination changes
@@ -323,6 +324,7 @@ const PurchaseOrdersPage = () => {
                 raised_for_po: raisedForPo,
                 date_from: dateFrom,
                 date_to: dateTo,
+                po_creation_type: poCreationType,
               }}
               onFilterChange={handleFilterChange}
               onResetFilter={handleResetFilter}

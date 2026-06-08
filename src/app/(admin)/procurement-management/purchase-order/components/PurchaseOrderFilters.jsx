@@ -123,6 +123,24 @@ const PurchaseOrderFilters = ({
             />
           </Col>
 
+          {/* Creation Type */}
+          <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
+            <UniversalSearchableDropdown
+              className="h-100 w-100 d-flex flex-column"
+              options={[
+                { value: 'direct', label: 'Direct' },
+                { value: 'from_raised_po', label: 'From Raised PO' },
+                { value: 'from_requisition', label: 'From Requisition' }
+              ]}
+              value={filters.po_creation_type || ''}
+              label="Creation Type"
+              onChange={(e) => onFilterChange('po_creation_type', e.target.value)}
+              placeholder="All Types"
+              showIcon={false}
+              disabled={!company}
+            />
+          </Col>
+
           {/* Date From */}
           <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
             <div className="w-100 d-flex flex-column h-100 justify-content-end">

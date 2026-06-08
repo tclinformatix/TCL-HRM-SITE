@@ -475,7 +475,7 @@ const CreatePurchaseOrderModal = ({
 
       const res = await purchaseOrderApi.create(payload)
       showToast('Purchase Order created successfully!', 'success')
-      onSuccess(res)
+      onSuccess(res?.data || res)
       onHide()
     } catch (err) {
       showToast(err.message || 'Failed to create Purchase Order.', 'danger')
