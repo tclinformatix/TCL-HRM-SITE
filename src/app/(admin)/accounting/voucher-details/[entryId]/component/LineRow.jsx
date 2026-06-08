@@ -16,6 +16,7 @@ import { journalLineApi } from '../../../voucher-management/utils/journalApi'
 
 const VoucherLineDropdown = ({
   compId,
+  coaEntityId = null,
   type, // 'account' or 'cost_center'
   value,
   onChange,
@@ -53,6 +54,11 @@ const VoucherLineDropdown = ({
       setLoading(true)
       try {
         const params = {}
+
+        if (coaEntityId != null) {
+          params.coa_entity_id = coaEntityId
+        }
+        
         if (type === 'account') {
           params.account_search = query
         } else {
@@ -162,6 +168,7 @@ const LineRow = ({
   onCancel,
   actionLoading = false, // disables / shows spinner on the submit button
   compId = null,
+  coaEntityId = null,
   serialNo = '',
 }) => {
   // ── Read mode ─────────────────────────────────────────────────────────
@@ -240,6 +247,7 @@ const LineRow = ({
     return (
       <VoucherLineDropdown
         compId={compId}
+        coaEntityId={coaEntityId}
         type={type}
         value={formData[field] ?? ''}
         onChange={(e) => onChange(field, e.target.value || '')}

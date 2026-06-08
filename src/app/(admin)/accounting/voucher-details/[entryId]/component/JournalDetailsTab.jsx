@@ -405,6 +405,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                             mode="edit"
                             line={line}
                             compId={compId}
+                            coaEntityId={entry?.coa_entity_id ?? null}
                             formData={editingData}
                             onChange={(f, v) => setEditingData((p) => ({ ...p, [f]: v }))}
                             onSubmit={() => handleSaveLine(line)}
@@ -438,6 +439,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                         <LineRow
                           mode="new"
                           compId={compId}
+                          coaEntityId={entry?.coa_entity_id ?? null}
                           formData={newLine}
                           onChange={(f, v) => setNewLine((p) => ({ ...p, [f]: v }))}
                           onSubmit={handleAddLine}

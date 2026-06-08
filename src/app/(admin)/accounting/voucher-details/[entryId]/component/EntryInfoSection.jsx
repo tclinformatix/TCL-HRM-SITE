@@ -142,8 +142,8 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                         ))}
                         <Col xs={12}><InfoField label="Reference"  value={entry.reference || "N/A"} /></Col>
                         <Col xs={12}><InfoField label="Narration" value={entry.narration || "N/A"} /></Col>
-                        {entry.reference && <Col xs={6} md={4}><InfoField label="Entity Type"  value={entry.coa_entity_type} /></Col>}
-                        {entry.coa_entity_id   && <Col xs={6} md={3}><InfoField label="Entity"       value={entry.coa_entity_name} /></Col>}
+                        {entry.coa_entity_id && <Col xs={6} md={4}><InfoField label="Entity Type"  value={entry.coa_entity_type} /></Col>}
+                        {entry.coa_entity_id   && <Col xs={6} md={3}><InfoField label="Entity Name"       value={entry.coa_entity_name || "N/A"} /></Col>}
                         {entry.reference_id    && <Col xs={6} md={3}><InfoField label="Reference ID" value={entry.reference_id}    /></Col>}
 
                         <Col xs={12}>
