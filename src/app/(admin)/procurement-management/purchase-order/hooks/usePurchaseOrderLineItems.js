@@ -191,15 +191,14 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     try {
       const payload = {
         purchase_order_id: id,
-        item_id: line.item,
-        order_unit_id: line.order_unit,
+        item_id: line.item || line.item_id,
+        order_unit_id: line.order_unit || line.order_unit_id,
         ordered_quantity: Number(line.ordered_quantity),
         unit_price: Number(line.unit_price),
         description: line.description || null,
         value_added_tax_percentage: Number(line.value_added_tax_percentage || 0),
         advance_income_tax_percentage: Number(line.advance_income_tax_percentage || 0),
         discount_amount: Number(line.discount_amount || 0),
-        tagged_requisition_line_id: line.tagged_requisition_line,
       }
       await purchaseOrderApi.createLineItem(payload)
       showToast('Line item included successfully.', 'success')
