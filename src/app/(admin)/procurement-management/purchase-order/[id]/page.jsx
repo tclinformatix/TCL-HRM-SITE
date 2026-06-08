@@ -11,6 +11,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
@@ -43,7 +44,29 @@ const PurchaseOrderDetailsPage = () => {
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
-  const [remarks, setRemarks] = useState('')
+  
+  // Updatable states
+  const [editSupplierId, setEditSupplierId] = useState('')
+  const [editTermsId, setEditTermsId] = useState('')
+  const [editTermsText, setEditTermsText] = useState('')
+  const [editExpectedDeliveryDate, setEditExpectedDeliveryDate] = useState('')
+  const [editDeliveryAddress, setEditDeliveryAddress] = useState('')
+  const [editRemarks, setEditRemarks] = useState('')
+  const [editExchangeRate, setEditExchangeRate] = useState('')
+  const [editPurchaseCurrencyId, setEditPurchaseCurrencyId] = useState('')
+  const [editExchangeCurrencyId, setEditExchangeCurrencyId] = useState('')
+  const [editOthersParticulars, setEditOthersParticulars] = useState('')
+  const [editOthersAmount, setEditOthersAmount] = useState('')
+  const [editVatPercentage, setEditVatPercentage] = useState('')
+  const [editAitPercentage, setEditAitPercentage] = useState('')
+  const [editDiscountAmount, setEditDiscountAmount] = useState('')
+
+  // Options states for dropdowns
+  const [supplierOptions, setSupplierOptions] = useState([])
+  const [currencyOptions, setCurrencyOptions] = useState([])
+  const [termsOptions, setTermsOptions] = useState([])
+  const [termsTemplatesList, setTermsTemplatesList] = useState([])
+
   const [submitting, setSubmitting] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [actionError, setActionError] = useState('')
@@ -61,7 +84,6 @@ const PurchaseOrderDetailsPage = () => {
       const res = await purchaseOrderApi.getDetails(id)
       const data = res?.data || res
       setRecord(data)
-      setRemarks(data?.remarks || '')
     } catch (err) {
       showToast(err.message || 'Failed to load purchase order details.', 'danger')
     } finally {
@@ -73,22 +95,138 @@ const PurchaseOrderDetailsPage = () => {
     fetchDetails()
   }, [fetchDetails])
 
-  // Save changes handler for remarks
-  const handleSaveRemarksInline = useCallback(async () => {
+  // Fetch dropdown utility options (suppliers, currencies, templates)
+  useEffect(() => {
+    if (!companyId) return
+    purchaseOrderApi
+      .getUtils({ company_id: companyId })
+      .then((data) => {
+        // Map suppliers
+        const rawSuppliers = data?.suppliers || []
+        setSupplierOptions(
+          rawSuppliers.map((s) => ({
+            value: String(s.id),
+            label: s.supplier_name,
+          }))
+        )
+
+        // Map currencies
+        const rawCurrencies = data?.currencies || []
+        setCurrencyOptions(
+          rawCurrencies.map((c) => ({
+            value: String(c.value),
+            label: c.code ? `${c.name} (${c.code})` : c.name,
+          }))
+        )
+
+        // Map terms and conditions
+        const rawTerms = data?.terms_and_conditions || []
+        setTermsTemplatesList(rawTerms)
+        setTermsOptions(
+          rawTerms.map((t) => ({
+            value: String(t.id),
+            label: t.name,
+          }))
+        )
+      })
+      .catch((err) => {
+        console.error('Failed to load edit configurations:', err)
+      })
+  }, [companyId])
+
+  // Toggle edit mode and load current values
+  const handleStartEdit = () => {
+    if (!record) return
+    setEditSupplierId(record.supplier ? String(record.supplier) : '')
+    setEditTermsId(record.terms_and_conditions_id ? String(record.terms_and_conditions_id) : '')
+    setEditTermsText(record.terms_and_conditions_text || '')
+    setEditExpectedDeliveryDate(record.expected_delivery_date || '')
+    setEditDeliveryAddress(record.delivery_address || '')
+    setEditRemarks(record.remarks || '')
+    setEditExchangeRate(record.exchange_rate || '1.000000')
+    setEditPurchaseCurrencyId(record.purchase_currency ? String(record.purchase_currency) : '')
+    setEditExchangeCurrencyId(record.exchange_currency ? String(record.exchange_currency) : '')
+    setEditOthersParticulars(record.others_additional_particulars || '')
+    setEditOthersAmount(record.others_additional_particulars_amount || '0.000')
+    setEditVatPercentage(record.value_added_tax_percentage || '0.000')
+    setEditAitPercentage(record.advance_income_tax_percentage || '0.000')
+    setEditDiscountAmount(record.discount_amount || '0.000')
+
+    setActionError('')
+    setEditMode(true)
+  }
+
+  // Handle template selection
+  const handleTermsTemplateChange = (e) => {
+    const val = e.target.value
+    setEditTermsId(val)
+    if (val) {
+      const template = termsTemplatesList.find((t) => String(t.id) === String(val))
+      if (template) {
+        setEditTermsText(template.text || '')
+      }
+    } else {
+      setEditTermsText('')
+    }
+  }
+
+  // Save changes handler
+  const handleSaveAllChanges = useCallback(async () => {
+    if (!editExpectedDeliveryDate) {
+      setActionError('Expected Delivery Date is required.')
+      return
+    }
+    if (!editTermsText.trim()) {
+      setActionError('Terms & Conditions Text is required.')
+      return
+    }
+
     setSubmitting(true)
     setActionError('')
     try {
-      const res = await purchaseOrderApi.update(id, { remarks })
+      const payload = {
+        supplier_id: editSupplierId || null,
+        terms_and_conditions_id: editTermsId ? Number(editTermsId) : null,
+        terms_and_conditions_text: editTermsText,
+        expected_delivery_date: editExpectedDeliveryDate,
+        delivery_address: editDeliveryAddress || null,
+        remarks: editRemarks || null,
+        exchange_rate: Number(editExchangeRate).toFixed(6),
+        purchase_currency_id: Number(editPurchaseCurrencyId),
+        exchange_currency_id: Number(editExchangeCurrencyId),
+        others_additional_particulars: Number(editOthersAmount) > 0 ? (editOthersParticulars || null) : null,
+        others_additional_particulars_amount: Number(editOthersAmount).toFixed(3),
+        value_added_tax_percentage: Number(editVatPercentage).toFixed(3),
+        advance_income_tax_percentage: Number(editAitPercentage).toFixed(3),
+        discount_amount: Number(editDiscountAmount).toFixed(3),
+      }
+      const res = await purchaseOrderApi.update(id, payload)
       const updated = res?.data || res
       setRecord(updated)
       setEditMode(false)
-      showToast('Remarks updated successfully.', 'success')
+      showToast('Purchase Order updated successfully.', 'success')
     } catch (err) {
-      setActionError(err.message || 'Failed to update remarks.')
+      setActionError(err.message || 'Failed to update Purchase Order.')
     } finally {
       setSubmitting(false)
     }
-  }, [id, remarks])
+  }, [
+    id,
+    editSupplierId,
+    editTermsId,
+    editTermsText,
+    editExpectedDeliveryDate,
+    editDeliveryAddress,
+    editRemarks,
+    editExchangeRate,
+    editPurchaseCurrencyId,
+    editExchangeCurrencyId,
+    editOthersParticulars,
+    editOthersAmount,
+    editVatPercentage,
+    editAitPercentage,
+    editDiscountAmount,
+  ])
 
   // Submit action handler
   const handleSubmitConfirm = useCallback(async () => {
@@ -157,6 +295,8 @@ const PurchaseOrderDetailsPage = () => {
   const canEdit = can.update && isEditable
   const canSubmit = record?.can_submit && can.submit
   const canCancel = record?.can_cancel && can.cancel
+  const creationMode = record?.po_creation_mode || record?.po_creation_type || '—'
+  const hasSignatories = record?.signatory_details && Object.keys(record.signatory_details).length > 0
 
   const items = useMemo(() => {
     if (!record) return []
@@ -211,14 +351,10 @@ const PurchaseOrderDetailsPage = () => {
                         variant="warning"
                         size="sm"
                         className="d-inline-flex align-items-center text-nowrap"
-                        onClick={() => {
-                          setRemarks(record?.remarks || '')
-                          setActionError('')
-                          setEditMode(true)
-                        }}
+                        onClick={handleStartEdit}
                       >
                         <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit Remarks
+                        Edit details
                       </Button>
                     )}
                     {canSubmit && (
@@ -264,7 +400,6 @@ const PurchaseOrderDetailsPage = () => {
                       size="sm"
                       onClick={() => {
                         setEditMode(false)
-                        setRemarks(record?.remarks || '')
                         setActionError('')
                       }}
                       disabled={submitting}
@@ -275,8 +410,8 @@ const PurchaseOrderDetailsPage = () => {
                       variant="primary"
                       size="sm"
                       className="d-inline-flex align-items-center text-nowrap"
-                      onClick={handleSaveRemarksInline}
-                      disabled={submitting}
+                      onClick={handleSaveAllChanges}
+                      disabled={submitting || !editExpectedDeliveryDate || !editTermsText.trim()}
                     >
                       {submitting ? (
                         <Spinner animation="border" size="sm" className="me-1" />
@@ -305,7 +440,7 @@ const PurchaseOrderDetailsPage = () => {
         {record && (
           <Row className="gy-4">
             {/* Info Cards */}
-            <Col lg={8}>
+            <Col xs={12}>
               <Card className="border shadow-none h-100">
                 <CardBody className="p-4">
                   <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
@@ -313,134 +448,374 @@ const PurchaseOrderDetailsPage = () => {
                     Overview
                   </h5>
 
-                  <Row className="gy-3">
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">PO Number</span>
-                      <span className="fw-semibold font-monospace">{record.po_no || '—'}</span>
-                    </Col>
+                  {editMode ? (
+                    <Row className="gy-3">
+                      {/* Fixed Metadata */}
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">PO Number</Form.Label>
+                          <Form.Control
+                            type="text"
+                            value={record.po_no || ''}
+                            disabled
+                          />
+                        </Form.Group>
+                      </Col>
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Creation Mode</span>
-                      <span className="text-dark fw-medium text-capitalize">
-                        {record.po_creation_type ? record.po_creation_type.replace(/_/g, ' ') : '—'}
-                      </span>
-                    </Col>
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">Creation Mode</Form.Label>
+                          <Form.Control
+                            type="text"
+                            value={creationMode ? creationMode.replace(/_/g, ' ').toUpperCase() : '—'}
+                            disabled
+                          />
+                        </Form.Group>
+                      </Col>
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Supplier</span>
-                      <span className="text-dark fw-medium">{record.supplier_name || '—'}</span>
-                    </Col>
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">Source Requisition</Form.Label>
+                          <Form.Control
+                            type="text"
+                            value={record.requisition_no || '—'}
+                            disabled
+                          />
+                        </Form.Group>
+                      </Col>
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Source Requisition</span>
-                      {record.requisition_id ? (
-                        <span
-                          className="requisition-no-link text-primary fw-semibold cursor-pointer font-monospace fs-14"
-                          onClick={() =>
-                            router.push(
-                              `/requisition-management/requisition-details/${record.requisition_id}?from=raised`
-                            )
-                          }
-                          title="Click to view Requisition Details"
-                        >
-                          {record.requisition_no || '—'}
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">Purchaser</Form.Label>
+                          <Form.Control
+                            type="text"
+                            value={record.purchaser_name || ''}
+                            disabled
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">Created By</Form.Label>
+                          <Form.Control
+                            type="text"
+                            value={`${record.created_by_name || ''} (${record.created_by || ''})`}
+                            disabled
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">Created At</Form.Label>
+                          <Form.Control
+                            type="text"
+                            value={record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : ''}
+                            disabled
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">Delivery Contact Person</Form.Label>
+                          <Form.Control
+                            type="text"
+                            value={
+                              record.delivery_contact_person_name
+                                ? `${record.delivery_contact_person_name} (${record.delivery_contact_person_contact_no || ''})`
+                                : '—'
+                            }
+                            disabled
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      {/* Separator */}
+                      <Col xs={12}>
+                        <hr className="my-2" />
+                        <h6 className="text-primary fw-semibold mb-0">Updatable Details</h6>
+                      </Col>
+
+                      {/* Updatable Fields */}
+                      <Col sm={6}>
+                        <Form.Group>
+                          <UniversalSearchableDropdown
+                            options={supplierOptions}
+                            value={editSupplierId}
+                            label="Supplier"
+                            onChange={(e) => setEditSupplierId(e.target.value)}
+                            placeholder="Select Supplier..."
+                            showIcon={false}
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">Expected Delivery Date <span className="text-danger">*</span></Form.Label>
+                          <Form.Control
+                            type="date"
+                            value={editExpectedDeliveryDate}
+                            onChange={(e) => setEditExpectedDeliveryDate(e.target.value)}
+                            required
+                            min={new Date().toISOString().split('T')[0]}
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <UniversalSearchableDropdown
+                            options={currencyOptions}
+                            value={editPurchaseCurrencyId}
+                            label="Purchase Currency"
+                            onChange={(e) => setEditPurchaseCurrencyId(e.target.value)}
+                            placeholder="Select Currency..."
+                            showIcon={false}
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <UniversalSearchableDropdown
+                            options={currencyOptions}
+                            value={editExchangeCurrencyId}
+                            label="Exchange Currency"
+                            onChange={(e) => setEditExchangeCurrencyId(e.target.value)}
+                            placeholder="Select Currency..."
+                            showIcon={false}
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">Exchange Rate</Form.Label>
+                          <Form.Control
+                            type="number"
+                            step="0.000001"
+                            value={editExchangeRate}
+                            onChange={(e) => setEditExchangeRate(e.target.value)}
+                            placeholder="1.000000"
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">VAT %</Form.Label>
+                          <Form.Control
+                            type="number"
+                            step="0.001"
+                            value={editVatPercentage}
+                            onChange={(e) => setEditVatPercentage(e.target.value)}
+                            placeholder="0.000"
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">AIT %</Form.Label>
+                          <Form.Control
+                            type="number"
+                            step="0.001"
+                            value={editAitPercentage}
+                            onChange={(e) => setEditAitPercentage(e.target.value)}
+                            placeholder="0.000"
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">Discount Amount</Form.Label>
+                          <Form.Control
+                            type="number"
+                            step="0.001"
+                            value={editDiscountAmount}
+                            onChange={(e) => setEditDiscountAmount(e.target.value)}
+                            placeholder="0.000"
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">Others Description</Form.Label>
+                          <Form.Control
+                            type="text"
+                            value={editOthersParticulars}
+                            onChange={(e) => setEditOthersParticulars(e.target.value)}
+                            placeholder="Additional particulars name..."
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">Others Amount</Form.Label>
+                          <Form.Control
+                            type="number"
+                            step="0.001"
+                            value={editOthersAmount}
+                            onChange={(e) => setEditOthersAmount(e.target.value)}
+                            placeholder="0.000"
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col xs={12}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">Delivery Address</Form.Label>
+                          <Form.Control
+                            as="textarea"
+                            rows={2}
+                            value={editDeliveryAddress}
+                            onChange={(e) => setEditDeliveryAddress(e.target.value)}
+                            placeholder="Enter delivery address..."
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col xs={12}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">Remarks</Form.Label>
+                          <Form.Control
+                            as="textarea"
+                            rows={3}
+                            value={editRemarks}
+                            onChange={(e) => setEditRemarks(e.target.value)}
+                            placeholder="Enter remarks..."
+                          />
+                        </Form.Group>
+                      </Col>
+                    </Row>
+                  ) : (
+                    <Row className="gy-3">
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">PO Number</span>
+                        <span className="fw-semibold font-monospace">{record.po_no || '—'}</span>
+                      </Col>
+
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Creation Mode</span>
+                        <span className="text-dark fw-medium text-capitalize">
+                          {creationMode ? creationMode.replace(/_/g, ' ') : '—'}
                         </span>
-                      ) : (
-                        <span className="text-dark fw-medium">{record.requisition_no || '—'}</span>
-                      )}
-                    </Col>
+                      </Col>
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Purchaser</span>
-                      <span className="text-dark fw-medium">{record.purchaser_name || '—'}</span>
-                    </Col>
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Supplier</span>
+                        <span className="text-dark fw-medium">{record.supplier_name || '—'}</span>
+                      </Col>
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Expected Delivery Date</span>
-                      <span className="text-dark fw-medium">
-                        {record.expected_delivery_date
-                          ? new Date(record.expected_delivery_date).toLocaleDateString('en-GB')
-                          : '—'}
-                      </span>
-                    </Col>
-
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Delivery Contact Person</span>
-                      <span className="text-dark fw-medium">
-                        {record.delivery_contact_person_name || '—'}
-                        {record.delivery_contact_person_contact_no && (
-                          <small className="text-muted ms-1">({record.delivery_contact_person_contact_no})</small>
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Source Requisition</span>
+                        {record.requisition_id ? (
+                          <span
+                            className="requisition-no-link text-primary fw-semibold cursor-pointer font-monospace fs-14"
+                            onClick={() =>
+                              router.push(
+                                `/requisition-management/requisition-details/${record.requisition_id}?from=raised`
+                              )
+                            }
+                            title="Click to view Requisition Details"
+                          >
+                            {record.requisition_no || '—'}
+                          </span>
+                        ) : (
+                          <span className="text-dark fw-medium">{record.requisition_no || '—'}</span>
                         )}
-                      </span>
-                    </Col>
+                      </Col>
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Created By</span>
-                      <span className="text-dark fw-medium">
-                        {record.created_by_name || '—'}
-                        {record.created_by && <small className="text-muted ms-1">({record.created_by})</small>}
-                      </span>
-                    </Col>
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Purchaser</span>
+                        <span className="text-dark fw-medium">{record.purchaser_name || '—'}</span>
+                      </Col>
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Created At</span>
-                      <span className="text-dark fw-medium">
-                        {record.created_at
-                          ? new Date(record.created_at).toLocaleString('en-GB')
-                          : '—'}
-                      </span>
-                    </Col>
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Expected Delivery Date</span>
+                        <span className="text-dark fw-medium">
+                          {record.expected_delivery_date
+                            ? new Date(record.expected_delivery_date).toLocaleDateString('en-GB')
+                            : '—'}
+                        </span>
+                      </Col>
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Exchange Rate</span>
-                      <span className="text-dark fw-medium">{record.exchange_rate || '1.000000'}</span>
-                    </Col>
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Delivery Contact Person</span>
+                        <span className="text-dark fw-medium">
+                          {record.delivery_contact_person_name || '—'}
+                          {record.delivery_contact_person_contact_no && (
+                            <small className="text-muted ms-1">({record.delivery_contact_person_contact_no})</small>
+                          )}
+                        </span>
+                      </Col>
 
-                    <Col xs={12}>
-                      <span className="text-muted d-block small mb-1">Delivery Address</span>
-                      <p className="text-dark fw-medium bg-light p-3 rounded mb-0 mt-1 border text-break">
-                        {record.delivery_address || <span className="text-muted italic">No delivery address provided.</span>}
-                      </p>
-                    </Col>
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Created By</span>
+                        <span className="text-dark fw-medium">
+                          {record.created_by_name || '—'}
+                          {record.created_by && <small className="text-muted ms-1">({record.created_by})</small>}
+                        </span>
+                      </Col>
 
-                    <Col xs={12}>
-                      <span className="text-muted d-block small mb-1">Remarks</span>
-                      {editMode ? (
-                        <Form.Control
-                          as="textarea"
-                          rows={4}
-                          value={remarks}
-                          onChange={(e) => setRemarks(e.target.value)}
-                          placeholder="Enter remarks here..."
-                        />
-                      ) : (
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Created At</span>
+                        <span className="text-dark fw-medium">
+                          {record.created_at
+                            ? new Date(record.created_at).toLocaleString('en-GB')
+                            : '—'}
+                        </span>
+                      </Col>
+
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Exchange Rate</span>
+                        <span className="text-dark fw-medium">{record.exchange_rate || '1.000000'}</span>
+                      </Col>
+
+                      <Col xs={12}>
+                        <span className="text-muted d-block small mb-1">Delivery Address</span>
+                        <p className="text-dark fw-medium bg-light p-3 rounded mb-0 mt-1 border text-break">
+                          {record.delivery_address || <span className="text-muted italic">No delivery address provided.</span>}
+                        </p>
+                      </Col>
+
+                      <Col xs={12}>
+                        <span className="text-muted d-block small mb-1">Remarks</span>
                         <p className="text-dark fw-medium bg-light p-3 rounded mb-0 mt-1 border text-break">
                           {record.remarks || <span className="text-muted italic">No remarks provided.</span>}
                         </p>
-                      )}
-                    </Col>
-                  </Row>
+                      </Col>
+                    </Row>
+                  )}
                 </CardBody>
               </Card>
             </Col>
 
             {/* Signatories panel */}
-            <Col lg={4}>
-              <SignatoryCard
-                signatory_details={record.signatory_details ?? {}}
-                signatory_history={record.signatory_history ?? {}}
-                objectId={record.id}
-                modelName="purchaseorder"
-                status={record.status}
-                uiPermissions={{
-                  ...can,
-                  canApprove: true,
-                  canReject: true,
-                  canSubmit: true,
-                }}
-                onActionSuccess={fetchDetails}
-              />
-            </Col>
+            {hasSignatories && (
+              <Col xs={12}>
+                <SignatoryCard
+                  signatory_details={record.signatory_details ?? {}}
+                  signatory_history={record.signatory_history ?? {}}
+                  objectId={record.id}
+                  modelName="purchaseorder"
+                  status={record.status}
+                  uiPermissions={{
+                    ...can,
+                    canApprove: true,
+                    canReject: true,
+                    canSubmit: true,
+                  }}
+                  onActionSuccess={fetchDetails}
+                />
+              </Col>
+            )}
 
             {/* Terms & Conditions Card */}
             <Col xs={12}>
@@ -450,9 +825,35 @@ const PurchaseOrderDetailsPage = () => {
                     <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-20" />
                     Terms & Conditions
                   </h5>
-                  <div className="bg-light p-3 rounded border text-break font-monospace fs-13" style={{ whiteSpace: 'pre-wrap' }}>
-                    {record.terms_and_conditions_text || 'No terms & conditions specified.'}
-                  </div>
+                  {editMode ? (
+                    <Row className="gy-3">
+                      <Col md={6}>
+                        <UniversalSearchableDropdown
+                          options={termsOptions}
+                          value={editTermsId}
+                          label="Terms & Conditions Template"
+                          onChange={handleTermsTemplateChange}
+                          placeholder="Select template..."
+                          showIcon={false}
+                        />
+                      </Col>
+                      <Col xs={12}>
+                        <Form.Label className="fw-semibold">Terms & Conditions Text <span className="text-danger">*</span></Form.Label>
+                        <Form.Control
+                          as="textarea"
+                          rows={6}
+                          value={editTermsText}
+                          onChange={(e) => setEditTermsText(e.target.value)}
+                          placeholder="Enter terms and conditions text..."
+                          required
+                        />
+                      </Col>
+                    </Row>
+                  ) : (
+                    <div className="bg-light p-3 rounded border text-break font-monospace fs-13" style={{ whiteSpace: 'pre-wrap' }}>
+                      {record.terms_and_conditions_text || 'No terms & conditions specified.'}
+                    </div>
+                  )}
                 </CardBody>
               </Card>
             </Col>
