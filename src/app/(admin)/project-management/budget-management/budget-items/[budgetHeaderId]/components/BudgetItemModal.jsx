@@ -413,7 +413,7 @@ const BudgetItemModal = ({
             onHide={() => setShowExceedConfirm(false)}
             onConfirm={handleConfirmSave}
             actionName="Save"
-            variant="warning"
+            variant="danger"
             message={`It already exceeds the BOQ Estimated Cost by ${exceedAmountText}, are you sure?`}
             itemName={modalItems.find(i => i.id === formData.boq_item)?.name}
         />
