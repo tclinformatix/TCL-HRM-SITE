@@ -214,4 +214,72 @@ export const purchaseOrderApi = {
     )
     return handleApiError(response)
   },
+
+  /**
+   * Line Item APIs
+   */
+  createLineItem: async (data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/create/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  fetchLineItems: async (purchaseOrderId) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/fetch/?purchase_order=${purchaseOrderId}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  updateLineItem: async (id, data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/${id}/update/`,
+      {
+        method: 'PATCH',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  deleteLineItem: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/${id}/delete/`,
+      {
+        method: 'DELETE',
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getLineItemHistory: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/${id}/get-po-line-item-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getLineItemModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/get-po-line-item-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
 }

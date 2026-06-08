@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Table, Badge, Spinner, Form, Alert } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Badge, Spinner, Form, Alert } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
@@ -13,6 +13,7 @@ import SignatoryCard from '@/components/signatory/SignatoryCard'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
+import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
@@ -38,6 +39,24 @@ const PurchaseOrderDetailsPage = () => {
       cancel: hasPermission('cancel'),
     }),
     [hasPermission]
+  )
+
+  // Line item permissions
+  const {
+    loading: lineItemsPermissionsLoading,
+    hasPermission: hasLineItemPermission,
+  } = usePagePermissions('purchase-order-line-items', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
+
+  const lineItemCan = useMemo(
+    () => ({
+      view: hasLineItemPermission('view'),
+      create: hasLineItemPermission('create'),
+      update: hasLineItemPermission('update'),
+      delete: hasLineItemPermission('delete'),
+      auditView: hasLineItemPermission('audit-view'),
+      auditViewModel: hasLineItemPermission('audit-view-model'),
+    }),
+    [hasLineItemPermission]
   )
 
   // State Management
@@ -75,6 +94,8 @@ const PurchaseOrderDetailsPage = () => {
   const historyModal = useModal()
   const submitModal = useModal()
   const cancelModal = useModal()
+
+
 
   // Fetch details
   const fetchDetails = useCallback(async () => {
@@ -133,6 +154,8 @@ const PurchaseOrderDetailsPage = () => {
         console.error('Failed to load edit configurations:', err)
       })
   }, [companyId])
+
+
 
   // Toggle edit mode and load current values
   const handleStartEdit = () => {
@@ -303,12 +326,18 @@ const PurchaseOrderDetailsPage = () => {
     return record.line_items || []
   }, [record])
 
-  if (permissionsLoading || loading) {
+
+
+  if (permissionsLoading || lineItemsPermissionsLoading || loading) {
     return (
       <LoadingComponent
         subName="Procurement Management"
         title="Purchase Order Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
+        message={
+          permissionsLoading || lineItemsPermissionsLoading
+            ? 'Checking Permissions...'
+            : 'Loading Details...'
+        }
       />
     )
   }
@@ -904,98 +933,18 @@ const PurchaseOrderDetailsPage = () => {
               </Card>
             </Col>
 
-            {/* Line Items Card */}
-            <Col xs={12}>
-              <Card className="border shadow-none">
-                <CardBody className="p-4">
-                  <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:checklist-minimalistic-broken" className="text-primary fs-20" />
-                    Purchase Line Items
-                    <Badge bg="light" text="dark" className="border ms-1">
-                      {items.length}
-                    </Badge>
-                  </h5>
-
-                  <div className="table-responsive">
-                    <Table className="table-sm table-bordered table-hover mb-0 align-middle fs-13">
-                      <thead className="table-light">
-                        <tr>
-                          <th style={{ width: 50 }} className="text-center">#</th>
-                          <th>Item Name</th>
-                          <th>SKU / Code</th>
-                          <th className="text-end" style={{ width: 100 }}>Ordered Qty</th>
-                          <th className="text-end" style={{ width: 110 }}>Unit Price</th>
-                          <th className="text-end" style={{ width: 90 }}>VAT %</th>
-                          <th className="text-end" style={{ width: 110 }}>VAT Amount</th>
-                          <th className="text-end" style={{ width: 90 }}>AIT %</th>
-                          <th className="text-end" style={{ width: 110 }}>AIT Amount</th>
-                          <th className="text-end" style={{ width: 100 }}>Discount</th>
-                          <th className="text-end" style={{ width: 120 }}>Line Total</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {items.length === 0 ? (
-                          <tr>
-                            <td colSpan={11} className="text-center py-5 text-muted">
-                              <IconifyIcon icon="solar:box-broken" className="fs-32 d-block mx-auto mb-2 opacity-50" />
-                              No line items for this purchase order.
-                            </td>
-                          </tr>
-                        ) : (
-                          items.map((item, index) => {
-                            const itemName = item.item_name || '—'
-                            const itemSku = item.item_sku || '—'
-                            const qty = item.ordered_quantity ?? 0
-                            const unitSymbol = item.unit_symbol || ''
-                            const rate = item.unit_price ?? 0
-                            const vatPercent = item.value_added_tax_percentage ?? 0
-                            const vatAmount = item.value_added_tax_amount ?? 0
-                            const aitPercent = item.advance_income_tax_percentage ?? 0
-                            const aitAmount = item.advance_income_tax_amount ?? 0
-                            const discount = item.discount_amount ?? 0
-                            const lineTotal = item.line_total ?? 0
-
-                            return (
-                              <tr key={item.id || index}>
-                                <td className="text-center text-muted">{index + 1}</td>
-                                <td className="fw-medium text-dark">
-                                  <div>{itemName}</div>
-                                  {item.description && (
-                                    <div className="text-muted small mt-1" style={{ fontSize: '11px' }}>
-                                      {item.description}
-                                    </div>
-                                  )}
-                                </td>
-                                <td className="font-monospace text-muted">{itemSku}</td>
-                                <td className="text-end fw-semibold text-dark">
-                                  {qty} {unitSymbol && <span className="text-muted small fw-normal">({unitSymbol})</span>}
-                                </td>
-                                <td className="text-end text-muted">{formatCurrency(rate)}</td>
-                                <td className="text-end text-muted">{Number(vatPercent).toFixed(1)}%</td>
-                                <td className="text-end text-muted">{formatCurrency(vatAmount)}</td>
-                                <td className="text-end text-muted">{Number(aitPercent).toFixed(1)}%</td>
-                                <td className="text-end text-muted">{formatCurrency(aitAmount)}</td>
-                                <td className="text-end text-muted">{formatCurrency(discount)}</td>
-                                <td className="text-end fw-semibold text-dark">{formatCurrency(lineTotal)}</td>
-                              </tr>
-                            )
-                          })
-                        )}
-                        {/* Financial Summaries inside table */}
-                        {items.length > 0 && (
-                          <tr>
-                            <td colSpan={10} className="text-end fw-bold align-middle bg-light-subtle py-2 fs-14">Grand Total:</td>
-                            <td className="text-end fw-bold align-middle bg-light-subtle text-primary pr-2 fs-14">
-                              {record.purchase_currency_code || 'BDT'} {formatCurrency(record.grand_total)}
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </Table>
-                  </div>
-                </CardBody>
-              </Card>
-            </Col>
+            {/* Line Items Card Component */}
+            <PurchaseOrderLineItemsSection
+              id={id}
+              companyId={companyId}
+              record={record}
+              items={items}
+              isEditable={isEditable}
+              creationMode={creationMode}
+              lineItemCan={lineItemCan}
+              formatCurrency={formatCurrency}
+              fetchDetails={fetchDetails}
+            />
           </Row>
         )}
 
@@ -1028,6 +977,8 @@ const PurchaseOrderDetailsPage = () => {
           submitting={actionLoading}
           error={actionError}
         />
+
+
 
         <style jsx global>{`
           .requisition-no-link:hover {
