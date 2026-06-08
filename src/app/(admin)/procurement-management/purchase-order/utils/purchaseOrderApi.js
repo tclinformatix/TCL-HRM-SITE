@@ -36,10 +36,12 @@ export const purchaseOrderApi = {
     const companyId = params.companyId || params.company_id
     const poCreationType = params.poCreationType || params.po_creation_type
     const raisedForPoId = params.raisedForPoId || params.raised_for_po_id
+    const requisitionPk = params.requisitionPk || params.requisition_pk || params.requisitionId || params.requisition_id
 
     if (companyId) queryParams.set('company_id', companyId)
     if (poCreationType) queryParams.set('po_creation_type', poCreationType)
     if (raisedForPoId) queryParams.set('raised_for_po_id', raisedForPoId)
+    if (requisitionPk) queryParams.set('requisition_pk', requisitionPk)
 
     const response = await fetch(
       `${API_BASE_URL}/api/procurement/utils/po/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,

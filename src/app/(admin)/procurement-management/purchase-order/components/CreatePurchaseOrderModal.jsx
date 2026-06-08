@@ -148,8 +148,10 @@ const CreatePurchaseOrderModal = ({
         }))
       )
 
-      // Map raised_for_po
-      const rawRaisedForPo = data?.raised_for_po || []
+      // Map raised_for_po / requisition
+      const rawRaisedForPo = mode === 'from_requisition'
+        ? (data?.requisition || [])
+        : (data?.raised_for_po || [])
       setRaisedForPoOptions(
         rawRaisedForPo.map((item) => ({
           value: String(item.id),
@@ -176,7 +178,8 @@ const CreatePurchaseOrderModal = ({
       const data = await purchaseOrderApi.getUtils({
         company_id: companyId,
         po_creation_type: creationType,
-        raised_for_po_id: val,
+        raised_for_po_id: creationType === 'from_requisition' ? undefined : val,
+        requisition_pk: creationType === 'from_requisition' ? val : undefined,
       })
       const rawLines = data?.requisition_lines || []
       setLineItems(
@@ -298,11 +301,11 @@ const CreatePurchaseOrderModal = ({
       setError('PO Creation Mode is required.')
       return
     }
-    if (!['direct', 'from_raised_po'].includes(creationType)) {
-      setError('Only Direct Purchase and From Raised PO modes are supported at this moment.')
+    if (!['direct', 'from_raised_po', 'from_requisition'].includes(creationType)) {
+      setError('Unsupported PO Creation Mode.')
       return
     }
-    if (creationType === 'from_raised_po' && !raisedForPoId) {
+    if (['from_raised_po', 'from_requisition'].includes(creationType) && !raisedForPoId) {
       setError('Requisition No is required.')
       return
     }
@@ -426,7 +429,7 @@ const CreatePurchaseOrderModal = ({
             advance_income_tax_percentage: Number(line.advance_income_tax_percentage).toFixed(3),
             discount_amount: Number(line.discount_amount).toFixed(3),
           }
-          if (creationType === 'from_raised_po') {
+          if (['from_raised_po', 'from_requisition'].includes(creationType)) {
             itemPayload.tagged_requisition_line_id = line.tagged_requisition_line_id
           }
           return itemPayload
@@ -471,7 +474,7 @@ const CreatePurchaseOrderModal = ({
           {/* PO Creation Mode Dropdown */}
           <div className="bg-light-subtle p-3 rounded border mb-3">
             <Row className="g-3">
-              <Col md={creationType === 'from_raised_po' ? 6 : 12}>
+              <Col md={['from_raised_po', 'from_requisition'].includes(creationType) ? 6 : 12}>
                 <Form.Group className="mb-0">
                   <UniversalSearchableDropdown
                     options={[
@@ -513,7 +516,7 @@ const CreatePurchaseOrderModal = ({
                 </Form.Group>
               </Col>
 
-              {creationType === 'from_raised_po' && (
+              {['from_raised_po', 'from_requisition'].includes(creationType) && (
                 <Col md={6}>
                   <Form.Group className="mb-0">
                     <UniversalSearchableDropdown
@@ -539,14 +542,7 @@ const CreatePurchaseOrderModal = ({
             </div>
           )}
 
-          {creationType === 'from_requisition' && (
-            <Alert variant="info" className="d-flex align-items-center gap-2 py-3">
-              <IconifyIcon icon="solar:info-circle-broken" className="fs-20 text-info" />
-              <span>Only <strong>Direct Purchase</strong> and <strong>From Raised PO</strong> modes are currently implemented. Please select one of these modes to continue.</span>
-            </Alert>
-          )}
-
-          {['direct', 'from_raised_po'].includes(creationType) && (
+          {['direct', 'from_raised_po', 'from_requisition'].includes(creationType) && (
             <>
 
           {/* Section 1: General PO Info */}
@@ -805,7 +801,7 @@ const CreatePurchaseOrderModal = ({
               </h5>
             </div>
 
-            {creationType === 'from_raised_po' && !raisedForPoId ? (
+            {['from_raised_po', 'from_requisition'].includes(creationType) && !raisedForPoId ? (
               <div className="text-center py-5 border border-dashed rounded bg-light">
                 <IconifyIcon icon="solar:document-add-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
                 <div className="text-muted fw-semibold fs-14">Please select a Requisition No above to load line items</div>
@@ -1096,7 +1092,7 @@ const CreatePurchaseOrderModal = ({
               submitting || 
               loadingOptions || 
               !creationType || 
-              (creationType === 'from_raised_po' && !raisedForPoId) ||
+              ((creationType === 'from_raised_po' || creationType === 'from_requisition') && !raisedForPoId) ||
               (creationType === 'direct' ? lineItems.length === 0 : lineItems.filter((li) => li.checked).length === 0)
             }
           >
