@@ -30,6 +30,7 @@ const UniversalSearchableDropdown = ({
   hidePlaceholderOption = false,
   style = {},
   truncateLength = 35,
+  loading=false
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
