@@ -19,23 +19,30 @@ export const usePurchaseOrderTableConfig = ({
           </span>
         ),
       },
-     
+      {
+        key: 'po_creation_mode',
+        label: 'Creation Type',
+        render: (value, row) => {
+          const mode = row.po_creation_mode || row.po_creation_type || '—'
+          return <span className="text-dark fw-medium text-capitalize">{mode.replace(/_/g, ' ')}</span>
+        },
+      },
       {
         key: 'requisition_no',
         label: 'Requisition No',
-        render: (value, row) => row.requisition_no || value || '—',
+        render: (value, row) => truncateText(row.requisition_no || value || '—',15),
       },
       {
         key: 'source_rfq',
         label: 'Source RFQ',
-        render: (value, row) => row.source_rfq_no || value || '—',
+        render: (value, row) => truncateText(row.source_rfq_no || value || '—',15),
       },
       {
         key: 'supplier_name',
         label: 'Supplier',
         render: (value, row) => (
           <div className="d-flex flex-column">
-            <span className="text-dark fw-medium">{truncateText(value || '—', 25)}</span>
+            <span className="text-dark fw-medium">{truncateText(value || '—', 20)}</span>
             {row.supplier_code && <small className="text-muted">{row.supplier_code}</small>}
           </div>
         ),
