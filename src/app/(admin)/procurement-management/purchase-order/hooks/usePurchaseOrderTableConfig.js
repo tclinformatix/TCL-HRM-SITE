@@ -21,9 +21,9 @@ export const usePurchaseOrderTableConfig = ({
       },
      
       {
-        key: 'requisition',
-        label: 'Requisition',
-        render: (value, row) => row.requisition_id || value || '—',
+        key: 'requisition_no',
+        label: 'Requisition No',
+        render: (value, row) => row.requisition_no || value || '—',
       },
       {
         key: 'source_rfq',

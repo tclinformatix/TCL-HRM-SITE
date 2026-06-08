@@ -244,7 +244,10 @@ const CreatePurchaseOrderModal = ({
       setError('Only Direct Purchase is supported at this moment.')
       return
     }
-    // Supplier is optional now
+    if (creationType === 'direct' && !supplierId) {
+      setError('Supplier is required for Direct Purchase.')
+      return
+    }
     if (!purchaseCurrencyId || !exchangeCurrencyId) {
       setError('Currencies are required.')
       return
@@ -329,7 +332,7 @@ const CreatePurchaseOrderModal = ({
       const payload = {
         company_id: companyId,
         po_creation_type: creationType,
-        supplier_id: supplierId ? Number(supplierId) : null,
+        supplier_id: supplierId || null,
         purchase_currency_id: Number(purchaseCurrencyId),
         exchange_currency_id: Number(exchangeCurrencyId),
         exchange_rate: Number(exchangeRate).toFixed(6),
@@ -456,6 +459,7 @@ const CreatePurchaseOrderModal = ({
                       onChange={(e) => setSupplierId(e.target.value)}
                       placeholder="Select Supplier..."
                       showIcon={false}
+                      required={creationType === 'direct'}
                       disabled={submitting}
                       truncateLength={28}
                     />
@@ -497,7 +501,13 @@ const CreatePurchaseOrderModal = ({
                       type="text"
                       placeholder="Enter phone number..."
                       value={deliveryContactPhone}
-                      onChange={(e) => setDeliveryContactPhone(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        const cleaned = val.startsWith('+') 
+                          ? '+' + val.slice(1).replace(/[^0-9]/g, '')
+                          : val.replace(/[^0-9]/g, '')
+                        setDeliveryContactPhone(cleaned)
+                      }}
                       disabled={submitting}
                     />
                   </Form.Group>
