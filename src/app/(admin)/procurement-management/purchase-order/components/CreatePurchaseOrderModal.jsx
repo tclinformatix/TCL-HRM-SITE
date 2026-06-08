@@ -309,8 +309,8 @@ const CreatePurchaseOrderModal = ({
       setError('Requisition No is required.')
       return
     }
-    if (creationType === 'direct' && !supplierId) {
-      setError('Supplier is required for Direct Purchase.')
+    if (!supplierId) {
+      setError('Supplier is required.')
       return
     }
     if (!purchaseCurrencyId || !exchangeCurrencyId) {
@@ -567,7 +567,7 @@ const CreatePurchaseOrderModal = ({
                       onChange={(e) => setSupplierId(e.target.value)}
                       placeholder="Select Supplier..."
                       showIcon={false}
-                      required={creationType === 'direct'}
+                      required
                       disabled={submitting}
                       truncateLength={28}
                     />
