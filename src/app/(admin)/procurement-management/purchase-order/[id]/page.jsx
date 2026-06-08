@@ -98,9 +98,11 @@ const PurchaseOrderDetailsPage = () => {
 
 
   // Fetch details
-  const fetchDetails = useCallback(async () => {
+  const fetchDetails = useCallback(async (showPageLoader = true) => {
     if (!id) return
-    setLoading(true)
+    if (showPageLoader) {
+      setLoading(true)
+    }
     try {
       const res = await purchaseOrderApi.getDetails(id)
       const data = res?.data || res
@@ -108,7 +110,9 @@ const PurchaseOrderDetailsPage = () => {
     } catch (err) {
       showToast(err.message || 'Failed to load purchase order details.', 'danger')
     } finally {
-      setLoading(false)
+      if (showPageLoader) {
+        setLoading(false)
+      }
     }
   }, [id])
 
@@ -117,10 +121,12 @@ const PurchaseOrderDetailsPage = () => {
   }, [fetchDetails])
 
   // Fetch dropdown utility options (suppliers, currencies, templates)
+  const activeCompanyId = companyId || record?.company_id || record?.company || ''
+
   useEffect(() => {
-    if (!companyId) return
+    if (!activeCompanyId) return
     purchaseOrderApi
-      .getUtils({ company_id: companyId })
+      .getUtils({ company_id: activeCompanyId })
       .then((data) => {
         // Map suppliers
         const rawSuppliers = data?.suppliers || []
@@ -146,22 +152,23 @@ const PurchaseOrderDetailsPage = () => {
         setTermsOptions(
           rawTerms.map((t) => ({
             value: String(t.id),
-            label: t.name,
+            label: t.title || t.name,
           }))
         )
       })
       .catch((err) => {
         console.error('Failed to load edit configurations:', err)
       })
-  }, [companyId])
+  }, [activeCompanyId])
 
 
 
   // Toggle edit mode and load current values
   const handleStartEdit = () => {
     if (!record) return
+    const currentTermsId = record.terms_and_conditions_id || record.terms_and_conditions || ''
     setEditSupplierId(record.supplier ? String(record.supplier) : '')
-    setEditTermsId(record.terms_and_conditions_id ? String(record.terms_and_conditions_id) : '')
+    setEditTermsId(currentTermsId ? String(currentTermsId) : '')
     setEditTermsText(record.terms_and_conditions_text || '')
     setEditExpectedDeliveryDate(record.expected_delivery_date || '')
     setEditDeliveryAddress(record.delivery_address || '')
@@ -936,7 +943,7 @@ const PurchaseOrderDetailsPage = () => {
             {/* Line Items Card Component */}
             <PurchaseOrderLineItemsSection
               id={id}
-              companyId={companyId}
+              companyId={activeCompanyId}
               record={record}
               items={items}
               isEditable={isEditable}

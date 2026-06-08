@@ -114,7 +114,7 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
         showToast('Line item updated successfully.', 'success')
       }
       lineItemModal.hide()
-      fetchDetails()
+      fetchDetails(false)
     } catch (err) {
       setActionError(err.message || 'Failed to save line item.')
     } finally {
@@ -148,7 +148,7 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
       await purchaseOrderApi.deleteLineItem(lineItemToDelete.id)
       showToast('Line item deleted successfully.', 'success')
       deleteLineItemModal.hide()
-      fetchDetails()
+      fetchDetails(false)
     } catch (err) {
       setActionError(err.message || 'Failed to delete line item.')
     } finally {

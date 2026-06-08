@@ -202,12 +202,7 @@ const PurchaseOrderLineItemsSection = ({
                   {items.length > 0 && (
                     <tr>
                       <td
-                        colSpan={
-                          creationMode === 'direct' &&
-                          (lineItemCan.update || lineItemCan.delete || lineItemCan.auditView)
-                            ? 11
-                            : 10
-                        }
+                        colSpan={10}
                         className="text-end fw-bold align-middle bg-light-subtle py-2 fs-14"
                       >
                         Grand Total:
@@ -215,6 +210,10 @@ const PurchaseOrderLineItemsSection = ({
                       <td className="text-end fw-bold align-middle bg-light-subtle text-primary pr-2 fs-14">
                         {record.purchase_currency_code || 'BDT'} {formatCurrency(record.grand_total)}
                       </td>
+                      {creationMode === 'direct' &&
+                        (lineItemCan.update || lineItemCan.delete || lineItemCan.auditView) && (
+                          <td className="bg-light-subtle" />
+                        )}
                     </tr>
                   )}
                 </tbody>
