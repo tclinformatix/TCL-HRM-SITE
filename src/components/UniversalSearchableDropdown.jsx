@@ -425,7 +425,7 @@ const UniversalSearchableDropdown = ({
           ) : selected ? (
             <span
               className="text-dark text-truncate text-start d-block w-100"
-              title={getDisplayText(selected)}
+              title={getDisplayText(selected, false)}
               style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
             >
               {showIcon && <IconifyIcon icon={icon} className="fs-14 me-1 d-inline-block" style={{ verticalAlign: 'middle' }} />}
