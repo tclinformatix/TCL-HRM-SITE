@@ -68,21 +68,19 @@ const PurchaseOrderLineItemsSection = ({
                   {items.length}
                 </Badge>
               </h5>
-              {creationMode === 'direct' && (
-                <div className="d-flex gap-2">
-                  {(lineItemCan.auditViewModel || lineItemCan.auditView) && (
-                    <Button
-                      variant="soft-secondary"
-                      size="sm"
-                      className="d-inline-flex align-items-center"
-                      onClick={handleViewModelHistory}
-                    >
-                      <IconifyIcon icon="solar:history-broken" className="me-1" />
-                      Model History
-                    </Button>
-                  )}
-                </div>
-              )}
+              <div className="d-flex gap-2">
+                {(lineItemCan.auditViewModel || lineItemCan.auditView) && (
+                  <Button
+                    variant="soft-secondary"
+                    size="sm"
+                    className="d-inline-flex align-items-center"
+                    onClick={handleViewModelHistory}
+                  >
+                    <IconifyIcon icon="solar:history-broken" className="me-1" />
+                    Model History
+                  </Button>
+                )}
+              </div>
             </div>
 
             <div className="table-responsive">
@@ -100,7 +98,7 @@ const PurchaseOrderLineItemsSection = ({
                     <th className="text-end" style={{ width: 110 }}>AIT Amount</th>
                     <th className="text-end" style={{ width: 100 }}>Discount</th>
                     <th className="text-end" style={{ width: 120 }}>Line Total</th>
-                    {(creationMode === 'direct' && (lineItemCan.update || lineItemCan.delete || lineItemCan.auditView)) && (
+                    {(lineItemCan.update || lineItemCan.auditView || (creationMode === 'direct' && lineItemCan.delete)) && (
                       <th style={{ width: 120 }} className="text-center">Actions</th>
                     )}
                   </tr>
@@ -110,8 +108,7 @@ const PurchaseOrderLineItemsSection = ({
                     <tr>
                       <td
                         colSpan={
-                          creationMode === 'direct' &&
-                          (lineItemCan.update || lineItemCan.delete || lineItemCan.auditView)
+                          lineItemCan.update || lineItemCan.auditView || (creationMode === 'direct' && lineItemCan.delete)
                             ? 12
                             : 11
                         }
@@ -157,8 +154,7 @@ const PurchaseOrderLineItemsSection = ({
                           <td className="text-end text-muted">{formatCurrency(aitAmount)}</td>
                           <td className="text-end text-muted">{formatCurrency(discount)}</td>
                           <td className="text-end fw-semibold text-dark">{formatCurrency(lineTotal)}</td>
-                          {(creationMode === 'direct' &&
-                            (lineItemCan.update || lineItemCan.delete || lineItemCan.auditView)) && (
+                          {(lineItemCan.update || lineItemCan.auditView || (creationMode === 'direct' && lineItemCan.delete)) && (
                             <td className="text-center">
                               <div className="d-flex justify-content-center gap-1">
                                 {lineItemCan.auditView && (
@@ -181,7 +177,7 @@ const PurchaseOrderLineItemsSection = ({
                                     <IconifyIcon icon="solar:pen-2-broken" />
                                   </Button>
                                 )}
-                                {lineItemCan.delete && isEditable && (
+                                {creationMode === 'direct' && lineItemCan.delete && isEditable && (
                                   <Button
                                     variant="soft-danger"
                                     size="xs"
@@ -210,10 +206,9 @@ const PurchaseOrderLineItemsSection = ({
                       <td className="text-end fw-bold align-middle bg-light-subtle text-primary pr-2 fs-14">
                         {record.purchase_currency_code || 'BDT'} {formatCurrency(record.grand_total)}
                       </td>
-                      {creationMode === 'direct' &&
-                        (lineItemCan.update || lineItemCan.delete || lineItemCan.auditView) && (
-                          <td className="bg-light-subtle" />
-                        )}
+                      {(lineItemCan.update || lineItemCan.auditView || (creationMode === 'direct' && lineItemCan.delete)) && (
+                        <td className="bg-light-subtle" />
+                      )}
                     </tr>
                   )}
                 </tbody>
@@ -284,7 +279,7 @@ const PurchaseOrderLineItemsSection = ({
                     placeholder="Select item..."
                     showIcon={false}
                     required
-                    disabled={submitting || lineItemModalMode === 'edit'}
+                    disabled={submitting || lineItemModalMode === 'edit' || creationMode !== 'direct'}
                   />
                 </Form.Group>
               </Col>
@@ -299,7 +294,7 @@ const PurchaseOrderLineItemsSection = ({
                     placeholder="Select unit..."
                     showIcon={false}
                     required
-                    disabled={submitting}
+                    disabled={submitting || creationMode !== 'direct'}
                   />
                 </Form.Group>
               </Col>
@@ -316,7 +311,7 @@ const PurchaseOrderLineItemsSection = ({
                     required
                     value={lineQty}
                     onChange={(e) => setLineQty(e.target.value)}
-                    disabled={submitting}
+                    disabled={submitting || creationMode !== 'direct'}
                     placeholder="Enter quantity..."
                   />
                 </Form.Group>
@@ -334,7 +329,7 @@ const PurchaseOrderLineItemsSection = ({
                     required
                     value={lineUnitPrice}
                     onChange={(e) => setLineUnitPrice(e.target.value)}
-                    disabled={submitting}
+                    disabled={submitting || creationMode !== 'direct'}
                     placeholder="Enter unit price..."
                   />
                 </Form.Group>
