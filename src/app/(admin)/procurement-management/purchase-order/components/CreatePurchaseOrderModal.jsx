@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Modal, Form, Row, Col, Table, Spinner, Alert, Card } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Table, Spinner, Alert } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -829,7 +829,47 @@ const CreatePurchaseOrderModal = ({
             )}
           </div>
 
-          {/* Section 2: Line Items */}
+          {/* Section 2: Terms & Conditions */}
+          <div className="bg-light-subtle p-3 rounded mb-3 border">
+            <h5 className="fs-14 fw-semibold text-dark mb-3 d-flex align-items-center gap-1 border-bottom pb-2">
+              <IconifyIcon icon="solar:document-text-broken" className="text-primary" />
+              Terms & Conditions
+            </h5>
+            <Row className="g-3">
+              <Col md={12}>
+                <Form.Group>
+                  <UniversalSearchableDropdown
+                    options={termsOptions}
+                    value={termsAndConditionsId}
+                    onChange={(e) => handleTermsChange(e.target.value)}
+                    label="Terms & Conditions Template"
+                    placeholder="Select Terms & Conditions template..."
+                    showIcon={false}
+                    required
+                    disabled={submitting || loadingOptions}
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={12}>
+                <Form.Group className="mb-0">
+                  <Form.Label className="fw-semibold">
+                    Terms & Conditions Text <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={4}
+                    placeholder="Select a template to load its terms & conditions text here. You can then edit it..."
+                    value={termsAndConditionsText}
+                    onChange={(e) => setTermsAndConditionsText(e.target.value)}
+                    required
+                    disabled={submitting}
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Section 3: Line Items */}
           <div className="bg-light-subtle p-3 rounded mb-3 border">
             <div className="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
               <h5 className="fs-14 fw-semibold text-dark mb-0 d-flex align-items-center gap-1">
@@ -1115,45 +1155,7 @@ const CreatePurchaseOrderModal = ({
             )}
           </div>
 
-          {/* Section 3: Terms & Conditions */}
-          <div className="bg-light-subtle p-3 rounded mb-3 border">
-            <h5 className="fs-14 fw-semibold text-dark mb-3 d-flex align-items-center gap-1 border-bottom pb-2">
-              <IconifyIcon icon="solar:document-text-broken" className="text-primary" />
-              Terms & Conditions
-            </h5>
-            <Row className="g-3">
-              <Col md={12}>
-                <Form.Group>
-                  <UniversalSearchableDropdown
-                    options={termsOptions}
-                    value={termsAndConditionsId}
-                    onChange={(e) => handleTermsChange(e.target.value)}
-                    label="Terms & Conditions Template"
-                    placeholder="Select Terms & Conditions template..."
-                    showIcon={false}
-                    required
-                    disabled={submitting || loadingOptions}
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={12}>
-                <Form.Group className="mb-0">
-                  <Form.Label className="fw-semibold">
-                    Terms & Conditions Text <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={4}
-                    placeholder="Select a template to load its terms & conditions text here. You can then edit it..."
-                    value={termsAndConditionsText}
-                    onChange={(e) => setTermsAndConditionsText(e.target.value)}
-                    required
-                    disabled={submitting}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-          </div>
+
 
         </>
       )}

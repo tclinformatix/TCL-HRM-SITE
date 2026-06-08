@@ -778,6 +778,52 @@ const PurchaseOrderDetailsPage = () => {
                         <span className="text-dark fw-medium">{record.exchange_rate || '1.000000'}</span>
                       </Col>
 
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Purchase Currency</span>
+                        <span className="text-dark fw-medium">{record.purchase_currency_code || '—'}</span>
+                      </Col>
+
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Exchange Currency</span>
+                        <span className="text-dark fw-medium">{record.exchange_currency_code || '—'}</span>
+                      </Col>
+
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">VAT %</span>
+                        <span className="text-dark fw-medium">
+                          {record.value_added_tax_percentage
+                            ? `${Number(record.value_added_tax_percentage).toFixed(3)}%`
+                            : '0.000%'}
+                        </span>
+                      </Col>
+
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">AIT %</span>
+                        <span className="text-dark fw-medium">
+                          {record.advance_income_tax_percentage
+                            ? `${Number(record.advance_income_tax_percentage).toFixed(3)}%`
+                            : '0.000%'}
+                        </span>
+                      </Col>
+
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Discount Amount</span>
+                        <span className="text-dark fw-medium">
+                          {record.discount_amount ? formatCurrency(record.discount_amount) : '0.00'}
+                        </span>
+                      </Col>
+
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">
+                          Others ({record.others_additional_particulars || 'Additional Charges'})
+                        </span>
+                        <span className="text-dark fw-medium">
+                          {record.others_additional_particulars_amount
+                            ? formatCurrency(record.others_additional_particulars_amount)
+                            : '0.00'}
+                        </span>
+                      </Col>
+
                       <Col xs={12}>
                         <span className="text-muted d-block small mb-1">Delivery Address</span>
                         <p className="text-dark fw-medium bg-light p-3 rounded mb-0 mt-1 border text-break">
