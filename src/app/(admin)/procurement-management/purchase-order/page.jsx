@@ -364,7 +364,7 @@ const PurchaseOrdersPage = () => {
 
         <RecordHistoryModal
           show={recordHistory.open}
-          fetchData={() => purchaseOrderApi.getStatusHistory(selectedRecord?.id)}
+          fetchData={() => purchaseOrderApi.getPoHistory(selectedRecord?.id)}
           onHide={() => {
             recordHistory.hide()
             setSelectedRecord(null)

@@ -14,6 +14,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
+import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
@@ -92,6 +93,7 @@ const PurchaseOrderDetailsPage = () => {
 
   // Modals state
   const historyModal = useModal()
+  const statusHistoryModal = useModal()
   const submitModal = useModal()
   const cancelModal = useModal()
 
@@ -416,15 +418,26 @@ const PurchaseOrderDetailsPage = () => {
                       </Button>
                     )}
                     {can.auditView && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={historyModal.show}
-                      >
-                        <IconifyIcon icon="solar:history-broken" className="me-1" />
-                        History
-                      </Button>
+                      <>
+                        <Button
+                          variant="info"
+                          size="sm"
+                          className="d-inline-flex align-items-center text-nowrap"
+                          onClick={statusHistoryModal.show}
+                        >
+                          <IconifyIcon icon="solar:document-bold-duotone" className="me-1" />
+                          Status History
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="d-inline-flex align-items-center text-nowrap"
+                          onClick={historyModal.show}
+                        >
+                          <IconifyIcon icon="solar:history-broken" className="me-1" />
+                          History
+                        </Button>
+                      </>
                     )}
                   </>
                 )}
@@ -958,9 +971,16 @@ const PurchaseOrderDetailsPage = () => {
         {/* Modals */}
         <RecordHistoryModal
           show={historyModal.open}
-          fetchData={() => purchaseOrderApi.getStatusHistory(id)}
+          fetchData={() => purchaseOrderApi.getPoHistory(id)}
           onHide={historyModal.hide}
           modelName="Purchase Order"
+        />
+
+        <PurchaseOrderStatusHistoryModal
+          show={statusHistoryModal.open}
+          onHide={statusHistoryModal.hide}
+          poId={id}
+          poNo={record?.po_no}
         />
 
         <ActionConfirmModal
