@@ -897,24 +897,7 @@ const PurchaseOrderDetailsPage = () => {
             </Col>
 
             {/* Signatories panel */}
-            {hasSignatories && (
-              <Col xs={12}>
-                <SignatoryCard
-                  signatory_details={record.signatory_details ?? {}}
-                  signatory_history={record.signatory_history ?? {}}
-                  objectId={record.id}
-                  modelName="purchaseorder"
-                  status={record.status}
-                  uiPermissions={{
-                    ...can,
-                    canApprove: true,
-                    canReject: true,
-                    canSubmit: true,
-                  }}
-                  onActionSuccess={fetchDetails}
-                />
-              </Col>
-            )}
+            
 
             {/* Terms & Conditions Card */}
             <Col xs={12}>
@@ -969,6 +952,24 @@ const PurchaseOrderDetailsPage = () => {
               formatCurrency={formatCurrency}
               fetchDetails={fetchDetails}
             />
+            {hasSignatories && (
+              <Col xs={12}>
+                <SignatoryCard
+                  signatory_details={record.signatory_details ?? {}}
+                  signatory_history={record.signatory_history ?? {}}
+                  objectId={record.id}
+                  modelName="purchaseorder"
+                  status={record.status}
+                  uiPermissions={{
+                    ...can,
+                    canApprove: true,
+                    canReject: true,
+                    canSubmit: true,
+                  }}
+                  onActionSuccess={fetchDetails}
+                />
+              </Col>
+            )}
           </Row>
         )}
 

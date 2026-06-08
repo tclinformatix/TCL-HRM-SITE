@@ -238,10 +238,10 @@ const PurchaseOrderLineItemsSection = ({
           <Card className="border shadow-none">
             <CardBody className="p-4">
               <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-                <h5 className="card-title text-warning mb-0 fw-semibold d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:close-circle-broken" className="text-warning fs-20" />
+                <h5 className="card-title text-danger mb-0 fw-semibold d-flex align-items-center gap-2">
+                  <IconifyIcon icon="solar:close-circle-broken" className="text-danger fs-20" />
                   Excluded Requisition Lines
-                  <Badge bg="warning" className="bg-opacity-10 text-warning border border-warning-subtle ms-1">
+                  <Badge bg="danger" className="bg-opacity-10 text-danger border border-danger-subtle ms-1">
                     {record.excluded_lines.length}
                   </Badge>
                 </h5>
