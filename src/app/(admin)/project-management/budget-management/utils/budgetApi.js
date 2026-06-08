@@ -263,7 +263,7 @@ export const budgetLineApi = {
      */
     delete: async (id) => {
         const response = await fetch(
-            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/update-boq-budgeting-line/`,
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/delete-boq-budgeting-line/`,
             { method: 'DELETE', headers: getHeaders() }
         );
         return handleApiError(response);
