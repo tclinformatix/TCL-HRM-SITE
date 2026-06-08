@@ -235,7 +235,7 @@ const PurchaseOrderLineItemsSection = ({
 
       {creationMode !== 'direct' && record?.excluded_lines?.length > 0 && (
         <Col xs={12} className="mt-4">
-          <Card className="border border-warning shadow-none bg-light-subtle bg-opacity-10">
+          <Card className="border shadow-none">
             <CardBody className="p-4">
               <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                 <h5 className="card-title text-warning mb-0 fw-semibold d-flex align-items-center gap-2">
@@ -280,7 +280,7 @@ const PurchaseOrderLineItemsSection = ({
                       return (
                         <tr key={line.id || index} className="text-muted">
                           <td className="text-center">{index + 1}</td>
-                          <td className="text-decoration-line-through">
+                          <td>
                             <div>{itemName}</div>
                             {line.description && (
                               <div className="text-muted small mt-1" style={{ fontSize: '11px' }}>
@@ -288,7 +288,7 @@ const PurchaseOrderLineItemsSection = ({
                               </div>
                             )}
                           </td>
-                          <td className="font-monospace text-decoration-line-through">{itemSku}</td>
+                          <td className="font-monospace">{itemSku}</td>
                           <td className="text-end">
                             {qty} {unitSymbol && <span>({unitSymbol})</span>}
                           </td>
