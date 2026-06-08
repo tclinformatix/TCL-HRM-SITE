@@ -266,7 +266,7 @@ const ProjectTypesPage = () => {
     return (
         <PageAccessGuard featureName="project-types" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Project Type Management" />
+                <PageTitle subName="Project Management" title="Project Type" />
 
                 {/* ── Alert ───────────────────────────────────────────── */}
                 {alert.show && (
