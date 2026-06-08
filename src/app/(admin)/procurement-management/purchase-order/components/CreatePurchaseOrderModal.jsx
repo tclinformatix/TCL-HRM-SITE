@@ -24,9 +24,11 @@ const CreatePurchaseOrderModal = ({
   const [employeeOptions, setEmployeeOptions] = useState([])
   const [itemOptions, setItemOptions] = useState([])
   const [uomOptions, setUomOptions] = useState([])
+  const [raisedForPoOptions, setRaisedForPoOptions] = useState([])
 
   // Parent PO Form Fields
   const [creationType, setCreationType] = useState('')
+  const [raisedForPoId, setRaisedForPoId] = useState('')
   const [supplierId, setSupplierId] = useState('')
   const [purchaseCurrencyId, setPurchaseCurrencyId] = useState('')
   const [exchangeCurrencyId, setExchangeCurrencyId] = useState('')
@@ -50,6 +52,8 @@ const CreatePurchaseOrderModal = ({
   useEffect(() => {
     if (show) {
       setCreationType('')
+      setRaisedForPoId('')
+      setRaisedForPoOptions([])
       setSupplierId('')
       setPurchaseCurrencyId('')
       setExchangeCurrencyId('')
@@ -143,12 +147,62 @@ const CreatePurchaseOrderModal = ({
           label: u.symbol ? `${u.name} (${u.symbol})` : u.name,
         }))
       )
+
+      // Map raised_for_po
+      const rawRaisedForPo = data?.raised_for_po || []
+      setRaisedForPoOptions(
+        rawRaisedForPo.map((item) => ({
+          value: String(item.id),
+          label: item.requisition_no,
+        }))
+      )
     } catch (err) {
       setError(err.message || 'Failed to load configuration options.')
     } finally {
       setLoadingOptions(false)
     }
   }, [companyId])
+
+  // Fetch requisition lines when a Requisition No is selected
+  const handleRaisedForPoChange = async (val) => {
+    setRaisedForPoId(val)
+    if (!val) {
+      setLineItems([])
+      return
+    }
+    setLoadingOptions(true)
+    setError('')
+    try {
+      const data = await purchaseOrderApi.getUtils({
+        company_id: companyId,
+        po_creation_type: creationType,
+        raised_for_po_id: val,
+      })
+      const rawLines = data?.requisition_lines || []
+      setLineItems(
+        rawLines.map((line) => ({
+          checked: true,
+          item_id: line.requisition_item,
+          item_name: line.item_name,
+          item_sku: line.item_sku,
+          order_unit_id: line.unit,
+          unit_name: line.unit_name,
+          unit_symbol: line.unit_symbol,
+          ordered_quantity: line.requisition_quantity || '1',
+          unit_price: line.unit_price || '0.00',
+          description: line.specification || '',
+          value_added_tax_percentage: defaultVatPercent,
+          advance_income_tax_percentage: defaultAitPercent,
+          discount_amount: '0.000',
+          tagged_requisition_line_id: line.id,
+        }))
+      )
+    } catch (err) {
+      setError(err.message || 'Failed to load requisition lines.')
+    } finally {
+      setLoadingOptions(false)
+    }
+  }
 
   // Manage direct mode line items
   const addLineItem = () => {
@@ -199,7 +253,11 @@ const CreatePurchaseOrderModal = ({
     let aitAmount = 0
     let itemDiscounts = 0
 
-    lineItems.forEach((item) => {
+    const activeLines = creationType === 'direct'
+      ? lineItems
+      : lineItems.filter((item) => item.checked)
+
+    activeLines.forEach((item) => {
       const qty = Number(item.ordered_quantity) || 0
       const price = Number(item.unit_price) || 0
       const lineSubtotal = qty * price
@@ -224,7 +282,7 @@ const CreatePurchaseOrderModal = ({
       itemDiscounts,
       grandTotal: Math.max(0, grandTotal),
     }
-  }, [lineItems, discountAmount, othersAmount])
+  }, [lineItems, discountAmount, othersAmount, creationType])
 
   // Submit Handler
   const handleSubmit = async (e) => {
@@ -240,8 +298,12 @@ const CreatePurchaseOrderModal = ({
       setError('PO Creation Mode is required.')
       return
     }
-    if (creationType !== 'direct') {
-      setError('Only Direct Purchase is supported at this moment.')
+    if (!['direct', 'from_raised_po'].includes(creationType)) {
+      setError('Only Direct Purchase and From Raised PO modes are supported at this moment.')
+      return
+    }
+    if (creationType === 'from_raised_po' && !raisedForPoId) {
+      setError('Requisition No is required.')
       return
     }
     if (creationType === 'direct' && !supplierId) {
@@ -289,14 +351,19 @@ const CreatePurchaseOrderModal = ({
       setError('Others Particulars Description is required when Others Amount is provided.')
       return
     }
-    if (lineItems.length === 0) {
-      setError('Please add at least one line item.')
+
+    const activeLineItems = creationType === 'direct'
+      ? lineItems
+      : lineItems.filter((line) => line.checked)
+
+    if (activeLineItems.length === 0) {
+      setError('Please add or select at least one line item.')
       return
     }
 
     // Validate line items
-    for (let i = 0; i < lineItems.length; i++) {
-      const line = lineItems[i]
+    for (let i = 0; i < activeLineItems.length; i++) {
+      const line = activeLineItems[i]
       if (!line.item_id) {
         setError(`Item is missing at row ${i + 1}.`)
         return
@@ -332,6 +399,7 @@ const CreatePurchaseOrderModal = ({
       const payload = {
         company_id: companyId,
         po_creation_type: creationType,
+        raised_for_po_id: creationType === 'from_raised_po' ? Number(raisedForPoId) : null,
         supplier_id: supplierId || null,
         purchase_currency_id: Number(purchaseCurrencyId),
         exchange_currency_id: Number(exchangeCurrencyId),
@@ -347,16 +415,22 @@ const CreatePurchaseOrderModal = ({
         delivery_contact_person_contact_no: deliveryContactPhone || null,
         terms_and_conditions_id: null,
         remarks: remarks || null,
-        line_items: lineItems.map((line) => ({
-          item_id: line.item_id,
-          order_unit_id: line.order_unit_id,
-          ordered_quantity: Number(line.ordered_quantity).toFixed(3),
-          unit_price: Number(line.unit_price).toFixed(3),
-          description: line.description || null,
-          value_added_tax_percentage: Number(line.value_added_tax_percentage).toFixed(3),
-          advance_income_tax_percentage: Number(line.advance_income_tax_percentage).toFixed(3),
-          discount_amount: Number(line.discount_amount).toFixed(3),
-        })),
+        line_items: activeLineItems.map((line) => {
+          const itemPayload = {
+            item_id: line.item_id,
+            order_unit_id: line.order_unit_id,
+            ordered_quantity: Number(line.ordered_quantity).toFixed(3),
+            unit_price: Number(line.unit_price).toFixed(3),
+            description: line.description || null,
+            value_added_tax_percentage: Number(line.value_added_tax_percentage).toFixed(3),
+            advance_income_tax_percentage: Number(line.advance_income_tax_percentage).toFixed(3),
+            discount_amount: Number(line.discount_amount).toFixed(3),
+          }
+          if (creationType === 'from_raised_po') {
+            itemPayload.tagged_requisition_line_id = line.tagged_requisition_line_id
+          }
+          return itemPayload
+        }),
       }
 
       const res = await purchaseOrderApi.create(payload)
@@ -396,28 +470,66 @@ const CreatePurchaseOrderModal = ({
 
           {/* PO Creation Mode Dropdown */}
           <div className="bg-light-subtle p-3 rounded border mb-3">
-            <Form.Group className="mb-0">
-              <UniversalSearchableDropdown
-                options={[
-                  { label: 'Direct Purchase', value: 'direct' },
-                  { label: 'From Requisition', value: 'from_requisition' },
-                  { label: 'From Raised PO', value: 'from_raised_po' }
-                ]}
-                value={creationType}
-                onChange={(e) => {
-                  const mode = e.target.value
-                  setCreationType(mode)
-                  if (mode) {
-                    loadOptions(mode)
-                  }
-                }}
-                label="PO Creation Mode"
-                placeholder="Select PO Creation Mode..."
-                showIcon={false}
-                required
-                disabled={submitting}
-              />
-            </Form.Group>
+            <Row className="g-3">
+              <Col md={creationType === 'from_raised_po' ? 6 : 12}>
+                <Form.Group className="mb-0">
+                  <UniversalSearchableDropdown
+                    options={[
+                      { label: 'Direct Purchase', value: 'direct' },
+                      { label: 'From Requisition', value: 'from_requisition' },
+                      { label: 'From Raised PO', value: 'from_raised_po' }
+                    ]}
+                    value={creationType}
+                    onChange={(e) => {
+                      const mode = e.target.value
+                      setCreationType(mode)
+                      setRaisedForPoId('')
+                      if (mode === 'direct') {
+                        setLineItems([
+                          {
+                            item_id: '',
+                            order_unit_id: '',
+                            ordered_quantity: '1',
+                            unit_price: '0.00',
+                            description: '',
+                            value_added_tax_percentage: defaultVatPercent,
+                            advance_income_tax_percentage: defaultAitPercent,
+                            discount_amount: '0.000',
+                          },
+                        ])
+                      } else {
+                        setLineItems([])
+                      }
+                      if (mode) {
+                        loadOptions(mode)
+                      }
+                    }}
+                    label="PO Creation Mode"
+                    placeholder="Select PO Creation Mode..."
+                    showIcon={false}
+                    required
+                    disabled={submitting}
+                  />
+                </Form.Group>
+              </Col>
+
+              {creationType === 'from_raised_po' && (
+                <Col md={6}>
+                  <Form.Group className="mb-0">
+                    <UniversalSearchableDropdown
+                      options={raisedForPoOptions}
+                      value={raisedForPoId}
+                      label="Requisition No"
+                      onChange={(e) => handleRaisedForPoChange(e.target.value)}
+                      placeholder="Select Requisition No..."
+                      showIcon={false}
+                      required
+                      disabled={submitting || loadingOptions}
+                    />
+                  </Form.Group>
+                </Col>
+              )}
+            </Row>
           </div>
 
           {!creationType && (
@@ -427,14 +539,14 @@ const CreatePurchaseOrderModal = ({
             </div>
           )}
 
-          {creationType && creationType !== 'direct' && (
+          {creationType === 'from_requisition' && (
             <Alert variant="info" className="d-flex align-items-center gap-2 py-3">
               <IconifyIcon icon="solar:info-circle-broken" className="fs-20 text-info" />
-              <span>Only <strong>Direct Purchase</strong> mode is currently implemented. Please select "Direct Purchase" to continue.</span>
+              <span>Only <strong>Direct Purchase</strong> and <strong>From Raised PO</strong> modes are currently implemented. Please select one of these modes to continue.</span>
             </Alert>
           )}
 
-          {creationType === 'direct' && (
+          {['direct', 'from_raised_po'].includes(creationType) && (
             <>
 
           {/* Section 1: General PO Info */}
@@ -693,19 +805,26 @@ const CreatePurchaseOrderModal = ({
               </h5>
             </div>
 
-            {lineItems.length === 0 ? (
+            {creationType === 'from_raised_po' && !raisedForPoId ? (
+              <div className="text-center py-5 border border-dashed rounded bg-light">
+                <IconifyIcon icon="solar:document-add-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
+                <div className="text-muted fw-semibold fs-14">Please select a Requisition No above to load line items</div>
+              </div>
+            ) : lineItems.length === 0 ? (
               <div className="text-center py-5 border border-dashed rounded bg-light">
                 <IconifyIcon icon="solar:playlist-2-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
                 <div className="text-muted fw-semibold fs-14 mb-3">No items added to this Purchase Order</div>
-                <Button
-                  variant="soft-primary"
-                  size="sm"
-                  onClick={addLineItem}
-                  disabled={submitting || loadingOptions}
-                >
-                  <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                  Add First Item
-                </Button>
+                {creationType === 'direct' && (
+                  <Button
+                    variant="soft-primary"
+                    size="sm"
+                    onClick={addLineItem}
+                    disabled={submitting || loadingOptions}
+                  >
+                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                    Add First Item
+                  </Button>
+                )}
               </div>
             ) : (
               <div className="table-responsive">
@@ -733,28 +852,54 @@ const CreatePurchaseOrderModal = ({
                       const ait = (sub * aitPercent) / 100
                       const itemTotal = Math.max(0, sub + vat - ait - discount)
 
+                      const isDirect = creationType === 'direct'
+
                       return (
-                        <tr key={index} className="po-line-row">
+                        <tr 
+                          key={index} 
+                          className="po-line-row"
+                          style={{ opacity: (!isDirect && !item.checked) ? 0.6 : 1 }}
+                        >
                           {/* Item Selector & Description */}
                           <td>
                             <div className="d-flex flex-column gap-1">
-                              <UniversalSearchableDropdown
-                                options={itemOptions}
-                                value={item.item_id}
-                                onChange={(e) => updateLineItem(index, 'item_id', e.target.value)}
-                                placeholder="Choose Item..."
-                                showIcon={false}
-                                compact
-                                disabled={submitting}
-                                truncateLength={30}
-                              />
+                              {!isDirect ? (
+                                <div className="d-flex align-items-center gap-2 mb-1">
+                                  <Form.Check
+                                    type="checkbox"
+                                    checked={!!item.checked}
+                                    onChange={(e) => {
+                                      updateLineItem(index, 'checked', e.target.checked)
+                                    }}
+                                    disabled={submitting}
+                                    id={`po-line-chk-${index}`}
+                                  />
+                                  <label 
+                                    htmlFor={`po-line-chk-${index}`} 
+                                    className="fw-semibold text-dark mb-0 cursor-pointer"
+                                  >
+                                    {item.item_name} {item.item_sku && `(${item.item_sku})`}
+                                  </label>
+                                </div>
+                              ) : (
+                                <UniversalSearchableDropdown
+                                  options={itemOptions}
+                                  value={item.item_id}
+                                  onChange={(e) => updateLineItem(index, 'item_id', e.target.value)}
+                                  placeholder="Choose Item..."
+                                  showIcon={false}
+                                  compact
+                                  disabled={submitting}
+                                  truncateLength={30}
+                                />
+                              )}
                               <Form.Control
                                 type="text"
                                 placeholder="Specs / Line remarks..."
                                 value={item.description || ''}
                                 onChange={(e) => updateLineItem(index, 'description', e.target.value)}
                                 className="form-control-sm mt-1"
-                                disabled={submitting}
+                                disabled={submitting || (!isDirect && !item.checked)}
                               />
                             </div>
                           </td>
@@ -771,25 +916,31 @@ const CreatePurchaseOrderModal = ({
                                   value={item.ordered_quantity}
                                   onChange={(e) => updateLineItem(index, 'ordered_quantity', e.target.value)}
                                   className="form-control-sm"
-                                  required
-                                  disabled={submitting}
+                                  required={isDirect || item.checked}
+                                  disabled={submitting || (!isDirect && !item.checked)}
                                 />
                               </div>
                               <div className="d-flex align-items-center gap-1">
                                 <span className="text-muted fs-11" style={{ minWidth: '32px' }}>UOM:</span>
-                                <div style={{ flex: 1 }}>
-                                  <UniversalSearchableDropdown
-                                    options={uomOptions}
-                                    value={item.order_unit_id}
-                                    onChange={(e) => updateLineItem(index, 'order_unit_id', e.target.value)}
-                                    placeholder="Choose UOM"
-                                    showIcon={false}
-                                    compact
-                                    required
-                                    disabled={submitting}
-                                    truncateLength={15}
-                                  />
-                                </div>
+                                {!isDirect ? (
+                                  <span className="badge bg-secondary-subtle text-secondary py-1 px-2 border fs-12 w-100 text-start text-truncate">
+                                    {item.unit_name || item.unit_symbol || '—'}
+                                  </span>
+                                ) : (
+                                  <div style={{ flex: 1 }}>
+                                    <UniversalSearchableDropdown
+                                      options={uomOptions}
+                                      value={item.order_unit_id}
+                                      onChange={(e) => updateLineItem(index, 'order_unit_id', e.target.value)}
+                                      placeholder="Choose UOM"
+                                      showIcon={false}
+                                      compact
+                                      required
+                                      disabled={submitting}
+                                      truncateLength={15}
+                                    />
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </td>
@@ -806,8 +957,8 @@ const CreatePurchaseOrderModal = ({
                                   value={item.unit_price}
                                   onChange={(e) => updateLineItem(index, 'unit_price', e.target.value)}
                                   className="form-control-sm"
-                                  required
-                                  disabled={submitting}
+                                  required={isDirect || item.checked}
+                                  disabled={submitting || (!isDirect && !item.checked)}
                                 />
                               </div>
                               <div className="d-flex align-items-center gap-1">
@@ -819,7 +970,7 @@ const CreatePurchaseOrderModal = ({
                                   value={item.discount_amount}
                                   onChange={(e) => updateLineItem(index, 'discount_amount', e.target.value)}
                                   className="form-control-sm"
-                                  disabled={submitting}
+                                  disabled={submitting || (!isDirect && !item.checked)}
                                 />
                               </div>
                             </div>
@@ -837,7 +988,7 @@ const CreatePurchaseOrderModal = ({
                                   value={item.value_added_tax_percentage}
                                   onChange={(e) => updateLineItem(index, 'value_added_tax_percentage', e.target.value)}
                                   className="form-control-sm"
-                                  disabled={submitting}
+                                  disabled={submitting || (!isDirect && !item.checked)}
                                 />
                               </div>
                               <div className="d-flex align-items-center gap-1">
@@ -849,7 +1000,7 @@ const CreatePurchaseOrderModal = ({
                                   value={item.advance_income_tax_percentage}
                                   onChange={(e) => updateLineItem(index, 'advance_income_tax_percentage', e.target.value)}
                                   className="form-control-sm"
-                                  disabled={submitting}
+                                  disabled={submitting || (!isDirect && !item.checked)}
                                 />
                               </div>
                             </div>
@@ -862,52 +1013,69 @@ const CreatePurchaseOrderModal = ({
 
                           {/* Action Button */}
                           <td className="text-center pt-3">
-                            <Button
-                              variant="soft-danger"
-                              onClick={() => removeLineItem(index)}
-                              disabled={submitting || lineItems.length <= 1}
-                              className="d-inline-flex align-items-center justify-content-center text-danger"
-                              style={{ 
-                                width: '32px', 
-                                height: '32px', 
-                                borderRadius: '50%', 
-                                padding: 0,
-                                ...( (submitting || lineItems.length <= 1) ? {
-                                  backgroundColor: '#f8f9fa',
-                                  color: '#adb5bd',
-                                  border: '1px solid #dee2e6',
-                                  cursor: 'not-allowed',
-                                  opacity: 0.7
-                                } : {} )
-                              }}
-                            >
-                              <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" style={{ color: (submitting || lineItems.length <= 1) ? '#adb5bd' : undefined }} />
-                            </Button>
+                            {isDirect ? (
+                              <Button
+                                variant="soft-danger"
+                                onClick={() => removeLineItem(index)}
+                                disabled={submitting || lineItems.length <= 1}
+                                className="d-inline-flex align-items-center justify-content-center text-danger"
+                                style={{ 
+                                  width: '32px', 
+                                  height: '32px', 
+                                  borderRadius: '50%', 
+                                  padding: 0,
+                                  ...( (submitting || lineItems.length <= 1) ? {
+                                    backgroundColor: '#f8f9fa',
+                                    color: '#adb5bd',
+                                    border: '1px solid #dee2e6',
+                                    cursor: 'not-allowed',
+                                    opacity: 0.7
+                                  } : {} )
+                                }}
+                              >
+                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" style={{ color: (submitting || lineItems.length <= 1) ? '#adb5bd' : undefined }} />
+                              </Button>
+                            ) : (
+                              <span className="text-muted fs-11">—</span>
+                            )}
                           </td>
                         </tr>
                       )
                     })}
-                    <tr>
-                      <td colSpan={3} className="py-2 border-0 bg-transparent">
-                        <Button
-                          variant="soft-primary"
-                          size="sm"
-                          onClick={addLineItem}
-                          disabled={submitting || loadingOptions}
-                          className="d-inline-flex align-items-center gap-1"
-                        >
-                          <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-                          Add Item
-                        </Button>
-                      </td>
-                      <td className="text-end fw-bold align-middle bg-light-subtle">
-                        Grand Total:
-                      </td>
-                      <td className="fw-bold align-middle text-end text-primary bg-light-subtle pr-2 fs-14">
-                        {formatCurrency(totals.grandTotal)}
-                      </td>
-                      <td className="bg-light-subtle"></td>
-                    </tr>
+                    {creationType === 'direct' && (
+                      <tr>
+                        <td colSpan={3} className="py-2 border-0 bg-transparent">
+                          <Button
+                            variant="soft-primary"
+                            size="sm"
+                            onClick={addLineItem}
+                            disabled={submitting || loadingOptions}
+                            className="d-inline-flex align-items-center gap-1"
+                          >
+                            <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+                            Add Item
+                          </Button>
+                        </td>
+                        <td className="text-end fw-bold align-middle bg-light-subtle">
+                          Grand Total:
+                        </td>
+                        <td className="fw-bold align-middle text-end text-primary bg-light-subtle pr-2 fs-14">
+                          {formatCurrency(totals.grandTotal)}
+                        </td>
+                        <td className="bg-light-subtle"></td>
+                      </tr>
+                    )}
+                    {creationType !== 'direct' && (
+                      <tr>
+                        <td colSpan={4} className="text-end fw-bold align-middle bg-light-subtle py-2">
+                          Grand Total:
+                        </td>
+                        <td className="fw-bold align-middle text-end text-primary bg-light-subtle pr-2 fs-14">
+                          {formatCurrency(totals.grandTotal)}
+                        </td>
+                        <td className="bg-light-subtle"></td>
+                      </tr>
+                    )}
                   </tbody>
                 </Table>
               </div>
@@ -924,7 +1092,13 @@ const CreatePurchaseOrderModal = ({
           <Button 
             variant="primary" 
             type="submit" 
-            disabled={submitting || loadingOptions || !creationType || lineItems.length === 0}
+            disabled={
+              submitting || 
+              loadingOptions || 
+              !creationType || 
+              (creationType === 'from_raised_po' && !raisedForPoId) ||
+              (creationType === 'direct' ? lineItems.length === 0 : lineItems.filter((li) => li.checked).length === 0)
+            }
           >
             {submitting ? (
               <>
