@@ -25,6 +25,7 @@ const CreatePurchaseOrderModal = ({
   const [itemOptions, setItemOptions] = useState([])
   const [uomOptions, setUomOptions] = useState([])
   const [raisedForPoOptions, setRaisedForPoOptions] = useState([])
+  const [termsAndConditionsList, setTermsAndConditionsList] = useState([])
 
   // Parent PO Form Fields
   const [creationType, setCreationType] = useState('')
@@ -43,6 +44,8 @@ const CreatePurchaseOrderModal = ({
   const [deliveryContactPerson, setDeliveryContactPerson] = useState('')
   const [deliveryContactPhone, setDeliveryContactPhone] = useState('')
   const [remarks, setRemarks] = useState('')
+  const [termsAndConditionsId, setTermsAndConditionsId] = useState('')
+  const [termsAndConditionsText, setTermsAndConditionsText] = useState('')
 
   // Line Items State
   // { item_id, order_unit_id, ordered_quantity, unit_price, description, value_added_tax_percentage, advance_income_tax_percentage, discount_amount }
@@ -68,6 +71,9 @@ const CreatePurchaseOrderModal = ({
       setDeliveryContactPerson('')
       setDeliveryContactPhone('')
       setRemarks('')
+      setTermsAndConditionsList([])
+      setTermsAndConditionsId('')
+      setTermsAndConditionsText('')
       setLineItems([
         {
           item_id: '',
@@ -83,6 +89,25 @@ const CreatePurchaseOrderModal = ({
       setError('')
     }
   }, [show])
+
+  // Memoized options for Terms and Conditions dropdown
+  const termsOptions = useMemo(() => {
+    return termsAndConditionsList.map((t) => ({
+      value: String(t.id),
+      label: t.title,
+    }))
+  }, [termsAndConditionsList])
+
+  // Change handler for Terms and Conditions dropdown selection
+  const handleTermsChange = (id) => {
+    setTermsAndConditionsId(id)
+    const matched = termsAndConditionsList.find((t) => String(t.id) === String(id))
+    if (matched) {
+      setTermsAndConditionsText(matched.terms_and_conditions || '')
+    } else {
+      setTermsAndConditionsText('')
+    }
+  }
 
   // Load dropdown options based on creation type
   const loadOptions = useCallback(async (mode) => {
@@ -158,6 +183,9 @@ const CreatePurchaseOrderModal = ({
           label: item.requisition_no,
         }))
       )
+
+      // Map terms and conditions
+      setTermsAndConditionsList(data?.terms_and_conditions || [])
     } catch (err) {
       showToast(err.message || 'Failed to load configuration options.', 'danger')
     } finally {
@@ -334,6 +362,14 @@ const CreatePurchaseOrderModal = ({
       setError('Delivery Address is required.')
       return
     }
+    if (!termsAndConditionsId) {
+      setError('Terms & Conditions Template is required.')
+      return
+    }
+    if (!termsAndConditionsText || !termsAndConditionsText.trim()) {
+      setError('Terms & Conditions Text is required.')
+      return
+    }
     if (Number(defaultVatPercent) < 0) {
       setError('Default VAT percentage cannot be negative.')
       return
@@ -416,7 +452,8 @@ const CreatePurchaseOrderModal = ({
         delivery_address: deliveryAddress,
         delivery_contact_person: deliveryContactPerson || null,
         delivery_contact_person_contact_no: deliveryContactPhone || null,
-        terms_and_conditions_id: null,
+        terms_and_conditions_id: Number(termsAndConditionsId),
+        terms_and_conditions_text: termsAndConditionsText,
         remarks: remarks || null,
         line_items: activeLineItems.map((line) => {
           const itemPayload = {
@@ -1078,6 +1115,46 @@ const CreatePurchaseOrderModal = ({
             )}
           </div>
 
+          {/* Section 3: Terms & Conditions */}
+          <div className="bg-light-subtle p-3 rounded mb-3 border">
+            <h5 className="fs-14 fw-semibold text-dark mb-3 d-flex align-items-center gap-1 border-bottom pb-2">
+              <IconifyIcon icon="solar:document-text-broken" className="text-primary" />
+              Terms & Conditions
+            </h5>
+            <Row className="g-3">
+              <Col md={12}>
+                <Form.Group>
+                  <UniversalSearchableDropdown
+                    options={termsOptions}
+                    value={termsAndConditionsId}
+                    onChange={(e) => handleTermsChange(e.target.value)}
+                    label="Terms & Conditions Template"
+                    placeholder="Select Terms & Conditions template..."
+                    showIcon={false}
+                    required
+                    disabled={submitting || loadingOptions}
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={12}>
+                <Form.Group className="mb-0">
+                  <Form.Label className="fw-semibold">
+                    Terms & Conditions Text <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={4}
+                    placeholder="Select a template to load its terms & conditions text here. You can then edit it..."
+                    value={termsAndConditionsText}
+                    onChange={(e) => setTermsAndConditionsText(e.target.value)}
+                    required
+                    disabled={submitting}
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+          </div>
+
         </>
       )}
         </Modal.Body>
@@ -1093,7 +1170,9 @@ const CreatePurchaseOrderModal = ({
               loadingOptions || 
               !creationType || 
               ((creationType === 'from_raised_po' || creationType === 'from_requisition') && !raisedForPoId) ||
-              (creationType === 'direct' ? lineItems.length === 0 : lineItems.filter((li) => li.checked).length === 0)
+              (creationType === 'direct' ? lineItems.length === 0 : lineItems.filter((li) => li.checked).length === 0) ||
+              !termsAndConditionsId ||
+              !termsAndConditionsText.trim()
             }
           >
             {submitting ? (
