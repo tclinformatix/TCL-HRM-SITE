@@ -159,7 +159,7 @@ const CreatePurchaseOrderModal = ({
         }))
       )
     } catch (err) {
-      setError(err.message || 'Failed to load configuration options.')
+      showToast(err.message || 'Failed to load configuration options.', 'danger')
     } finally {
       setLoadingOptions(false)
     }
@@ -201,7 +201,7 @@ const CreatePurchaseOrderModal = ({
         }))
       )
     } catch (err) {
-      setError(err.message || 'Failed to load requisition lines.')
+      showToast(err.message || 'Failed to load requisition lines.', 'danger')
     } finally {
       setLoadingOptions(false)
     }
@@ -441,7 +441,7 @@ const CreatePurchaseOrderModal = ({
       onSuccess(res)
       onHide()
     } catch (err) {
-      setError(err.message || 'Failed to create Purchase Order.')
+      showToast(err.message || 'Failed to create Purchase Order.', 'danger')
     } finally {
       setSubmitting(false)
     }

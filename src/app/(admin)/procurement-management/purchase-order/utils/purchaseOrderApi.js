@@ -14,7 +14,29 @@ const getHeaders = () => {
 const handleApiError = async (response) => {
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const message = error.error || error.detail || 'API request failed'
+    let message = error.error || error.detail
+
+    if (!message && typeof error === 'object' && error !== null) {
+      const messages = []
+      Object.entries(error).forEach(([key, val]) => {
+        const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+        if (Array.isArray(val)) {
+          messages.push(`${fieldName}: ${val.join(', ')}`)
+        } else if (typeof val === 'string') {
+          messages.push(`${fieldName}: ${val}`)
+        } else {
+          messages.push(`${fieldName}: ${JSON.stringify(val)}`)
+        }
+      })
+      if (messages.length > 0) {
+        message = messages.join(' | ')
+      }
+    }
+
+    if (!message) {
+      message = 'API request failed'
+    }
+
     const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
     throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
   }
