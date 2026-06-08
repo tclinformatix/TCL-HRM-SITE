@@ -691,7 +691,7 @@ export const MENU_ITEMS = [
       },
       {
         key: 'project',
-        label: 'Project',
+        label: 'Projects',
         url: '/project-management/project',
         parentKey: 'project-management',
       },

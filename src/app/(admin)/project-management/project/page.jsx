@@ -328,7 +328,7 @@ const ProjectPage = () => {
     return (
         <PageAccessGuard featureName="project" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Project" />
+                <PageTitle subName="Project Management" title="Projects" />
 
                 {alert.show && (
                     <Row><Col xl={12}>
