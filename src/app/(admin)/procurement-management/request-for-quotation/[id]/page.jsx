@@ -680,7 +680,9 @@ const RfqDetailsPage = () => {
           show={publishModal.open}
           onHide={publishModal.hide}
           onConfirm={handlePublishConfirm}
-          title="Publish Request For Quotation"
+          actionName="Publish"
+          variant="success"
+          icon="solar:check-circle-broken"
           message="Are you sure you want to publish this Request For Quotation? Once published, suppliers will be notified."
           submitting={actionLoading}
         />
@@ -690,7 +692,9 @@ const RfqDetailsPage = () => {
           show={cancelModal.open}
           onHide={cancelModal.hide}
           onConfirm={handleCancelConfirm}
-          title="Cancel Request For Quotation"
+          actionName="Cancel"
+          variant="danger"
+          icon="solar:close-circle-broken"
           message="Are you sure you want to cancel this Request For Quotation? This action cannot be undone."
           submitting={actionLoading}
         />
