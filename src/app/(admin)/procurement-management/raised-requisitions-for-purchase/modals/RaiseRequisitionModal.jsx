@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Modal, Form, Spinner, Alert } from 'react-bootstrap'
+import { Modal, Form, Spinner } from 'react-bootstrap'
+import { showToast } from '@/utils/toast'
 import Button from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { raisedRequisitionApi } from '../utils/raisedRequisitionApi'
@@ -13,7 +14,6 @@ const RaiseRequisitionModal = ({
   companyId = '',
   requisitionOptions = [],
   submitting = false,
-  error = '',
 }) => {
   const [requisitionId, setRequisitionId] = useState('')
   const [raiseEntire, setRaiseEntire] = useState(true)
@@ -23,7 +23,11 @@ const RaiseRequisitionModal = ({
   const [lines, setLines] = useState([])
   const [loadingLines, setLoadingLines] = useState(false)
   const [selectedLineIds, setSelectedLineIds] = useState([])
-  const [linesError, setLinesError] = useState('')
+  const setLinesError = (msg) => {
+    if (msg) {
+      showToast(msg, 'danger')
+    }
+  }
   const [searchTerm, setSearchTerm] = useState('')
 
   // Reset form when modal opens/closes
@@ -143,8 +147,7 @@ const RaiseRequisitionModal = ({
       </Modal.Header>
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
-          {linesError && <Alert variant="danger">{linesError}</Alert>}
+
 
           {/* Raise Type selection first */}
           <Form.Group className="mb-3">

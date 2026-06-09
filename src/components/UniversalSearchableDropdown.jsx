@@ -402,14 +402,14 @@ const UniversalSearchableDropdown = ({
       {/* Control */}
       <div
         ref={controlRef}
-        className={`form-control d-flex flex-wrap align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
-        style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: compact ? '38px' : '42px', ...style }}
+        className={`form-control d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+        style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: compact ? '38px' : '42px', overflow: 'hidden', ...style }}
         onClick={() => {
           if (disabled) return
           updateMenuPosition()
           setIsOpen((o) => !o)
         }}>
-        <div className="d-flex flex-wrap align-items-center gap-1 flex-grow-1" style={{ minWidth: 0 }}>
+        <div className={`d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center gap-1 flex-grow-1`} style={{ minWidth: 0, overflow: 'hidden' }}>
           {isMulti && selected?.length > 0 ? (
             selected.map((item) => (
               <span key={item[valueKey]} className="badge bg-primary-subtle text-primary d-flex align-items-center gap-1">

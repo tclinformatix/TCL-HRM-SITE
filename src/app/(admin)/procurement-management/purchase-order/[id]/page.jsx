@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Badge, Spinner, Form, Alert } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Badge, Spinner, Form } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -90,7 +90,11 @@ const PurchaseOrderDetailsPage = () => {
 
   const [submitting, setSubmitting] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
-  const [actionError, setActionError] = useState('')
+  const setActionError = (msg) => {
+    if (msg) {
+      showToast(msg, 'danger')
+    }
+  }
 
   // Modals state
   const historyModal = useModal()
@@ -489,15 +493,7 @@ const PurchaseOrderDetailsPage = () => {
           </Col>
         </Row>
 
-        {actionError && (
-          <Row className="mb-3">
-            <Col xs={12}>
-              <Alert variant="danger" dismissible onClose={() => setActionError('')}>
-                {actionError}
-              </Alert>
-            </Col>
-          </Row>
-        )}
+
 
         {record && (
           <Row className="gy-4">

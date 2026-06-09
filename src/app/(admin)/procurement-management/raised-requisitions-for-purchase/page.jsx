@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { toPositiveInt } from '@/utils/query'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -14,7 +14,7 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import useTimedState from '@/hooks/useTimedState'
+
 
 import { raisedRequisitionApi } from './utils/raisedRequisitionApi'
 import RaisedRequisitionFilters from './components/RaisedRequisitionFilters'
@@ -46,7 +46,7 @@ const RaisedRequisitionsPage = () => {
   )
 
   // Query Params
-  const companyId = searchParams.get('company_id') || ''
+
   const status = searchParams.get('status') || ''
   const requisition = searchParams.get('requisition') || ''
   const dateFrom = searchParams.get('date_from') || ''
@@ -71,15 +71,18 @@ const RaisedRequisitionsPage = () => {
   
   // Modals state
   const [showRaiseModal, setShowRaiseModal] = useState(false)
-  const [raiseError, setRaiseError] = useTimedState('')
+  const raiseError = ''
+  const setRaiseError = (msg) => { if (msg) showToast(msg, 'danger') }
 
   const [showEditModal, setShowEditModal] = useState(false)
   const [selectedRecord, setSelectedRecord] = useState(null)
-  const [modalError, setModalError] = useTimedState('')
+  const modalError = ''
+  const setModalError = (msg) => { if (msg) showToast(msg, 'danger') }
   const [submitting, setSubmitting] = useState(false)
 
   const [showDeleteModal, setShowDeleteModal] = useState(false)
-  const [deleteError, setDeleteError] = useTimedState('')
+  const deleteError = ''
+  const setDeleteError = (msg) => { if (msg) showToast(msg, 'danger') }
   const [deleting, setDeleting] = useState(false)
 
   const recordHistory = useModal()

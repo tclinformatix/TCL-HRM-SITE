@@ -1,12 +1,17 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Modal, Button, Alert, Spinner, Badge, Table } from 'react-bootstrap'
+import { Modal, Button, Spinner, Badge, Table } from 'react-bootstrap'
+import { showToast } from '@/utils/toast'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 
 const PurchaseOrderStatusHistoryModal = ({ show, onHide, poId, poNo }) => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const setError = (msg) => {
+    if (msg) {
+      showToast(msg, 'danger')
+    }
+  }
 
   const loadStatusHistory = useCallback(async () => {
     if (!poId) return
@@ -51,14 +56,9 @@ const PurchaseOrderStatusHistoryModal = ({ show, onHide, poId, poNo }) => {
           </div>
         )}
 
-        {error && (
-          <Alert variant="danger" dismissible onClose={() => setError('')} className="mb-0">
-            <IconifyIcon icon="solar:danger-triangle-bold" className="me-2" />
-            {error}
-          </Alert>
-        )}
 
-        {!loading && !error && data && (
+
+        {!loading && data && (
           <>
             {/* Header Stats */}
             <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 bg-light p-3 rounded border">
@@ -77,10 +77,10 @@ const PurchaseOrderStatusHistoryModal = ({ show, onHide, poId, poNo }) => {
             {/* Transaction Logs */}
             <div className="pt-2">
               {transactionLogs.length === 0 ? (
-                <Alert variant="info" className="mb-0">
+                <div className="alert alert-info mb-0">
                   <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                   No status transition transactions logged.
-                </Alert>
+                </div>
               ) : (
                 <div className="table-responsive border rounded">
                   <Table className="table-sm table-hover mb-0 align-middle fs-13">

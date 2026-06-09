@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Table, Badge, Spinner, Form, Alert } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Table, Badge, Spinner, Form } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -46,8 +46,8 @@ const RaisedRequisitionDetailsPage = () => {
   const [remarks, setRemarks] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [modalError, setModalError] = useState('')
-  const [deleteError, setDeleteError] = useState('')
+  const setModalError = (msg) => { if (msg) showToast(msg, 'danger') }
+  const setDeleteError = (msg) => { if (msg) showToast(msg, 'danger') }
 
   // Modals state
   const deleteModal = useModal()
@@ -275,15 +275,7 @@ const RaisedRequisitionDetailsPage = () => {
           </Col>
         </Row>
 
-        {modalError && (
-          <Row className="mb-3">
-            <Col xs={12}>
-              <Alert variant="danger" dismissible onClose={() => setModalError('')}>
-                {modalError}
-              </Alert>
-            </Col>
-          </Row>
-        )}
+
 
         {record && (
           <Row className="gy-4">
@@ -485,7 +477,7 @@ const RaisedRequisitionDetailsPage = () => {
           message="Are you sure you want to permanently delete this raised requisition record?"
           itemName={record?.requisition_no_display}
           submitting={deleting}
-          error={deleteError}
+          error=""
         />
 
         <RecordHistoryModal

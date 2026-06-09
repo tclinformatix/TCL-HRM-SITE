@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Modal, Form, Alert } from 'react-bootstrap'
+import { Modal, Form } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 
 const RaisedRequisitionEditModal = ({
@@ -10,7 +10,6 @@ const RaisedRequisitionEditModal = ({
   onSave = () => {},
   record = null,
   submitting = false,
-  error = '',
 }) => {
   const [remarks, setRemarks] = useState('')
 
@@ -34,7 +33,7 @@ const RaisedRequisitionEditModal = ({
       </Modal.Header>
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
+
           <Form.Group className="mb-3" controlId="raisedRequisitionRemarks">
             <Form.Label>Remarks</Form.Label>
             <Form.Control
