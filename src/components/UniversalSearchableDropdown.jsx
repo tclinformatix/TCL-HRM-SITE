@@ -30,6 +30,8 @@ const UniversalSearchableDropdown = ({
   hidePlaceholderOption = false,
   style = {},
   truncateLength = 35,
+  onSearchChange = null,
+  emptyPlaceholder = null,
   loading=false
 }) => {
   const dropdownRef = useRef(null)
@@ -273,7 +275,9 @@ const UniversalSearchableDropdown = ({
         onChange={(e) => {
           const val = e.target.value
           setSearchTerm(val)
-          if (onSearchTermChange) onSearchTermChange(val)
+          if (typeof onSearchChange === 'function') {
+            onSearchChange(val)
+          }
         }}
         onKeyDown={(e) => e.stopPropagation()}
         autoFocus
@@ -314,7 +318,7 @@ const UniversalSearchableDropdown = ({
             textAlign: 'center',
             color: isDarkTheme ? '#9ca3af' : '#6c757d',
           }}>
-          {!searchTerm ? 'Type to search...' : 'No options found'}
+          {searchTerm ? 'No options found' : (emptyPlaceholder || 'No options found')}
         </div>
       ) : (
         filteredOptions.map((opt) => (

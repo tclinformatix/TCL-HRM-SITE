@@ -14,7 +14,29 @@ const getHeaders = () => {
 const handleApiError = async (response) => {
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
-    const message = error.error || error.detail || 'API request failed'
+    let message = error.error || error.detail
+
+    if (!message && typeof error === 'object' && error !== null) {
+      const messages = []
+      Object.entries(error).forEach(([key, val]) => {
+        const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+        if (Array.isArray(val)) {
+          messages.push(`${fieldName}: ${val.join(', ')}`)
+        } else if (typeof val === 'string') {
+          messages.push(`${fieldName}: ${val}`)
+        } else {
+          messages.push(`${fieldName}: ${JSON.stringify(val)}`)
+        }
+      })
+      if (messages.length > 0) {
+        message = messages.join(' | ')
+      }
+    }
+
+    if (!message) {
+      message = 'API request failed'
+    }
+
     const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
     throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
   }
@@ -45,6 +67,26 @@ export const purchaseOrderApi = {
 
     const response = await fetch(
       `${API_BASE_URL}/api/procurement/utils/po/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Fetch requisitions dynamically based on company_id and search term
+   */
+  getRequisitionList: async (params = {}) => {
+    const queryParams = new URLSearchParams()
+    const companyId = params.companyId || params.company_id
+    const search = params.search
+
+    if (companyId) queryParams.set('company_id', companyId)
+    if (search) queryParams.set('search', search)
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/utils/po-requisition-list/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
       {
         headers: getHeaders(),
       }
@@ -186,6 +228,86 @@ export const purchaseOrderApi = {
   getStatusHistory: async (id) => {
     const response = await fetch(
       `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/status-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Line Item APIs
+   */
+  createLineItem: async (data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/create/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  bulkCreateLineItems: async (data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/bulk-create/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  fetchLineItems: async (purchaseOrderId) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/fetch/?purchase_order=${purchaseOrderId}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  updateLineItem: async (id, data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/${id}/update/`,
+      {
+        method: 'PATCH',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  deleteLineItem: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/${id}/delete/`,
+      {
+        method: 'DELETE',
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getLineItemHistory: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/${id}/get-po-line-item-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getLineItemModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/get-po-line-item-model-history/`,
       {
         headers: getHeaders(),
       }

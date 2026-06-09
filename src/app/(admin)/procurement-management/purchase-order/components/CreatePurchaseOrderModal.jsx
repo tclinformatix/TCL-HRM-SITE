@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Modal, Form, Row, Col, Table, Spinner, Alert, Card } from 'react-bootstrap'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { Modal, Form, Row, Col, Table, Spinner, Alert } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -25,6 +25,7 @@ const CreatePurchaseOrderModal = ({
   const [itemOptions, setItemOptions] = useState([])
   const [uomOptions, setUomOptions] = useState([])
   const [raisedForPoOptions, setRaisedForPoOptions] = useState([])
+  const [termsAndConditionsList, setTermsAndConditionsList] = useState([])
 
   // Parent PO Form Fields
   const [creationType, setCreationType] = useState('')
@@ -43,10 +44,61 @@ const CreatePurchaseOrderModal = ({
   const [deliveryContactPerson, setDeliveryContactPerson] = useState('')
   const [deliveryContactPhone, setDeliveryContactPhone] = useState('')
   const [remarks, setRemarks] = useState('')
+  const [termsAndConditionsId, setTermsAndConditionsId] = useState('')
+  const [termsAndConditionsText, setTermsAndConditionsText] = useState('')
 
   // Line Items State
   // { item_id, order_unit_id, ordered_quantity, unit_price, description, value_added_tax_percentage, advance_income_tax_percentage, discount_amount }
   const [lineItems, setLineItems] = useState([])
+
+  const searchTimeoutRef = useRef(null)
+
+  // Fetch requisition list on search change
+  const handleRequisitionSearch = useCallback(async (searchKeyword) => {
+    if (!companyId) return
+    if (!searchKeyword || !searchKeyword.trim()) {
+      setRaisedForPoOptions([])
+      return
+    }
+
+    try {
+      const response = await purchaseOrderApi.getRequisitionList({
+        company_id: companyId,
+        search: searchKeyword,
+      })
+
+      const list = Array.isArray(response)
+        ? response
+        : (response?.requisition || response?.raised_for_po || response?.results || [])
+
+      setRaisedForPoOptions(
+        list.map((item) => ({
+          value: String(item.id),
+          label: item.requisition_no || item.requisition_number || '—',
+        }))
+      )
+    } catch (err) {
+      console.error('Failed to search requisitions:', err)
+    }
+  }, [companyId])
+
+  const handleRequisitionSearchDebounced = useCallback((searchKeyword) => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current)
+    }
+    searchTimeoutRef.current = setTimeout(() => {
+      handleRequisitionSearch(searchKeyword)
+    }, 400)
+  }, [handleRequisitionSearch])
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current)
+      }
+    }
+  }, [])
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -68,6 +120,9 @@ const CreatePurchaseOrderModal = ({
       setDeliveryContactPerson('')
       setDeliveryContactPhone('')
       setRemarks('')
+      setTermsAndConditionsList([])
+      setTermsAndConditionsId('')
+      setTermsAndConditionsText('')
       setLineItems([
         {
           item_id: '',
@@ -83,6 +138,25 @@ const CreatePurchaseOrderModal = ({
       setError('')
     }
   }, [show])
+
+  // Memoized options for Terms and Conditions dropdown
+  const termsOptions = useMemo(() => {
+    return termsAndConditionsList.map((t) => ({
+      value: String(t.id),
+      label: t.title,
+    }))
+  }, [termsAndConditionsList])
+
+  // Change handler for Terms and Conditions dropdown selection
+  const handleTermsChange = (id) => {
+    setTermsAndConditionsId(id)
+    const matched = termsAndConditionsList.find((t) => String(t.id) === String(id))
+    if (matched) {
+      setTermsAndConditionsText(matched.terms_and_conditions || '')
+    } else {
+      setTermsAndConditionsText('')
+    }
+  }
 
   // Load dropdown options based on creation type
   const loadOptions = useCallback(async (mode) => {
@@ -148,18 +222,13 @@ const CreatePurchaseOrderModal = ({
         }))
       )
 
-      // Map raised_for_po / requisition
-      const rawRaisedForPo = mode === 'from_requisition'
-        ? (data?.requisition || [])
-        : (data?.raised_for_po || [])
-      setRaisedForPoOptions(
-        rawRaisedForPo.map((item) => ({
-          value: String(item.id),
-          label: item.requisition_no,
-        }))
-      )
+      // Clear raised_for_po options initially, to be searched dynamically
+      setRaisedForPoOptions([])
+
+      // Map terms and conditions
+      setTermsAndConditionsList(data?.terms_and_conditions || [])
     } catch (err) {
-      setError(err.message || 'Failed to load configuration options.')
+      showToast(err.message || 'Failed to load configuration options.', 'danger')
     } finally {
       setLoadingOptions(false)
     }
@@ -201,7 +270,7 @@ const CreatePurchaseOrderModal = ({
         }))
       )
     } catch (err) {
-      setError(err.message || 'Failed to load requisition lines.')
+      showToast(err.message || 'Failed to load requisition lines.', 'danger')
     } finally {
       setLoadingOptions(false)
     }
@@ -334,6 +403,14 @@ const CreatePurchaseOrderModal = ({
       setError('Delivery Address is required.')
       return
     }
+    if (!termsAndConditionsId) {
+      setError('Terms & Conditions Template is required.')
+      return
+    }
+    if (!termsAndConditionsText || !termsAndConditionsText.trim()) {
+      setError('Terms & Conditions Text is required.')
+      return
+    }
     if (Number(defaultVatPercent) < 0) {
       setError('Default VAT percentage cannot be negative.')
       return
@@ -416,7 +493,8 @@ const CreatePurchaseOrderModal = ({
         delivery_address: deliveryAddress,
         delivery_contact_person: deliveryContactPerson || null,
         delivery_contact_person_contact_no: deliveryContactPhone || null,
-        terms_and_conditions_id: null,
+        terms_and_conditions_id: Number(termsAndConditionsId),
+        terms_and_conditions_text: termsAndConditionsText,
         remarks: remarks || null,
         line_items: activeLineItems.map((line) => {
           const itemPayload = {
@@ -438,10 +516,10 @@ const CreatePurchaseOrderModal = ({
 
       const res = await purchaseOrderApi.create(payload)
       showToast('Purchase Order created successfully!', 'success')
-      onSuccess(res)
+      onSuccess(res?.data || res)
       onHide()
     } catch (err) {
-      setError(err.message || 'Failed to create Purchase Order.')
+      showToast(err.message || 'Failed to create Purchase Order.', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -524,7 +602,9 @@ const CreatePurchaseOrderModal = ({
                       value={raisedForPoId}
                       label="Requisition No"
                       onChange={(e) => handleRaisedForPoChange(e.target.value)}
-                      placeholder="Select Requisition No..."
+                      placeholder="Type search term to load Requisitions..."
+                      emptyPlaceholder="Type search term to load Requisitions..."
+                      onSearchChange={handleRequisitionSearchDebounced}
                       showIcon={false}
                       required
                       disabled={submitting || loadingOptions}
@@ -625,7 +705,8 @@ const CreatePurchaseOrderModal = ({
                   <Form.Group>
                     <Form.Label className="fw-semibold">Delivery Address <span className="text-danger">*</span></Form.Label>
                     <Form.Control
-                      type="text"
+                      as="textarea"
+                      rows={1}
                       placeholder="Enter delivery address..."
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
@@ -777,7 +858,7 @@ const CreatePurchaseOrderModal = ({
 
                 <Col md={12}>
                   <Form.Group>
-                    <Form.Label className="fw-semibold">Remarks / Terms</Form.Label>
+                    <Form.Label className="fw-semibold">Remarks</Form.Label>
                     <Form.Control
                       as="textarea"
                       rows={2}
@@ -792,7 +873,47 @@ const CreatePurchaseOrderModal = ({
             )}
           </div>
 
-          {/* Section 2: Line Items */}
+          {/* Section 2: Terms & Conditions */}
+          <div className="bg-light-subtle p-3 rounded mb-3 border">
+            <h5 className="fs-14 fw-semibold text-dark mb-3 d-flex align-items-center gap-1 border-bottom pb-2">
+              <IconifyIcon icon="solar:document-text-broken" className="text-primary" />
+              Terms & Conditions
+            </h5>
+            <Row className="g-3">
+              <Col md={12}>
+                <Form.Group>
+                  <UniversalSearchableDropdown
+                    options={termsOptions}
+                    value={termsAndConditionsId}
+                    onChange={(e) => handleTermsChange(e.target.value)}
+                    label="Terms & Conditions Template"
+                    placeholder="Select Terms & Conditions template..."
+                    showIcon={false}
+                    required
+                    disabled={submitting || loadingOptions}
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={12}>
+                <Form.Group className="mb-0">
+                  <Form.Label className="fw-semibold">
+                    Terms & Conditions Text <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={4}
+                    placeholder="Select a template to load its terms & conditions text here. You can then edit it..."
+                    value={termsAndConditionsText}
+                    onChange={(e) => setTermsAndConditionsText(e.target.value)}
+                    required
+                    disabled={submitting}
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Section 3: Line Items */}
           <div className="bg-light-subtle p-3 rounded mb-3 border">
             <div className="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
               <h5 className="fs-14 fw-semibold text-dark mb-0 d-flex align-items-center gap-1">
@@ -829,7 +950,7 @@ const CreatePurchaseOrderModal = ({
                     <tr>
                       <th style={{ minWidth: '280px' }}>Item Details & Specs <span className="text-danger">*</span></th>
                       <th style={{ width: '230px', minWidth: '230px' }}>Qty & UOM <span className="text-danger">*</span></th>
-                      <th style={{ width: '150px', minWidth: '150px' }}>Price & Discount <span className="text-danger">*</span></th>
+                      <th style={{ width: '180px', minWidth: '180px' }}>Price & Discount <span className="text-danger">*</span></th>
                       <th style={{ width: '140px', minWidth: '140px' }}>Taxes (VAT / AIT)</th>
                       <th style={{ width: '120px', minWidth: '120px' }}>Total</th>
                       <th style={{ width: '60px', minWidth: '60px' }} className="text-center">Action</th>
@@ -890,7 +1011,8 @@ const CreatePurchaseOrderModal = ({
                                 />
                               )}
                               <Form.Control
-                                type="text"
+                                as="textarea"
+                                rows={2}
                                 placeholder="Specs / Line remarks..."
                                 value={item.description || ''}
                                 onChange={(e) => updateLineItem(index, 'description', e.target.value)}
@@ -1078,6 +1200,8 @@ const CreatePurchaseOrderModal = ({
             )}
           </div>
 
+
+
         </>
       )}
         </Modal.Body>
@@ -1093,7 +1217,9 @@ const CreatePurchaseOrderModal = ({
               loadingOptions || 
               !creationType || 
               ((creationType === 'from_raised_po' || creationType === 'from_requisition') && !raisedForPoId) ||
-              (creationType === 'direct' ? lineItems.length === 0 : lineItems.filter((li) => li.checked).length === 0)
+              (creationType === 'direct' ? lineItems.length === 0 : lineItems.filter((li) => li.checked).length === 0) ||
+              !termsAndConditionsId ||
+              !termsAndConditionsText.trim()
             }
           >
             {submitting ? (
