@@ -662,7 +662,8 @@ const CreatePurchaseOrderModal = ({
                   <Form.Group>
                     <Form.Label className="fw-semibold">Delivery Address <span className="text-danger">*</span></Form.Label>
                     <Form.Control
-                      type="text"
+                      as="textarea"
+                      rows={1}
                       placeholder="Enter delivery address..."
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
@@ -814,7 +815,7 @@ const CreatePurchaseOrderModal = ({
 
                 <Col md={12}>
                   <Form.Group>
-                    <Form.Label className="fw-semibold">Remarks / Terms</Form.Label>
+                    <Form.Label className="fw-semibold">Remarks</Form.Label>
                     <Form.Control
                       as="textarea"
                       rows={2}
@@ -906,7 +907,7 @@ const CreatePurchaseOrderModal = ({
                     <tr>
                       <th style={{ minWidth: '280px' }}>Item Details & Specs <span className="text-danger">*</span></th>
                       <th style={{ width: '230px', minWidth: '230px' }}>Qty & UOM <span className="text-danger">*</span></th>
-                      <th style={{ width: '150px', minWidth: '150px' }}>Price & Discount <span className="text-danger">*</span></th>
+                      <th style={{ width: '180px', minWidth: '180px' }}>Price & Discount <span className="text-danger">*</span></th>
                       <th style={{ width: '140px', minWidth: '140px' }}>Taxes (VAT / AIT)</th>
                       <th style={{ width: '120px', minWidth: '120px' }}>Total</th>
                       <th style={{ width: '60px', minWidth: '60px' }} className="text-center">Action</th>
@@ -967,7 +968,8 @@ const CreatePurchaseOrderModal = ({
                                 />
                               )}
                               <Form.Control
-                                type="text"
+                                as="textarea"
+                                rows={2}
                                 placeholder="Specs / Line remarks..."
                                 value={item.description || ''}
                                 onChange={(e) => updateLineItem(index, 'description', e.target.value)}
