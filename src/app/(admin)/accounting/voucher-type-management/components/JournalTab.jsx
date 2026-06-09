@@ -279,7 +279,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                             loading={loading}
                             bordered
                             showSerial={false}
-                            onRowClick={(record) => openJournalModal('view', record)}
+                            onRowClick={(record) => router.push(`/accounting/voucher-management?company=${selectedCompany}&journal_id=${record.id}`)}
                             emptyText={
                                 !selectedCompany
                                     ? 'Select a company to load voucher types.'
