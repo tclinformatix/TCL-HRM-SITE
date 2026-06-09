@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Card, CardBody, Col, Table, Badge, Form, Alert, Button } from 'react-bootstrap'
+import { Card, CardBody, Col, Table, Badge, Form, Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
@@ -48,8 +48,6 @@ const PurchaseOrderLineItemsSection = ({
     uomOptions,
     submitting,
     actionLoading,
-    actionError,
-    setActionError,
     handleStartAddLineItem,
     handleStartEditLineItem,
     handleSaveLineItem,
@@ -206,12 +204,7 @@ const PurchaseOrderLineItemsSection = ({
               </div>
             </div>
 
-            {actionError && (
-              <Alert variant="danger" dismissible onClose={() => setActionError('')} className="mb-3">
-                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                {actionError}
-              </Alert>
-            )}
+
 
             <div className="table-responsive">
               <Form onSubmit={handleSaveRow}>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Modal, Form, Row, Col, Table, Spinner, Alert } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Table, Spinner } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -15,7 +15,11 @@ const CreatePurchaseOrderModal = ({
   onSuccess = () => {},
 }) => {
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState('')
+  const setError = (msg) => {
+    if (msg) {
+      showToast(msg, 'danger')
+    }
+  }
   const [loadingOptions, setLoadingOptions] = useState(false)
 
   // Dropdown Options
@@ -542,12 +546,7 @@ const CreatePurchaseOrderModal = ({
       </Modal.Header>
       <Form onSubmit={handleSubmit}>
         <Modal.Body style={{ maxHeight: '78vh', overflowY: 'auto' }}>
-          {error && (
-            <Alert variant="danger" className="d-flex align-items-center gap-2 py-2">
-              <IconifyIcon icon="solar:danger-broken" className="fs-18" />
-              <span>{error}</span>
-            </Alert>
-          )}
+
 
           {/* PO Creation Mode Dropdown */}
           <div className="bg-light-subtle p-3 rounded border mb-3">
