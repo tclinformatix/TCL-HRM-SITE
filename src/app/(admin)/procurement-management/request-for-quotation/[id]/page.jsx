@@ -868,7 +868,7 @@ const RfqDetailsPage = () => {
 
         {/* Line Item History Modal */}
         <RecordHistoryModal
-          show={lineItemHistoryModal.open}
+          show={lineItemHistoryModal.open && !!historyLineItemId}
           fetchData={() => rfqApi.getLineItemHistory(historyLineItemId)}
           onHide={lineItemHistoryModal.hide}
           modelName="RFQ Line Item Audit Logs"
