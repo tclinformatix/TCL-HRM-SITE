@@ -1,18 +1,15 @@
 'use client'
 
 import PageTitle from '@/components/PageTitle'
-import { Card, CardBody, Col, Row, Alert } from 'react-bootstrap'
-import { useState, useMemo, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import { useCallback } from 'react'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import JournalEntryTab from './components/JournalEntryTab'
 import LoadingComponent from '@/components/LoadingComponent'
 import { usePageSetup } from './utils/usePageSetup'
 
 const JournalManagementPage = () => {
-  const router = useRouter()
-
-  const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup()
+  const { uiPermissions, permissionsLoading, showAlert } = usePageSetup()
 
   // ── On row click: navigate to lines page with IDs in URL ────────────────
   const handleRecordClick = useCallback((entryId, companyId) => {
@@ -26,16 +23,6 @@ const JournalManagementPage = () => {
       <PageAccessGuard featureName="voucher-management" requiredAction="view">
         <>
           <PageTitle subName="Accounting" title="Voucher Management" />
-
-          {alert.show && (
-            <Row>
-              <Col xl={12}>
-                <Alert variant={alert.type} dismissible onClose={dismissAlert}>
-                  {alert.message}
-                </Alert>
-              </Col>
-            </Row>
-          )}
 
           <Row>
             <Col xl={12}>

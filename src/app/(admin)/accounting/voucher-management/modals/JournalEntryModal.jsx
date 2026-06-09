@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { toOpt } from '../utils/helper';
-import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
+import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import formatDate from '@/utils/formatDate';
@@ -8,7 +8,7 @@ import { useCompanyFormData } from '../utils/useCompanyFormData';
 import { journalEntryApi } from '../utils/journalApi';
 
 const JournalEntryModal = ({
-    show, mode, entry, onHide, onSave, submitting, error, companies, selectedComp, companiesLoading = false
+    show, mode, entry, onHide, onSave, submitting, companies, selectedComp, companiesLoading = false
 }) => {
 
     const [nextCode, setNextCode] = useState('');
@@ -33,7 +33,6 @@ const JournalEntryModal = ({
         entityTypeIds,
         handleCoaConfigChange,
         load: loadCompanyData,
-        reset: resetCompanyData,
     } = useCompanyFormData();  // no showAlert here — modal swallows company errors silently already
 
 
@@ -81,10 +80,6 @@ const JournalEntryModal = ({
             handleChange("company", selectedComp)
         }
     }, [entry, mode, show]);
-
-    useEffect(()=>{
-        if(error) window.scrollTo({ top: 0, behavior: 'smooth' });
-    },[error])
 
     // Auto-select period when date changes
     useEffect(() => {
@@ -226,25 +221,18 @@ const JournalEntryModal = ({
 
             <Form onSubmit={handleSubmit}>
                 <Modal.Body>
-                    {error && (
-                        <Alert variant="danger" className="mb-3">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                            {error}
-                        </Alert>
-                    )}
-
                     {companiesLoading && (
-                        <Alert variant="info" className="mb-3">
-                            <IconifyIcon icon="solar:refresh-broken" className="me-2" />
-                            Loading companies...
-                        </Alert>
+                        <div className="bg-info bg-opacity-10 text-info p-2 rounded mb-3 small d-flex align-items-center">
+                            <IconifyIcon icon="solar:refresh-broken" className="me-2 fs-16 animate-spin" />
+                            <span>Loading companies...</span>
+                        </div>
                     )}
 
                     {companyDataLoading && (
-                        <Alert variant="info" className="mb-3">
-                            <IconifyIcon icon="solar:refresh-broken" className="me-2" />
-                            Loading company data...
-                        </Alert>
+                        <div className="bg-info bg-opacity-10 text-info p-2 rounded mb-3 small d-flex align-items-center">
+                            <IconifyIcon icon="solar:refresh-broken" className="me-2 fs-16 animate-spin" />
+                            <span>Loading company data...</span>
+                        </div>
                     )}
 
                     <Row>
@@ -289,12 +277,10 @@ const JournalEntryModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Alert variant="primary" className="mb-3">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            <small>
-                                Date must be within the selected period.
-                            </small>
-                        </Alert>
+                        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-center mx-2 w-auto">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16" />
+                            <span>Date must be within the selected period.</span>
+                        </div>
 
                         <Col md={6}>
                             <Form.Group className="mb-3">
@@ -406,11 +392,10 @@ const JournalEntryModal = ({
                                 <IconifyIcon icon="solar:layers-broken" className="me-2" />
                                 Chart of Accounts Context
                             </h6>
-                            <Alert variant="info" className="mb-3">
-                                <small>
-                                    This company uses multiple COA structure. Please provide COA context information.
-                                </small>
-                            </Alert>
+                            <div className="bg-info bg-opacity-10 text-info p-2 rounded mb-3 small d-flex align-items-center">
+                                <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16 flex-shrink-0" />
+                                <span>This company uses multiple COA structure. Please provide COA context information.</span>
+                            </div>
 
                             <Row>
                                 <Col md={4}>
@@ -481,11 +466,9 @@ const JournalEntryModal = ({
                                 </Col>
                                 {entry.reversal_of && (
                                     <Col md={6}>
-                                        <Alert variant="warning" className="mb-0">
-                                            <small>
-                                                <strong>Reversal of:</strong> {entry.reversal_of}
-                                            </small>
-                                        </Alert>
+                                        <div className="bg-warning bg-opacity-10 text-warning p-2 rounded mb-0 small">
+                                            <strong>Reversal of:</strong> {entry.reversal_of}
+                                        </div>
                                     </Col>
                                 )}
                             </Row>
