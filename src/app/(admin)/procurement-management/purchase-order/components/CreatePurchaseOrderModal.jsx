@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Modal, Form, Row, Col, Table, Spinner, Alert } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -50,6 +50,55 @@ const CreatePurchaseOrderModal = ({
   // Line Items State
   // { item_id, order_unit_id, ordered_quantity, unit_price, description, value_added_tax_percentage, advance_income_tax_percentage, discount_amount }
   const [lineItems, setLineItems] = useState([])
+
+  const searchTimeoutRef = useRef(null)
+
+  // Fetch requisition list on search change
+  const handleRequisitionSearch = useCallback(async (searchKeyword) => {
+    if (!companyId) return
+    if (!searchKeyword || !searchKeyword.trim()) {
+      setRaisedForPoOptions([])
+      return
+    }
+
+    try {
+      const response = await purchaseOrderApi.getRequisitionList({
+        company_id: companyId,
+        search: searchKeyword,
+      })
+
+      const list = Array.isArray(response)
+        ? response
+        : (response?.requisition || response?.raised_for_po || response?.results || [])
+
+      setRaisedForPoOptions(
+        list.map((item) => ({
+          value: String(item.id),
+          label: item.requisition_no || item.requisition_number || '—',
+        }))
+      )
+    } catch (err) {
+      console.error('Failed to search requisitions:', err)
+    }
+  }, [companyId])
+
+  const handleRequisitionSearchDebounced = useCallback((searchKeyword) => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current)
+    }
+    searchTimeoutRef.current = setTimeout(() => {
+      handleRequisitionSearch(searchKeyword)
+    }, 400)
+  }, [handleRequisitionSearch])
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current)
+      }
+    }
+  }, [])
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -173,16 +222,8 @@ const CreatePurchaseOrderModal = ({
         }))
       )
 
-      // Map raised_for_po / requisition
-      const rawRaisedForPo = mode === 'from_requisition'
-        ? (data?.requisition || [])
-        : (data?.raised_for_po || [])
-      setRaisedForPoOptions(
-        rawRaisedForPo.map((item) => ({
-          value: String(item.id),
-          label: item.requisition_no,
-        }))
-      )
+      // Clear raised_for_po options initially, to be searched dynamically
+      setRaisedForPoOptions([])
 
       // Map terms and conditions
       setTermsAndConditionsList(data?.terms_and_conditions || [])
@@ -561,7 +602,9 @@ const CreatePurchaseOrderModal = ({
                       value={raisedForPoId}
                       label="Requisition No"
                       onChange={(e) => handleRaisedForPoChange(e.target.value)}
-                      placeholder="Select Requisition No..."
+                      placeholder="Type search term to load Requisitions..."
+                      emptyPlaceholder="Type search term to load Requisitions..."
+                      onSearchChange={handleRequisitionSearchDebounced}
                       showIcon={false}
                       required
                       disabled={submitting || loadingOptions}

@@ -75,6 +75,26 @@ export const purchaseOrderApi = {
   },
 
   /**
+   * Fetch requisitions dynamically based on company_id and search term
+   */
+  getRequisitionList: async (params = {}) => {
+    const queryParams = new URLSearchParams()
+    const companyId = params.companyId || params.company_id
+    const search = params.search
+
+    if (companyId) queryParams.set('company_id', companyId)
+    if (search) queryParams.set('search', search)
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/utils/po-requisition-list/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
    * Fetch list of purchase orders with optional filters and pagination
    */
   list: async (companyId, pageSize = 10, page = 1, filters = {}) => {

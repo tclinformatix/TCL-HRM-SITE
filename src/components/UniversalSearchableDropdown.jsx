@@ -30,6 +30,8 @@ const UniversalSearchableDropdown = ({
   hidePlaceholderOption = false,
   style = {},
   truncateLength = 35,
+  onSearchChange = null,
+  emptyPlaceholder = null,
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
@@ -269,7 +271,13 @@ const UniversalSearchableDropdown = ({
         className={`form-control form-control-sm ${isDarkTheme ? 'bg-dark text-light border-secondary' : ''}`}
         placeholder="Search..."
         value={searchTerm}
-        onChange={(e) => setSearchTerm(e.target.value)}
+        onChange={(e) => {
+          const val = e.target.value
+          setSearchTerm(val)
+          if (typeof onSearchChange === 'function') {
+            onSearchChange(val)
+          }
+        }}
         onKeyDown={(e) => e.stopPropagation()}
         autoFocus
         style={isDarkTheme ? { backgroundColor: '#1f2937', color: '#e5e7eb', borderColor: '#4b5563' } : {}}
@@ -299,7 +307,7 @@ const UniversalSearchableDropdown = ({
             textAlign: 'center',
             color: isDarkTheme ? '#9ca3af' : '#6c757d',
           }}>
-          No options found
+          {searchTerm ? 'No options found' : (emptyPlaceholder || 'No options found')}
         </div>
       ) : (
         filteredOptions.map((opt) => (
