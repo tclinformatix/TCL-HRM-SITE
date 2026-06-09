@@ -187,6 +187,7 @@ const JournalEntryModal = ({
         if (coaConfig) {
             submitData.coa_entity_type = formData.coa_entity_type;
             submitData.coa_entity_id = formData.coa_entity_id;
+            submitData.coa_entity_name = formData.coa_entity_name || '';
         }
 
         onSave(submitData);
@@ -415,14 +416,14 @@ const JournalEntryModal = ({
                                 <Col xs={4}>
                                     <Form.Group>
                                         <UniversalSearchableDropdown
-                                            label={<><span className="small">Entity Type ID</span><span className="text-danger">*</span></>}
+                                            label="Entity Name"
                                             name="coa_entity_id"
                                             options={entityTypeIds || []}
                                             value={formData.coa_entity_id}
                                             onChange={(e) => handleChange(e.target.name, e.target.value)}
                                             required
                                             disabled={isReadOnly}
-                                            placeholder={formData.coa_entity_type ? "Select entity type ID" : "First select an entity type"}
+                                            placeholder={formData.coa_entity_type ? "Select entity name" : "First select an entity type"}
                                         />
                                     </Form.Group>
                                 </Col>

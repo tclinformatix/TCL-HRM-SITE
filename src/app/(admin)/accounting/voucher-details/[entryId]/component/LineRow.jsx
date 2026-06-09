@@ -138,6 +138,7 @@ const VoucherLineDropdown = ({
       required={required}
       onSearchChange={handleSearchTermChange}
       loading={loading}
+      emptyPlaceholder={type === 'account' ? 'Type to search accounts...' : 'Type to search cost centers...'}
     />
   )
 }

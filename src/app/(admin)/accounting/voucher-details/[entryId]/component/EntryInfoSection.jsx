@@ -93,6 +93,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                 ...(coaConfig && {
                     coa_entity_type: formData.coa_entity_type,
                     coa_entity_id:   formData.coa_entity_id,
+                    coa_entity_name: formData.coa_entity_name || "",
                     reference_id:    formData.reference_id,
                 }),
             };
@@ -241,7 +242,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                                 </Col>
                                 <Col xs={4}>
                                     <UniversalSearchableDropdown
-                                        label={<><span className="small">Entity Type</span><Req /></>}
+                                        label={<Form.Label className="small mb-1">Entity Type <Req /></Form.Label>}
                                         name="coa_entity_type"
                                         options={coaConfig}
                                         value={formData.coa_entity_type}
@@ -252,14 +253,14 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                                 </Col>
                                 <Col xs={4}>
                                     <UniversalSearchableDropdown
-                                        label={<><span className="small">Entity Type ID</span><Req /></>}
+                                        label={<Form.Label className="small mb-1">Entity Name <Req /></Form.Label>}
                                         name="coa_entity_id"
                                         options={entityTypeIds}
                                         value={formData.coa_entity_id}
                                         onChange={handleChange}
                                         required
                                         disabled={busy || !formData.coa_entity_type}
-                                        placeholder={formData.coa_entity_type ? "Select entity type ID" : "First select an entity type"}
+                                        placeholder={formData.coa_entity_type ? "Select entity name" : "First select an entity type"}
                                     />
                                 </Col>
                                 <Col xs={4}>
