@@ -24,8 +24,7 @@ export const useBudgetTableConfig = ({
             render: (val, row) => (
                 <div style={{ maxWidth: 300, whiteSpace: 'normal' }}>
                     <div 
-                        className="fw-semibold text-dark cursor-pointer hover-underline"
-                        onClick={() => router.push(`/project-management/budget-management/budget-items/${row.id}?company_id=${companyId}`)}
+                        className="fw-semibold text-dark hover-underline"
                     >
                         {val || '—'}
                     </div>

@@ -324,6 +324,10 @@ const BudgetingPage = () => {
         companyId: selectedCompanyId,
     });
 
+    const handleRowClick = useCallback((row) => {
+        router.push(`/project-management/budget-management/budget-items/${row.id}?company_id=${selectedCompanyId}`);
+    }, [selectedCompanyId, router]);
+
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permissionsLoading || initLoading) {
         return <LoadingComponent subName="Project Management" title="Budget Management" message={permissionsLoading ? 'Checking Permissions…' : 'Loading…'} />;
@@ -377,6 +381,7 @@ const BudgetingPage = () => {
                             onPageChange={(page) => patchUrl({ page: String(page) })}
                             pageSize={pageSize}
                             onPageSizeChange={handlePageSizeChange}
+                            onRowClick={handleRowClick}
                         />
                     </Col>
                 </Row>

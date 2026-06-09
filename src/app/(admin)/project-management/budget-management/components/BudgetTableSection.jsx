@@ -19,9 +19,16 @@ const BudgetTableSection = ({
     onPageChange = () => {},
     pageSize = 20,
     onPageSizeChange = () => {},
+    onRowClick = null,
 }) => {
     return (
-        <Card>
+        <>
+            <style>{`
+                tr:hover .hover-underline {
+                    text-decoration: underline !important;
+                }
+            `}</style>
+            <Card>
             {/* ── Header containing Pagination info & Search ──────────────── */}
             <CardHeader className="py-2 border-bottom">
                 <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
@@ -69,6 +76,7 @@ const BudgetTableSection = ({
                         emptyText={company ? 'No budgeting headers found.' : 'Select a company to load budgeting headers.'}
                         srStartsFrom={(pagination.currentPage - 1) * pageSize}
                         rowClassName={() => 'entity-list-row'}
+                        onRowClick={onRowClick}
                     />
                 </div>
 
@@ -84,6 +92,7 @@ const BudgetTableSection = ({
                 )}
             </CardBody>
         </Card>
+    </>
     );
 };
 
