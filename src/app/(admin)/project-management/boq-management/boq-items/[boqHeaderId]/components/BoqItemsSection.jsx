@@ -104,7 +104,7 @@ const BoqItemsSection = ({
             });
             showAlert('Budgeting header created successfully.', 'success');
             closeBudgetCreateModal();
-            router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${companyId}`);
+            router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${companyId}&from=boq-items&boq_header_id=${boqHeaderId}`);
         } catch (err) {
             setBudgetCreateError(err.message || 'Failed to create budgeting header.');
         } finally {
@@ -255,6 +255,7 @@ const BoqItemsSection = ({
     const { columns, actions } = useBoqDetailTableConfig({
         uiPermissions,
         companyId,
+        boqHeaderId,
         openEditModal,
         openBudgetCreateModal,
         openDeleteModal,
@@ -264,11 +265,11 @@ const BoqItemsSection = ({
 
     const handleRowClick = useCallback((row) => {
         if (row.boq_budgeting_header_pk) {
-            router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${companyId}`);
+            router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${companyId}&from=boq-items&boq_header_id=${boqHeaderId}`);
         } else {
             openBudgetCreateModal(row);
         }
-    }, [companyId, router]);
+    }, [companyId, boqHeaderId, router]);
 
     return (
         <>

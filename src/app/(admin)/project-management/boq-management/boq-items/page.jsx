@@ -419,7 +419,7 @@ const BoqItemsAllPage = () => {
 
     const handleRowClick = useCallback((row) => {
         if (row.boq_budgeting_header_pk) {
-            router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${selectedCompanyId}`);
+            router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${selectedCompanyId}&from=boq-items`);
         } else {
             openBudgetCreateModal(row);
         }

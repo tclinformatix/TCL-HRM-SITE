@@ -145,7 +145,7 @@ export const useBoqItemTableConfig = ({
             variant: 'soft-info',
             visible: true,
             visibleWhen: (row) => !!row.boq_budgeting_header_pk,
-            onClick: (row) => router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${selectedCompanyId}`),
+            onClick: (row) => router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${selectedCompanyId}&from=boq-items`),
         },
         {
             key: 'create-budgeting',

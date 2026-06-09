@@ -8,6 +8,7 @@ const formatAmount = (value) => formatNumber(value, { minimumFractionDigits: 2, 
 export const useBoqDetailTableConfig = ({
     uiPermissions,
     companyId,
+    boqHeaderId,
     openEditModal,
     openBudgetCreateModal,
     openDeleteModal,
@@ -141,7 +142,7 @@ export const useBoqDetailTableConfig = ({
             variant: 'soft-info',
             visible: true,
             visibleWhen: (row) => !!row.boq_budgeting_header_pk,
-            onClick: (row) => router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${companyId}`),
+            onClick: (row) => router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${companyId}&from=boq-items&boq_header_id=${boqHeaderId}`),
         },
         {
             key: 'create-budgeting',
@@ -168,7 +169,7 @@ export const useBoqDetailTableConfig = ({
             visible: uiPermissions.canAuditView,
             onClick: openRecordHistory,
         },
-    ].filter(action => action.visible !== false), [uiPermissions, companyId, router, openEditModal, openBudgetCreateModal, openDeleteModal, openRecordHistory]);
+    ].filter(action => action.visible !== false), [uiPermissions, companyId, boqHeaderId, router, openEditModal, openBudgetCreateModal, openDeleteModal, openRecordHistory]);
 
     return { columns, actions };
 };

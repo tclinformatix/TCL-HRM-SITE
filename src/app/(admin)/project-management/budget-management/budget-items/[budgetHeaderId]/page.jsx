@@ -177,7 +177,19 @@ const BudgetItemsPage = () => {
                         {/* ── Page Header ────────────────────────────────────────── */}
                         <section className="d-flex align-items-center justify-content-between mb-3 px-1">
                             <div className="d-flex align-items-center gap-3">
-                                <Button variant="outline-secondary" size="sm" onClick={() => router.push(`/project-management/budget-management?company_id=${resolvedCompanyId}`)}>
+                                <Button variant="outline-secondary" size="sm" onClick={() => {
+                                    const fromParam = searchParams.get('from');
+                                    const boqHeaderIdParam = searchParams.get('boq_header_id');
+                                    if (fromParam === 'boq-items') {
+                                        if (boqHeaderIdParam) {
+                                            router.push(`/project-management/boq-management/boq-items/${boqHeaderIdParam}?company_id=${resolvedCompanyId}`);
+                                        } else {
+                                            router.push(`/project-management/boq-management/boq-items?company=${resolvedCompanyId}`);
+                                        }
+                                    } else {
+                                        router.push(`/project-management/budget-management?company_id=${resolvedCompanyId}`);
+                                    }
+                                }}>
                                     <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
                                 </Button>
                                 <h5 className="mb-0 fw-bold">Budget: {data.title}</h5>
