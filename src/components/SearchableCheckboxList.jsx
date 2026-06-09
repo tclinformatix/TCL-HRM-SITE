@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Form, InputGroup, Button, Badge } from 'react-bootstrap'
+import { Form, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 /**
@@ -67,30 +67,31 @@ const SearchableCheckboxList = ({
           transition: 'all 0.15s ease-in-out',
         }}
       >
-        <div className="d-flex align-items-center gap-2 overflow-hidden">
+        <div className="d-flex align-items-center gap-3 overflow-hidden w-100">
           <div className="flex-shrink-0 d-flex align-items-center">
             {isSelected ? (
-              <IconifyIcon icon="solar:check-square-bold" className="text-primary fs-18" />
+              <IconifyIcon icon="solar:check-square-bold" className="text-primary fs-18 animate-scale-in" />
             ) : (
-              <IconifyIcon icon="solar:square-broken" className="text-muted fs-18" />
+              <div className="checkbox-outline-custom" />
             )}
           </div>
-          <div className="overflow-hidden user-select-none">
-            <div className={`fw-medium fs-13 text-truncate ${isSelected ? 'text-primary' : 'text-dark'}`}>
+          <div className="overflow-hidden user-select-none flex-grow-1">
+            <div className={`fw-semibold fs-13 text-truncate mb-0.5 ${isSelected ? 'text-primary' : 'text-dark'}`}>
               {item.name}
             </div>
-            <div className="text-muted d-flex align-items-center gap-1 flex-wrap fs-11">
+            <div className="text-muted d-flex align-items-center gap-2 flex-wrap fs-11">
               <span
-                className="bg-light px-1 py-0.5 rounded border border-light"
+                className="item-id-badge"
                 title={String(item.id)}
-                style={{ fontSize: '10px' }}
               >
                 ID: {formattedId}
               </span>
               {item.subtitle && (
                 <>
-                  <span className="text-muted-50">•</span>
-                  <span className="text-truncate" style={{ maxWidth: '180px' }}>{item.subtitle}</span>
+                  <span className="text-muted-50 fs-10">•</span>
+                  <span className="text-truncate fw-medium text-muted-60" style={{ maxWidth: '240px' }}>
+                    {item.subtitle}
+                  </span>
                 </>
               )}
             </div>
@@ -113,44 +114,68 @@ const SearchableCheckboxList = ({
         </div>
       )}
 
-      <InputGroup size="sm" className="mb-2 shadow-sm rounded">
-        <InputGroup.Text className="bg-light border-end-0 text-muted px-2.5">
-          <IconifyIcon icon="solar:magnifer-broken" />
-        </InputGroup.Text>
+      {/* Search Input Box */}
+      <div className="search-box-wrapper mb-2">
+        <IconifyIcon icon="solar:magnifer-broken" className="search-box-icon text-muted" />
         <Form.Control
-          className="border-start-0 bg-light fs-13 ps-1"
+          className="search-box-input"
           placeholder={placeholder}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           disabled={disabled}
         />
         {search && (
-          <Button variant="outline-secondary" className="border-start-0 px-2" size="sm" onClick={() => setSearch('')}>
-            <IconifyIcon icon="solar:close-circle-broken" />
-          </Button>
+          <button
+            type="button"
+            className="search-box-clear"
+            onClick={() => setSearch('')}
+            disabled={disabled}
+          >
+            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+          </button>
         )}
-      </InputGroup>
+      </div>
 
+      {/* List Container */}
       <div
-        className="border rounded p-2 custom-scrollable-container shadow-sm"
+        className="scrollable-list-container custom-scrollable-container"
         style={{
           maxHeight,
           overflowY: 'auto',
-          backgroundColor: '#fff',
         }}
       >
         {filteredItems.length > 0 ? (
           showGroups ? (
             <>
-              <div className="text-success small px-1.5 py-1 mb-1 fw-bold d-flex align-items-center gap-1 fs-11 bg-success-subtle rounded border border-success-subtle">
-                <IconifyIcon icon="solar:check-circle-broken" />
-                Selected ({selectedIds.length})
+              <div className="group-header d-flex align-items-center justify-content-between">
+                <span className="group-title">
+                  <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-14 me-2" />
+                  Selected ({selectedIds.length})
+                </span>
+                {selectedIds.length > 0 && !disabled && (
+                  <button
+                    type="button"
+                    className="btn-link-action"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      // Clear all selected items safely
+                      selectedIds.forEach((id) => onToggle(id))
+                    }}
+                  >
+                    Deselect All
+                  </button>
+                )}
               </div>
               {selectedList.map((item) => renderItem(item, true))}
 
-              <div className="text-muted small px-1.5 py-1 mt-2.5 mb-1 fw-bold d-flex align-items-center gap-1 fs-11 bg-light rounded border border-light">
-                <IconifyIcon icon="solar:users-group-two-rounded-broken" />
-                Available Options
+              <div className="group-header d-flex align-items-center justify-content-between mt-3">
+                <span className="group-title">
+                  <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary fs-14 me-2" />
+                  Available Options
+                </span>
+                <span className="badge bg-light text-secondary rounded-pill fs-10 fw-semibold px-2 py-0.5">
+                  {unselectedList.length}
+                </span>
               </div>
               {unselectedList.map((item) => renderItem(item, false))}
             </>
@@ -158,36 +183,193 @@ const SearchableCheckboxList = ({
             filteredItems.map((item) => renderItem(item, selectedIds.includes(String(item.id))))
           )
         ) : (
-          <div className="text-muted text-center py-4 d-flex flex-column align-items-center justify-content-center">
-            <IconifyIcon icon="solar:inbox-line-broken" className="fs-24 mb-1 text-muted-50" />
-            <span className="fs-12">{emptyText}</span>
+          <div className="text-muted text-center py-5 d-flex flex-column align-items-center justify-content-center">
+            <IconifyIcon icon="solar:inbox-line-broken" className="fs-32 mb-2 text-muted-30" />
+            <span className="fs-12 fw-medium">{emptyText}</span>
           </div>
         )}
       </div>
 
       <style jsx global>{`
+        .search-box-wrapper {
+          position: relative;
+          display: flex;
+          align-items: center;
+          width: 100%;
+        }
+        .search-box-icon {
+          position: absolute;
+          left: 12px;
+          top: 50%;
+          transform: translateY(-50%);
+          font-size: 16px;
+          color: #94a3b8 !important;
+          pointer-events: none;
+          z-index: 5;
+        }
+        .search-box-input {
+          padding-left: 36px !important;
+          padding-right: 36px !important;
+          height: 38px !important;
+          border-radius: 8px !important;
+          border: 1px solid #e2e8f0 !important;
+          background-color: #f8fafc !important;
+          color: #1e293b !important;
+          font-size: 13px !important;
+          transition: all 0.2s ease-in-out !important;
+          box-shadow: none !important;
+        }
+        .search-box-input:focus {
+          background-color: #fff !important;
+          border-color: var(--bs-primary) !important;
+          box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.12) !important;
+        }
+        .search-box-clear {
+          position: absolute;
+          right: 10px;
+          top: 50%;
+          transform: translateY(-50%);
+          background: none;
+          border: none;
+          color: #94a3b8;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 4px;
+          border-radius: 50%;
+          transition: all 0.15s ease;
+          z-index: 5;
+        }
+        .search-box-clear:hover {
+          color: #64748b;
+          background-color: #f1f5f9;
+        }
+
+        .scrollable-list-container {
+          border: 1px solid #e2e8f0 !important;
+          border-radius: 8px !important;
+          padding: 10px 12px !important;
+          background-color: #ffffff;
+          box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02) !important;
+        }
+
+        .group-header {
+          padding: 4px 4px 6px 4px;
+          margin-bottom: 6px;
+          border-bottom: 1px solid #f1f5f9;
+        }
+        .group-title {
+          font-size: 10.5px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          color: #64748b;
+          display: flex;
+          align-items: center;
+        }
+
+        .btn-link-action {
+          background: none;
+          border: none;
+          padding: 0;
+          font-size: 10px;
+          font-weight: 700;
+          color: var(--bs-danger);
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          transition: color 0.15s ease;
+        }
+        .btn-link-action:hover {
+          color: #b91c1c;
+          text-decoration: underline;
+        }
+
+        .list-item-interactive {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 8px 12px;
+          border-radius: 6px;
+          margin-bottom: 4px;
+          background-color: transparent;
+          border-left: 3px solid transparent;
+          transition: all 0.15s ease-in-out;
+        }
         .list-item-interactive:hover {
-          background-color: var(--bs-light);
+          background-color: #f8fafc;
         }
         .list-item-interactive.item-selected {
-          background-color: rgba(var(--bs-primary-rgb), 0.06);
+          background-color: rgba(var(--bs-primary-rgb), 0.04);
+          border-left-color: var(--bs-primary);
+          padding-left: 9px;
         }
         .list-item-interactive.item-selected:hover {
-          background-color: rgba(var(--bs-primary-rgb), 0.1);
+          background-color: rgba(var(--bs-primary-rgb), 0.08);
         }
+
+        .checkbox-outline-custom {
+          width: 18px;
+          height: 18px;
+          border: 1.5px solid #cbd5e1;
+          border-radius: 4px;
+          background-color: #fff;
+          transition: all 0.2s ease-in-out;
+        }
+        .list-item-interactive:hover .checkbox-outline-custom {
+          border-color: var(--bs-primary);
+          background-color: rgba(var(--bs-primary-rgb), 0.02);
+        }
+
+        .item-id-badge {
+          font-size: 9.5px;
+          font-weight: 600;
+          padding: 1.5px 5px;
+          background-color: #f1f5f9;
+          color: #64748b;
+          border-radius: 4px;
+          border: 1px solid #e2e8f0;
+          transition: all 0.15s ease;
+        }
+        .list-item-interactive.item-selected .item-id-badge {
+          background-color: rgba(var(--bs-primary-rgb), 0.08);
+          color: var(--bs-primary);
+          border-color: rgba(var(--bs-primary-rgb), 0.15);
+        }
+
+        .text-muted-60 {
+          color: #64748b !important;
+        }
+        .text-muted-30 {
+          color: #cbd5e1 !important;
+        }
+
+        .animate-scale-in {
+          animation: scaleIn 0.15s ease-out;
+        }
+        @keyframes scaleIn {
+          from {
+            transform: scale(0.85);
+            opacity: 0;
+          }
+          to {
+            transform: scale(1);
+            opacity: 1;
+          }
+        }
+
         .custom-scrollable-container::-webkit-scrollbar {
           width: 5px;
         }
         .custom-scrollable-container::-webkit-scrollbar-track {
-          background: #f1f1f1;
+          background: #f8fafc;
           border-radius: 4px;
         }
         .custom-scrollable-container::-webkit-scrollbar-thumb {
-          background: #ccc;
+          background: #cbd5e1;
           border-radius: 4px;
         }
         .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
-          background: #aaa;
+          background: #94a3b8;
         }
       `}</style>
     </Form.Group>
