@@ -11,6 +11,16 @@ import TableView from '@/components/TableView';
 import { useVoucherTypeTableConfig } from '../hooks/useVoucherTypeTableConfig';
 import VoucherTypeFilters from './VoucherTypeFilters';
 
+// ─── Local hook: debounce value ───────────────────────────────────────────────
+const useDebounce = (value, delay = 500) => {
+    const [debounced, setDebounced] = useState(value);
+    useEffect(() => {
+        const t = setTimeout(() => setDebounced(value), delay);
+        return () => clearTimeout(t);
+    }, [value, delay]);
+    return debounced;
+};
+
 // ─── Local hook: stable modal open/close refs ─────────────────────────────────
 const useModal = () => {
     const [open, setOpen] = useState(false);
@@ -29,8 +39,9 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     const [journals,          setJournals]          = useState([]);
     const [companies,         setCompanies]         = useState([]);
     const [journalCategories, setJournalCategories] = useState([]);
-    const [selectedCompany,   setSelectedCompany]   = useState('');   // fixed typo: setSelectedComapany
-    const [searchInput,       setSearchInput]       = useState('');
+    const [selectedCompany,   setSelectedCompany]   = useState(() => searchParams.get('company') || searchParams.get('company_id') || '');
+    const [searchInput,       setSearchInput]       = useState(() => searchParams.get('search') || '');
+    const debouncedSearch = useDebounce(searchInput);
 
     // ── Loading ───────────────────────────────────────────────────────────────
     const [loading,      setLoading]      = useState(false);
@@ -50,6 +61,39 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     const historyModal  = useModal();
     const recordHistory = useModal();
 
+    // ── Sync debounced search to URL query parameters ────────────────────────
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (debouncedSearch) {
+            params.set('search', debouncedSearch);
+        } else {
+            params.delete('search');
+        }
+
+        const currentParams = new URLSearchParams(window.location.search);
+        if (params.toString() !== currentParams.toString()) {
+            router.replace(`${pathname}?${params.toString()}`);
+        }
+    }, [debouncedSearch, pathname, router]);
+
+    // ── Sync searchParams to selectedCompany and searchInput on change ────────
+    useEffect(() => {
+        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id') || '';
+        const urlSearch = searchParams.get('search') || '';
+
+        if (urlCompanyId) {
+            setSelectedCompany((prev) => (urlCompanyId !== prev ? urlCompanyId : prev));
+        }
+        setSearchInput((prev) => (urlSearch !== prev ? urlSearch : prev));
+    }, [searchParams]);
+
+    // ── Fetch journals whenever selectedCompany changes ───────────────────────
+    useEffect(() => {
+        if (selectedCompany) {
+            fetchJournals(selectedCompany);
+        }
+    }, [selectedCompany]);
+
     // ── Initial load ──────────────────────────────────────────────────────────
     useEffect(() => { fetchUtils(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -59,21 +103,28 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         setUtilsLoading(true);
         try {
             const data = await utilsApi.getJournalUtils();
-            setCompanies(data.companies || []);
+            const list = data.companies || [];
+            setCompanies(list);
             
             // URL as source of truth
             const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+            let targetCompanyId = urlCompanyId;
 
-            if (urlCompanyId) {
-                handleCompanySelection(urlCompanyId);
-            } else if (data.companies && data.companies.length > 0) {
-                const firstCompanyId = data.companies[0].id;
-                handleCompanySelection(firstCompanyId);
+            if (!targetCompanyId || !list.some(c => String(c.id) === String(targetCompanyId))) {
+                if (list.length > 0) {
+                    targetCompanyId = list[0].id.toString();
+                }
+            }
 
-                // Sync URL
-                const params = new URLSearchParams(searchParams.toString());
-                params.set('company', firstCompanyId);
-                router.replace(`${pathname}?${params.toString()}`);
+            if (targetCompanyId) {
+                handleCompanySelection(targetCompanyId);
+                
+                // Sync URL if it wasn't there or was invalid
+                if (urlCompanyId !== targetCompanyId) {
+                    const params = new URLSearchParams(searchParams.toString());
+                    params.set('company', targetCompanyId);
+                    router.replace(`${pathname}?${params.toString()}`);
+                }
             }
 
             setJournalCategories(data.journal_categories || ['General', 'Sales', 'Purchase', 'Cash', 'Bank', 'Payroll']);
@@ -99,11 +150,10 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
 
     // ─── Handlers ─────────────────────────────────────────────────────────────
 
-    const handleCompanySelection = useCallback(async (id) => {
+    const handleCompanySelection = useCallback((id) => {
         setSelectedCompany(id);
         setJournals([]);
-        await fetchJournals(id);
-    }, [fetchJournals]);
+    }, []);
 
     // Open modal helpers — consolidated into one function per pattern
     const openJournalModal = useCallback((mode, journal = null) => {

@@ -59,7 +59,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
   const [companies, setCompanies] = useState([])
   const [statuses, setStatuses] = useState([])
   const [journals, setJournals] = useState([])
-  const [company, setCompany] = useState('')
+  const [company, setCompany] = useState(() => searchParams.get('company') || searchParams.get('company_id') || '')
   const [filters, setFilters] = useState(() => ({
     status: searchParams.get('status') || '',
     journal_id: searchParams.get('journal_id') || '',
@@ -100,8 +100,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     const search = searchParams.get('search') || ''
     const urlCompanyId = searchParams.get('company') || searchParams.get('company_id') || ''
 
-    if (urlCompanyId && urlCompanyId !== company) {
-      setCompany(urlCompanyId)
+    if (urlCompanyId) {
+      setCompany((prev) => (urlCompanyId !== prev ? urlCompanyId : prev))
     }
 
     setFilters((f) => {
@@ -116,10 +116,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
       }
       return f
     })
-    if (search) {
-      setSearchInput(search)
-    }
-  }, [searchParams, company])
+    setSearchInput((prev) => (search !== prev ? search : prev))
+  }, [searchParams])
 
   // ── Fetch entries on company or filter change ─────────────────────────────
   useEffect(() => {
