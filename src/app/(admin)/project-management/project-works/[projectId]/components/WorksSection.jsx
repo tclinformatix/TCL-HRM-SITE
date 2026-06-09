@@ -239,12 +239,25 @@ const WorksSection = ({
         }
     }, [companyId, boqCreateModal, router]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // ── Row click handler (navigate or open create BOQ modal) ────────────────
+    const handleRowClick = useCallback((row) => {
+        if (row.boq_header_pk != null) {
+            router.push(
+                `/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${companyId}`
+            );
+        } else {
+            setBoqCreateWork(row);
+            setBoqModalError('');
+            boqCreateModal.show();
+        }
+    }, [companyId, router, boqCreateModal]);
+
     // ── Table columns ─────────────────────────────────────────────────────────
     const columns = useMemo(() => [
         {
             key: 'project_work_id', label: 'Work ID',
             render: val => (
-                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">
+                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace id-hover-underline" style={{ cursor: 'pointer' }}>
                     {val ?? '—'}
                 </Badge>
             ),
@@ -252,26 +265,11 @@ const WorksSection = ({
         {
             key: 'project_work_name',
             label: 'Work Name',
-            render: (val, row) => {
-                const hasBoq = row.boq_header_pk != null;
-                const handleClick = () => {
-                    if (hasBoq) {
-                        router.push(`/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${companyId}`);
-                    } else {
-                        setBoqCreateWork(row);
-                        setBoqModalError('');
-                        boqCreateModal.show();
-                    }
-                };
-                return (
-                    <span
-                        className="name-hover-underline"
-                        onClick={handleClick}
-                    >
-                        {val ?? '—'}
-                    </span>
-                );
-            }
+            render: val => (
+                <span className="name-hover-underline">
+                    {val ?? '—'}
+                </span>
+            )
         },
         {
             key: 'project_work_status', label: 'Status',
@@ -282,7 +280,10 @@ const WorksSection = ({
                         bg={s.bg} 
                         className="bg-opacity-10 fw-normal" 
                         style={{ color: `var(--bs-${s.bg})`, cursor: 'pointer' }}
-                        onClick={() => patchUrl({ status: val || '', page: '1' })}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            patchUrl({ status: val || '', page: '1' });
+                        }}
                         title={`Filter by ${s.label}`}
                     >
                         {s.label}
@@ -292,7 +293,7 @@ const WorksSection = ({
         },
         { key: 'expected_delivery_date', label: 'Expected Delivery', render: formatDateText },
         { key: 'created_at',             label: 'Created',           render: formatDateText },
-    ], [companyId, router, boqCreateModal, patchUrl]);
+    ], [patchUrl]);
 
     // ── Table row actions ─────────────────────────────────────────────────────
     const actions = useMemo(() => [
@@ -319,10 +320,11 @@ const WorksSection = ({
     return (
         <>
             <style>{`
-                .name-hover-underline {
+                .name-hover-underline, .id-hover-underline {
                     cursor: pointer;
                 }
-                .name-hover-underline:hover {
+                tr:hover .name-hover-underline,
+                tr:hover .id-hover-underline {
                     text-decoration: underline;
                 }
             `}</style>
@@ -442,6 +444,7 @@ const WorksSection = ({
                                 : 'No works have been added to this project yet.'
                         }
                         srStartsFrom={(pagination.currentPage - 1) * pageSize}
+                        onRowClick={handleRowClick}
                     />
 
                     {!tableLoading && (
