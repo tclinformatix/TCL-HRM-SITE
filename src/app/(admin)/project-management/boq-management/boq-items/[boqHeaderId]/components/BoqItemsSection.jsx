@@ -262,6 +262,14 @@ const BoqItemsSection = ({
         router,
     });
 
+    const handleRowClick = useCallback((row) => {
+        if (row.boq_budgeting_header_pk) {
+            router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${companyId}`);
+        } else {
+            openBudgetCreateModal(row);
+        }
+    }, [companyId, router]);
+
     return (
         <>
             <BoqDetailTableSection
@@ -280,6 +288,7 @@ const BoqItemsSection = ({
                 canAuditViewModel={uiPermissions.canAuditViewModel}
                 onCreateClick={openCreateModal}
                 onHistoryClick={historyModal.show}
+                onRowClick={handleRowClick}
             />
 
             {/* ── Modals ───────────────────────────────────────── */}

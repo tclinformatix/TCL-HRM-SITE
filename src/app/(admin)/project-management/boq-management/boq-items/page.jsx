@@ -417,6 +417,14 @@ const BoqItemsAllPage = () => {
         router,
     });
 
+    const handleRowClick = useCallback((row) => {
+        if (row.boq_budgeting_header_pk) {
+            router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${selectedCompanyId}`);
+        } else {
+            openBudgetCreateModal(row);
+        }
+    }, [selectedCompanyId, router]);
+
     const companyOptions       = useMemo(() => companies.map(c => ({ value: c.id,       label: c.company_name })), [companies]);
     const projectOptions       = useMemo(() => projects.map(p => ({ value: p.code,      label: `${p.name} (${p.code})` })), [projects]);
     const boqHeaderOptions     = useMemo(() => filterBoqHeaders.map(bh => ({ value: bh.code, label: bh.code + (bh.title ? ` — ${bh.title}` : '') })), [filterBoqHeaders]);
@@ -479,6 +487,7 @@ const BoqItemsAllPage = () => {
                             onPageChange={(page) => patchUrl({ page: String(page) })}
                             pageSize={pageSize}
                             onPageSizeChange={handlePageSizeChange}
+                            onRowClick={handleRowClick}
                         />
                     </Col>
                 </Row>

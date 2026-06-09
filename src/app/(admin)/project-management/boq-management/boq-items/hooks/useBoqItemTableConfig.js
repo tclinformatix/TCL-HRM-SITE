@@ -27,7 +27,10 @@ export const useBoqItemTableConfig = ({
                         {headerCode && (
                             <div 
                                 className="text-primary fw-semibold cursor-pointer hover-underline"
-                                onClick={() => router.push(`/project-management/boq-management/boq-items/${headerPk}?company_id=${selectedCompanyId}`)}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    router.push(`/project-management/boq-management/boq-items/${headerPk}?company_id=${selectedCompanyId}`);
+                                }}
                             >
                                 {headerCode}
                             </div>
