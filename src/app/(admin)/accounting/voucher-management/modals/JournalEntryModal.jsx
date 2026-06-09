@@ -278,10 +278,12 @@ const JournalEntryModal = ({
                             </Form.Group>
                         </Col>
 
-                        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-center mx-2 w-auto">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16" />
-                            <span>Date must be within the selected period.</span>
-                        </div>
+                        <Col xs={12}>
+                            <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-center">
+                                <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16" />
+                                <span>Date must be within the selected period.</span>
+                            </div>
+                        </Col>
 
                         <Col md={6}>
                             <Form.Group className="mb-3">
