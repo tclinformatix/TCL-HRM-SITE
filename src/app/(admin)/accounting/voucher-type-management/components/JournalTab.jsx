@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { Button, Table, Badge, InputGroup, Form } from 'react-bootstrap';
+import { Button, InputGroup, Form, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { voucherTypeApi, utilsApi } from '../utils/voucherTypeApi';
 import JournalModal from '../modals/JournalModal';
@@ -9,6 +9,8 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import LoadingComponent from '@/components/LoadingComponent';
+import TableView from '@/components/TableView';
+import { useVoucherTypeTableConfig } from '../hooks/useVoucherTypeTableConfig';
 
 // ─── Local hook: stable modal open/close refs ─────────────────────────────────
 const useModal = () => {
@@ -176,6 +178,15 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         [companies]
     );
 
+    // ─── Table View Configuration ─────────────────────────────────────────────
+    const { columns, actions } = useVoucherTypeTableConfig({
+        uiPermissions,
+        selectedCompany,
+        openJournalModal,
+        handleDeleteClick,
+        handleShowRecordHistory,
+    });
+
     // ─── Guards ───────────────────────────────────────────────────────────────
 
     if (utilsLoading) {
@@ -246,87 +257,25 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 </div>
 
                 {/* ── Table ───────────────────────────────────────────── */}
-                <div className="table-responsive">
-                    <Table hover className="mb-0">
-                        <thead>
-                            <tr>
-                                <th>Code</th>
-                                <th>Name</th>
-                                <th>Type</th>
-                                <th>Company</th>
-                                <th>Currency</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {loading ? (
-                                <tr>
-                                    <td colSpan={6} className="text-center py-4 text-muted">
-                                        Loading…
-                                    </td>
-                                </tr>
-                            ) : filteredJournals.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} className="text-center py-4 text-muted">
-                                        {!selectedCompany
-                                            ? 'Select a company to load voucher types.'
-                                            : searchInput
-                                            ? `No voucher types match "${searchInput}".`
-                                            : 'No types found for this company. Create the first one.'}
-                                    </td>
-                                </tr>
-                            ) : (
-                                filteredJournals.map(journal => (
-                                    <tr key={journal.id}>
-                                        <td>{journal.code}</td>
-                                        <td>{journal.name}</td>
-                                        <td>
-                                            <Badge
-                                                bg="primary"
-                                                className="bg-opacity-10 text-primary fw-normal"
-                                                style={{ cursor: 'pointer' }}
-                                                onClick={() => {
-                                                    window.open(`/accounting/voucher-management?company=${selectedCompany}&journal_id=${journal.id}`, '_blank');
-                                                }}
-                                                title="Filter vouchers by this type"
-                                            >
-                                                {journal.category}
-                                            </Badge>
-                                        </td>
-                                        <td>{journal.company_name}</td>
-                                        <td>{journal.default_currency_name}</td>
-                                        <td>
-                                            <div className="d-flex gap-1">
-                                                <Button variant="soft-primary" size="sm" title="View"
-                                                    onClick={() => openJournalModal('view', journal)}>
-                                                    <IconifyIcon icon="solar:eye-broken" />
-                                                </Button>
-                                                {uiPermissions.canUpdate && (
-                                                    <Button variant="soft-warning" size="sm" title="Edit"
-                                                        onClick={() => openJournalModal('edit', journal)}>
-                                                        <IconifyIcon icon="solar:pen-2-broken" />
-                                                    </Button>
-                                                )}
-                                                {uiPermissions.canDelete && (
-                                                    <Button variant="soft-danger" size="sm" title="Delete"
-                                                        onClick={() => handleDeleteClick(journal)}>
-                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                                    </Button>
-                                                )}
-                                                {uiPermissions.canAuditView && (
-                                                    <Button variant="soft-secondary" size="sm" title="View History"
-                                                        onClick={() => handleShowRecordHistory(journal)}>
-                                                        <IconifyIcon icon="solar:history-broken" />
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </Table>
-                </div>
+                <Card className="border mb-2">
+                    <CardBody className="p-0">
+                        <TableView
+                            data={filteredJournals}
+                            columns={columns}
+                            actions={actions}
+                            loading={loading}
+                            bordered
+                            showSerial={false}
+                            emptyText={
+                                !selectedCompany
+                                    ? 'Select a company to load voucher types.'
+                                    : searchInput
+                                    ? `No voucher types match "${searchInput}".`
+                                    : 'No types found for this company. Create the first one.'
+                            }
+                        />
+                    </CardBody>
+                </Card>
             </div>
 
             {/* ── Modals ──────────────────────────────────────────────── */}
