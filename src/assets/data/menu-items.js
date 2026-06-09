@@ -758,6 +758,12 @@ export const MENU_ITEMS = [
         parentKey: 'procurement-management',
       },
       {
+        key: 'request-for-quotation',
+        label: 'Request For Quotation (RFQ)',
+        url: '/procurement-management/request-for-quotation',
+        parentKey: 'procurement-management',
+      },
+      {
         key: 'purchase-order',
         label: 'Purchase Order',
         url: '/procurement-management/purchase-order',
