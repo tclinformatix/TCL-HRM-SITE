@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Modal, Form, Row, Col, Spinner, InputGroup } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import EmployeeCheckbox from '@/components/EmployeeCheckbox'
+import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
 
@@ -23,7 +23,6 @@ const CreateRfqModal = ({
 
   // Dropdown Options
   const [suppliers, setSuppliers] = useState([])
-  const [supplierSearch, setSupplierSearch] = useState('')
   const [requisitionOptions, setRequisitionOptions] = useState([])
   const [purchaseOrderOptions, setPurchaseOrderOptions] = useState([])
   const [termsOptions, setTermsOptions] = useState([])
@@ -52,8 +51,6 @@ const CreateRfqModal = ({
       setItemRequiredDeliveryDate('')
       setTermsAndConditionsId('')
       setAutoPopulateLines(true)
-      setSupplierSearch('')
-
       setSuppliers([])
       setRequisitionOptions([])
       setPurchaseOrderOptions([])
@@ -116,7 +113,6 @@ const CreateRfqModal = ({
     setItemRequiredDeliveryDate('')
     setTermsAndConditionsId('')
     setAutoPopulateLines(true)
-    setSupplierSearch('')
 
     if (mode) {
       loadOptions(mode)
@@ -136,15 +132,14 @@ const CreateRfqModal = ({
   }
 
   // Filtered suppliers search
-  const filteredSuppliers = useMemo(() => {
-    return suppliers.filter((sup) => {
-      if (!supplierSearch) return true
-      const q = supplierSearch.toLowerCase()
-      const name = String(sup.supplier_name || '').toLowerCase()
-      const code = String(sup.supplier_code || '').toLowerCase()
-      return name.includes(q) || code.includes(q)
-    })
-  }, [suppliers, supplierSearch])
+  // Map suppliers to format expected by SearchableCheckboxList
+  const supplierItems = useMemo(() => {
+    return suppliers.map((sup) => ({
+      id: String(sup.id),
+      name: sup.supplier_name,
+      subtitle: sup.supplier_code ? `Code: ${sup.supplier_code}` : 'Supplier',
+    }))
+  }, [suppliers])
 
   // Handle Form Submission
   const handleSubmit = async (e) => {
@@ -340,90 +335,19 @@ const CreateRfqModal = ({
                     </Col>
                   )}
 
-                  {/* Selected Suppliers Checklist using EmployeeCheckbox */}
+                  {/* Selected Suppliers Checklist using SearchableCheckboxList */}
                   <Col md={12}>
-                    <Form.Group className="mb-3">
-                      <Form.Label className="fw-semibold">
-                        Selected Suppliers <span className="text-danger">*</span>
-                      </Form.Label>
-                      <InputGroup size="sm" className="mb-2">
-                        <InputGroup.Text className="bg-light border-end-0">
-                          <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                        </InputGroup.Text>
-                        <Form.Control
-                          className="border-start-0 bg-light"
-                          placeholder="Search suppliers by name..."
-                          value={supplierSearch}
-                          onChange={(e) => setSupplierSearch(e.target.value)}
-                          disabled={submitting}
-                        />
-                        {supplierSearch && (
-                          <Button variant="outline-secondary" size="sm" onClick={() => setSupplierSearch('')}>
-                            <IconifyIcon icon="solar:close-circle-broken" />
-                          </Button>
-                        )}
-                      </InputGroup>
-                      
-                      <div className="border rounded p-3" style={{ maxHeight: '200px', overflowY: 'auto', backgroundColor: '#fff' }}>
-                        {filteredSuppliers.length > 0 ? (
-                          <>
-                            {selectedSupplierIds.length > 0 && (
-                              <>
-                                <div className="text-muted small px-1 mb-2 fw-semibold">
-                                  <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
-                                  Selected ({selectedSupplierIds.length})
-                                </div>
-                                {filteredSuppliers
-                                  .filter((s) => selectedSupplierIds.includes(String(s.id)))
-                                  .map((sup) => {
-                                    const emp = {
-                                      employee_id: String(sup.id),
-                                      employee_full_name: sup.supplier_name,
-                                      employee_designation: { title: sup.supplier_code ? `Code: ${sup.supplier_code}` : 'Supplier' }
-                                    }
-                                    return (
-                                      <EmployeeCheckbox
-                                        key={sup.id}
-                                        emp={emp}
-                                        checked={true}
-                                        onToggle={toggleSupplier}
-                                        disabled={submitting}
-                                      />
-                                    )
-                                  })}
-                                <hr className="my-2" />
-                              </>
-                            )}
-                            <div className="text-muted small px-1 mb-2 fw-semibold">
-                              {selectedSupplierIds.length > 0 ? 'Others' : 'Available Suppliers'}
-                            </div>
-                            {filteredSuppliers
-                              .filter((s) => !selectedSupplierIds.includes(String(s.id)))
-                              .map((sup) => {
-                                const emp = {
-                                  employee_id: String(sup.id),
-                                  employee_full_name: sup.supplier_name,
-                                  employee_designation: { title: sup.supplier_code ? `Code: ${sup.supplier_code}` : 'Supplier' }
-                                }
-                                return (
-                                  <EmployeeCheckbox
-                                    key={sup.id}
-                                    emp={emp}
-                                    checked={false}
-                                    onToggle={toggleSupplier}
-                                    disabled={submitting}
-                                  />
-                                )
-                              })}
-                          </>
-                        ) : (
-                          <div className="text-muted text-center py-4">No suppliers available</div>
-                        )}
-                      </div>
-                      <Form.Text className="text-muted">
-                        Selected: {selectedSupplierIds.length} supplier{selectedSupplierIds.length !== 1 ? 's' : ''}
-                      </Form.Text>
-                    </Form.Group>
+                    <SearchableCheckboxList
+                      items={supplierItems}
+                      selectedIds={selectedSupplierIds}
+                      onToggle={toggleSupplier}
+                      placeholder="Search suppliers by name or code..."
+                      disabled={submitting}
+                      label="Selected Suppliers"
+                      required
+                      emptyText="No suppliers available"
+                      labelText={`Selected: ${selectedSupplierIds.length} supplier${selectedSupplierIds.length !== 1 ? 's' : ''}`}
+                    />
                   </Col>
 
                   {/* Deadline & Delivery Location */}
