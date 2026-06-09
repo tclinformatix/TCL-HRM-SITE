@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Button, Alert, Form, Row, Col, InputGroup, Card, CardBody, CardHeader, Badge } from 'react-bootstrap'
+import { Button, Form, Row, Col, InputGroup, Card, CardBody, CardHeader, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { journalEntryApi, utilsApi } from '../utils/journalApi'
 import JournalEntryModal from '../modals/JournalEntryModal'
@@ -15,6 +15,7 @@ import { fmt, toOpt } from '../utils/helper'
 import { useModal } from '@/hooks/useModalView'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
+import { showToast } from '@/utils/toast'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -70,7 +71,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
   const [page, setPage] = useState(DEFAULT_PAGE)
   const [entry, setEntry] = useState(null) // currently selected row
   const [modalMode, setModalMode] = useState('create')
-  const [modalError, setModalError] = useState('')
   const [loading, setLoading] = useState(false)
   const [utilsLoading, setUtilsLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -157,8 +157,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
   }, [])
 
   const showModalError = (errorMessage) => {
-    setModalError(errorMessage)
-    setTimeout(() => setModalError(''), 5000)
+    showToast(errorMessage, 'danger')
   }
 
   // ─── API ──────────────────────────────────────────────────────────────────
@@ -261,7 +260,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
       setEntry(row)
       if (row) loadEntryDeatils(row.id)
       setModalMode(mode)
-      setModalError('')
       entryModal.show()
     },
     [entryModal],
@@ -269,7 +267,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
   const handleSave = async (data) => {
     setSubmitting(true)
-    setModalError('')
     try {
       if (modalMode === 'create') {
         const newVoucher = await journalEntryApi.create(data)
@@ -304,8 +301,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         resubmitModal.hide()
         setEntry(null)
       } catch (err) {
-        setModalError(err.message || `Failed to ${action} voucher entry`, 'danger')
-        setTimeout(() => setModalError(''), 5000)
+        showToast(err.message || `Failed to ${action} voucher entry`, 'danger')
       } finally {
         setSubmitting(false)
       }
@@ -579,14 +575,14 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
           </div>
         </div>
 
-        {/* ── Info Alert ─────────────────────────────────────── */}
-        <Alert variant="primary" className="mb-3">
-          <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+        {/* ── Info Note ──────────────────────────────────────── */}
+        <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16" />
           <small>
             Click on a voucher entry to view its lines & details. Use the filters to narrow down entries by company, voucher, date, or status. You can
             also search by document number or voucher name.
           </small>
-        </Alert>
+        </div>
 
         {/* ── Table ─────────────────────────────────────────── */}
         <Card className="border mb-2">
@@ -634,13 +630,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         selectedComp={company}
         onSave={handleSave}
         submitting={submitting}
-        error={modalError}
       />
       <DeleteConfirmModal
         show={deleteModal.open}
         title="Delete Voucher Management"
         submitting={submitting}
-        error={modalError}
         message="Are you sure you want to delete this voucher entry?"
         itemName={entry?.doc_no || '--'}
         onHide={() => {
@@ -665,20 +659,19 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         }}
       />
       {(submitModal.open || resubmitModal.open) && (
-        <ActionConfirmModal
-          show={submitModal.open || resubmitModal.open}
-          onHide={() => {
-            submitModal.hide()
-            resubmitModal.hide()
-          }}
-          onConfirm={() => handleAction(submitModal.open ? 'submit' : 'resubmit')}
-          itemName={entry?.doc_no || 'DRAFT'}
-          message={submitModal.open ? `Post voucher "${entry?.doc_no || 'DRAFT'}"?` : `Resubmit voucher "${entry?.doc_no || 'DRAFT'}"?`}
-          variant={submitModal.open ? 'success' : 'primary'}
-          error={modalError}
-          submitting={loading || submitting}
-        />
-      )}
+          <ActionConfirmModal
+            show={submitModal.open || resubmitModal.open}
+            onHide={() => {
+              submitModal.hide()
+              resubmitModal.hide()
+            }}
+            onConfirm={() => handleAction(submitModal.open ? 'submit' : 'resubmit')}
+            itemName={entry?.doc_no || 'DRAFT'}
+            message={submitModal.open ? `Post voucher "${entry?.doc_no || 'DRAFT'}"?` : `Resubmit voucher "${entry?.doc_no || 'DRAFT'}"?`}
+            variant={submitModal.open ? 'success' : 'primary'}
+            submitting={loading || submitting}
+          />
+        )}
     </>
   )
 }

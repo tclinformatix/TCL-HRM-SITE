@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Button, Form, Row, Col, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { accountApi } from '../utils/accountApi';
 
@@ -310,35 +310,25 @@ const AccountModal = ({
                 </Modal.Header>
 
                 <Modal.Body>
-                    {/* Error Alert */}
-                    {(error || modalError) && (
-                        <Alert variant="danger" onClose={() => setModalError('')} dismissible>
-                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-                            {error || modalError}
-                        </Alert>
-                    )}
-
                     {/* Parent Account Info */}
                     {parentAccount && (
-                        <Alert variant="info" className="mb-3">
-                            <div className="d-flex align-items-start">
-                                <IconifyIcon icon="solar:folder-bold-duotone" className="me-2 mt-1" />
-                                <div>
-                                    <strong>Parent Account:</strong> {parentAccount.code} - {parentAccount.name}
-                                    <div className="small text-muted mt-1">
-                                        This account will be created as a child of the parent account
-                                    </div>
+                        <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-start gap-2">
+                            <IconifyIcon icon="solar:folder-bold-duotone" className="text-info fs-16 mt-1" />
+                            <div>
+                                <strong>Parent Account:</strong> {parentAccount.code} - {parentAccount.name}
+                                <div className="small text-muted mt-1">
+                                    This account will be created as a child of the parent account
                                 </div>
                             </div>
-                        </Alert>
+                        </div>
                     )}
 
                     {/* Loading Code */}
                     {loadingCode && (
-                        <Alert variant="info">
-                            <Spinner animation="border" size="sm" className="me-2" />
-                            Loading account information...
-                        </Alert>
+                        <div className="d-flex align-items-center gap-2 mb-3 text-info fs-14">
+                            <Spinner animation="border" size="sm" />
+                            <span>Loading account information...</span>
+                        </div>
                     )}
 
                     <Row>
@@ -555,30 +545,32 @@ const AccountModal = ({
 
                     {/* NEW: Info message when entity fields are hidden for multiple COA */}
                     {isMultiCOA && !showEntityFields && mode === 'create' && !parentAccount && (
-                        <Alert variant="info" className="mb-3">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            {totalAccountCount === 0
-                                ? "This will be the first account and will serve as the mother COA."
-                                : prefilledEntityId === 'MOTHER_COA'
-                                    ? "Creating a root account in the Mother COA section."
-                                    : "This account will inherit entity information from its parent."}
-                        </Alert>
+                        <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16" />
+                            <small>
+                                {totalAccountCount === 0
+                                    ? "This will be the first account and will serve as the mother COA."
+                                    : prefilledEntityId === 'MOTHER_COA'
+                                        ? "Creating a root account in the Mother COA section."
+                                        : "This account will inherit entity information from its parent."}
+                            </small>
+                        </div>
                     )}
 
                     {/* Info message for entity_coa child account creation */}
                     {isMultiCOA && showEntityFields && mode === 'create' && parentAccount && parentAccount.coa_entity_id && (
-                        <Alert variant="info" className="mb-3">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            Creating a child account. Entity information is inherited from parent.
-                        </Alert>
+                        <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16" />
+                            <small>Creating a child account. Entity information is inherited from parent.</small>
+                        </div>
                     )}
 
                     {/* NEW: Info message when entity is pre-filled */}
                     {isMultiCOA && showEntityFields && mode === 'create' && prefilledEntityId && prefilledEntityId !== 'MOTHER_COA' && (
-                        <Alert variant="success" className="mb-3">
-                            <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                            Creating a root account in the selected entity COA section.
-                        </Alert>
+                        <div className="alert-success-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-16" />
+                            <small>Creating a root account in the selected entity COA section.</small>
+                        </div>
                     )}
 
                     <Row>
@@ -615,27 +607,25 @@ const AccountModal = ({
                     </Row>
 
                     {/* Info Box */}
-                    <Alert variant="info" className="mb-0">
-                        <div className="d-flex align-items-start">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
-                            <div>
-                                <strong>Guidelines:</strong>
-                                <ul className="mb-0 mt-1">
-                                    <li>Account codes should be unique within the company</li>
-                                    <li>Use a hierarchical numbering system (e.g., 1000, 1100, 1110)</li>
-                                    <li>Asset and Expense accounts typically have DEBIT balance</li>
-                                    <li>Liability, Equity, and Revenue accounts typically have CREDIT balance</li>
-                                    <li>Child accounts inherit properties from parent accounts</li>
-                                    {isMultiCOA && totalAccountCount === 0 && (
-                                        <li>First account will be the mother COA for this company</li>
-                                    )}
-                                    {isMultiCOA && totalAccountCount > 0 && hasMotherCoa && (
-                                        <li>Root level accounts require COA entity selection</li>
-                                    )}
-                                </ul>
-                            </div>
+                    <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-0 d-flex align-items-start gap-2">
+                        <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16 mt-1" />
+                        <div>
+                            <strong>Guidelines:</strong>
+                            <ul className="mb-0 mt-1">
+                                <li>Account codes should be unique within the company</li>
+                                <li>Use a hierarchical numbering system (e.g., 1000, 1100, 1110)</li>
+                                <li>Asset and Expense accounts typically have DEBIT balance</li>
+                                <li>Liability, Equity, and Revenue accounts typically have CREDIT balance</li>
+                                <li>Child accounts inherit properties from parent accounts</li>
+                                {isMultiCOA && totalAccountCount === 0 && (
+                                    <li>First account will be the mother COA for this company</li>
+                                )}
+                                {isMultiCOA && totalAccountCount > 0 && hasMotherCoa && (
+                                    <li>Root level accounts require COA entity selection</li>
+                                )}
+                            </ul>
                         </div>
-                    </Alert>
+                    </div>
                 </Modal.Body>
 
                 <Modal.Footer>

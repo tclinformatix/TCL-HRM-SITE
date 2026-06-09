@@ -11,6 +11,7 @@ import WorkflowActionPanel from '@/components/signatory/WorkflowActionPanel'
 import EntryInfoSection from './EntryInfoSection'
 import LineRow from './LineRow'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import { showToast } from '@/utils/toast'
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
@@ -54,14 +55,12 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   // ── Modal state ────────────────────────────────────────────────────────
   const [activeModal, setActiveModal] = useState(null)
   const [lineToDelete, setLineToDelete] = useState(null)
-  const [modalError, setModalError] = useState('')
   const [reversalReason, setReversalReason] = useState('')
 
   // ── Helpers ────────────────────────────────────────────────────────────
   const setLoad = (key, val) => setLoading((p) => ({ ...p, [key]: val }))
   const closeModal = () => {
     setActiveModal(null)
-    setModalError('')
   }
 
   const refreshLines = useCallback(async () => {
@@ -214,7 +213,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
       }
 
       if (action === 'reverse' && !reversalReason.trim()) {
-        setModalError('Reversal reason is required.')
+        showToast('Reversal reason is required.', 'danger')
         return
       }
 
@@ -232,7 +231,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         closeModal()
         loadEntry()
       } catch (err) {
-        setModalError(err.message || `Failed to ${action} entry`)
+        showToast(err.message || `Failed to ${action} entry`, 'danger')
       } finally {
         setLoad('action', false)
       }
@@ -504,8 +503,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                 : `Reverse voucher "${docNo}"? This will create a counter entry.`
           }
           onConfirm={() => handleEntryAction(activeModal)}
-          submitting={loading.action}
-          error={modalError}>
+          submitting={loading.action}>
           {activeModal === 'reverse' && (
             <Form.Control
               as="textarea"
@@ -513,9 +511,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
               value={reversalReason}
               onChange={(e) => {
                 setReversalReason(e.target.value)
-                setModalError('')
               }}
-              isInvalid={!!modalError && !reversalReason.trim()}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault()

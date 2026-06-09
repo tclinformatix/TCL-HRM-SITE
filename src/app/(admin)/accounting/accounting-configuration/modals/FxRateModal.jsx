@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import { Modal, Button, Form, Row, Col, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatNumber } from '@/utils/numberFormatter'
 
@@ -14,7 +14,6 @@ const FxRateModal = ({ show, mode, fxRate, currencies, onHide, onSave, submittin
   })
 
   const [validationErrors, setValidationErrors] = useState({})
-  const [modalError, setModalError] = useState('')
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -33,7 +32,6 @@ const FxRateModal = ({ show, mode, fxRate, currencies, onHide, onSave, submittin
         })
       }
       setValidationErrors({})
-      setModalError('')
     }
   }, [show, mode, fxRate])
 
@@ -75,7 +73,6 @@ const FxRateModal = ({ show, mode, fxRate, currencies, onHide, onSave, submittin
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    setModalError('')
 
     if (!validateForm()) {
       return
@@ -109,11 +106,6 @@ const FxRateModal = ({ show, mode, fxRate, currencies, onHide, onSave, submittin
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {modalError && (
-            <Alert variant="danger" dismissible onClose={() => setModalError('')}>
-              {modalError}
-            </Alert>
-          )}
 
           <Row>
             <Col md={6}>
@@ -190,38 +182,34 @@ const FxRateModal = ({ show, mode, fxRate, currencies, onHide, onSave, submittin
 
           {/* Exchange Rate Preview */}
           {formData.from_currency && formData.to_currency && formData.rate && (
-            <Alert variant="info" className="mb-3">
-              <div className="d-flex align-items-center justify-content-between">
-                <div>
-                  <IconifyIcon icon="solar:transfer-horizontal-broken" className="me-2" />
-                  <strong>Forward Rate:</strong> 1 {currencies.find((c) => c.id === formData.from_currency)?.code} = {formatFxRate(formData.rate)}{' '}
-                  {currencies.find((c) => c.id === formData.to_currency)?.code}
-                </div>
+            <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-3">
+              <div>
+                <IconifyIcon icon="solar:transfer-horizontal-broken" className="text-info fs-16 me-2" />
+                <strong>Forward Rate:</strong> 1 {currencies.find((c) => c.id === formData.from_currency)?.code} = {formatFxRate(formData.rate)}{' '}
+                {currencies.find((c) => c.id === formData.to_currency)?.code}
               </div>
               <div className="mt-2">
-                <IconifyIcon icon="solar:transfer-horizontal-broken" className="me-2" />
+                <IconifyIcon icon="solar:transfer-horizontal-broken" className="text-info fs-16 me-2" />
                 <strong>Reverse Rate:</strong> 1 {currencies.find((c) => c.id === formData.to_currency)?.code} = {getReverseRate()}{' '}
                 {currencies.find((c) => c.id === formData.from_currency)?.code}
               </div>
-            </Alert>
+            </div>
           )}
 
           {/* Info Box */}
-          <Alert variant="info" className="mb-0">
-            <div className="d-flex align-items-start">
-              <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
-              <div>
-                <strong>Guidelines:</strong>
-                <ul className="mb-0 mt-1">
-                  <li>Exchange rates are recorded with current date automatically</li>
-                  <li>Enter how much 1 unit of source currency equals in target currency</li>
-                  <li>Use at least 4 decimal places for accuracy</li>
-                  <li>Historical rates are preserved for reporting</li>
-                  <li>Once created, currencies cannot be changed (create new rate instead)</li>
-                </ul>
-              </div>
+          <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-0 d-flex align-items-start gap-2">
+            <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16 mt-1" />
+            <div>
+              <strong>Guidelines:</strong>
+              <ul className="mb-0 mt-1">
+                <li>Exchange rates are recorded with current date automatically</li>
+                <li>Enter how much 1 unit of source currency equals in target currency</li>
+                <li>Use at least 4 decimal places for accuracy</li>
+                <li>Historical rates are preserved for reporting</li>
+                <li>Once created, currencies cannot be changed (create new rate instead)</li>
+              </ul>
             </div>
-          </Alert>
+          </div>
         </Modal.Body>
 
         <Modal.Footer>

@@ -1,7 +1,7 @@
 'use client'
 
 import PageTitle from '@/components/PageTitle'
-import { Card, CardBody, Col, Row, Alert } from 'react-bootstrap'
+import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import { useState, useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -26,16 +26,6 @@ const JournalManagementPage = () => {
       <PageAccessGuard featureName="voucher-management" requiredAction="view">
         <>
           <PageTitle subName="Accounting" title="Voucher Management" />
-
-          {alert.show && (
-            <Row>
-              <Col xl={12}>
-                <Alert variant={alert.type} dismissible onClose={dismissAlert}>
-                  {alert.message}
-                </Alert>
-              </Col>
-            </Row>
-          )}
 
           <Row>
             <Col xl={12}>

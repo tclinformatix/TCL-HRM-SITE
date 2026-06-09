@@ -1,4 +1,4 @@
-import { Modal, Button, Alert } from 'react-bootstrap';
+import { Modal, Button } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const DeleteConfirmModal = ({
@@ -8,8 +8,7 @@ const DeleteConfirmModal = ({
     title = "Confirm Deletion",
     message = "Are you sure you want to delete this item?",
     itemName = "",
-    submitting = false,
-    error = "" // Add this prop
+    submitting = false
 }) => {
     return (
         <Modal show={show} onHide={onHide} centered>
@@ -20,14 +19,6 @@ const DeleteConfirmModal = ({
                 </Modal.Title>
             </Modal.Header>
             <Modal.Body className="pt-2">
-                {/* Add error alert */}
-                {error && (
-                    <Alert variant="danger" dismissible onClose={() => { }} className="mb-3">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                        {error}
-                    </Alert>
-                )}
-
                 <p className="mb-2">{message}</p>
                 {itemName && (
                     <div className="bg-light p-3 rounded">
@@ -53,7 +44,7 @@ const DeleteConfirmModal = ({
                 >
                     {submitting ? (
                         <>
-                            <span className="spinner-border spinner-border-sm me-2" />
+                           <span className="spinner-border spinner-border-sm me-2" />
                             Deleting...
                         </>
                     ) : (

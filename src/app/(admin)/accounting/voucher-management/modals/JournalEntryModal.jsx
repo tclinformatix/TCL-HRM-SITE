@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { toOpt } from '../utils/helper';
-import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
+import { Modal, Button, Form, Row, Col, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import formatDate from '@/utils/formatDate';
@@ -226,25 +226,18 @@ const JournalEntryModal = ({
 
             <Form onSubmit={handleSubmit}>
                 <Modal.Body>
-                    {error && (
-                        <Alert variant="danger" className="mb-3">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                            {error}
-                        </Alert>
-                    )}
-
                     {companiesLoading && (
-                        <Alert variant="info" className="mb-3">
-                            <IconifyIcon icon="solar:refresh-broken" className="me-2" />
-                            Loading companies...
-                        </Alert>
+                        <div className="d-flex align-items-center gap-2 mb-3 text-info fs-14">
+                            <Spinner animation="border" size="sm" />
+                            <span>Loading companies...</span>
+                        </div>
                     )}
 
                     {companyDataLoading && (
-                        <Alert variant="info" className="mb-3">
-                            <IconifyIcon icon="solar:refresh-broken" className="me-2" />
-                            Loading company data...
-                        </Alert>
+                        <div className="d-flex align-items-center gap-2 mb-3 text-info fs-14">
+                            <Spinner animation="border" size="sm" />
+                            <span>Loading company data...</span>
+                        </div>
                     )}
 
                     <Row>
@@ -289,12 +282,12 @@ const JournalEntryModal = ({
                             </Form.Group>
                         </Col>
 
-                        <Alert variant="primary" className="mb-3">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                        <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16" />
                             <small>
                                 Date must be within the selected period.
                             </small>
-                        </Alert>
+                        </div>
 
                         <Col md={6}>
                             <Form.Group className="mb-3">
@@ -406,11 +399,12 @@ const JournalEntryModal = ({
                                 <IconifyIcon icon="solar:layers-broken" className="me-2" />
                                 Chart of Accounts Context
                             </h6>
-                            <Alert variant="info" className="mb-3">
+                            <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-center gap-2">
+                                <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16" />
                                 <small>
                                     This company uses multiple COA structure. Please provide COA context information.
                                 </small>
-                            </Alert>
+                            </div>
 
                             <Row>
                                 <Col md={4}>
@@ -481,11 +475,12 @@ const JournalEntryModal = ({
                                 </Col>
                                 {entry.reversal_of && (
                                     <Col md={6}>
-                                        <Alert variant="warning" className="mb-0">
+                                        <div className="alert-warning-custom p-2 rounded bg-light border text-muted mb-0 d-flex align-items-center gap-2">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="text-warning fs-16" />
                                             <small>
                                                 <strong>Reversal of:</strong> {entry.reversal_of}
                                             </small>
-                                        </Alert>
+                                        </div>
                                     </Col>
                                 )}
                             </Row>

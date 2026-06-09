@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-    Button, Spinner, Col, Row, Badge, Card, CardHeader, CardBody, Alert
+    Button, Spinner, Col, Row, Badge, Card, CardHeader, CardBody
 } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { accountingConfigApi } from '../utils/accountingConfigApi';
@@ -21,7 +21,6 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
 
     // Delete Modal States
     const [showDeleteModal, setShowDeleteModal] = useState(false);
-    const [deleteError, setDeleteError] = useState(''); // Add this
 
     // History Modal States
     const [showHistoryModal, setShowHistoryModal] = useState(false);
@@ -121,19 +120,17 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
 
     const handleCloseDeleteModal = () => {
         setShowDeleteModal(false);
-        setDeleteError(''); // Add this
     };
 
     const handleConfirmDelete = async () => {
         try {
             setSubmitting(true);
-            setDeleteError(''); // Clear any previous errors
             await accountingConfigApi.deleteConfig(config.pk);
             showAlert('Accounting configuration deleted successfully', 'success');
             await fetchConfig();
             handleCloseDeleteModal();
         } catch (error) {
-            setDeleteError(error.message); // Set error instead of showing alert
+            showAlert(error.message, 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -419,10 +416,10 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                     {/* Industry Template Info */}
                     {config.industry_template && (
                         <Col md={12}>
-                            <Alert variant="info" className="mb-0">
-                                <IconifyIcon icon="solar:folder-with-files-broken" className="me-2" />
-                                <strong>Industry Template:</strong> {config.industry_template}
-                            </Alert>
+                            <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-0 d-flex align-items-center gap-2">
+                                <IconifyIcon icon="solar:folder-with-files-broken" className="text-info fs-16" />
+                                <span><strong>Industry Template:</strong> {config.industry_template}</span>
+                            </div>
                         </Col>
                     )}
                 </Row>
@@ -448,7 +445,6 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                 message="Are you sure you want to delete this accounting configuration? This action will remove all accounting settings for this company."
                 itemName={config.company_name}
                 submitting={submitting}
-                error={deleteError} // Add this
             />
 
             {/* History View Modal*/}

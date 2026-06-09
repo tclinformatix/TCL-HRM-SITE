@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
-    Card, CardBody, CardHeader, Col, Row, Alert, Spinner, Form, Button, InputGroup, Table, Badge, ButtonGroup, Accordion
+    Card, CardBody, CardHeader, Col, Row, Spinner, Form, Button, InputGroup, Table, Badge, ButtonGroup, Accordion
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
@@ -15,6 +15,7 @@ import AccountTreeNode from './components/AccountTreeNode';
 import DeleteConfirmModal from '../../../../components/modals/DeleteConfirmModal';
 import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
+import { showToast } from '@/utils/toast';
 
 const ChartOfAccountsPage = () => {
     const router = useRouter();
@@ -40,7 +41,6 @@ const ChartOfAccountsPage = () => {
     }), [hasPermission, isSuperUser]);
 
     // State Management
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
     const [companies, setCompanies] = useState([]);
     const [selectedCompany, setSelectedCompany] = useState('');
     const [loadingUtils, setLoadingUtils] = useState(true);
@@ -70,13 +70,11 @@ const ChartOfAccountsPage = () => {
     const [modalMode, setModalMode] = useState('create');
     const [selectedAccount, setSelectedAccount] = useState(null);
     const [parentAccount, setParentAccount] = useState(null);
-    const [modalError, setModalError] = useState('');
     const [selectedEntityId, setSelectedEntityId] = useState(''); // NEW: For pre-filling entity ID
 
     // Delete Modal States
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [accountToDelete, setAccountToDelete] = useState(null);
-    const [deleteError, setDeleteError] = useState('');
 
     // History Modal States
     const [showHistoryModal, setShowHistoryModal] = useState(false);
@@ -93,8 +91,7 @@ const ChartOfAccountsPage = () => {
 
     // Helper function to show alerts
     const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        showToast(message, type);
     };
 
     // Fetch initial utilities (companies only)
@@ -352,7 +349,6 @@ const ChartOfAccountsPage = () => {
         setSelectedAccount(account);
         setParentAccount(parent);
         setSelectedEntityId(entityId);
-        setModalError('');
         setShowModal(true);
     };
 
@@ -362,7 +358,6 @@ const ChartOfAccountsPage = () => {
             return;
         }
         setSelectedAccount(account);
-        setModalError('');
         setShowRecordHistoryModal(true);
     }
 
@@ -380,13 +375,11 @@ const ChartOfAccountsPage = () => {
         setSelectedAccount(null);
         setParentAccount(null);
         setSelectedEntityId('');
-        setModalError('');
     };
 
     const handleSave = async (formData) => {
         try {
             setSubmitting(true);
-            setModalError('');
 
             if (modalMode === 'create') {
                 await accountApi.create(formData);
@@ -400,7 +393,7 @@ const ChartOfAccountsPage = () => {
             await fetchAccounts();
             handleCloseModal();
         } catch (error) {
-            setModalError(error.message);
+            showToast(error.message, 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -409,14 +402,12 @@ const ChartOfAccountsPage = () => {
     // Delete Handlers
     const handleShowDeleteModal = (account) => {
         setAccountToDelete(account);
-        setDeleteError('');
         setShowDeleteModal(true);
     };
 
     const handleCloseDeleteModal = () => {
         setShowDeleteModal(false);
         setAccountToDelete(null);
-        setDeleteError('');
     };
 
     const handleConfirmDelete = async () => {
@@ -424,7 +415,6 @@ const ChartOfAccountsPage = () => {
 
         try {
             setSubmitting(true);
-            setDeleteError('');
             await accountApi.delete(accountToDelete.id);
             showAlert('Account deleted successfully', 'success');
 
@@ -432,7 +422,7 @@ const ChartOfAccountsPage = () => {
             await fetchAccounts();
             handleCloseDeleteModal();
         } catch (error) {
-            setDeleteError(error.message);
+            showToast(error.message, 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -500,13 +490,6 @@ const ChartOfAccountsPage = () => {
                     subName="Accounting"
                     title="Chart of Accounts"
                 />
-
-                {/* Alert */}
-                {alert.show && (
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                        {alert.message}
-                    </Alert>
-                )}
 
                 {/* Company Selection */}
                 <Row className="mb-3">
@@ -1082,7 +1065,6 @@ const ChartOfAccountsPage = () => {
                     onHide={handleCloseModal}
                     onSave={handleSave}
                     submitting={submitting}
-                    error={modalError}
                     uiPermissions={uiPermissions}
                     hasMotherCoa={motherCoa.length > 0}
                     totalAccountCount={totalAccountCount}
@@ -1098,7 +1080,6 @@ const ChartOfAccountsPage = () => {
                     message="Are you sure you want to delete this account? This action cannot be undone."
                     itemName={accountToDelete ? `${accountToDelete.code} - ${accountToDelete.name}` : ''}
                     submitting={submitting}
-                    error={deleteError}
                 />
 
                 {/* History View Modal*/}

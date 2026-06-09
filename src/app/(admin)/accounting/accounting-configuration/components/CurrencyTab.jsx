@@ -16,7 +16,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     const [filteredCurrencies, setFilteredCurrencies] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [modalError, setModalError] = useState('');
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -26,7 +25,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     // Delete Modal States
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [currencyToDelete, setCurrencyToDelete] = useState(null);
-    const [deleteError, setDeleteError] = useState(''); // Add this line
 
     // History Modal States
     const [showHistoryModal, setShowHistoryModal] = useState(false);
@@ -89,7 +87,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
 
         setModalMode(mode);
         setSelectedCurrency(currency);
-        setModalError('');
         setShowModal(true);
     };
 
@@ -99,7 +96,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
             return;
         }
         setSelectedCurrency(currency);
-        setModalError('');
         setShowRecordHistoryModal(true);
     }
 
@@ -115,13 +111,11 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
         setShowModal(false);
         setSelectedCurrency(null);
         setModalMode('create');
-        setModalError('');
     };
 
     const handleSave = async (formData) => {
         try {
             setSubmitting(true);
-            setModalError('');
 
             // Add company_id to formData
             const dataWithCompany = {
@@ -139,7 +133,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
             await fetchCurrencies();
             handleCloseModal();
         } catch (error) {
-            setModalError(error.message);
+            showAlert(error.message, 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -158,19 +152,17 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
     const handleCloseDeleteModal = () => {
         setShowDeleteModal(false);
         setCurrencyToDelete(null);
-        setDeleteError('');
     };
 
     const handleConfirmDelete = async () => {
         try {
             setSubmitting(true);
-            setDeleteError('');
             await currencyApi.delete(currencyToDelete.id);
             showAlert('Currency deleted successfully', 'success');
             await fetchCurrencies();
             handleCloseDeleteModal();
         } catch (error) {
-            setDeleteError(error.message);
+            showAlert(error.message, 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -336,7 +328,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                 onHide={handleCloseModal}
                 onSave={handleSave}
                 submitting={submitting}
-                error={modalError}
             />
 
             {/* Delete Confirmation Modal */}
@@ -348,7 +339,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                 message="Are you sure you want to delete this currency?"
                 itemName={currencyToDelete ? `${currencyToDelete.code} - ${currencyToDelete.name}` : ''}
                 submitting={submitting}
-                error={deleteError} // Add this line
             />
 
             {/* History View Modal*/}

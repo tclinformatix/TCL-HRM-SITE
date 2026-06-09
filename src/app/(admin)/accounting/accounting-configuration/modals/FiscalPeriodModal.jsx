@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Button, Form, Row, Col, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDate from '@/utils/formatDate';
 
-const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData, onHide, onSave, submitting, error }) => {
+const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData, onHide, onSave, submitting }) => {
     // Form State
     const [formData, setFormData] = useState({
         fiscal_year: '',
@@ -14,7 +14,6 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
     });
 
     const [validationErrors, setValidationErrors] = useState({});
-    const [modalError, setModalError] = useState('');
     const [selectedFiscalYear, setSelectedFiscalYear] = useState(null);
 
     // Reset form when modal opens/closes
@@ -42,7 +41,6 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
                 setSelectedFiscalYear(fy);
             }
             setValidationErrors({});
-            setModalError('');
         }
     }, [show, mode, fiscalPeriod, fiscalYears]);
 
@@ -121,7 +119,6 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        setModalError('');
 
         if (!validateForm()) {
             return;
@@ -158,11 +155,6 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
 
             <Form onSubmit={handleSubmit}>
                 <Modal.Body>
-                    {error && (
-                        <Alert variant="danger" dismissible >
-                            {error}
-                        </Alert>
-                    )}
 
                     <Row>
                         <Col md={12}>
@@ -199,10 +191,10 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
 
                     {/* Show fiscal year boundaries */}
                     {selectedFiscalYear && (
-                        <Alert variant="info" className="mb-3">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            <strong>Fiscal Year Range:</strong> {formatDate(selectedFiscalYear.start_date)} to {formatDate(selectedFiscalYear.end_date)}
-                        </Alert>
+                        <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16" />
+                            <small><strong>Fiscal Year Range:</strong> {formatDate(selectedFiscalYear.start_date)} to {formatDate(selectedFiscalYear.end_date)}</small>
+                        </div>
                     )}
 
                     <Row>
@@ -274,10 +266,10 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
 
                     {/* Duration Display */}
                     {getPeriodDuration() && (
-                        <Alert variant="info" className="mb-3">
-                            <IconifyIcon icon="solar:clock-circle-broken" className="me-2" />
-                            <strong>Duration:</strong> {getPeriodDuration()}
-                        </Alert>
+                        <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:clock-circle-broken" className="text-info fs-16" />
+                            <small><strong>Duration:</strong> {getPeriodDuration()}</small>
+                        </div>
                     )}
 
                     <Row>
@@ -311,28 +303,26 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
 
                     {/* Warning for locked period */}
                     {formData.status === 'LOCKED' && (
-                        <Alert variant="warning">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                            <strong>Warning:</strong> Locked periods cannot be edited or deleted. Use this status carefully.
-                        </Alert>
+                        <div className="alert-warning-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="text-warning fs-16" />
+                            <small><strong>Warning:</strong> Locked periods cannot be edited or deleted. Use this status carefully.</small>
+                        </div>
                     )}
 
                     {/* Info Box */}
-                    <Alert variant="info" className="mb-0">
-                        <div className="d-flex align-items-start">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
-                            <div>
-                                <strong>Guidelines:</strong>
-                                <ul className="mb-0 mt-1">
-                                    <li>Fiscal periods must be within the fiscal year boundaries</li>
-                                    <li>Period name should be unique within the fiscal year</li>
-                                    <li>Periods should not overlap within the same fiscal year</li>
-                                    <li>Typical periods: months (January 2025) or quarters (Q1 2025)</li>
-                                    <li>LOCKED periods cannot be modified or deleted</li>
-                                </ul>
-                            </div>
+                    <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-0 d-flex align-items-start gap-2">
+                        <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16 mt-1" />
+                        <div>
+                            <strong>Guidelines:</strong>
+                            <ul className="mb-0 mt-1">
+                                <li>Fiscal periods must be within the fiscal year boundaries</li>
+                                <li>Period name should be unique within the fiscal year</li>
+                                <li>Periods should not overlap within the same fiscal year</li>
+                                <li>Typical periods: months (January 2025) or quarters (Q1 2025)</li>
+                                <li>LOCKED periods cannot be modified or deleted</li>
+                            </ul>
                         </div>
-                    </Alert>
+                    </div>
                 </Modal.Body>
 
                 <Modal.Footer>

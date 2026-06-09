@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Button, Table, Spinner, InputGroup, Form, Col, Row, Badge, Alert } from 'react-bootstrap'
+import { Button, Table, Spinner, InputGroup, Form, Col, Row, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fxRateApi, currencyApi } from '../utils/accountingConfigApi'
 import FxRateModal from '../modals/FxRateModal'
@@ -20,7 +20,6 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterCurrency, setFilterCurrency] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useState('')
 
   // Modal States
   const [showModal, setShowModal] = useState(false)
@@ -110,7 +109,6 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
 
     setModalMode(mode)
     setSelectedFxRate(fxRate)
-    setModalError('')
     setShowModal(true)
   }
 
@@ -128,7 +126,6 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
       return
     }
     setSelectedFxRate(fxRate)
-    setModalError('')
     setShowRecordHistoryModal(true)
   }
 
@@ -136,13 +133,11 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
     setShowModal(false)
     setSelectedFxRate(null)
     setModalMode('create')
-    setModalError('')
   }
 
   const handleSave = async (formData) => {
     try {
       setSubmitting(true)
-      setModalError('')
 
       // Add company_id to formData
       const dataWithCompany = {
@@ -160,7 +155,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
       await fetchFxRates()
       handleCloseModal()
     } catch (error) {
-      setModalError(error.message)
+      showAlert(error.message, 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -256,10 +251,10 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
       {/* Warning if not enough currencies */}
       {currencies.length < 2 && (
         <div className="p-3">
-          <Alert variant="warning">
-            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-            You need at least 2 currencies to create FX rates. Please add currencies first.
-          </Alert>
+          <div className="alert-warning-custom p-3 rounded bg-warning-subtle border border-warning text-warning-emphasis mb-3 d-flex align-items-center gap-2">
+            <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16" />
+            <small>You need at least 2 currencies to create FX rates. Please add currencies first.</small>
+          </div>
         </div>
       )}
 
@@ -352,7 +347,6 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
         onHide={handleCloseModal}
         onSave={handleSave}
         submitting={submitting}
-        error={modalError}
       />
 
       {/* Delete Confirmation Modal */}

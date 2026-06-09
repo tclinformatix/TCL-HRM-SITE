@@ -3,7 +3,7 @@
 import { useParams, useSearchParams } from 'next/navigation'
 import { useRouter } from 'next/navigation'
 import { useCallback } from 'react'
-import { Card, CardBody, Col, Row, Alert, Button } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Button } from 'react-bootstrap'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -40,16 +40,6 @@ const JournalDetailsPage = () => {
     <PageAccessGuard featureName="voucher-management" requiredAction="view">
       <>
         <PageTitle subName="Accounting" title="Voucher Details" />
-
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={dismissAlert}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row>
           <Col xl={12}>

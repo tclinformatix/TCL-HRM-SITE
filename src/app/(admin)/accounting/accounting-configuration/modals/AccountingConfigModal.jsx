@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert, Accordion } from 'react-bootstrap';
+import { Modal, Button, Form, Row, Col, Spinner, Accordion } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { currencyApi, accountingUtilityApi } from '../utils/accountingConfigApi';
 
@@ -30,7 +30,6 @@ const AccountingConfigModal = ({
     });
 
     const [validationErrors, setValidationErrors] = useState({});
-    const [modalError, setModalError] = useState('');
     const [currencies, setCurrencies] = useState([]);
     const [entityTypes, setEntityTypes] = useState([]);
 
@@ -90,7 +89,6 @@ const AccountingConfigModal = ({
                 });
             }
             setValidationErrors({});
-            setModalError('');
         }
     }, [show, mode, config]);
 
@@ -151,17 +149,12 @@ const AccountingConfigModal = ({
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setModalError('');
 
         if (!validateForm()) {
             return;
         }
 
-        try {
-            await onSave(formData);
-        } catch (error) {
-            setModalError(error.message || 'An error occurred while saving the configuration');
-        }
+        await onSave(formData);
     };
 
     const isReadOnly = mode === 'view';
@@ -181,11 +174,6 @@ const AccountingConfigModal = ({
 
             <Form onSubmit={handleSubmit}>
                 <Modal.Body>
-                    {modalError && (
-                        <Alert variant="danger" dismissible onClose={() => setModalError('')}>
-                            {modalError}
-                        </Alert>
-                    )}
 
                     <Accordion defaultActiveKey="0">
                         {/* COA Setup Section */}

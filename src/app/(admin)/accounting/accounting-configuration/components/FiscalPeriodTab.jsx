@@ -19,7 +19,6 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
     const [filterStatus, setFilterStatus] = useState(''); // '', 'active', 'closed'
     const [submitting, setSubmitting] = useState(false);
     const [utilityData, setUtilityData] = useState(null);
-    const [modalError, setModalError] = useState('');
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -110,7 +109,6 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
 
         setModalMode(mode);
         setSelectedFiscalPeriod(fiscalPeriod);
-        setModalError('');
         setShowModal(true);
     };
 
@@ -128,7 +126,6 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
             return;
         }
         setSelectedFiscalPeriod(fisPeriod);
-        setModalError('');
         setShowRecordHistoryModal(true);
     }
 
@@ -136,13 +133,11 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
         setShowModal(false);
         setSelectedFiscalPeriod(null);
         setModalMode('create');
-        setModalError('');
     };
 
     const handleSave = async (formData) => {
         try {
             setSubmitting(true);
-            setModalError('');
 
             // Add company_id to formData
             const dataWithCompany = {
@@ -160,7 +155,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
             await fetchFiscalPeriods();
             handleCloseModal();
         } catch (error) {
-            setModalError(error.message);
+            showAlert(error.message, 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -413,7 +408,6 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
                 onHide={handleCloseModal}
                 onSave={handleSave}
                 submitting={submitting}
-                error={modalError}
             />
 
             {/* Delete Confirmation Modal */}

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Button, Form, Row, Col, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
-const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting, error = "" }) => {
+const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting }) => {
     // Form State
     const [formData, setFormData] = useState({
         code: '',
@@ -12,7 +12,6 @@ const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting, error
     });
 
     const [validationErrors, setValidationErrors] = useState({});
-    const [modalError, setModalError] = useState('');
 
     // Reset form when modal opens/closes
     useEffect(() => {
@@ -33,7 +32,6 @@ const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting, error
                 });
             }
             setValidationErrors({});
-            setModalError('');
         }
     }, [show, mode, currency]);
 
@@ -83,7 +81,6 @@ const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting, error
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        setModalError('');
 
         if (!validateForm()) {
             return;
@@ -109,18 +106,6 @@ const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting, error
 
             <Form onSubmit={handleSubmit}>
                 <Modal.Body>
-                    {modalError && (
-                        <Alert variant="danger" dismissible onClose={() => setModalError('')}>
-                            {modalError}
-                        </Alert>
-                    )}
-                    {/* Add error alert */}
-                    {error && (
-                        <Alert variant="danger" dismissible onClose={() => { }} className="mb-3">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                            {error}
-                        </Alert>
-                    )}
 
                     <Row>
                         <Col md={6}>
@@ -219,20 +204,18 @@ const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting, error
                     </Row>
 
                     {/* Info Box */}
-                    <Alert variant="info" className="mb-0">
-                        <div className="d-flex align-items-start">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
-                            <div>
-                                <strong>Guidelines:</strong>
-                                <ul className="mb-0 mt-1">
-                                    <li>Currency code should follow ISO 4217 standard (e.g., USD, EUR, BDT)</li>
-                                    <li>Code must be unique within the company</li>
-                                    <li>Precision determines decimal places for amounts (typically 2)</li>
-                                    <li>Once created, the currency code cannot be modified</li>
-                                </ul>
-                            </div>
+                    <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-0 d-flex align-items-start gap-2">
+                        <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16 mt-1" />
+                        <div>
+                            <strong>Guidelines:</strong>
+                            <ul className="mb-0 mt-1">
+                                <li>Currency code should follow ISO 4217 standard (e.g., USD, EUR, BDT)</li>
+                                <li>Code must be unique within the company</li>
+                                <li>Precision determines decimal places for amounts (typically 2)</li>
+                                <li>Once created, the currency code cannot be modified</li>
+                            </ul>
                         </div>
-                    </Alert>
+                    </div>
                 </Modal.Body>
 
                 <Modal.Footer>

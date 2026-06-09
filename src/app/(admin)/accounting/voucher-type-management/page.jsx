@@ -1,13 +1,13 @@
 'use client';
 
 import PageTitle from '@/components/PageTitle';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
-    Card, CardBody, CardHeader, Col, Row, Alert, Nav, Spinner
+    Card, CardBody, Col, Row
 } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import { showToast } from '@/utils/toast';
 
 // Import tab components
 import JournalTab from './components/JournalTab';
@@ -32,14 +32,9 @@ const JournalTypeManagementPage = () => {
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
 
-    // State Management
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
-
     // Helper function to show alerts
     const showAlert = (message, type) => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        showToast(message, type);
     };
 
     // Permission loading check
@@ -53,17 +48,6 @@ const JournalTypeManagementPage = () => {
         <PageAccessGuard featureName="voucher-type-management" requiredAction="view">
             <>
                 <PageTitle subName="Accounting" title="Voucher Types" />
-
-                {/* Alert */}
-                {alert.show && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                                {alert.message}
-                            </Alert>
-                        </Col>
-                    </Row>
-                )}
 
                 {/* Main Content */}
                 <Row>

@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
+import { showToast } from '@/utils/toast';
 
 /**
  * Returns uiPermissions, permissionsLoading, alert state, and showAlert
@@ -26,16 +27,14 @@ export const usePageSetup = () => {
         isSuperUser,
     }), [hasPermission, isSuperUser]);
 
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const alert = { show: false, message: '', type: '' };
 
     const showAlert = useCallback((message, type = 'success') => {
-        if(type === 'danger') window.scrollTo({ top: 0, behavior: 'smooth' });
-        setAlert({ show: true, message, type });
-        const t = setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-        return () => clearTimeout(t);
+        showToast(message, type);
+        return () => {};
     }, []);
 
-    const dismissAlert = useCallback(() => setAlert({ show: false, message: '', type: '' }), []);
+    const dismissAlert = useCallback(() => {}, []);
 
     return { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert };
 };

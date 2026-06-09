@@ -10,6 +10,7 @@ import LoadingComponent from '@/components/LoadingComponent';
 import TableView from '@/components/TableView';
 import { useVoucherTypeTableConfig } from '../hooks/useVoucherTypeTableConfig';
 import VoucherTypeFilters from './VoucherTypeFilters';
+import { showToast } from '@/utils/toast';
 
 // ─── Local hook: stable modal open/close refs ─────────────────────────────────
 const useModal = () => {
@@ -20,10 +21,15 @@ const useModal = () => {
 };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-const JournalTab = ({ uiPermissions, showAlert }) => {
+const JournalTab = ({ uiPermissions }) => {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
+
+    // Helper function to show alerts (wraps showToast for child compatibility)
+    const showAlert = useCallback((message, type) => {
+        showToast(message, type);
+    }, []);
 
     // ── Data ──────────────────────────────────────────────────────────────────
     const [journals,          setJournals]          = useState([]);
@@ -41,8 +47,6 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     // ── Selected row + modal mode ─────────────────────────────────────────────
     const [selectedJournal, setSelectedJournal] = useState(null);
     const [modalMode,       setModalMode]       = useState('create');
-    const [modalError,      setModalError]      = useState('');
-    const [deleteError,     setDeleteError]     = useState('');
 
     // ── Modals (stable refs — no re-render on open/close) ─────────────────────
     const journalModal  = useModal();
@@ -109,13 +113,11 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     const openJournalModal = useCallback((mode, journal = null) => {
         setModalMode(mode);
         setSelectedJournal(journal);
-        setModalError('');
         journalModal.show();
     }, [journalModal]);
 
     const handleSaveJournal = useCallback(async (data) => {
         setSubmitting(true);
-        setModalError('');
         try {
             if (modalMode === 'create') {
                 await voucherTypeApi.create(data);
@@ -127,7 +129,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
             journalModal.hide();
             fetchJournals(selectedCompany);
         } catch (err) {
-            setModalError(err.message || 'Failed to save voucher type');
+            showToast(err.message || 'Failed to save voucher type', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -135,14 +137,12 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
 
     const handleDeleteClick = useCallback((journal) => {
         setSelectedJournal(journal);
-        setDeleteError('');
         deleteModal.show();
     }, [deleteModal]);
 
     const handleDeleteConfirm = useCallback(async () => {
         if (!selectedJournal) return;
         setDeleting(true);
-        setDeleteError('');
         try {
             await voucherTypeApi.delete(selectedJournal.id);
             showAlert('Voucher type deleted successfully', 'success');
@@ -150,7 +150,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
             setSelectedJournal(null);
             fetchJournals(selectedCompany);
         } catch (err) {
-            setDeleteError(err.message || 'Failed to delete voucher type');
+            showToast(err.message || 'Failed to delete voucher type', 'danger');
         } finally {
             setDeleting(false);
         }
@@ -256,7 +256,6 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 onHide={() => { journalModal.hide(); setSelectedJournal(null); }}
                 onSave={handleSaveJournal}
                 submitting={submitting}
-                error={modalError}
                 showAlert={showAlert}
                 companies={companies}
                 preselectedCompany={selectedCompany}
@@ -266,13 +265,12 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
 
             <DeleteConfirmModal
                 show={deleteModal.open}
-                onHide={() => { deleteModal.hide(); setSelectedJournal(null); setDeleteError(''); }}
+                onHide={() => { deleteModal.hide(); setSelectedJournal(null); }}
                 onConfirm={handleDeleteConfirm}
                 title="Delete Voucher Type"
                 message="Are you sure you want to delete this Type?"
                 itemName={selectedJournal?.name}
                 submitting={deleting}
-                error={deleteError}
             />
 
             <HistoryViewModal

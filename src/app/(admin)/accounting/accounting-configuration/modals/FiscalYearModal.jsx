@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Button, Form, Row, Col, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const FiscalYearModal = ({ show, mode, fiscalYear, companyId, onHide, onSave, submitting }) => {
@@ -13,7 +13,6 @@ const FiscalYearModal = ({ show, mode, fiscalYear, companyId, onHide, onSave, su
     });
 
     const [validationErrors, setValidationErrors] = useState({});
-    const [modalError, setModalError] = useState('');
 
     // Reset form when modal opens/closes
     useEffect(() => {
@@ -36,7 +35,6 @@ const FiscalYearModal = ({ show, mode, fiscalYear, companyId, onHide, onSave, su
                 });
             }
             setValidationErrors({});
-            setModalError('');
         }
     }, [show, mode, fiscalYear, companyId]);
 
@@ -98,8 +96,6 @@ const FiscalYearModal = ({ show, mode, fiscalYear, companyId, onHide, onSave, su
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        setModalError('');
-
         if (!validateForm()) {
             return;
         }
@@ -135,11 +131,6 @@ const FiscalYearModal = ({ show, mode, fiscalYear, companyId, onHide, onSave, su
 
             <Form onSubmit={handleSubmit}>
                 <Modal.Body>
-                    {modalError && (
-                        <Alert variant="danger" dismissible onClose={() => setModalError('')}>
-                            {modalError}
-                        </Alert>
-                    )}
 
                     <Row>
                         <Col md={6}>
@@ -184,10 +175,10 @@ const FiscalYearModal = ({ show, mode, fiscalYear, companyId, onHide, onSave, su
 
                     {/* Duration Display */}
                     {getFiscalYearDuration() && (
-                        <Alert variant="info" className="mb-3">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            <strong>Duration:</strong> {getFiscalYearDuration()}
-                        </Alert>
+                        <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16" />
+                            <small><strong>Duration:</strong> {getFiscalYearDuration()}</small>
+                        </div>
                     )}
 
                     <Row>
@@ -228,28 +219,26 @@ const FiscalYearModal = ({ show, mode, fiscalYear, companyId, onHide, onSave, su
 
                     {/* Warning for closed fiscal year */}
                     {formData.is_closed && mode === 'edit' && (
-                        <Alert variant="warning">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                            <strong>Warning:</strong> This fiscal year is closed. Dates cannot be modified.
-                        </Alert>
+                        <div className="alert-warning-custom p-2 rounded bg-light border text-muted mb-3 d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="text-warning fs-16" />
+                            <small><strong>Warning:</strong> This fiscal year is closed. Dates cannot be modified.</small>
+                        </div>
                     )}
 
                     {/* Info Box */}
-                    <Alert variant="info" className="mb-0">
-                        <div className="d-flex align-items-start">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
-                            <div>
-                                <strong>Guidelines:</strong>
-                                <ul className="mb-0 mt-1">
-                                    <li>Fiscal years should not overlap within the same company</li>
-                                    <li>Only one fiscal year can be active at a time per company</li>
-                                    <li>A typical fiscal year is 365 days (12 months)</li>
-                                    <li>Closed fiscal years cannot be edited or deleted</li>
-                                    <li>Active fiscal years cannot be deleted</li>
-                                </ul>
-                            </div>
+                    <div className="alert-info-custom p-2 rounded bg-light border text-muted mb-0 d-flex align-items-start gap-2">
+                        <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16 mt-1" />
+                        <div>
+                            <strong>Guidelines:</strong>
+                            <ul className="mb-0 mt-1">
+                                <li>Fiscal years should not overlap within the same company</li>
+                                <li>Only one fiscal year can be active at a time per company</li>
+                                <li>A typical fiscal year is 365 days (12 months)</li>
+                                <li>Closed fiscal years cannot be edited or deleted</li>
+                                <li>Active fiscal years cannot be deleted</li>
+                            </ul>
                         </div>
-                    </Alert>
+                    </div>
                 </Modal.Body>
 
                 <Modal.Footer>

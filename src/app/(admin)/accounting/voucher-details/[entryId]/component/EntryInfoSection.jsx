@@ -1,11 +1,12 @@
 import { STATUS_COLORS, toOpt } from "../../../voucher-management/utils/helper";
 import formatDate from "@/utils/formatDate";
 import { useState, useCallback, useEffect } from "react";
-import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Alert } from "react-bootstrap";
+import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form } from "react-bootstrap";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
 import { journalEntryApi } from "../../../voucher-management/utils/journalApi";
 import { useCompanyFormData } from "../../../voucher-management/utils/useCompanyFormData";
+import { showToast } from "@/utils/toast";
 
 // ─── Small presentational helpers ────────────────────────────────────────────
 
@@ -30,7 +31,6 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
     const [editing,    setEditing]    = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [formData,   setFormData]   = useState({});
-    const [saveError,  setSaveError]  = useState("");
 
     const { journals, periods, currencies, coaConfig, loading: companyDataLoading, handleCoaConfigChange, entityTypeIds, load: loadCompanyData } = useCompanyFormData(showAlert);
 
@@ -38,14 +38,13 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
 
     const startEditing = () => {
         setFormData(Object.fromEntries(EDIT_FIELDS.map(k => [k, entry[k] || ""])));
-        setSaveError("");
         setEditing(true);
         onEditingChange?.(true);
         loadCompanyData(entry.company);
         handleCoaConfigChange(entry.coa_entity_type);
     };
 
-    const cancelEditing = () => { setEditing(false); setSaveError(""); onEditingChange?.(false); };
+    const cancelEditing = () => { setEditing(false); onEditingChange?.(false); };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -79,7 +78,6 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
 
     const handleSave = async (e) => {
         e.preventDefault();
-        setSaveError("");
         setSubmitting(true);
         try {
             const payload = {
@@ -102,7 +100,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
             onEditingChange?.(false);
             onSaved();
         } catch (err) {
-            setSaveError(err.message || "Failed to save entry");
+            showToast(err.message || "Failed to save entry", "danger");
         } finally {
             setSubmitting(false);
         }
@@ -171,12 +169,6 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                 </span>
             </CardHeader>
             <CardBody>
-                {saveError && (
-                    <Alert variant="danger" className="py-2 mb-3 d-flex align-items-center gap-2">
-                        <IconifyIcon icon="solar:danger-circle-broken" className="fs-16 flex-shrink-0" />
-                        {saveError}
-                    </Alert>
-                )}
 
                 <Form onSubmit={handleSave}>
                     <Row className="g-2">
