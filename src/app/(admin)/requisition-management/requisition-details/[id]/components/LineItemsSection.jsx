@@ -37,19 +37,22 @@ const DataRow = ({
   selected,
   canSelect,
   onToggleSelect,
+  selectionMode,
 }) => (
-  <tr className={!canSelect ? 'added-row' : ''} style={{ verticalAlign: 'middle' }}>
-    <td className="text-center" style={{ width: 36 }}>
-      <div className="form-check m-0 d-flex justify-content-center" title={!canSelect ? 'Already added to daily summary' : undefined}>
-        <input
-          type="checkbox"
-          className="form-check-input"
-          disabled={!canSelect}
-          checked={Boolean(selected)}
-          onChange={(e) => onToggleSelect?.(item, e.target.checked)}
-        />
-      </div>
-    </td>
+  <tr className={selectionMode === 'summary' && !canSelect ? 'added-row' : ''} style={{ verticalAlign: 'middle' }}>
+    {selectionMode && (
+      <td className="text-center" style={{ width: 36 }}>
+        <div className="form-check m-0 d-flex justify-content-center" title={selectionMode === 'summary' && !canSelect ? 'Already added to daily summary' : undefined}>
+          <input
+            type="checkbox"
+            className="form-check-input"
+            disabled={!canSelect}
+            checked={Boolean(selected)}
+            onChange={(e) => onToggleSelect?.(item, e.target.checked)}
+          />
+        </div>
+      </td>
+    )}
     <td className="text-muted ps-2" style={{ width: 36 }}>
       <small>{index}</small>
     </td>
@@ -176,6 +179,7 @@ const LineItemsSection = ({
   onToggleAll,
   onToggleRow,
   onOpenSummary,
+  onOpenRaiseForPo,
   searchText,
   onSearchChange,
   onClearSearch,
@@ -184,9 +188,14 @@ const LineItemsSection = ({
   onDeleteItem,
   onViewHistory,
   onItemHistory,
+  selectionMode = null,
+  setSelectionMode,
+  canShowAddToSummary = false,
+  canShowRaiseForPo = false,
 }) => {
   const isEmpty = !loading && lineItems.length === 0
   const selectAllRef = useRef(null)
+  const activeColCount = selectionMode ? COL_COUNT : COL_COUNT - 1
 
   useEffect(() => {
     if (!selectAllRef.current) return
@@ -223,19 +232,50 @@ const LineItemsSection = ({
               )}
             </InputGroup>
 
-            {typeof onOpenSummary === 'function' && (
-              <Button variant="primary" size="sm" onClick={onOpenSummary} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                Add to Summary
-              </Button>
-            )}
+            {selectionMode === null ? (
+              <>
+                {canShowAddToSummary && (
+                  <Button variant="outline-primary" size="sm" onClick={() => setSelectionMode('summary')} style={{ whiteSpace: 'nowrap' }}>
+                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                    Add to Summary
+                  </Button>
+                )}
 
-            {canEdit && (
-              <Button variant="primary" size="sm" onClick={onAddItem} style={{ whiteSpace: 'nowrap' }}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                Add Item
-              </Button>
-            )}
+                {canShowRaiseForPo && (
+                  <Button variant="outline-primary" size="sm" onClick={() => setSelectionMode('po')} style={{ whiteSpace: 'nowrap' }}>
+                    <IconifyIcon icon="solar:cart-large-bold-duotone" className="me-1" />
+                    Raise for PO
+                  </Button>
+                )}
+
+                {canEdit && (
+                  <Button variant="primary" size="sm" onClick={onAddItem} style={{ whiteSpace: 'nowrap' }}>
+                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                    Add Item
+                  </Button>
+                )}
+              </>
+            ) : selectionMode === 'summary' ? (
+              <>
+                <Button variant="outline-secondary" size="sm" onClick={() => setSelectionMode(null)} style={{ whiteSpace: 'nowrap' }}>
+                  Cancel Selection
+                </Button>
+                <Button variant="primary" size="sm" onClick={onOpenSummary} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
+                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                  Confirm Summary ({selectedLineIds.length})
+                </Button>
+              </>
+            ) : selectionMode === 'po' ? (
+              <>
+                <Button variant="outline-secondary" size="sm" onClick={() => setSelectionMode(null)} style={{ whiteSpace: 'nowrap' }}>
+                  Cancel Selection
+                </Button>
+                <Button variant="primary" size="sm" onClick={onOpenRaiseForPo} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
+                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                  Confirm Raise for PO ({selectedLineIds.length})
+                </Button>
+              </>
+            ) : null}
           </div>
         </div>
 
@@ -244,18 +284,20 @@ const LineItemsSection = ({
           <table className="table table-sm table-bordered table-hover mb-0" style={{ fontSize: '0.83rem' }}>
             <thead className="table-light">
               <tr>
-                <TH align="center" style={{ minWidth: 36 }}>
-                  <div className="form-check m-0 d-flex justify-content-center">
-                    <input
-                      type="checkbox"
-                      className="form-check-input"
-                      ref={selectAllRef}
-                      disabled={selectableCount === 0}
-                      checked={selectableCount > 0 && allSelected}
-                      onChange={(e) => onToggleAll?.(e.target.checked)}
-                    />
-                  </div>
-                </TH>
+                {selectionMode && (
+                  <TH align="center" style={{ minWidth: 36 }}>
+                    <div className="form-check m-0 d-flex justify-content-center">
+                      <input
+                        type="checkbox"
+                        className="form-check-input"
+                        ref={selectAllRef}
+                        disabled={selectableCount === 0}
+                        checked={selectableCount > 0 && allSelected}
+                        onChange={(e) => onToggleAll?.(e.target.checked)}
+                      />
+                    </div>
+                  </TH>
+                )}
                 <TH style={{ minWidth: 36 }}>#</TH>
                 <TH style={{ minWidth: 110 }}>Type</TH>
                 <TH style={{ minWidth: 140 }}>Project Work</TH>
@@ -289,14 +331,14 @@ const LineItemsSection = ({
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={COL_COUNT} className="text-center py-4 text-muted">
+                  <td colSpan={activeColCount} className="text-center py-4 text-muted">
                     <Spinner size="sm" className="me-2" />
                     Loading…
                   </td>
                 </tr>
               ) : isEmpty ? (
                 <tr>
-                  <td colSpan={COL_COUNT} className="text-center py-5 text-muted">
+                  <td colSpan={activeColCount} className="text-center py-5 text-muted">
                     <IconifyIcon icon="solar:box-broken" className="fs-24 d-block mx-auto mb-2 opacity-50" />
                     {searchText ? `No items match "${searchText}".` : 'No line items yet. Add an item to get started.'}
                     {canEdit && !searchText && (
@@ -323,8 +365,9 @@ const LineItemsSection = ({
                     onHistory={onViewHistory}
                     onItemHistory={onItemHistory}
                     selected={selectedLineIds.includes(item.id)}
-                    canSelect={Boolean(item.can_add_to_summary)}
+                    canSelect={selectionMode === 'po' ? true : Boolean(item.can_add_to_summary)}
                     onToggleSelect={onToggleRow}
+                    selectionMode={selectionMode}
                   />
                 ))
               )}
@@ -333,7 +376,7 @@ const LineItemsSection = ({
             {lineTotal != null && (
               <tfoot>
                 <tr className="table-light">
-                  <td colSpan={11} className="text-end fw-semibold" style={{ fontSize: '0.85rem' }}>
+                  <td colSpan={selectionMode ? 11 : 10} className="text-end fw-semibold" style={{ fontSize: '0.85rem' }}>
                     Grand Total
                   </td>
                   <td className="text-end fw-semibold">{fmt(lineTotal)}</td>

@@ -1,4 +1,5 @@
 import { Badge, Button, Card, CardBody, Col, Row } from 'react-bootstrap'
+import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import {
   STATUS_COLORS,
@@ -72,10 +73,7 @@ const RequisitionInfoHeader = ({
         {/* ── Action bar ──────────────────────────────────────────────── */}
         <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
           <div className="d-flex align-items-center gap-2 flex-wrap">
-            <Button variant="light" size="sm" onClick={onBack}>
-              <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-              Back
-            </Button>
+            <BackButton onClick={onBack} />
             <span className="fw-bold fs-6">{requisition_no}</span>
             <Badge bg={STATUS_COLORS[requisition_status] ?? 'secondary'}>
               {requisition_status}
@@ -83,11 +81,6 @@ const RequisitionInfoHeader = ({
             <Badge bg={PRIORITY_COLORS[priority] ?? 'secondary'} className="text-uppercase">
               {priority}
             </Badge>
-            {raised_for_purchase_order && (
-              <Badge bg="info" className="fw-normal">
-                PO: {purchase_order_no || 'Raised'}
-              </Badge>
-            )}
           </div>
 
           <div className="d-flex gap-2 flex-wrap">
@@ -95,12 +88,6 @@ const RequisitionInfoHeader = ({
               <IconifyIcon icon="solar:file-download-broken" className="me-1" />
               PDF
             </Button>
-            {canAuditView && (
-              <Button variant="soft-secondary" size="sm" onClick={onHistory}>
-                <IconifyIcon icon="solar:history-broken" className="me-1" />
-                History
-              </Button>
-            )}
             {canEdit && (
               <Button variant="soft-primary" size="sm" onClick={onEdit}>
                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
@@ -117,6 +104,12 @@ const RequisitionInfoHeader = ({
               <Button variant="soft-danger" size="sm" onClick={onDelete}>
                 <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
                 Delete
+              </Button>
+            )}
+            {canAuditView && (
+              <Button variant="soft-secondary" size="sm" onClick={onHistory}>
+                <IconifyIcon icon="solar:history-broken" className="me-1" />
+                History
               </Button>
             )}
           </div>

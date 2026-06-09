@@ -22,6 +22,8 @@ import AddEditLineItemModal from './modals/AddEditLineItemModal'
 import { detailsApi } from './utils/detailsApi'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import ItemRequisitionHistoryModal from '@/components/ItemRequisitionHistoryModal'
+import { raisedRequisitionApi } from '../../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
+import RaiseLineItemsForPoModal from './modals/RaiseLineItemsForPoModal'
 
 // ── Page Component ─────────────────────────────────────────────────────────
 const RequisitionDetailsPage = () => {
@@ -37,6 +39,7 @@ const RequisitionDetailsPage = () => {
   } = usePagePermissions('requisition', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'submit'])
 
   const { loading: listPermLoading, hasPermission: hasListPermission } = usePagePermissions('requisition-list', ['view'])
+  const { loading: raisePermLoading, hasPermission: hasRaisePermission } = usePagePermissions('raised-requisitions-for-purchase', ['create'])
 
   const uiPermissions = useMemo(
     () => ({
@@ -50,9 +53,10 @@ const RequisitionDetailsPage = () => {
       canReject: hasPermission('reject'),
       canSubmit: hasPermission('submit'),
       canViewRequisitionList: hasListPermission('view'),
+      canRaisePo: hasRaisePermission('create'),
       isSuperUser,
     }),
-    [hasPermission, hasListPermission, isSuperUser],
+    [hasPermission, hasListPermission, hasRaisePermission, isSuperUser],
   )
 
   // ── Modals ─────────────────────────────────────────────────────────────
@@ -66,6 +70,7 @@ const RequisitionDetailsPage = () => {
   const lineItemHistoryModal = useModal()
   const itemRequisitionHistoryModal = useModal()
   const summaryModal = useModal()
+  const raiseForPoModal = useModal()
 
   // ── Data state ─────────────────────────────────────────────────────────
   const [requisition, setRequisition] = useState(null)
@@ -82,6 +87,14 @@ const RequisitionDetailsPage = () => {
   const [headerTypeOptions, setHeaderTypeOptions] = useState([])
   const [headerType, setHeaderType] = useState('')
   const [summarySubmitting, setSummarySubmitting] = useState(false)
+  const [raisingForPo, setRaisingForPo] = useState(false)
+  const [raiseForPoError, setRaiseForPoError] = useTimedState('')
+  const [selectionMode, setSelectionMode] = useState(null)
+
+  // Clear selection when mode changes
+  useEffect(() => {
+    setSelectedLineIds([])
+  }, [selectionMode])
 
   // ── Derived permissions ────────────────────────────────────────────────
   const isDraft = requisition?.requisition_status === 'DRAFT'
@@ -90,6 +103,7 @@ const RequisitionDetailsPage = () => {
   const canSubmit = uiPermissions.canSubmit && isDraft && lineItems.length > 0
   const canDelete = uiPermissions.canDelete && isDraft
   const canShowAddToSummary = ['APPROVED', 'SUBMITTED'].includes(requisition?.requisition_status)
+  const canShowRaiseForPo = requisition?.requisition_status === 'APPROVED' && uiPermissions.canRaisePo
 
   // ── Fetch helpers ──────────────────────────────────────────────────────
   const fetchRequisition = useCallback(async () => {
@@ -158,20 +172,38 @@ const RequisitionDetailsPage = () => {
     )
   }, [lineItems, lineItemSearch])
 
-  const selectableLineItemIds = useMemo(() => lineItems.filter((li) => li.can_add_to_summary).map((li) => li.id), [lineItems])
+  const selectableLineItemIds = useMemo(() => {
+    if (selectionMode === 'summary') {
+      return lineItems.filter((li) => li.can_add_to_summary).map((li) => li.id)
+    }
+    if (selectionMode === 'po') {
+      return lineItems.map((li) => li.id)
+    }
+    return []
+  }, [lineItems, selectionMode])
 
-  const visibleSelectableIds = useMemo(() => filteredLineItems.filter((li) => li.can_add_to_summary).map((li) => li.id), [filteredLineItems])
+  const visibleSelectableIds = useMemo(() => {
+    if (selectionMode === 'summary') {
+      return filteredLineItems.filter((li) => li.can_add_to_summary).map((li) => li.id)
+    }
+    if (selectionMode === 'po') {
+      return filteredLineItems.map((li) => li.id)
+    }
+    return []
+  }, [filteredLineItems, selectionMode])
 
   const allSelected = visibleSelectableIds.length > 0 && visibleSelectableIds.every((id) => selectedLineIds.includes(id))
   const someSelected = visibleSelectableIds.some((id) => selectedLineIds.includes(id))
 
   useEffect(() => {
-    if (!selectableLineItemIds.length) {
+    if (selectionMode && !selectableLineItemIds.length) {
       setSelectedLineIds([])
       return
     }
-    setSelectedLineIds((prev) => prev.filter((id) => selectableLineItemIds.includes(id)))
-  }, [selectableLineItemIds])
+    if (selectionMode) {
+      setSelectedLineIds((prev) => prev.filter((id) => selectableLineItemIds.includes(id)))
+    }
+  }, [selectableLineItemIds, selectionMode])
 
   // ── Action handlers ────────────────────────────────────────────────────
   const handleEditRequisition = useCallback(
@@ -278,7 +310,6 @@ const RequisitionDetailsPage = () => {
   }, [id, deleteReqModal, router])
 
   const handleToggleRow = useCallback((item, checked) => {
-    if (!item?.can_add_to_summary) return
     const rowId = item.id
     if (!rowId) return
     setSelectedLineIds((prev) => (checked ? Array.from(new Set([...prev, rowId])) : prev.filter((id) => id !== rowId)))
@@ -331,16 +362,58 @@ const RequisitionDetailsPage = () => {
       setSelectedLineIds([])
       setHeaderType('')
       summaryModal.hide()
+      setSelectionMode(null)
       await fetchLineItems()
     } catch (err) {
       setSummaryError(err?.message || 'Failed to add to summary.')
     } finally {
       setSummarySubmitting(false)
     }
-  }, [selectedLineIds, headerType, summaryModal, fetchLineItems, setSummaryError])
+  }, [selectedLineIds, headerType, summaryModal, fetchLineItems, setSummaryError, setSelectionMode])
+
+  const handleOpenRaiseForPo = useCallback(() => {
+    if (!selectedLineIds.length) {
+      showToast('Select at least one line item to raise for PO.', 'warning')
+      return
+    }
+    setRaiseForPoError('')
+    raiseForPoModal.show()
+  }, [selectedLineIds.length, setRaiseForPoError, raiseForPoModal])
+
+  const handleRaiseLineItemsForPo = useCallback(
+    async (modalPayload) => {
+      setRaisingForPo(true)
+      setRaiseForPoError('')
+      try {
+        const payload = {
+          requisition_id: id,
+          raise_entire: false,
+          line_item_ids: selectedLineIds,
+          remarks: modalPayload.remarks,
+        }
+        const result = await raisedRequisitionApi.create(payload)
+        raiseForPoModal.hide()
+        setSelectionMode(null)
+        showToast('Successfully raised requisition line items for Purchase Order.', 'success')
+
+        const company = requisition?.company || requisition?.company_id || requisition?.company_info?.id || ''
+        if (result?.id) {
+          router.push(`/procurement-management/raised-requisitions-for-purchase/${result.id}?company_id=${company}&from=approved-requisitions`)
+        } else {
+          await fetchRequisition()
+          await fetchLineItems()
+        }
+      } catch (err) {
+        setRaiseForPoError(err.message || 'Failed to raise line items for Purchase Order.')
+      } finally {
+        setRaisingForPo(false)
+      }
+    },
+    [id, selectedLineIds, requisition, router, fetchRequisition, fetchLineItems, raiseForPoModal, setRaiseForPoError],
+  )
 
   // ── Loading gate ───────────────────────────────────────────────────────
-  if (permissionsLoading || listPermLoading || loadingDetail) {
+  if (permissionsLoading || listPermLoading || raisePermLoading || loadingDetail) {
     return (
       <LoadingComponent
         subName="Requisition Management"
@@ -367,8 +440,6 @@ const RequisitionDetailsPage = () => {
               onBack={() => {
                 if (from === 'approved') {
                   router.push('/requisition-management/approved-requisitions')
-                } else if (from === 'summarizer') {
-                  router.push('/requisition-management/requisition-summarizer')
                 } else {
                   router.push('/requisition-management/requisition-list')
                 }
@@ -398,10 +469,15 @@ const RequisitionDetailsPage = () => {
               selectableCount={visibleSelectableIds.length}
               onToggleAll={handleToggleAll}
               onToggleRow={handleToggleRow}
-              onOpenSummary={canShowAddToSummary ? handleOpenSummary : undefined}
+              onOpenSummary={handleOpenSummary}
+              onOpenRaiseForPo={handleOpenRaiseForPo}
               searchText={lineItemSearch}
               onSearchChange={setLineItemSearch}
               onClearSearch={() => setLineItemSearch('')}
+              selectionMode={selectionMode}
+              setSelectionMode={setSelectionMode}
+              canShowAddToSummary={canShowAddToSummary}
+              canShowRaiseForPo={canShowRaiseForPo}
               onAddItem={() => {
                 setModalError('')
                 addItemModal.show()
@@ -625,6 +701,16 @@ const RequisitionDetailsPage = () => {
             </Button>
           </Modal.Footer>
         </Modal>
+
+        <RaiseLineItemsForPoModal
+          show={raiseForPoModal.open}
+          onHide={raiseForPoModal.hide}
+          onSave={handleRaiseLineItemsForPo}
+          requisition={requisition}
+          selectedLineCount={selectedLineIds.length}
+          submitting={raisingForPo}
+          error={raiseForPoError}
+        />
       </>
     </PageAccessGuard>
   )

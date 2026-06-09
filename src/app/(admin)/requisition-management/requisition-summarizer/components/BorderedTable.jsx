@@ -51,8 +51,8 @@ const BorderedTable = ({
     fontWeight: 600,
     fontSize: '0.78rem',
     letterSpacing: '0.05em',
-    color: '#8a929d',
-    backgroundColor: 'var(--bs-light-bg-subtle)',
+    color: 'var(--rs-muted, #8a929d)',
+    backgroundColor: 'var(--rs-surface-2, var(--bs-light-bg-subtle))',
     paddingTop: '0.75rem',
     paddingBottom: '0.75rem',
   }
@@ -116,7 +116,7 @@ const BorderedTable = ({
                         whiteSpace: col.wrap ? 'normal' : 'nowrap',
                         verticalAlign: 'middle',
                       }}>
-                      {typeof col.render === 'function' ? col.render(value, record) : <span className="text-dark">{value ?? '—'}</span>}
+                      {typeof col.render === 'function' ? col.render(value, record) : <span>{value ?? '—'}</span>}
                     </td>
                   )
                 })}
@@ -140,7 +140,7 @@ const BorderedTable = ({
             <tr
               style={{
                 borderTop: '2px solid var(--bs-border-color)',
-                backgroundColor: 'var(--bs-light-bg-subtle)',
+                backgroundColor: 'var(--rs-surface-3, var(--bs-light-bg-subtle))',
                 verticalAlign: 'middle',
               }}>
               {footerCells.map((cell, index) => (
