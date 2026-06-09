@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Badge, Button, Card, CardBody, Form, InputGroup, Spinner } from 'react-bootstrap'
+import { Badge, Button, Card, CardBody, Form, InputGroup, Spinner, Dropdown } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmt } from '../../../requisition-list/utils/helper'
 
@@ -234,18 +234,27 @@ const LineItemsSection = ({
 
             {selectionMode === null ? (
               <>
-                {canShowAddToSummary && (
-                  <Button variant="outline-primary" size="sm" onClick={() => setSelectionMode('summary')} style={{ whiteSpace: 'nowrap' }}>
-                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                    Add to Summary
-                  </Button>
-                )}
-
-                {canShowRaiseForPo && (
-                  <Button variant="outline-primary" size="sm" onClick={() => setSelectionMode('po')} style={{ whiteSpace: 'nowrap' }}>
-                    <IconifyIcon icon="solar:cart-large-bold-duotone" className="me-1" />
-                    Raise for PO
-                  </Button>
+                {(canShowAddToSummary || canShowRaiseForPo) && (
+                  <Dropdown>
+                    <Dropdown.Toggle variant="outline-primary" size="sm" id="requisition-actions-dropdown">
+                      <IconifyIcon icon="solar:settings-broken" className="me-1" />
+                      Actions
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu>
+                      {canShowAddToSummary && (
+                        <Dropdown.Item onClick={() => setSelectionMode('summary')}>
+                          <IconifyIcon icon="solar:add-circle-broken" className="me-2 text-primary" />
+                          Add to Summary
+                        </Dropdown.Item>
+                      )}
+                      {canShowRaiseForPo && (
+                        <Dropdown.Item onClick={() => setSelectionMode('po')}>
+                          <IconifyIcon icon="solar:cart-large-bold-duotone" className="me-2 text-primary" />
+                          Raise for PO
+                        </Dropdown.Item>
+                      )}
+                    </Dropdown.Menu>
+                  </Dropdown>
                 )}
 
                 {canEdit && (
