@@ -10,6 +10,7 @@ import LoadingComponent    from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { projectApi } from '../../../project/utils/projectApi';
 import { boqBudgetingApi } from '../../utils/budgetApi';
+import { showToast } from '@/utils/toast';
 
 import BudgetInfoSection       from './components/BudgetInfoSection';
 import BudgetSummarySection    from './components/BudgetSummarySection';
@@ -66,11 +67,8 @@ const BudgetItemsPage = () => {
     const [error,   setError]   = useState('');
 
     // ── Alert ─────────────────────────────────────────────────────────────────
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
     const showAlert = useCallback((message, type) => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert(a => ({ ...a, show: false })), 5000);
+        showToast(message, type);
     }, []);
 
     // ── Tab title ─────────────────────────────────────────────────────────────
@@ -151,14 +149,6 @@ const BudgetItemsPage = () => {
         <PageAccessGuard featureName="budget-items" requiredAction="view">
             <>
                 <PageTitle subName="Budgeting" title="Budget Items" />
-
-                {alert.show && (
-                    <Row><Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert(a => ({ ...a, show: false }))}>
-                            {alert.message}
-                        </Alert>
-                    </Col></Row>
-                )}
 
                 {error && (
                     <Row><Col xl={12}>

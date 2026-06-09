@@ -19,6 +19,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal }           from '@/hooks/useModalView';
 import { boqBudgetingApi, boqBudgetingLineApi } from '../utils/budgetApi';
 import { formatNumber } from '@/utils/numberFormatter';
+import { showToast } from '@/utils/toast';
 
 import BudgetItemsTable      from './[budgetHeaderId]/components/BudgetItemsTable';
 import SignatoryCard from '@/components/signatory/SignatoryCard';
@@ -67,11 +68,8 @@ const BudgetItemsAllPage = () => {
     }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Alert ─────────────────────────────────────────────────────────────────
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
     const showAlert = useCallback((message, type) => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert(a => ({ ...a, show: false })), 5000);
+        showToast(message, type);
     }, []);
 
     // ── Filter state (local mirror for dependent dropdowns) ───────────────────
@@ -566,14 +564,6 @@ const BudgetItemsAllPage = () => {
         <PageAccessGuard featureName="budget-items" requiredAction="view">
             <>
                 <PageTitle subName="Budget Management" title="Budget Items" />
-
-                {alert.show && (
-                    <Row><Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert(a => ({ ...a, show: false }))}>
-                            {alert.message}
-                        </Alert>
-                    </Col></Row>
-                )}
 
                 <Row>
                     <Col xl={12}>

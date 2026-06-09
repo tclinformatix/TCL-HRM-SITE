@@ -25,6 +25,7 @@ import { toPositiveInt }      from '@/utils/query';
 import { EMPTY_PAGINATION } from '@/utils/pagination';
 import useUrlFilter           from '@/hooks/useUrlFilter';
 import useOpt                 from '@/hooks/useOpt';
+import { showToast }          from '@/utils/toast';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Page
@@ -47,12 +48,8 @@ const ProjectTypesPage = () => {
     }), [hasPermission]);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
-
     const showAlert = useCallback((message, type) => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        showToast(message, type);
     }, []);
 
     // ── URL-derived State & Memos ─────────────────────────────────────────────
@@ -267,21 +264,6 @@ const ProjectTypesPage = () => {
         <PageAccessGuard featureName="project-types" requiredAction="view">
             <>
                 <PageTitle subName="Project Management" title="Project Types" />
-
-                {/* ── Alert ───────────────────────────────────────────── */}
-                {alert.show && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert
-                                variant={alert.type}
-                                dismissible
-                                onClose={() => setAlert({ show: false, message: '', type: '' })}
-                            >
-                                {alert.message}
-                            </Alert>
-                        </Col>
-                    </Row>
-                )}
 
                 {/* ── Main Content ────────────────────────────────────── */}
                 <Row>

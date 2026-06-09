@@ -21,6 +21,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import useUrlFilter           from '@/hooks/useUrlFilter';
 import { toPositiveInt }      from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
+import { showToast }          from '@/utils/toast';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const toOpt = (arr, valFn, labelFn) => arr.map(i => ({ value: valFn(i), label: labelFn(i) }));
@@ -51,11 +52,8 @@ const BoqManagementPage = () => {
     }), [hasPermission]);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
     const showAlert = useCallback((message, type) => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert(a => ({ ...a, show: false })), 5000);
+        showToast(message, type);
     }, []);
 
     // ── Utils data ────────────────────────────────────────────────────────────
@@ -298,14 +296,6 @@ const BoqManagementPage = () => {
         <PageAccessGuard featureName="boq-management" requiredAction="view">
             <>
                 <PageTitle subName="Project Management" title="Bill Of Quotation (BOQ) Management" />
-
-                {alert.show && (
-                    <Row><Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert(a => ({ ...a, show: false }))}>
-                            {alert.message}
-                        </Alert>
-                    </Col></Row>
-                )}
 
                 <Row>
                     <Col xl={12}>

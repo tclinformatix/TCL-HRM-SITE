@@ -20,6 +20,7 @@ import BoqItemAllModal from './components/BoqItemAllModal';
 import BoqItemFilters from './components/BoqItemFilters';
 import BoqItemTableSection from './components/BoqItemTableSection';
 import { useBoqItemTableConfig } from './hooks/useBoqItemTableConfig';
+import { showToast } from '@/utils/toast';
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqItemsAllPage = () => {
@@ -51,11 +52,8 @@ const BoqItemsAllPage = () => {
     }), [hasPermission]);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
     const showAlert = useCallback((message, type) => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert(a => ({ ...a, show: false })), 5000);
+        showToast(message, type);
     }, []);
 
     // ── Utils data ────────────────────────────────────────────────────────────
@@ -440,14 +438,6 @@ const BoqItemsAllPage = () => {
         <PageAccessGuard featureName="boq-items" requiredAction="view">
             <>
                 <PageTitle subName="BOQ Management" title="Bill Of Quotation (BOQ) Items" />
-
-                {alert.show && (
-                    <Row><Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert(a => ({ ...a, show: false }))}>
-                            {alert.message}
-                        </Alert>
-                    </Col></Row>
-                )}
 
                 <Row>
                     <Col xl={12}>
