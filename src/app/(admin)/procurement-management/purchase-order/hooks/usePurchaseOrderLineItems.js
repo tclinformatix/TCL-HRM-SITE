@@ -239,7 +239,9 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     lineDiscount,
     setLineDiscount,
     itemOptions,
+    setItemOptions,
     uomOptions,
+    setUomOptions,
     submitting,
     actionLoading,
     actionError,
@@ -252,5 +254,7 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     handleViewLineItemHistory,
     handleViewModelHistory,
     handleIncludeExcludedLines,
+    setLineItemModalMode,
+    setSelectedLineItemId,
   }
 }
