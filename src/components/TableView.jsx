@@ -16,6 +16,7 @@ const ActionButton = memo(({ action, record }) => {
     visibleWhen, // ← NEW: per-row guard (record) => boolean
     onClick,
     disabled = false,
+    loading = false,
   } = action
 
   // 1. Global permission gate — if false, never render for any row
@@ -25,16 +26,23 @@ const ActionButton = memo(({ action, record }) => {
   // 2. Per-row condition — if provided and returns false, hide for this row
   if (typeof visibleWhen === 'function' && !visibleWhen(record)) return null
 
+  const isLoading = typeof loading === 'function' ? loading(record) : loading
+  const isDisabled = (typeof disabled === 'function' ? disabled(record) : disabled) || isLoading
+
   return (
     <Button
       variant={variant}
       size="sm"
       title={label}
-      onClick={() => onClick?.(record)}
-      disabled={typeof disabled === 'function' ? disabled(record) : disabled}
+      onClick={() => !isLoading && onClick?.(record)}
+      disabled={isDisabled}
       className="d-inline-flex align-items-center justify-content-center"
       style={{ width: '32px', height: '32px', padding: 0 }}>
-      {icon && <IconifyIcon icon={icon} className="fs-18" />}
+      {isLoading ? (
+        <Spinner animation="border" size="sm" style={{ width: '1rem', height: '1rem' }} />
+      ) : (
+        icon && <IconifyIcon icon={icon} className="fs-18" />
+      )}
     </Button>
   )
 })

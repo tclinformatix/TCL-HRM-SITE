@@ -74,6 +74,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
   const [loading, setLoading] = useState(false)
   const [utilsLoading, setUtilsLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [exportingId, setExportingId] = useState(null)
   const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '') // raw; debounced → filters.search
 
   // Modal visibility
@@ -329,8 +330,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
   const handleExport = async (vou) => {
     if (!vou) return
+    setExportingId(vou.id)
     try {
-      setSubmitting(true)
       const blob = await journalEntryApi.getExport(vou.id)
       const url = window.URL.createObjectURL(blob)
 
@@ -340,7 +341,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     } catch (error) {
       showAlert(error?.message || 'Failed to export voucher', 'danger')
     } finally {
-      setSubmitting(false)
+      setExportingId(null)
     }
   }
 
@@ -429,6 +430,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
           icon: 'solar:download-broken',
           variant: 'soft-success',
           visible: uiPermissions.canExport,
+          loading: (r) => exportingId === r.id,
           //visibleWhen: r => r.status !== 'ARCHIVED',
           onClick: (r) => {
             handleExport(r)
@@ -446,7 +448,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
           },
         },
       ].filter((a) => a.visible !== false),
-    [uiPermissions, openModal, handleAction],
+    [uiPermissions, openModal, handleAction, exportingId],
   ) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Early returns ────────────────────────────────────────────────────────
