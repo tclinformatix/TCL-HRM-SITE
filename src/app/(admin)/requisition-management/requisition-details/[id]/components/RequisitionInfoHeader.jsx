@@ -81,11 +81,6 @@ const RequisitionInfoHeader = ({
             <Badge bg={PRIORITY_COLORS[priority] ?? 'secondary'} className="text-uppercase">
               {priority}
             </Badge>
-            {raised_for_purchase_order && (
-              <Badge bg="info" className="fw-normal">
-                PO: {purchase_order_no || 'Raised'}
-              </Badge>
-            )}
           </div>
 
           <div className="d-flex gap-2 flex-wrap">
