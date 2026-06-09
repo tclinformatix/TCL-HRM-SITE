@@ -14,7 +14,7 @@ export const useRfqTableConfig = ({
         key: 'rfq_no',
         label: 'RFQ No',
         render: (value) => (
-          <span className="rfq-no-link fw-semibold cursor-pointer font-monospace fs-14">
+          <span className="rfq-no-link fw-semibold font-monospace fs-14">
             {value ?? '—'}
           </span>
         ),

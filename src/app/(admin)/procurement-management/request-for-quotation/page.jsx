@@ -382,7 +382,7 @@ const RfqsPage = () => {
         />
 
         <style jsx global>{`
-          .rfq-no-link:hover {
+          tr:hover .rfq-no-link {
             text-decoration: underline !important;
           }
         `}</style>

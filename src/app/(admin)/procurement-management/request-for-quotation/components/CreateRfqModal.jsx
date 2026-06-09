@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { Modal, Form, Row, Col, Spinner, InputGroup } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import EmployeeCheckbox from '@/components/EmployeeCheckbox'
 import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
 
@@ -21,7 +22,8 @@ const CreateRfqModal = ({
   const [creationMode, setCreationMode] = useState('')
 
   // Dropdown Options
-  const [supplierOptions, setSupplierOptions] = useState([])
+  const [suppliers, setSuppliers] = useState([])
+  const [supplierSearch, setSupplierSearch] = useState('')
   const [requisitionOptions, setRequisitionOptions] = useState([])
   const [purchaseOrderOptions, setPurchaseOrderOptions] = useState([])
   const [termsOptions, setTermsOptions] = useState([])
@@ -50,8 +52,9 @@ const CreateRfqModal = ({
       setItemRequiredDeliveryDate('')
       setTermsAndConditionsId('')
       setAutoPopulateLines(true)
+      setSupplierSearch('')
 
-      setSupplierOptions([])
+      setSuppliers([])
       setRequisitionOptions([])
       setPurchaseOrderOptions([])
       setTermsOptions([])
@@ -65,14 +68,8 @@ const CreateRfqModal = ({
     try {
       const data = await rfqApi.getUtils({ company_id: companyId })
 
-      // Map suppliers
-      const rawSuppliers = data?.suppliers || []
-      setSupplierOptions(
-        rawSuppliers.map((s) => ({
-          value: String(s.id),
-          label: s.supplier_name,
-        }))
-      )
+      // Set suppliers list
+      setSuppliers(data?.suppliers || [])
 
       // Map requisitions
       const rawRequisitions = data?.raised_requisitions_for_po || []
@@ -119,11 +116,35 @@ const CreateRfqModal = ({
     setItemRequiredDeliveryDate('')
     setTermsAndConditionsId('')
     setAutoPopulateLines(true)
+    setSupplierSearch('')
 
     if (mode) {
       loadOptions(mode)
     }
   }
+
+  // Toggle supplier checkbox state
+  const toggleSupplier = (supplierId) => {
+    setSelectedSupplierIds((prev) => {
+      const sId = String(supplierId)
+      if (prev.includes(sId)) {
+        return prev.filter((id) => id !== sId)
+      } else {
+        return [...prev, sId]
+      }
+    })
+  }
+
+  // Filtered suppliers search
+  const filteredSuppliers = useMemo(() => {
+    return suppliers.filter((sup) => {
+      if (!supplierSearch) return true
+      const q = supplierSearch.toLowerCase()
+      const name = String(sup.supplier_name || '').toLowerCase()
+      const code = String(sup.supplier_code || '').toLowerCase()
+      return name.includes(q) || code.includes(q)
+    })
+  }, [suppliers, supplierSearch])
 
   // Handle Form Submission
   const handleSubmit = async (e) => {
@@ -319,20 +340,89 @@ const CreateRfqModal = ({
                     </Col>
                   )}
 
-                  {/* Multi-select Suppliers */}
+                  {/* Selected Suppliers Checklist using EmployeeCheckbox */}
                   <Col md={12}>
-                    <Form.Group>
-                      <UniversalSearchableDropdown
-                        options={supplierOptions}
-                        value={selectedSupplierIds}
-                        onChange={(e) => setSelectedSupplierIds(e.target.value)}
-                        label="Selected Suppliers"
-                        placeholder="Select Suppliers..."
-                        isMulti={true}
-                        showIcon={false}
-                        required
-                        disabled={submitting}
-                      />
+                    <Form.Group className="mb-3">
+                      <Form.Label className="fw-semibold">
+                        Selected Suppliers <span className="text-danger">*</span>
+                      </Form.Label>
+                      <InputGroup size="sm" className="mb-2">
+                        <InputGroup.Text className="bg-light border-end-0">
+                          <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                        </InputGroup.Text>
+                        <Form.Control
+                          className="border-start-0 bg-light"
+                          placeholder="Search suppliers by name..."
+                          value={supplierSearch}
+                          onChange={(e) => setSupplierSearch(e.target.value)}
+                          disabled={submitting}
+                        />
+                        {supplierSearch && (
+                          <Button variant="outline-secondary" size="sm" onClick={() => setSupplierSearch('')}>
+                            <IconifyIcon icon="solar:close-circle-broken" />
+                          </Button>
+                        )}
+                      </InputGroup>
+                      
+                      <div className="border rounded p-3" style={{ maxHeight: '200px', overflowY: 'auto', backgroundColor: '#fff' }}>
+                        {filteredSuppliers.length > 0 ? (
+                          <>
+                            {selectedSupplierIds.length > 0 && (
+                              <>
+                                <div className="text-muted small px-1 mb-2 fw-semibold">
+                                  <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
+                                  Selected ({selectedSupplierIds.length})
+                                </div>
+                                {filteredSuppliers
+                                  .filter((s) => selectedSupplierIds.includes(String(s.id)))
+                                  .map((sup) => {
+                                    const emp = {
+                                      employee_id: String(sup.id),
+                                      employee_full_name: sup.supplier_name,
+                                      employee_designation: { title: sup.supplier_code ? `Code: ${sup.supplier_code}` : 'Supplier' }
+                                    }
+                                    return (
+                                      <EmployeeCheckbox
+                                        key={sup.id}
+                                        emp={emp}
+                                        checked={true}
+                                        onToggle={toggleSupplier}
+                                        disabled={submitting}
+                                      />
+                                    )
+                                  })}
+                                <hr className="my-2" />
+                              </>
+                            )}
+                            <div className="text-muted small px-1 mb-2 fw-semibold">
+                              {selectedSupplierIds.length > 0 ? 'Others' : 'Available Suppliers'}
+                            </div>
+                            {filteredSuppliers
+                              .filter((s) => !selectedSupplierIds.includes(String(s.id)))
+                              .map((sup) => {
+                                const emp = {
+                                  employee_id: String(sup.id),
+                                  employee_full_name: sup.supplier_name,
+                                  employee_designation: { title: sup.supplier_code ? `Code: ${sup.supplier_code}` : 'Supplier' }
+                                }
+                                return (
+                                  <EmployeeCheckbox
+                                    key={sup.id}
+                                    emp={emp}
+                                    checked={false}
+                                    onToggle={toggleSupplier}
+                                    disabled={submitting}
+                                  />
+                                )
+                              })}
+                          </>
+                        ) : (
+                          <div className="text-muted text-center py-4">No suppliers available</div>
+                        )}
+                      </div>
+                      <Form.Text className="text-muted">
+                        Selected: {selectedSupplierIds.length} supplier{selectedSupplierIds.length !== 1 ? 's' : ''}
+                      </Form.Text>
                     </Form.Group>
                   </Col>
 
