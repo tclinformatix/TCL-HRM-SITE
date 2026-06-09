@@ -16,6 +16,11 @@ export const useVoucherTypeTableConfig = ({
         {
             key: 'name',
             label: 'Name',
+            render: (value) => (
+                <span className="fw-semibold voucher-name-link">
+                    {value || '—'}
+                </span>
+            )
         },
         {
             key: 'category',

@@ -1,16 +1,15 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { Button, InputGroup, Form, Card, CardBody } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { Card, CardBody } from 'react-bootstrap';
 import { voucherTypeApi, utilsApi } from '../utils/voucherTypeApi';
 import JournalModal from '../modals/JournalModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import LoadingComponent from '@/components/LoadingComponent';
 import TableView from '@/components/TableView';
 import { useVoucherTypeTableConfig } from '../hooks/useVoucherTypeTableConfig';
+import VoucherTypeFilters from './VoucherTypeFilters';
 
 // ─── Local hook: stable modal open/close refs ─────────────────────────────────
 const useModal = () => {
@@ -198,67 +197,31 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         <>
             <div className="p-3">
 
-                {/* ── Header ──────────────────────────────────────────── */}
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                    <div style={{ minWidth: 250 }}>
-                        <h5 className="mb-2">Voucher Types</h5>
-                        <UniversalSearchableDropdown
-                            required
-                            options={companyOptions}
-                            value={selectedCompany}
-                            onChange={e => { 
-                                const value = e.target.value;
-                                handleCompanySelection(value); 
-                                setSearchInput(''); 
-                                
-                                // Sync URL
-                                const params = new URLSearchParams(searchParams.toString());
-                                if (value) params.set('company', value);
-                                else params.delete('company');
-                                router.replace(`${pathname}?${params.toString()}`);
-                            }}
-                            placeholder="Select Company…"
-                            showIcon={false}
-                        />
-                    </div>
-                    <div className="d-flex flex-column gap-2 align-items-end">
-                        <div className="d-flex gap-2">
-                            {uiPermissions.canCreate && (
-                                <Button variant="primary" size="sm" onClick={() => openJournalModal('create')} disabled={!selectedCompany}>
-                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                    Create Voucher Type
-                                </Button>
-                            )}
-                            {uiPermissions.canAuditViewModel && (
-                                <Button variant="secondary" size="sm" onClick={historyModal.show}>
-                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
-                                    History
-                                </Button>
-                            )}
-                        </div>
-                        <InputGroup style={{ width: 320 }}>
-                            <InputGroup.Text className="bg-light border-end-0">
-                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                            </InputGroup.Text>
-                            <Form.Control
-                                className="border-start-0 bg-light"
-                                placeholder="Search by name or type…"
-                                value={searchInput}
-                                onChange={e => setSearchInput(e.target.value)}
-                                disabled={!selectedCompany}
-                            />
-                            {searchInput && (
-                                <Button variant="outline-secondary" onClick={() => setSearchInput('')}>
-                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                </Button>
-                            )}
-                        </InputGroup>
-                    </div>
-                </div>
+                {/* ── Filters & Header ────────────────────────────────── */}
+                <VoucherTypeFilters
+                    companyOptions={companyOptions}
+                    selectedCompany={selectedCompany}
+                    onCompanyChange={e => { 
+                        const value = e.target.value;
+                        handleCompanySelection(value); 
+                        setSearchInput(''); 
+                        
+                        // Sync URL
+                        const params = new URLSearchParams(searchParams.toString());
+                        if (value) params.set('company', value);
+                        else params.delete('company');
+                        router.replace(`${pathname}?${params.toString()}`);
+                    }}
+                    uiPermissions={uiPermissions}
+                    openJournalModal={openJournalModal}
+                    onHistoryShow={historyModal.show}
+                    searchInput={searchInput}
+                    onSearchChange={e => setSearchInput(e.target.value)}
+                />
 
                 {/* ── Table ───────────────────────────────────────────── */}
                 <Card className="border mb-2">
-                    <CardBody className="p-0">
+                    <CardBody className="p-0 voucher-type-table">
                         <TableView
                             data={filteredJournals}
                             columns={columns}
@@ -266,6 +229,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                             loading={loading}
                             bordered
                             showSerial={false}
+                            onRowClick={(record) => openJournalModal('view', record)}
                             emptyText={
                                 !selectedCompany
                                     ? 'Select a company to load voucher types.'
@@ -276,6 +240,12 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                         />
                     </CardBody>
                 </Card>
+
+                <style jsx global>{`
+                    .voucher-type-table tbody tr:hover .voucher-name-link {
+                        text-decoration: underline;
+                    }
+                `}</style>
             </div>
 
             {/* ── Modals ──────────────────────────────────────────────── */}
