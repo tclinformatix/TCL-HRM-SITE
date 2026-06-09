@@ -1,0 +1,107 @@
+import { useMemo } from 'react'
+import { Badge } from 'react-bootstrap'
+import { truncateText } from '@/utils/text'
+
+export const useRfqTableConfig = ({
+  can,
+  setSelectedRecord,
+  recordHistory,
+  onView,
+}) => {
+  const columns = useMemo(
+    () => [
+      {
+        key: 'rfq_no',
+        label: 'RFQ No',
+        render: (value) => (
+          <span className="rfq-no-link fw-semibold font-monospace fs-14">
+            {value ?? '—'}
+          </span>
+        ),
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        render: (value, row) => {
+          const statusText = row.status_display || value || '—'
+          let bgVariant = 'secondary'
+
+          if (value === 'PUBLISHED') bgVariant = 'success'
+          else if (value === 'CANCELLED') bgVariant = 'danger'
+          else if (value === 'DRAFT') bgVariant = 'secondary'
+
+          return (
+            <Badge bg={bgVariant} className="fw-semibold">
+              {statusText}
+            </Badge>
+          )
+        },
+      },
+      {
+        key: 'deadline',
+        label: 'Deadline',
+        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
+      },
+      {
+        key: 'delivery_location',
+        label: 'Delivery Location',
+        render: (value) => truncateText(value || '—', 25),
+      },
+      {
+        key: 'supplier_count',
+        label: 'Suppliers',
+        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
+      },
+      {
+        key: 'line_items_count',
+        label: 'Line Items',
+        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
+      },
+      {
+        key: 'quotation_count',
+        label: 'Quotations',
+        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
+      },
+      {
+        key: 'created_by_name',
+        label: 'Created By',
+        render: (value, row) => (
+          <div className="d-flex flex-column">
+            <span className="text-dark fw-medium">{truncateText(value || '—', 20)}</span>
+            {row.created_by && <small className="text-muted">{row.created_by}</small>}
+          </div>
+        ),
+      },
+    ],
+    []
+  )
+
+  const actions = useMemo(
+    () => [
+      {
+        key: 'view',
+        label: 'View Details',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        visible: true,
+        onClick: (record) => {
+          onView(record)
+        },
+      },
+      {
+        key: 'history',
+        label: 'View Status History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: can.auditView,
+        onClick: (record) => {
+          setSelectedRecord(record)
+          recordHistory.show()
+        },
+      },
+    ],
+    [can.auditView, recordHistory, setSelectedRecord, onView]
+  )
+
+  return { columns, actions }
+}
