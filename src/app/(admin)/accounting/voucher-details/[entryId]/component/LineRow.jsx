@@ -101,7 +101,7 @@ const VoucherLineDropdown = ({
         setLoading(false)
       }
     },
-    [compId, type],
+    [compId, type, coaEntityId],
   )
 
   const handleSearchTermChange = (term) => {
@@ -136,7 +136,7 @@ const VoucherLineDropdown = ({
       name={name}
       showIcon={false}
       required={required}
-      onSearchTermChange={handleSearchTermChange}
+      onSearchChange={handleSearchTermChange}
       loading={loading}
     />
   )
