@@ -270,70 +270,54 @@ const PurchaseOrderLineItemsSection = ({
                             <tr key={item.id || index}>
                               <td className="text-center text-muted">{index + 1}</td>
                               <td className="fw-medium text-dark">
-                                {creationMode === 'direct' ? (
-                                  <UniversalSearchableDropdown
-                                    options={itemOptions}
-                                    value={lineItemIdVal}
-                                    onChange={(e) => setLineItemIdVal(e.target.value)}
-                                    placeholder="Select item..."
-                                    showIcon={false}
-                                    required
-                                    disabled={submitting}
-                                  />
-                                ) : (
-                                  <div>{itemName}</div>
-                                )}
+                                <UniversalSearchableDropdown
+                                  options={itemOptions}
+                                  value={lineItemIdVal}
+                                  onChange={(e) => setLineItemIdVal(e.target.value)}
+                                  placeholder="Select item..."
+                                  showIcon={false}
+                                  required
+                                  disabled={submitting}
+                                />
                               </td>
                               <td className="font-monospace text-muted">{itemSku}</td>
                               <td>
-                                {creationMode === 'direct' ? (
-                                  <>
-                                    <Form.Control
-                                      type="number"
-                                      step="0.001"
-                                      min="0.001"
-                                      size="sm"
-                                      value={lineQty}
-                                      onChange={(e) => setLineQty(e.target.value)}
-                                      disabled={submitting}
-                                      placeholder="Qty"
-                                      required
-                                    />
-                                    <div className="mt-1">
-                                      <UniversalSearchableDropdown
-                                        options={uomOptions}
-                                        value={lineUnitIdVal}
-                                        onChange={(e) => setLineUnitIdVal(e.target.value)}
-                                        placeholder="Unit"
-                                        showIcon={false}
-                                        required
-                                        compact
-                                        disabled={submitting}
-                                      />
-                                    </div>
-                                  </>
-                                ) : (
-                                  <div>
-                                    {qty} {unitSymbol && <span className="text-muted small">({unitSymbol})</span>}
-                                  </div>
-                                )}
+                                <Form.Control
+                                  type="number"
+                                  step="0.001"
+                                  min="0.001"
+                                  size="sm"
+                                  value={lineQty}
+                                  onChange={(e) => setLineQty(e.target.value)}
+                                  disabled={submitting}
+                                  placeholder="Qty"
+                                  required
+                                />
+                                <div className="mt-1">
+                                  <UniversalSearchableDropdown
+                                    options={uomOptions}
+                                    value={lineUnitIdVal}
+                                    onChange={(e) => setLineUnitIdVal(e.target.value)}
+                                    placeholder="Unit"
+                                    showIcon={false}
+                                    required
+                                    compact
+                                    disabled={submitting}
+                                  />
+                                </div>
                               </td>
                               <td>
-                                {creationMode === 'direct' ? (
-                                  <Form.Control
-                                    type="number"
-                                    step="0.001"
-                                    min="0.000"
-                                    size="sm"
-                                    value={lineUnitPrice}
-                                    onChange={(e) => setLineUnitPrice(e.target.value)}
-                                    disabled={submitting}
-                                    placeholder="Price"
-                                    required
-                                  />
-                                ) : (
-                                  <div>{formatCurrency(rate)}</div>
-                                )}
+                                <Form.Control
+                                  type="number"
+                                  step="0.001"
+                                  min="0.000"
+                                  size="sm"
+                                  value={lineUnitPrice}
+                                  onChange={(e) => setLineUnitPrice(e.target.value)}
+                                  disabled={submitting}
+                                  placeholder="Price"
+                                  required
+                                />
                               </td>
                               <td>
                                 <Form.Control

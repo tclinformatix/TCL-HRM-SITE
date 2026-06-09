@@ -31,9 +31,9 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
   const [actionLoading, setActionLoading] = useState(false)
   const [actionError, setActionError] = useState('')
 
-  // Fetch items and UOMs for direct mode line item CRUD
+  // Fetch items and UOMs for line item CRUD
   useEffect(() => {
-    if (!companyId || record?.po_creation_mode !== 'direct') return
+    if (!companyId) return
     purchaseOrderApi
       .getUtils({ company_id: companyId, po_creation_type: 'direct' })
       .then((data) => {
@@ -55,7 +55,7 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
       .catch((err) => {
         console.error('Failed to load item/uom utils:', err)
       })
-  }, [companyId, record?.po_creation_mode])
+  }, [companyId])
 
   // Line Item actions
   const handleStartAddLineItem = useCallback(() => {
@@ -86,23 +86,8 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     setLineDiscount(item.discount_amount || '0.000')
     setActionError('')
 
-    if (record?.po_creation_mode !== 'direct') {
-      setItemOptions([
-        {
-          value: String(item.item),
-          label: item.item_sku ? `${item.item_name} (${item.item_sku})` : (item.item_name || '—'),
-        },
-      ])
-      setUomOptions([
-        {
-          value: String(item.order_unit),
-          label: item.unit_symbol ? `${item.unit_name} (${item.unit_symbol})` : (item.unit_name || '—'),
-        },
-      ])
-    }
-
     lineItemModal.show()
-  }, [lineItemModal, record?.po_creation_mode])
+  }, [lineItemModal])
 
   const handleSaveLineItem = useCallback(async (e) => {
     e.preventDefault()
