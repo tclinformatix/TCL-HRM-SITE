@@ -250,6 +250,18 @@ export const purchaseOrderApi = {
     return handleApiError(response)
   },
 
+  bulkCreateLineItems: async (data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/line-items/bulk-create/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
+    return handleApiError(response)
+  },
+
   fetchLineItems: async (purchaseOrderId) => {
     const response = await fetch(
       `${API_BASE_URL}/api/procurement/purchase-order/line-items/fetch/?purchase_order=${purchaseOrderId}`,

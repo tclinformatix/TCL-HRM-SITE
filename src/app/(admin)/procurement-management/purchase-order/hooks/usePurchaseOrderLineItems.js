@@ -185,27 +185,29 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     lineItemModelHistoryModal.show()
   }, [lineItemModelHistoryModal])
 
-  const handleIncludeExcludedLine = useCallback(async (line) => {
+  const handleIncludeExcludedLines = useCallback(async (lines) => {
     setActionLoading(true)
     setActionError('')
     try {
       const payload = {
         purchase_order_id: id,
-        item_id: line.item_id || line.item,
-        order_unit_id: line.uom_id || line.order_unit_id || line.order_unit || line.unit,
-        ordered_quantity: Number(line.ordered_quantity),
-        unit_price: Number(line.unit_price),
-        description: line.description || null,
-        value_added_tax_percentage: Number(line.value_added_tax_percentage || 0),
-        advance_income_tax_percentage: Number(line.advance_income_tax_percentage || 0),
-        discount_amount: Number(line.discount_amount || 0),
-        tagged_requisition_line_id: line.id,
+        line_items: lines.map((line) => ({
+          item_id: line.item_id || line.item,
+          order_unit_id: line.uom_id || line.order_unit_id || line.order_unit || line.unit,
+          ordered_quantity: Number(line.ordered_quantity),
+          unit_price: Number(line.unit_price),
+          description: line.description || null,
+          value_added_tax_percentage: Number(line.value_added_tax_percentage || 0),
+          advance_income_tax_percentage: Number(line.advance_income_tax_percentage || 0),
+          discount_amount: Number(line.discount_amount || 0),
+          tagged_requisition_line_id: line.id,
+        })),
       }
-      await purchaseOrderApi.createLineItem(payload)
-      showToast('Line item included successfully.', 'success')
+      await purchaseOrderApi.bulkCreateLineItems(payload)
+      showToast('Selected line items included successfully.', 'success')
       fetchDetails(false)
     } catch (err) {
-      showToast(err.message || 'Failed to include line item.', 'danger')
+      showToast(err.message || 'Failed to include selected line items.', 'danger')
     } finally {
       setActionLoading(false)
     }
@@ -249,6 +251,6 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     handleDeleteLineItemConfirm,
     handleViewLineItemHistory,
     handleViewModelHistory,
-    handleIncludeExcludedLine,
+    handleIncludeExcludedLines,
   }
 }

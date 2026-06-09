@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import { Card, CardBody, Col, Row, Table, Badge, Spinner, Form, Alert, Modal, Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -17,6 +18,10 @@ const PurchaseOrderLineItemsSection = ({
   formatCurrency,
   fetchDetails,
 }) => {
+  const [selectedExcludedIds, setSelectedExcludedIds] = useState([])
+  const [showIncludeConfirm, setShowIncludeConfirm] = useState(false)
+  const [linesToInclude, setLinesToInclude] = useState([])
+
   const {
     lineItemModal,
     deleteLineItemModal,
@@ -52,9 +57,41 @@ const PurchaseOrderLineItemsSection = ({
     handleDeleteLineItemConfirm,
     handleViewLineItemHistory,
     handleViewModelHistory,
-    handleIncludeExcludedLine,
+    handleIncludeExcludedLines,
     historyLineItemId,
   } = usePurchaseOrderLineItems(id, companyId, record, fetchDetails)
+
+  useEffect(() => {
+    setSelectedExcludedIds([])
+  }, [record?.excluded_lines])
+
+  const allExcludedIds = record?.excluded_lines?.map((l) => l.id) || []
+  const isAllSelected = allExcludedIds.length > 0 && selectedExcludedIds.length === allExcludedIds.length
+
+  const handleSelectAllToggle = () => {
+    if (isAllSelected) {
+      setSelectedExcludedIds([])
+    } else {
+      setSelectedExcludedIds(allExcludedIds)
+    }
+  }
+
+  const handleRowSelectToggle = (lineId) => {
+    setSelectedExcludedIds((prev) =>
+      prev.includes(lineId) ? prev.filter((x) => x !== lineId) : [...prev, lineId]
+    )
+  }
+
+  const handleStartIncludeSelected = () => {
+    const selectedLines = record.excluded_lines.filter((l) => selectedExcludedIds.includes(l.id))
+    setLinesToInclude(selectedLines)
+    setShowIncludeConfirm(true)
+  }
+
+  const handleConfirmInclude = async () => {
+    setShowIncludeConfirm(false)
+    await handleIncludeExcludedLines(linesToInclude)
+  }
 
   return (
     <>
@@ -99,7 +136,7 @@ const PurchaseOrderLineItemsSection = ({
                     <th className="text-end" style={{ width: 110 }}>AIT Amount</th>
                     <th className="text-end" style={{ width: 100 }}>Discount</th>
                     <th className="text-end" style={{ width: 120 }}>Line Total</th>
-                    {(lineItemCan.update || lineItemCan.auditView || (lineItemCan.delete && record?.status === 'DRAFT')) && (
+                    {(lineItemCan.delete && record?.status === 'DRAFT') && (
                       <th style={{ width: 120 }} className="text-center">Actions</th>
                     )}
                   </tr>
@@ -245,12 +282,34 @@ const PurchaseOrderLineItemsSection = ({
                     {record.excluded_lines.length}
                   </Badge>
                 </h5>
+                {record?.status === 'DRAFT' && lineItemCan.update && selectedExcludedIds.length > 0 && (
+                  <Button
+                    variant="soft-success"
+                    size="sm"
+                    className="d-inline-flex align-items-center"
+                    onClick={handleStartIncludeSelected}
+                    disabled={actionLoading}
+                  >
+                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                    Include Selected ({selectedExcludedIds.length})
+                  </Button>
+                )}
               </div>
 
               <div className="table-responsive">
                 <Table className="table-sm table-bordered table-hover mb-0 align-middle fs-13">
                   <thead className="table-light">
                     <tr>
+                      {record?.status === 'DRAFT' && lineItemCan.create && (
+                        <th style={{ width: 40 }} className="text-center">
+                          <Form.Check
+                            type="checkbox"
+                            checked={isAllSelected}
+                            onChange={handleSelectAllToggle}
+                            disabled={actionLoading}
+                          />
+                        </th>
+                      )}
                       <th style={{ width: 50 }} className="text-center">#</th>
                       <th>Item Name</th>
                       <th>SKU / Code</th>
@@ -260,9 +319,6 @@ const PurchaseOrderLineItemsSection = ({
                       <th className="text-end" style={{ width: 90 }}>AIT %</th>
                       <th className="text-end" style={{ width: 100 }}>Discount</th>
                       <th className="text-end" style={{ width: 120 }}>Line Total</th>
-                      {record?.status === 'DRAFT' && lineItemCan.create && (
-                        <th style={{ width: 120 }} className="text-center">Actions</th>
-                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -279,6 +335,16 @@ const PurchaseOrderLineItemsSection = ({
 
                       return (
                         <tr key={line.id || index} className="text-muted">
+                          {record?.status === 'DRAFT' && lineItemCan.create && (
+                            <td className="text-center">
+                              <Form.Check
+                                type="checkbox"
+                                checked={selectedExcludedIds.includes(line.id)}
+                                onChange={() => handleRowSelectToggle(line.id)}
+                                disabled={actionLoading}
+                              />
+                            </td>
+                          )}
                           <td className="text-center">{index + 1}</td>
                           <td>
                             <div>{itemName}</div>
@@ -297,21 +363,6 @@ const PurchaseOrderLineItemsSection = ({
                           <td className="text-end">{Number(aitPercent).toFixed(1)}%</td>
                           <td className="text-end">{formatCurrency(discount)}</td>
                           <td className="text-end">{formatCurrency(lineTotal)}</td>
-                          {record?.status === 'DRAFT' && lineItemCan.create && (
-                            <td className="text-center">
-                              <Button
-                                variant="soft-success"
-                                size="xs"
-                                className="d-inline-flex align-items-center"
-                                title="Include Line Item"
-                                onClick={() => handleIncludeExcludedLine(line)}
-                                disabled={actionLoading}
-                              >
-                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                Include
-                              </Button>
-                            </td>
-                          )}
                         </tr>
                       )
                     })}
@@ -516,6 +567,21 @@ const PurchaseOrderLineItemsSection = ({
             : "Are you sure you want to deselect/exclude this line item?"
         }
         onConfirm={handleDeleteLineItemConfirm}
+        submitting={actionLoading}
+      />
+
+      {/* Include Excluded Line Item(s) Confirmation Modal */}
+      <ActionConfirmModal
+        show={showIncludeConfirm}
+        onHide={() => setShowIncludeConfirm(false)}
+        actionName="Include"
+        variant="success"
+        message={
+          linesToInclude.length === 1
+            ? "Are you sure you want to include this requisition line item in the Purchase Order?"
+            : `Are you sure you want to include the ${linesToInclude.length} selected requisition line items in the Purchase Order?`
+        }
+        onConfirm={handleConfirmInclude}
         submitting={actionLoading}
       />
     </>
