@@ -16,6 +16,7 @@ import { useModal } from '@/hooks/useModalView'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
+import RfqStatusHistoryModal from '../components/RfqStatusHistoryModal'
 
 const RfqDetailsPage = () => {
   const { id } = useParams()
@@ -89,36 +90,8 @@ const RfqDetailsPage = () => {
     fetchDetails()
   }, [fetchDetails])
 
-  // Fetch dropdown utilities based on selected company
+  // Active company ID derived from props or record
   const activeCompanyId = companyId || record?.company_id || record?.company || ''
-
-  useEffect(() => {
-    if (!activeCompanyId) return
-    rfqApi
-      .getUtils({ company_id: activeCompanyId })
-      .then((data) => {
-        // Map suppliers
-        const rawSuppliers = data?.suppliers || []
-        setSupplierOptions(
-          rawSuppliers.map((s) => ({
-            value: String(s.id),
-            label: s.supplier_name,
-          }))
-        )
-
-        // Map terms and conditions
-        const rawTerms = data?.terms_and_conditions || []
-        setTermsOptions(
-          rawTerms.map((t) => ({
-            value: String(t.id),
-            label: t.title || t.name,
-          }))
-        )
-      })
-      .catch((err) => {
-        console.error('Failed to load edit configurations:', err)
-      })
-  }, [activeCompanyId, record])
 
   // Toggle edit mode and load current values
   const handleStartEdit = () => {
@@ -133,6 +106,34 @@ const RfqDetailsPage = () => {
       ? record.selected_suppliers_info.map((s) => String(s.id))
       : []
     setEditSelectedSupplierIds(initialSuppliers)
+
+    // Lazily fetch edit configurations only when starting edit
+    if (activeCompanyId) {
+      rfqApi
+        .getUtils({ company_id: activeCompanyId })
+        .then((data) => {
+          // Map suppliers
+          const rawSuppliers = data?.suppliers || []
+          setSupplierOptions(
+            rawSuppliers.map((s) => ({
+              value: String(s.id),
+              label: s.supplier_name,
+            }))
+          )
+
+          // Map terms and conditions
+          const rawTerms = data?.terms_and_conditions || []
+          setTermsOptions(
+            rawTerms.map((t) => ({
+              value: String(t.id),
+              label: t.title || t.name,
+            }))
+          )
+        })
+        .catch((err) => {
+          console.error('Failed to load edit configurations:', err)
+        })
+    }
 
     setEditMode(true)
   }
@@ -700,11 +701,11 @@ const RfqDetailsPage = () => {
         />
 
         {/* Status History Modal */}
-        <RecordHistoryModal
+        <RfqStatusHistoryModal
           show={statusHistoryModal.open}
-          fetchData={() => rfqApi.getStatusHistory(id)}
           onHide={statusHistoryModal.hide}
-          modelName="RFQ Status History"
+          rfqId={id}
+          rfqNo={record?.rfq_no}
         />
 
         {/* History Modal */}
