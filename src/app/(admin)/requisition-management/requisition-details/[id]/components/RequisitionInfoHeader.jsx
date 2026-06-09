@@ -89,25 +89,25 @@ const RequisitionInfoHeader = ({
               PDF
             </Button>
             {canEdit && (
-              <Button variant="soft-primary" size="sm" onClick={onEdit}>
+              <Button variant="warning" size="sm" onClick={onEdit}>
                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                 Edit
               </Button>
             )}
             {canSubmit && (
-              <Button variant="soft-success" size="sm" onClick={onSubmit}>
+              <Button variant="success" size="sm" onClick={onSubmit}>
                 <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                 Submit
               </Button>
             )}
             {canDelete && (
-              <Button variant="soft-danger" size="sm" onClick={onDelete}>
+              <Button variant="danger" size="sm" onClick={onDelete}>
                 <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
                 Delete
               </Button>
             )}
             {canAuditView && (
-              <Button variant="soft-secondary" size="sm" onClick={onHistory}>
+              <Button variant="secondary" size="sm" onClick={onHistory}>
                 <IconifyIcon icon="solar:history-broken" className="me-1" />
                 History
               </Button>
