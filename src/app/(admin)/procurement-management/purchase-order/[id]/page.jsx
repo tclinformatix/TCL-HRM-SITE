@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Card, CardBody, Col, Row, Badge, Spinner, Form, Alert } from 'react-bootstrap'
 import Button from '@/components/AppButton'
+import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -369,17 +370,11 @@ const PurchaseOrderDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <Button
-                  variant="outline-secondary"
-                  size="sm"
+                <BackButton
                   onClick={() => {
                     router.push(`/procurement-management/purchase-order?company_id=${companyId}`)
                   }}
-                  className="d-inline-flex align-items-center text-nowrap"
-                >
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                  Back
-                </Button>
+                />
                 <div>
                   <h5 className="mb-0 font-monospace">
                     {record?.po_no || 'Purchase Order'}
