@@ -13,18 +13,22 @@ export const useSupplierQuotationTableConfig = ({
       {
         key: 'quotation_no',
         label: 'Quotation No',
+        width: '240px',
         underlineOnHover: true,
         render: (value) => (
-          <span className="fw-semibold font-monospace fs-14">
-            {truncateText(value, 20) ?? '—'}
+          <span className="fw-semibold font-monospace fs-14 text-wrap text-break d-block" style={{ width: '240px' }}>
+            {value ?? '—'}
           </span>
         ),
       },
       {
         key: 'rfq_no',
         label: 'RFQ No',
+        width: '200px',
         render: (value) => (
-          <span className="font-monospace fs-14 text-dark">{value ?? '—'}</span>
+          <span className="font-monospace fs-14 text-dark text-wrap text-break d-block" style={{ width: '200px' }}>
+            {value ?? '—'}
+          </span>
         ),
       },
       {
