@@ -8,7 +8,8 @@ import LoadingComponent from '@/components/LoadingComponent';
 import { showToast } from '@/utils/toast';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { usePagePermissions } from '@/hooks/usePermissions';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useOpt from '@/hooks/useOpt';
 import PageAccessGuard from '@/components/PageAccessGuard';
 
 import { accountingUtilityApi } from './utils/accountingConfigApi';
@@ -22,23 +23,22 @@ const AccountingConfigPage = () => {
     const pathname = usePathname();
     const searchParams = useSearchParams();
 
-    const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-        'accounting-configuration',
-        ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete']
-    );
+    const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions({
+        'accounting-configuration': ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete']
+    });
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canAuditViewModel: hasPermission('audit-view-model'),
-        canAuditView: hasPermission('audit-view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
+        canView: hasPermission('accounting-configuration', 'view'),
+        canAuditViewModel: hasPermission('accounting-configuration', 'audit-view-model'),
+        canAuditView: hasPermission('accounting-configuration', 'audit-view'),
+        canCreate: hasPermission('accounting-configuration', 'create'),
+        canUpdate: hasPermission('accounting-configuration', 'update'),
+        canDelete: hasPermission('accounting-configuration', 'delete'),
         isSuperUser,
     }), [hasPermission, isSuperUser]);
 
     const [companies, setCompanies] = useState([]);
-    const [selectedCompany, setSelectedCompany] = useState('');
+    const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || searchParams.get('company_id') || '');
     const [loadingUtils, setLoadingUtils] = useState(true);
 
     const activeStepKey = searchParams.get('step');
@@ -68,15 +68,17 @@ const AccountingConfigPage = () => {
         try {
             setLoadingUtils(true);
             const data = await accountingUtilityApi.getUtils();
-            setCompanies(data.companies || []);
+            const companyList = data.companies || [];
+            setCompanies(companyList);
 
             const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-            if (urlCompanyId) {
+            const hasUrlCompany = companyList.some(c => c.id.toString() === urlCompanyId?.toString());
+
+            if (urlCompanyId && hasUrlCompany) {
                 setSelectedCompany(urlCompanyId);
-            } else if (data.companies && data.companies.length > 0) {
-                const firstCompanyId = data.companies[0].id.toString();
+            } else if (companyList.length > 0) {
+                const firstCompanyId = companyList[0].id.toString();
                 setSelectedCompany(firstCompanyId);
-                updateQuery((p) => p.set('company', firstCompanyId));
             }
         } catch (error) {
             showAlert(`Failed to load companies: ${error.message}`, 'danger');
