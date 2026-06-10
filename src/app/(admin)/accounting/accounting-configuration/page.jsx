@@ -47,16 +47,33 @@ const AccountingConfigPage = () => {
     const { statuses, loading: statusLoading, refresh, doneCount, totalRequired } =
         useSetupStatus(selectedCompany);
 
-    const companyOptions = useMemo(() => {
-        return companies.map((c) => ({
-            value: c.id.toString(),
-            label: c.company_name,
-        }));
-    }, [companies]);
+    const companyOptions = useOpt(companies, 'id', 'company_name');
 
     const showAlert = (message, type) => {
         showToast(message, type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : 'success');
     };
+
+    // Sync searchParams -> state (autofill)
+    useEffect(() => {
+        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+        if (urlCompanyId && urlCompanyId !== selectedCompany) {
+            setSelectedCompany(urlCompanyId);
+        }
+    }, [searchParams, selectedCompany]);
+
+    // Sync state -> searchParams
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (selectedCompany) {
+            params.set('company', selectedCompany);
+        } else {
+            params.delete('company');
+        }
+        const currentParams = new URLSearchParams(window.location.search);
+        if (params.toString() !== currentParams.toString()) {
+            router.replace(`${pathname}?${params.toString()}`);
+        }
+    }, [selectedCompany, pathname, router]);
 
     const updateQuery = (mutate) => {
         const params = new URLSearchParams(searchParams.toString());
