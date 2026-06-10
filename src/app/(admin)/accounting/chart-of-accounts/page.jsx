@@ -11,6 +11,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BackToSetupLink from '../accounting-configuration/shared/BackToSetupLink';
 import { accountApi } from './utils/accountApi';
+import { useLazyAccountTree } from './hooks/useLazyAccountTree';
 import AccountModal from './modals/AccountModal';
 import AccountTreeNode from './components/AccountTreeNode';
 import DeleteConfirmModal from '../../../../components/modals/DeleteConfirmModal';
@@ -47,21 +48,19 @@ const ChartOfAccountsPage = () => {
     const [loadingUtils, setLoadingUtils] = useState(true);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [expandAll, setExpandAll] = useState(false);
+    const [expanding, setExpanding] = useState(false);
+    const [allExpanded, setAllExpanded] = useState(false);
     const [activeAccordionKeys, setActiveAccordionKeys] = useState([]);
 
-    // Account State
-    const [accounts, setAccounts] = useState([]);
-    const [accountTree, setAccountTree] = useState([]);
-    const [accountsByLevel, setAccountsByLevel] = useState({}); // For multiple COA
+    // Lazy-loaded tree store (loads one level at a time, caches children).
+    const tree = useLazyAccountTree();
 
-    // NEW: Separate state for mother and entity COA
-    const [motherCoa, setMotherCoa] = useState([]);
-    const [entityCoa, setEntityCoa] = useState({});
-    const [totalAccountCount, setTotalAccountCount] = useState(0);
+    // Flat account list — only used by the SINGLE-COA "List View" (opt-in).
+    const [listAccounts, setListAccounts] = useState([]);
 
     const [utilityData, setUtilityData] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [filterAccountType, setFilterAccountType] = useState('');
     const [showInactive, setShowInactive] = useState(false);
     const [viewMode, setViewMode] = useState('tree'); // 'tree' or 'list'
@@ -141,57 +140,30 @@ const ChartOfAccountsPage = () => {
         }
     };
 
-    // NEW: Updated fetchAccounts function
-    const fetchAccounts = async () => {
-        if (!selectedCompany) return;
+    const isMultipleCOA = utilityData?.coa_type === 'MULTIPLE';
+    const isListView = !isMultipleCOA && viewMode === 'list';
 
+    // Load the flat account list for the SINGLE-COA "List View" (opt-in only).
+    const fetchListAccounts = async () => {
+        if (!selectedCompany) return;
         try {
             setLoading(true);
             const data = await accountApi.getAll(selectedCompany);
-
-            // NEW: Extract mother_coa and entity_coa from response
-            const motherCoaData = Array.isArray(data?.mother_coa) ? data.mother_coa : [];
-            const entityCoaData = data?.entity_coa || {};
-
-            setMotherCoa(motherCoaData);
-            setEntityCoa(entityCoaData);
-
-            // Calculate total account count
-            const entityCoaCount = Object.values(entityCoaData).flat().length;
-            const totalCount = motherCoaData.length + entityCoaCount;
-            setTotalAccountCount(totalCount);
-
-            // Check if COA type is MULTIPLE
-            if (utilityData?.coa_type === 'MULTIPLE') {
-                // For MULTIPLE COA, combine all accounts for display
-                const allAccounts = [...motherCoaData, ...Object.values(entityCoaData).flat()];
-                setAccounts(allAccounts);
-
-                // Build tree for mother COA
-                if (motherCoaData.length > 0) {
-                    buildAccountTree(motherCoaData);
-                } else {
-                    setAccountTree([]);
-                }
-
-                // Store entity COA trees separately for accordion display
-                setAccountsByLevel(entityCoaData);
-            } else {
-                // For SINGLE COA, only use mother_coa
-                setAccounts(motherCoaData);
-                setAccountsByLevel({});
-                buildAccountTree(motherCoaData);
-            }
+            setListAccounts(Array.isArray(data?.mother_coa) ? data.mother_coa : []);
         } catch (error) {
             showAlert(`Failed to load accounts: ${error.message}`, 'danger');
-            setAccounts([]);
-            setAccountTree([]);
-            setMotherCoa([]);
-            setEntityCoa({});
-            setAccountsByLevel({});
-            setTotalAccountCount(0);
+            setListAccounts([]);
         } finally {
             setLoading(false);
+        }
+    };
+
+    // After a create/edit/delete, refresh only the affected slice of the view.
+    const refreshAfterMutation = async (affectedParentId) => {
+        if (isListView) {
+            await fetchListAccounts();
+        } else {
+            await tree.reloadParent(affectedParentId);
         }
     };
 
@@ -202,64 +174,9 @@ const ChartOfAccountsPage = () => {
             await accountApi.getModelHistory();
     }
 
-    // Build hierarchical tree structure for a given set of accounts
-    const buildAccountTree = (accountsData) => {
-        if (!Array.isArray(accountsData) || accountsData.length === 0) {
-            setAccountTree([]);
-            return;
-        }
-
-        // Create a map of all accounts by ID
-        const accountMap = {};
-        accountsData.forEach(account => {
-            accountMap[account.id] = { ...account, children: [] };
-        });
-
-        // Build the tree structure
-        const tree = [];
-        accountsData.forEach(account => {
-            if (account.parent && accountMap[account.parent]) {
-                accountMap[account.parent].children.push(accountMap[account.id]);
-            } else {
-                tree.push(accountMap[account.id]);
-            }
-        });
-
-        setAccountTree(tree);
-    };
-
-    // Build tree for a specific level's accounts
-    const buildLevelTree = (levelAccounts) => {
-        if (!Array.isArray(levelAccounts) || levelAccounts.length === 0) {
-            return [];
-        }
-
-        const accountMap = {};
-        levelAccounts.forEach(account => {
-            accountMap[account.id] = { ...account, children: [] };
-        });
-
-        const tree = [];
-        levelAccounts.forEach(account => {
-            if (account.parent && accountMap[account.parent]) {
-                accountMap[account.parent].children.push(accountMap[account.id]);
-            } else {
-                tree.push(accountMap[account.id]);
-            }
-        });
-
-        return tree;
-    };
-
-    // Get filtered tree based on search and filters
-    const getFilteredTree = () => {
-        return accountTree.filter(account => filterAccount(account));
-    };
-
-    // Get filtered accounts for list view
+    // Filtered accounts for the SINGLE-COA List View (client-side over the flat list).
     const getFilteredAccounts = () => {
-        return accounts.filter(account => {
-            // Search filter
+        return listAccounts.filter(account => {
             if (searchTerm) {
                 const search = searchTerm.toLowerCase();
                 const matchesSearch =
@@ -267,84 +184,23 @@ const ChartOfAccountsPage = () => {
                     account.code?.toLowerCase().includes(search);
                 if (!matchesSearch) return false;
             }
-
-            // Account type filter
             if (filterAccountType && account.account_type?.toUpperCase() !== filterAccountType) {
                 return false;
             }
-
-            // Active/Inactive filter
             if (!showInactive && !account.is_active) {
                 return false;
             }
-
             return true;
         });
     };
 
-    // Filter individual account and its children
-    const filterAccount = (account) => {
-        // Search filter
-        if (searchTerm) {
-            const search = searchTerm.toLowerCase();
-            const matchesSearch =
-                account.name?.toLowerCase().includes(search) ||
-                account.code?.toLowerCase().includes(search);
-
-            // If account matches, include it
-            if (matchesSearch) return true;
-
-            // If any child matches, include the parent
-            if (account.children && account.children.length > 0) {
-                const hasMatchingChild = account.children.some(child => filterAccount(child));
-                if (hasMatchingChild) return true;
-            }
-
-            return false;
-        }
-
-        // Account type filter
-        if (filterAccountType && account.account_type?.toUpperCase() !== filterAccountType) {
-            // But if it has children that match, include it
-            if (account.children && account.children.length > 0) {
-                const hasMatchingChild = account.children.some(child => filterAccount(child));
-                if (hasMatchingChild) return true;
-            }
-            return false;
-        }
-
-        // Active/Inactive filter
-        if (!showInactive && !account.is_active) {
-            return false;
-        }
-
-        return true;
-    };
-
-    // Filter accounts for a specific level
-    const filterLevelAccounts = (levelAccounts) => {
-        return levelAccounts.filter(account => {
-            // Search filter
-            if (searchTerm) {
-                const search = searchTerm.toLowerCase();
-                const matchesSearch =
-                    account.name?.toLowerCase().includes(search) ||
-                    account.code?.toLowerCase().includes(search);
-                if (!matchesSearch) return false;
-            }
-
-            // Account type filter
-            if (filterAccountType && account.account_type?.toUpperCase() !== filterAccountType) {
-                return false;
-            }
-
-            // Active/Inactive filter
-            if (!showInactive && !account.is_active) {
-                return false;
-            }
-
-            return true;
-        });
+    // Shared handlers passed to every tree node.
+    const treeHandlers = {
+        onAddChild: (acc) => handleShowModal('create', null, acc),
+        onEdit: (acc) => handleShowModal('edit', acc),
+        onView: (acc) => handleShowModal('view', acc),
+        onViewHistory: (acc) => handleShowRecordHistoryModal(acc),
+        onDelete: (acc) => handleShowDeleteModal(acc),
     };
 
     // Modal Handlers
@@ -389,16 +245,19 @@ const ChartOfAccountsPage = () => {
             setSubmitting(true);
             setModalError('');
 
+            let affectedParentId = null;
             if (modalMode === 'create') {
                 await accountApi.create(formData);
                 showAlert('Account created successfully', 'success');
+                affectedParentId = parentAccount?.id ?? null;
             } else if (modalMode === 'edit') {
                 await accountApi.update(selectedAccount.id, formData);
                 showAlert('Account updated successfully', 'success');
+                affectedParentId = selectedAccount?.parent ?? null;
             }
 
-            // Fetch fresh data from API without page reload
-            await fetchAccounts();
+            // Refresh only the affected level (no full reload)
+            await refreshAfterMutation(affectedParentId);
             handleCloseModal();
         } catch (error) {
             setModalError(error.message);
@@ -429,8 +288,8 @@ const ChartOfAccountsPage = () => {
             await accountApi.delete(accountToDelete.id);
             showAlert('Account deleted successfully', 'success');
 
-            // Fetch fresh data from API without page reload
-            await fetchAccounts();
+            // Refresh only the affected level (no full reload)
+            await refreshAfterMutation(accountToDelete?.parent ?? null);
             handleCloseDeleteModal();
         } catch (error) {
             setDeleteError(error.message);
@@ -439,8 +298,9 @@ const ChartOfAccountsPage = () => {
         }
     };
 
-    const isMultipleCOA = utilityData?.coa_type === 'MULTIPLE';
-    const levels = isMultipleCOA ? Object.keys(accountsByLevel).sort() : [];
+    // Entity COA sections (MULTIPLE COA), keyed by reference_id, only those with roots.
+    const entityGroups = tree.entityRootGroups;
+    const levels = isMultipleCOA ? Object.keys(entityGroups).sort() : [];
 
     // Effects
     useEffect(() => {
@@ -453,11 +313,48 @@ const ChartOfAccountsPage = () => {
         }
     }, [selectedCompany]);
 
+    // Debounce the search box.
     useEffect(() => {
-        if (selectedCompany && utilityData) {
-            fetchAccounts();
-        }
-    }, [selectedCompany, utilityData]);
+        const t = setTimeout(() => setDebouncedSearch(searchTerm), 300);
+        return () => clearTimeout(t);
+    }, [searchTerm]);
+
+    // Primary data effect: load the lazy tree (roots) or run a server-side search.
+    // Re-runs when the company, COA config, server-side filters, or search change.
+    useEffect(() => {
+        if (!selectedCompany || !utilityData) return;
+        if (isListView) return; // list view loads its own flat data below
+        let cancelled = false;
+        (async () => {
+            try {
+                setLoading(true);
+                setAllExpanded(false);
+                const q = debouncedSearch.trim();
+                if (q) {
+                    await tree.search(q);
+                } else {
+                    await tree.loadRoots({
+                        companyId: selectedCompany,
+                        accountType: filterAccountType,
+                        showInactive,
+                    });
+                }
+            } catch (error) {
+                if (!cancelled) showAlert(`Failed to load accounts: ${error.message}`, 'danger');
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        })();
+        return () => { cancelled = true; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedCompany, utilityData, filterAccountType, showInactive, debouncedSearch, isListView]);
+
+    // List view (SINGLE COA only) loads the flat account set on demand.
+    useEffect(() => {
+        if (!selectedCompany || !utilityData || !isListView) return;
+        fetchListAccounts();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedCompany, utilityData, isListView]);
 
     // Initialize accordion keys when levels change
     useEffect(() => {
@@ -465,20 +362,27 @@ const ChartOfAccountsPage = () => {
             // Open first accordion by default
             setActiveAccordionKeys(['0']);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [levels.length, isMultipleCOA]);
 
-    // Expand/Collapse All Handler
-    const handleExpandCollapseAll = () => {
-        const newExpandState = !expandAll;
-        setExpandAll(newExpandState);
-
-        // If expanding, open all accordion items
-        if (newExpandState && isMultipleCOA) {
-            const allKeys = levels.map((_, index) => index.toString());
-            setActiveAccordionKeys(allKeys);
-        } else if (!newExpandState && isMultipleCOA) {
-            // When collapsing, keep accordions open but collapse tree nodes
-            // Or optionally close accordions: setActiveAccordionKeys([]);
+    // Expand/Collapse All Handler (lazily loads levels while expanding)
+    const handleExpandCollapseAll = async () => {
+        if (allExpanded) {
+            tree.collapseAll();
+            setAllExpanded(false);
+            return;
+        }
+        try {
+            setExpanding(true);
+            await tree.expandAll();
+            setAllExpanded(true);
+            if (isMultipleCOA) {
+                setActiveAccordionKeys(levels.map((_, index) => index.toString()));
+            }
+        } catch (error) {
+            showAlert(`Failed to expand all: ${error.message}`, 'danger');
+        } finally {
+            setExpanding(false);
         }
     };
 
@@ -660,13 +564,18 @@ const ChartOfAccountsPage = () => {
                                                     variant="outline-secondary"
                                                     onClick={handleExpandCollapseAll}
                                                     className="ms-2"
-                                                    title={expandAll ? 'Collapse all accounts' : 'Expand all accounts'}
+                                                    disabled={expanding}
+                                                    title={allExpanded ? 'Collapse all accounts' : 'Expand all accounts'}
                                                 >
-                                                    <IconifyIcon
-                                                        icon={expandAll ? "solar:minimize-square-2-broken" : "solar:maximize-square-2-broken"}
-                                                        className="me-1"
-                                                    />
-                                                    {expandAll ? 'Collapse All' : 'Expand All'}
+                                                    {expanding ? (
+                                                        <Spinner animation="border" size="sm" className="me-1" />
+                                                    ) : (
+                                                        <IconifyIcon
+                                                            icon={allExpanded ? "solar:minimize-square-2-broken" : "solar:maximize-square-2-broken"}
+                                                            className="me-1"
+                                                        />
+                                                    )}
+                                                    {allExpanded ? 'Collapse All' : 'Expand All'}
                                                 </Button>
                                             )}
                                             <Form.Check
@@ -689,10 +598,10 @@ const ChartOfAccountsPage = () => {
                                         </div>
                                     ) : isMultipleCOA ? (
                                         /* MULTIPLE COA - Show Mother COA + Entity COA in Accordions */
-                                        (motherCoa.length > 0 || levels.length > 0) ? (
+                                        (tree.motherRootNodes.length > 0 || levels.length > 0) ? (
                                             <>
                                                 {/* Mother COA Section - Always show if exists */}
-                                                {motherCoa.length > 0 && (
+                                                {tree.motherRootNodes.length > 0 && (
                                                     <div className="mother-coa-section mt-4">
                                                         <div className="mother-coa-header">
                                                             <div className="d-flex align-items-center justify-content-between">
@@ -711,7 +620,7 @@ const ChartOfAccountsPage = () => {
                                                                 </div>
                                                                 <div className="d-flex align-items-center gap-2">
                                                                     <span className="section-badge section-badge-mother">
-                                                                        {filterLevelAccounts(motherCoa).length} {filterLevelAccounts(motherCoa).length === 1 ? 'Account' : 'Accounts'}
+                                                                        {tree.motherRootNodes.length} Root {tree.motherRootNodes.length === 1 ? 'Account' : 'Accounts'}
                                                                     </span>
                                                                     {uiPermissions.canCreate && (
                                                                         <Button
@@ -728,7 +637,7 @@ const ChartOfAccountsPage = () => {
                                                             </div>
                                                         </div>
                                                         <div className="mother-coa-body">
-                                                            {filterLevelAccounts(motherCoa).length > 0 ? (
+                                                            {tree.motherRootNodes.length > 0 ? (
                                                                 <div className="table-responsive">
                                                                     <Table className="mb-0 account-tree-table">
                                                                         <thead>
@@ -742,19 +651,15 @@ const ChartOfAccountsPage = () => {
                                                                             </tr>
                                                                         </thead>
                                                                         <tbody>
-                                                                            {buildLevelTree(filterLevelAccounts(motherCoa)).map(account => (
+                                                                            {tree.motherRootNodes.map(account => (
                                                                                 <AccountTreeNode
-                                                                                    key={`${account.id}-${expandAll}`}
+                                                                                    key={account.id}
                                                                                     account={account}
                                                                                     level={0}
+                                                                                    tree={tree}
                                                                                     uiPermissions={uiPermissions}
-                                                                                    onAddChild={(acc) => handleShowModal('create', null, acc)}
-                                                                                    onEdit={(acc) => handleShowModal('edit', acc)}
-                                                                                    onView={(acc) => handleShowModal('view', acc)}
-                                                                                    onViewHistory={(acc) => handleShowRecordHistoryModal(acc)}
-                                                                                    onDelete={handleShowDeleteModal}
+                                                                                    {...treeHandlers}
                                                                                     accountTypeColors={accountTypeColors}
-                                                                                    expandAll={expandAll}
                                                                                 />
                                                                             ))}
                                                                         </tbody>
@@ -785,15 +690,16 @@ const ChartOfAccountsPage = () => {
                                                             alwaysOpen
                                                         >
                                                             {levels.map((level, index) => {
-                                                                const levelAccounts = accountsByLevel[level] || [];
-                                                                const filteredLevelAccounts = filterLevelAccounts(levelAccounts);
-                                                                const levelTree = buildLevelTree(filteredLevelAccounts);
+                                                                const levelRootNodes = entityGroups[level] || [];
 
-                                                                // Extract the actual entity UUID from the first account in this level
-                                                                const entityId = levelAccounts.length > 0 ? levelAccounts[0].coa_entity_id : level;
+                                                                // Extract the actual entity UUID / name from the first root in this level
+                                                                const entityId = levelRootNodes.length > 0 ? levelRootNodes[0].coa_entity_id : level;
+                                                                const entityLabel = levelRootNodes.length > 0
+                                                                    ? (levelRootNodes[0].coa_entity_name || level)
+                                                                    : level;
 
-                                                                // Skip rendering this level if no accounts match filters
-                                                                if (filteredLevelAccounts.length === 0) {
+                                                                // Level only appears here if it has roots (server-side filtered)
+                                                                if (levelRootNodes.length === 0) {
                                                                     return null;
                                                                 }
 
@@ -805,14 +711,14 @@ const ChartOfAccountsPage = () => {
                                                                                     <IconifyIcon icon="solar:document-bold-duotone" style={{ fontSize: '1.3rem', color: '#0dcaf0' }} />
                                                                                 </div>
                                                                                 <div className="flex-grow-1">
-                                                                                    <div className="entity-title">{level}</div>
+                                                                                    <div className="entity-title">{entityLabel}</div>
                                                                                     <div className="entity-subtitle">
                                                                                         Entity-specific chart of accounts
                                                                                     </div>
                                                                                 </div>
                                                                                 <div className="d-flex align-items-center gap-2" onClick={(e) => e.stopPropagation()}>
                                                                                     <span className="section-badge section-badge-entity">
-                                                                                        {filteredLevelAccounts.length} {filteredLevelAccounts.length === 1 ? 'Account' : 'Accounts'}
+                                                                                        {levelRootNodes.length} Root {levelRootNodes.length === 1 ? 'Account' : 'Accounts'}
                                                                                     </span>
                                                                                     {uiPermissions.canCreate && (
                                                                                         <Button
@@ -822,7 +728,7 @@ const ChartOfAccountsPage = () => {
                                                                                                 e.stopPropagation();
                                                                                                 handleShowModal('create', null, null, entityId);
                                                                                             }}
-                                                                                            title={`Add Root Account to ${level}`}
+                                                                                            title={`Add Root Account to ${entityLabel}`}
                                                                                         >
                                                                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                                                             Add Account
@@ -832,7 +738,7 @@ const ChartOfAccountsPage = () => {
                                                                             </div>
                                                                         </Accordion.Header>
                                                                         <Accordion.Body>
-                                                                            {filteredLevelAccounts.length > 0 ? (
+                                                                            {levelRootNodes.length > 0 ? (
                                                                                 <div className="table-responsive">
                                                                                     <Table className="mb-0 account-tree-table">
                                                                                         <thead>
@@ -846,19 +752,15 @@ const ChartOfAccountsPage = () => {
                                                                                             </tr>
                                                                                         </thead>
                                                                                         <tbody>
-                                                                                            {levelTree.map(account => (
+                                                                                            {levelRootNodes.map(account => (
                                                                                                 <AccountTreeNode
-                                                                                                    key={`${account.id}-${expandAll}`}
+                                                                                                    key={account.id}
                                                                                                     account={account}
                                                                                                     level={0}
+                                                                                                    tree={tree}
                                                                                                     uiPermissions={uiPermissions}
-                                                                                                    onAddChild={(acc) => handleShowModal('create', null, acc)}
-                                                                                                    onEdit={(acc) => handleShowModal('edit', acc)}
-                                                                                                    onView={(acc) => handleShowModal('view', acc)}
-                                                                                                    onViewHistory={(acc) => handleShowRecordHistoryModal(acc)}
-                                                                                                    onDelete={handleShowDeleteModal}
+                                                                                                    {...treeHandlers}
                                                                                                     accountTypeColors={accountTypeColors}
-                                                                                                    expandAll={expandAll}
                                                                                                 />
                                                                                             ))}
                                                                                         </tbody>
@@ -887,7 +789,7 @@ const ChartOfAccountsPage = () => {
                                         )
                                     ) : viewMode === 'tree' ? (
                                         /* SINGLE COA - Tree View */
-                                        getFilteredTree().length > 0 ? (
+                                        tree.motherRootNodes.length > 0 ? (
                                             <div className="table-responsive">
                                                 <Table className="mb-0 account-tree-table">
                                                     <thead className="table-light">
@@ -901,19 +803,15 @@ const ChartOfAccountsPage = () => {
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {getFilteredTree().map(account => (
+                                                        {tree.motherRootNodes.map(account => (
                                                             <AccountTreeNode
                                                                 key={account.id}
                                                                 account={account}
                                                                 level={0}
+                                                                tree={tree}
                                                                 uiPermissions={uiPermissions}
-                                                                onAddChild={(acc) => handleShowModal('create', null, acc)}
-                                                                onEdit={(acc) => handleShowModal('edit', acc)}
-                                                                onView={(acc) => handleShowModal('view', acc)}
-                                                                onViewHistory={(acc) => handleShowRecordHistoryModal(acc)}
-                                                                onDelete={handleShowDeleteModal}
+                                                                {...treeHandlers}
                                                                 accountTypeColors={accountTypeColors}
-                                                                expandAll={expandAll}
                                                             />
                                                         ))}
                                                     </tbody>
@@ -1049,8 +947,9 @@ const ChartOfAccountsPage = () => {
                                     <Row>
                                         <Col md={6}>
                                             <span className="text-muted">
-                                                Total Accounts: {accounts.length}
-                                                {!showInactive && ` (${accounts.filter(a => !a.is_active).length} inactive hidden)`}
+                                                {isListView
+                                                    ? `Total Accounts: ${listAccounts.length}`
+                                                    : `Loaded Accounts: ${tree.loadedCount} (loaded on demand as you expand)`}
                                             </span>
                                         </Col>
                                     </Row>
@@ -1087,8 +986,8 @@ const ChartOfAccountsPage = () => {
                     submitting={submitting}
                     error={modalError}
                     uiPermissions={uiPermissions}
-                    hasMotherCoa={motherCoa.length > 0}
-                    totalAccountCount={totalAccountCount}
+                    hasMotherCoa={tree.hasMotherCoa}
+                    totalAccountCount={tree.totalRootCount}
                     prefilledEntityId={selectedEntityId}  // NEW
                 />
 
