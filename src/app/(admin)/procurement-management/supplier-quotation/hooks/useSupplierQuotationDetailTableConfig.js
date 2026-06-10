@@ -100,7 +100,7 @@ export const useSupplierQuotationDetailTableConfig = ({
         return isEditing ? (
           <Form.Control
             as="textarea"
-            rows={1}
+            rows={2}
             size="sm"
             value={editLineNotes}
             onChange={(e) => setEditLineNotes(e.target.value)}
