@@ -5,7 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import formatDate from '@/utils/formatDate';
 import { useCompanyFormData } from '../utils/useCompanyFormData';
-import { journalEntryApi } from '../utils/journalApi';
+import { voucherApi } from '../utils/voucherApi';
 
 const JournalEntryModal = ({
     show, mode, entry, onHide, onSave, submitting, companies, selectedComp, companiesLoading = false
@@ -109,7 +109,7 @@ const JournalEntryModal = ({
 
         const fetchNextCode = async () => {
             try {
-                const next = await journalEntryApi.getNextVouCode(formData.journal, formData.date);
+                const next = await voucherApi.getNextVouCode(formData.journal, formData.date);
                 if (!cancelled) {
                     setNextCode(next || ''); // if API returns null/undefined, reset to empty string
                 }

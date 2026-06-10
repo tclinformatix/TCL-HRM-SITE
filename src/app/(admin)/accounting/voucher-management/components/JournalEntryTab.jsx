@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Button, Form, InputGroup, Card, CardBody } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { journalEntryApi, utilsApi } from '../utils/journalApi'
+import { voucherApi, voucherUtilsApi } from '../utils/voucherApi'
 import JournalEntryModal from '../modals/JournalEntryModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
@@ -147,7 +147,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
   const loadUtils = async () => {
     setUtilsLoading(true)
     try {
-      const data = await utilsApi.getJournalUtils()
+      const data = await voucherUtilsApi.getJournalUtils()
       setStatuses(data.journal_entry_statuses || [])
       const list = data.companies || []
       setCompanies(list)
@@ -175,7 +175,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
   const loadJournals = async (companyId) => {
     try {
-      const data = await utilsApi.getCompanyCurrencies(companyId)
+      const data = await voucherUtilsApi.getCompanyCurrencies(companyId)
       setJournals(Array.isArray(data.company_journals) ? data.company_journals : [])
     } catch {
       showAlert('Failed to load journals', 'danger')
@@ -186,7 +186,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     async (entryId) => {
       setLoading(true)
       try {
-        setEntry(await journalEntryApi.get(entryId))
+        setEntry(await voucherApi.get(entryId))
       } catch (err) {
         showAlert(err.message || 'Failed to load entry', 'danger')
       } finally {
@@ -200,7 +200,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     if (!companyId) return
     setLoading(true)
     try {
-      const data = await journalEntryApi.getAll(companyId, { ...activeFilters, pageNo })
+      const data = await voucherApi.getAll(companyId, { ...activeFilters, pageNo })
 
       setEntries(data.results || [])
       setPage({
@@ -251,11 +251,11 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     setSubmitting(true)
     try {
       if (modalMode === 'create') {
-        const newVoucher = await journalEntryApi.create(data)
+        const newVoucher = await voucherApi.create(data)
         if (newVoucher.id) router.replace(`/accounting/voucher-details/${newVoucher.id}/?comp=${company}`)
         showAlert('Voucher entry created successfully')
       } else {
-        await journalEntryApi.update(entry.id, data)
+        await voucherApi.update(entry.id, data)
         showAlert('Voucher entry updated successfully')
       }
       entryModal.hide()
@@ -271,7 +271,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     async (action) => {
       if (!entry) return
 
-      const apiCall = { submit: () => journalEntryApi.submitJournal(entry.id), resubmit: () => journalEntryApi.resubmit(entry.id) }[action] //object lookup pattern
+      const apiCall = { submit: () => voucherApi.submitJournal(entry.id), resubmit: () => voucherApi.resubmit(entry.id) }[action] //object lookup pattern
       const label = { submit: 'posted', resubmit: 'resubmitted' }[action]
 
       setSubmitting(true)
@@ -295,7 +295,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     if (!entry) return
     setSubmitting(true)
     try {
-      const msg = await journalEntryApi.archive(entry.id)
+      const msg = await voucherApi.archive(entry.id)
       showAlert(msg?.message || 'Voucher entry archived successfully', 'success')
       deleteModal.hide()
       setEntry(null)
@@ -311,7 +311,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     if (!vou) return
     setExportingId(vou.id)
     try {
-      const blob = await journalEntryApi.getExport(vou.id)
+      const blob = await voucherApi.getExport(vou.id)
       const url = window.URL.createObjectURL(blob)
 
       window.open(url, '_blank')
@@ -490,13 +490,13 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
       <HistoryViewModal
         show={historyModal.open}
         modelName="Voucher Management History"
-        fetchData={() => journalEntryApi.getHistory()}
+        fetchData={() => voucherApi.getHistory()}
         onHide={historyModal.hide}
       />
       <RecordHistoryModal
         show={recordHistory.open}
         modelName="Voucher Management"
-        fetchData={() => journalEntryApi.getHistory(entry?.id)}
+        fetchData={() => voucherApi.getHistory(entry?.id)}
         onHide={() => {
           recordHistory.hide()
           setEntry(null)
