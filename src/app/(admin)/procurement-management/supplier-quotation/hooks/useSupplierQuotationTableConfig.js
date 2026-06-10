@@ -37,25 +37,7 @@ export const useSupplierQuotationTableConfig = ({
           </div>
         ),
       },
-      {
-        key: 'quotation_status',
-        label: 'Status',
-        render: (value, row) => {
-          const statusText = row.status_display || value || '—'
-          let bgVariant = 'secondary'
-
-          if (value === 'PENDING') bgVariant = 'warning'
-          else if (value === 'VIEWED') bgVariant = 'info'
-          else if (value === 'SUBMITTED') bgVariant = 'success'
-          else if (value === 'CANCELLED') bgVariant = 'danger'
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {statusText}
-            </Badge>
-          )
-        },
-      },
+     
       {
         key: 'grand_total',
         label: 'Grand Total',
@@ -87,6 +69,25 @@ export const useSupplierQuotationTableConfig = ({
         key: 'created_at',
         label: 'Created At',
         render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
+      },
+       {
+        key: 'quotation_status',
+        label: 'Status',
+        render: (value, row) => {
+          const statusText = row.status_display || value || '—'
+          let bgVariant = 'secondary'
+
+          if (value === 'PENDING') bgVariant = 'warning'
+          else if (value === 'VIEWED') bgVariant = 'info'
+          else if (value === 'SUBMITTED') bgVariant = 'success'
+          else if (value === 'CANCELLED') bgVariant = 'danger'
+
+          return (
+            <Badge bg={bgVariant} className="fw-semibold">
+              {statusText}
+            </Badge>
+          )
+        },
       },
     ],
     [],
