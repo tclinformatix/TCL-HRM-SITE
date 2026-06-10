@@ -135,11 +135,11 @@ const PurchaseOrderDetailsPage = () => {
 
   const handleRaiseRfqSuccess = useCallback((newRfq) => {
     if (newRfq?.id) {
-      router.push(`/procurement-management/request-for-quotation/${newRfq.id}?company_id=${companyId}`)
+      router.push(`/procurement-management/request-for-quotation/${newRfq.id}?company_id=${companyId}&from=po&source_id=${id}`)
     } else {
       fetchDetails()
     }
-  }, [router, companyId, fetchDetails])
+  }, [router, companyId, fetchDetails, id])
 
   useEffect(() => {
     fetchDetails()

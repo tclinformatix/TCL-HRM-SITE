@@ -466,7 +466,15 @@ const RfqDetailsPage = () => {
               <div className="d-flex align-items-center gap-3 flex-nowrap">
                 <BackButton
                   onClick={() => {
-                    router.push(`/procurement-management/request-for-quotation?company_id=${companyId}`)
+                    const fromPage = searchParams.get('from')
+                    const sourceId = searchParams.get('source_id')
+                    if (fromPage === 'po' && sourceId) {
+                      router.push(`/procurement-management/purchase-order/${sourceId}?company_id=${companyId}`)
+                    } else if (fromPage === 'raised' && sourceId) {
+                      router.push(`/procurement-management/raised-requisitions-for-purchase/${sourceId}?company_id=${companyId}`)
+                    } else {
+                      router.push(`/procurement-management/request-for-quotation?company_id=${companyId}`)
+                    }
                   }}
                 />
                 <div>
