@@ -33,7 +33,7 @@ const RfqDetailsPage = () => {
   } = useBulkPagePermissions({
     'request-for-quotation': ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'publish'],
     'request-for-quotation-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  })
+  }, companyId)
 
   const can = useMemo(
     () => ({

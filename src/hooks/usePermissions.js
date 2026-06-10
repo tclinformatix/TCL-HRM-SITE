@@ -389,7 +389,7 @@ export const usePermissions = () => {
 };
 
 // ✅ OPTIMIZED: usePagePermissions with single load
-export const usePagePermissions = (featureName, actionNames = ['view', 'create', 'update', 'delete']) => {
+export const usePagePermissions = (featureName, actionNames = ['view', 'create', 'update', 'delete'], companyId = null) => {
     const { checkMultiplePermissions, isSuperUser } = usePermissions();
     const [permissions, setPermissions] = useState({});
     const [loading, setLoading] = useState(true);
@@ -440,7 +440,7 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
             }
 
             try {
-                const results = await checkMultiplePermissions(featureName, actionNamesRef.current);
+                const results = await checkMultiplePermissions(featureName, actionNamesRef.current, companyId);
                 initializedRef.current = true;
                 if (mounted) {
                     setPermissions(results);
@@ -461,7 +461,7 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
         return () => {
             mounted = false;
         };
-    }, [featureName, checkMultiplePermissions, isSuperUser]); // actionNames intentionally excluded — managed via ref
+    }, [featureName, companyId, checkMultiplePermissions, isSuperUser]); // actionNames intentionally excluded — managed via ref
 
     return {
         permissions,
@@ -481,7 +481,7 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
 };
 
 // ✅ NEW: useBulkPagePermissions for checking multiple features at once
-export const useBulkPagePermissions = (featuresConfig) => {
+export const useBulkPagePermissions = (featuresConfig, companyId = null) => {
     const { checkBulkPermissions, isSuperUser } = usePermissions();
     const [permissions, setPermissions] = useState({});
     const [loading, setLoading] = useState(true);
@@ -524,7 +524,7 @@ export const useBulkPagePermissions = (featuresConfig) => {
             }
 
             try {
-                const results = await checkBulkPermissions(config);
+                const results = await checkBulkPermissions(config, companyId);
                 initializedRef.current = true;
                 if (mounted) {
                     setPermissions(results);
@@ -545,7 +545,7 @@ export const useBulkPagePermissions = (featuresConfig) => {
         return () => {
             mounted = false;
         };
-    }, [checkBulkPermissions, isSuperUser]);
+    }, [checkBulkPermissions, companyId, isSuperUser]);
 
     return {
         permissions,

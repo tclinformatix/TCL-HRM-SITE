@@ -31,7 +31,7 @@ const RaisedRequisitionDetailsPage = () => {
   } = useBulkPagePermissions({
     'raised-requisitions-for-purchase': ['view', 'create', 'update', 'delete', 'audit-view'],
     'request-for-quotation': ['create'],
-  })
+  }, companyId)
 
   const can = useMemo(
     () => ({

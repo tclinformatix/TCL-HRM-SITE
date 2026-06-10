@@ -34,7 +34,7 @@ const SupplierQuotationDetailsPage = () => {
   } = useBulkPagePermissions({
     'supplier-quotation': ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel'],
     'supplier-quotation-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  })
+  }, companyId)
 
   const can = useMemo(
     () => ({
@@ -349,7 +349,7 @@ const SupplierQuotationDetailsPage = () => {
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {record?.can_mark_viewed && (
                   <Button
-                    variant="soft-info"
+                    variant="info"
                     size="sm"
                     className="d-inline-flex align-items-center text-nowrap"
                     onClick={markViewedModal.show}
@@ -360,7 +360,7 @@ const SupplierQuotationDetailsPage = () => {
                 )}
                 {record?.can_submit && (
                   <Button
-                    variant="soft-success"
+                    variant="success"
                     size="sm"
                     className="d-inline-flex align-items-center text-nowrap"
                     onClick={submitModal.show}
@@ -587,7 +587,6 @@ const SupplierQuotationDetailsPage = () => {
                           size="sm"
                           className="d-inline-flex align-items-center text-nowrap"
                           onClick={addLineItemModal.show}
-                          disabled={rfqLineItems.length > 0 && rfqLineItems.length === items.length}
                         >
                           <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                           Add Line Item

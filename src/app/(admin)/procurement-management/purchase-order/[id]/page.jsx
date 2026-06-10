@@ -35,7 +35,7 @@ const PurchaseOrderDetailsPage = () => {
     'purchase-order': ['view', 'create', 'update', 'audit-view', 'submit', 'cancel'],
     'request-for-quotation': ['create'],
     'purchase-order-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  })
+  }, companyId)
 
   const canRaiseRfq = useMemo(
     () => bulkPermissions['request-for-quotation']?.['create'] || false,
