@@ -265,8 +265,8 @@ const CreateRfqModal = ({
                   <Form.Group className="mb-0">
                     <UniversalSearchableDropdown
                       options={[
-                        { label: 'Raise RFQ from Requisition', value: 'requisition' },
-                        { label: 'Raise RFQ from Purchase Order (PO)', value: 'po' }
+                        { label: 'Request from Raised Requisitions for PO', value: 'requisition' },
+                        { label: 'Request from Purchase Orders', value: 'po' }
                       ]}
                       value={creationMode}
                       onChange={(e) => handleModeChange(e.target.value)}

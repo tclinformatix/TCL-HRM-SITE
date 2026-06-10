@@ -19,23 +19,15 @@ export const useRfqTableConfig = ({
           </span>
         ),
       },
-      {
-        key: 'status',
-        label: 'Status',
-        render: (value, row) => {
-          const statusText = row.status_display || value || '—'
-          let bgVariant = 'secondary'
-
-          if (value === 'PUBLISHED') bgVariant = 'success'
-          else if (value === 'CANCELLED') bgVariant = 'danger'
-          else if (value === 'DRAFT') bgVariant = 'secondary'
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {statusText}
-            </Badge>
-          )
-        },
+           {
+        key: 'created_by_name',
+        label: 'Created By',
+        render: (value, row) => (
+          <div className="d-flex flex-column">
+            <span className="text-dark fw-medium">{truncateText(value || '—', 20)}</span>
+            {row.created_by && <small className="text-muted">{row.created_by}</small>}
+          </div>
+        ),
       },
       {
         key: 'deadline',
@@ -62,15 +54,24 @@ export const useRfqTableConfig = ({
         label: 'Quotations',
         render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
       },
+
       {
-        key: 'created_by_name',
-        label: 'Created By',
-        render: (value, row) => (
-          <div className="d-flex flex-column">
-            <span className="text-dark fw-medium">{truncateText(value || '—', 20)}</span>
-            {row.created_by && <small className="text-muted">{row.created_by}</small>}
-          </div>
-        ),
+        key: 'status',
+        label: 'Status',
+        render: (value, row) => {
+          const statusText = row.status_display || value || '—'
+          let bgVariant = 'secondary'
+
+          if (value === 'PUBLISHED') bgVariant = 'success'
+          else if (value === 'CANCELLED') bgVariant = 'danger'
+          else if (value === 'DRAFT') bgVariant = 'secondary'
+
+          return (
+            <Badge bg={bgVariant} className="fw-semibold">
+              {statusText}
+            </Badge>
+          )
+        },
       },
     ],
     []
