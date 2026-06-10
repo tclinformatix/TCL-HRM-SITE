@@ -380,12 +380,6 @@ const RfqsPage = () => {
             }
           }}
         />
-
-        <style jsx global>{`
-          tr:hover .rfq-no-link {
-            text-decoration: underline !important;
-          }
-        `}</style>
       </>
     </PageAccessGuard>
   )

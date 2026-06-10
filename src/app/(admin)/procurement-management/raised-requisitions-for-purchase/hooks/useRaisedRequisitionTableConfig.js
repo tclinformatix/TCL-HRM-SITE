@@ -15,6 +15,7 @@ export const useRaisedRequisitionTableConfig = ({
       {
         key: 'requisition_no_display',
         label: 'Requisition No',
+        underlineOnHover: true,
         render: (value) => (
           <span className="requisition-no-link fw-semibold cursor-pointer font-monospace fs-14">
             {value ?? '—'}

@@ -65,6 +65,7 @@ const TableView = ({
    * Renders a <tfoot> row after all data rows.
    */
   footerCells = null,
+  underlineColumn = '', // ← NEW: specify column key to underline on row hover
 }) => {
   const hasActions = actions.length > 0
   const colSpan = columns.length + (hasActions ? 1 : 0) + (showSerial ? 1 : 0)
@@ -125,6 +126,10 @@ const TableView = ({
 
           {columns.map((col) => {
             const value = col.key != null ? record[col.key] : undefined
+            let cellContent = typeof col.render === 'function' ? col.render(value, record) : <span className="text-dark">{value ?? '—'}</span>
+            if (col.underlineOnHover || (underlineColumn && col.key === underlineColumn)) {
+              cellContent = <span className="row-hover-underline">{cellContent}</span>
+            }
             return (
               <td
                 key={col.id ?? col.key}
@@ -134,7 +139,7 @@ const TableView = ({
                   whiteSpace: 'nowrap',
                   verticalAlign: 'middle',
                 }}>
-                {typeof col.render === 'function' ? col.render(value, record) : <span className="text-dark">{value ?? '—'}</span>}
+                {cellContent}
               </td>
             )
           })}

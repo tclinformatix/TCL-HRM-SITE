@@ -13,6 +13,7 @@ export const usePurchaseOrderTableConfig = ({
       {
         key: 'po_no',
         label: 'PO No',
+        underlineOnHover: true,
         render: (value) => (
           <span className="po-no-link fw-semibold cursor-pointer font-monospace fs-14 ">
             {value ?? '—'}
