@@ -33,9 +33,10 @@ export const useMyAssetRequestTableConfig = ({ can, onDelete, onView, onHistory 
       {
         key: 'category_name',
         label: 'Category',
+        underlineOnHover: true,
         render: (value, row) => (
           <div className="d-flex flex-column">
-            <span className="fw-semibold text-dark entity-name-link">
+            <span className="fw-semibold text-dark">
               {truncateText(row.category?.category_name || row.category?.name || value, 25)}
             </span>
             <small className="text-muted">{truncateText(row.sub_category_name || row.sub_category || '—', 20)}</small>

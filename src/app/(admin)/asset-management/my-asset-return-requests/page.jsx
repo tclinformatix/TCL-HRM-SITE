@@ -309,7 +309,6 @@ const MyAssetReturnRequestsPage = () => {
 
   return (
     <PageAccessGuard featureName="my-asset-return-requests" requiredAction="view">
-      <>
         <PageTitle subName="Asset Management" title="My Asset Return Requests" />
         <Row>
           <Col xl={12}>
@@ -393,16 +392,7 @@ const MyAssetReturnRequestsPage = () => {
           fetchData={() => assetReturnRequestApi.getHistory(selectedRequest?.pk)}
           modelName={`Asset Return Request #${selectedRequest?.pk}`}
         />
-
-        <style jsx global>{`
-          .entity-list-row:hover .entity-name-link {
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 2px;
-          }
-        `}</style>
-      </>
-    </PageAccessGuard>
+      </PageAccessGuard>
   )
 }
 

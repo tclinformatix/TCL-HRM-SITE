@@ -344,7 +344,6 @@ const AllAssetRequestsPage = () => {
 
   return (
     <PageAccessGuard featureName="all-asset-requests" requiredAction="view">
-      <>
         <PageTitle subName="Asset Management" title="All Asset Requests" />
         <Row>
           <Col xl={12}>
@@ -422,16 +421,7 @@ const AllAssetRequestsPage = () => {
           error={assignError}
           requiredDate={selectedRequest?.required_date}
         />
-
-        <style jsx global>{`
-          .entity-list-row:hover .entity-name-link {
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 2px;
-          }
-        `}</style>
-      </>
-    </PageAccessGuard>
+      </PageAccessGuard>
   )
 }
 

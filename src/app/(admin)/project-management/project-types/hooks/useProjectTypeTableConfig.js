@@ -15,8 +15,9 @@ export const useProjectTypeTableConfig = ({
             {
                 key: 'type_name',
                 label: 'Type Name',
+                underlineOnHover: true,
                 render: (val) => (
-                    <span className="entity-name-link fw-medium text-dark">
+                    <span className="fw-medium text-dark">
                         {truncateText(val, 30)}
                     </span>
                 ),

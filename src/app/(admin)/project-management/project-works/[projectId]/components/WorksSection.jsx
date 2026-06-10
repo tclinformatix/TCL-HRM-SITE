@@ -256,8 +256,9 @@ const WorksSection = ({
     const columns = useMemo(() => [
         {
             key: 'project_work_id', label: 'Work ID',
+            underlineOnHover: true,
             render: val => (
-                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace id-hover-underline" style={{ cursor: 'pointer' }}>
+                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">
                     {val ?? '—'}
                 </Badge>
             ),
@@ -265,8 +266,9 @@ const WorksSection = ({
         {
             key: 'project_work_name',
             label: 'Work Name',
+            underlineOnHover: true,
             render: val => (
-                <span className="name-hover-underline">
+                <span>
                     {val ?? '—'}
                 </span>
             )
@@ -319,15 +321,6 @@ const WorksSection = ({
     // ─────────────────────────────────────────────────────────────────────────
     return (
         <>
-            <style>{`
-                .name-hover-underline, .id-hover-underline {
-                    cursor: pointer;
-                }
-                tr:hover .name-hover-underline,
-                tr:hover .id-hover-underline {
-                    text-decoration: underline;
-                }
-            `}</style>
             <Card className="mb-3">
 
                 {/* ── Header ───────────────────────────────────── */}

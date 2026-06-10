@@ -16,8 +16,9 @@ export const useVoucherTypeTableConfig = ({
         {
             key: 'name',
             label: 'Name',
+            underlineOnHover: true,
             render: (value) => (
-                <span className="fw-semibold voucher-name-link">
+                <span className="fw-semibold text-dark">
                     {value || '—'}
                 </span>
             )

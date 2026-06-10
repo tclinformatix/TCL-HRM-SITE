@@ -222,9 +222,6 @@ export const rfqApi = {
     )
     return handleApiError(response)
   },
-<<<<<<< HEAD
-=======
-
   /**
    * Update RFQ Line Item (PATCH)
    */
@@ -265,5 +262,4 @@ export const rfqApi = {
     )
     return handleApiError(response)
   },
->>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
 }

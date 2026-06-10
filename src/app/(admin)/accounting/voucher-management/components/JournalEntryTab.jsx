@@ -22,7 +22,8 @@ const COLUMNS = [
   {
     key: 'doc_no',
     label: 'Voucher No',
-    render: (v) => <span className="fw-semibold voucher-no-link d-inline-block w-100">{v || '--'}</span>,
+    underlineOnHover: true,
+    render: (v) => <span className="fw-semibold font-monospace fs-14">{v || '--'}</span>,
   },
   { key: 'date', label: 'Date', render: (v) => (v ? new Date(v).toLocaleDateString() : '—') },
   { key: 'journal_name', label: 'Voucher Type', render: (v, r) => <small className="text-muted">{v || r.journal_code || '—'}</small> },
@@ -608,12 +609,7 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
         <PaginationBar info={page} onPage={(p) => fetchEntries(company, p)} />
       </div>
 
-      <style jsx global>{`
-        .voucher-management-table tbody tr:hover .voucher-no-link {
-          text-decoration: underline;
-          cursor: pointer;
-        }
-      `}</style>
+
 
       {/* ── Modals ────────────────────────────────────────────── */}
       <JournalEntryModal

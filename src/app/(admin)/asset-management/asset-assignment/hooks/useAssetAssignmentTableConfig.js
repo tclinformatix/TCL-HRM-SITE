@@ -14,9 +14,10 @@ export const useAssetAssignmentTableConfig = ({
       {
         key: 'asset_name',
         label: 'Asset',
+        underlineOnHover: true,
         render: (value, record) => (
           <div>
-            <div className="entity-name-link fw-semibold text-dark">{truncateText(value, 25)}</div>
+            <div className="fw-semibold text-dark">{truncateText(value, 25)}</div>
             <small className="text-muted">{record?.asset_code || '—'}</small>
           </div>
         ),

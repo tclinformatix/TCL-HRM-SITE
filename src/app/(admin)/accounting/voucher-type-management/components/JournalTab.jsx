@@ -291,11 +291,6 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                     </CardBody>
                 </Card>
 
-                <style jsx global>{`
-                    .voucher-type-table tbody tr:hover .voucher-name-link {
-                        text-decoration: underline;
-                    }
-                `}</style>
             </div>
 
             {/* ── Modals ──────────────────────────────────────────────── */}

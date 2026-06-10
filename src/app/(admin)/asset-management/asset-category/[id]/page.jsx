@@ -252,7 +252,8 @@ const AssetCategoryDetailsPage = () => {
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{value ?? '—'}</span>,
+        underlineOnHover: true,
+        render: (value) => <span className="fw-medium text-dark">{value ?? '—'}</span>,
       },
       {
         key: 'category_name',
@@ -277,7 +278,8 @@ const AssetCategoryDetailsPage = () => {
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="asset-name-link fw-medium text-dark">{value ?? '—'}</span>,
+        underlineOnHover: true,
+        render: (value) => <span className="fw-medium text-dark">{value ?? '—'}</span>,
       },
       { key: 'category_name', label: 'Category' },
       { key: 'sub_category_name', label: 'Sub Category' },
@@ -568,7 +570,6 @@ const AssetCategoryDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="asset-category" requiredAction="view">
-      <>
         <PageTitle subName="Asset Management" title="Asset Category Details" />
 
         <Row>
@@ -1003,17 +1004,7 @@ const AssetCategoryDetailsPage = () => {
           }}
           modelName="Asset Category Field Requirement"
         />
-
-        <style jsx global>{`
-          .entity-list-row:hover .entity-name-link,
-          .asset-list-row:hover .asset-name-link {
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 2px;
-          }
-        `}</style>
-      </>
-    </PageAccessGuard>
+      </PageAccessGuard>
   )
 }
 

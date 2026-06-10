@@ -25,15 +25,11 @@ export const useAssetMaintenancePlanTableConfig = ({
       {
         key: 'asset',
         label: 'Asset Details',
+        underlineOnHover: true,
         render: (value, record) => {
           return (
             <div className="d-flex flex-column gap-1">
-              <span
-                className="entity-name-link fw-semibold cursor-pointer"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  router.push(`/asset-management/asset-maintenance-plan/${record.id}?company=${company}`)
-                }}>
+              <span className="fw-semibold text-dark">
                 {record.asset_name || '—'}
               </span>
               <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace align-self-start">
