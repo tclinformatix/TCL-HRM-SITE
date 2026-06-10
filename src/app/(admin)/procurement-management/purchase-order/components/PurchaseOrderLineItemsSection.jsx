@@ -383,7 +383,7 @@ const PurchaseOrderLineItemsSection = ({
                                     type="submit"
                                     disabled={submitting}
                                   >
-                                    <IconifyIcon icon="solar:check-read-broken" />
+                                    <IconifyIcon icon="solar:diskette-broken" />
                                   </Button>
                                   <Button
                                     variant="soft-danger"
@@ -588,7 +588,7 @@ const PurchaseOrderLineItemsSection = ({
                               type="submit"
                               disabled={submitting}
                             >
-                              <IconifyIcon icon="solar:check-read-broken" />
+                              <IconifyIcon icon="solar:diskette-broken" />
                             </Button>
                             <Button
                               variant="soft-danger"
