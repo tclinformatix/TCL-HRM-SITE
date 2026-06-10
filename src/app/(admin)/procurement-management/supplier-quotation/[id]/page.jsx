@@ -13,7 +13,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import { useModal } from '@/hooks/useModalView'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 
 import { supplierQuotationApi } from '../utils/supplierQuotationApi'
@@ -29,37 +29,35 @@ const SupplierQuotationDetailsPage = () => {
 
   // Permissions setup
   const {
+    permissions: bulkPermissions,
     loading: permissionsLoading,
-    hasPermission,
-  } = usePagePermissions('supplier-quotation', ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel'])
-
-  const {
-    loading: lineItemsPermissionsLoading,
-    hasPermission: hasLineItemPermission,
-  } = usePagePermissions('supplier-quotation-line-items', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
+  } = useBulkPagePermissions({
+    'supplier-quotation': ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel'],
+    'supplier-quotation-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  })
 
   const can = useMemo(
     () => ({
-      view: hasPermission('view'),
-      update: hasPermission('view'), // Inline updates of line items
-      auditView: hasPermission('audit-view'),
-      auditViewModel: hasPermission('audit-view-model'),
-      submit: hasPermission('submit'),
-      cancel: hasPermission('cancel'),
+      view: bulkPermissions['supplier-quotation']?.['view'] || false,
+      update: bulkPermissions['supplier-quotation']?.['view'] || false, // Inline updates of line items
+      auditView: bulkPermissions['supplier-quotation']?.['audit-view'] || false,
+      auditViewModel: bulkPermissions['supplier-quotation']?.['audit-view-model'] || false,
+      submit: bulkPermissions['supplier-quotation']?.['submit'] || false,
+      cancel: bulkPermissions['supplier-quotation']?.['cancel'] || false,
     }),
-    [hasPermission]
+    [bulkPermissions]
   )
 
   const lineItemCan = useMemo(
     () => ({
-      view: hasLineItemPermission('view'),
-      create: hasLineItemPermission('create'),
-      update: hasLineItemPermission('update'),
-      delete: hasLineItemPermission('delete'),
-      auditView: hasLineItemPermission('audit-view'),
-      auditViewModel: hasLineItemPermission('audit-view-model'),
+      view: bulkPermissions['supplier-quotation-line-items']?.['view'] || false,
+      create: bulkPermissions['supplier-quotation-line-items']?.['create'] || false,
+      update: bulkPermissions['supplier-quotation-line-items']?.['update'] || false,
+      delete: bulkPermissions['supplier-quotation-line-items']?.['delete'] || false,
+      auditView: bulkPermissions['supplier-quotation-line-items']?.['audit-view'] || false,
+      auditViewModel: bulkPermissions['supplier-quotation-line-items']?.['audit-view-model'] || false,
     }),
-    [hasLineItemPermission]
+    [bulkPermissions]
   )
 
   // State Management
@@ -306,12 +304,12 @@ const SupplierQuotationDetailsPage = () => {
     lineItemHistoryModal,
   })
 
-  if (permissionsLoading || lineItemsPermissionsLoading || loading) {
+  if (permissionsLoading || loading) {
     return (
       <LoadingComponent
         subName="Procurement Management"
         title="Supplier Quotation Details"
-        message={permissionsLoading || lineItemsPermissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
       />
     )
   }

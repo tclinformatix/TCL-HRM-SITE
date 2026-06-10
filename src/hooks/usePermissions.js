@@ -199,6 +199,156 @@ export const usePermissions = () => {
         return results[actionName] || false;
     }, [checkMultiplePermissions]);
 
+    // ✅ NEW: checkBulkPermissions using bulk-check API for multiple features at once
+    const checkBulkPermissions = useCallback(async (featuresConfig, companyId = null) => {
+        const { userId, companyId: defaultCompanyId, accessToken, super_user } = getUserData();
+
+        if (!userId || !accessToken) {
+            const results = {};
+            Object.entries(featuresConfig).forEach(([feature, actions]) => {
+                results[feature] = actions.reduce((acc, act) => ({ ...acc, [act]: false }), {});
+            });
+            return results;
+        }
+
+        if (super_user) {
+            const results = {};
+            const cacheUpdates = {};
+            Object.entries(featuresConfig).forEach(([feature, actions]) => {
+                results[feature] = {};
+                actions.forEach(action => {
+                    const permissionKey = `${feature}_${action}_${companyId || defaultCompanyId || 'default'}`;
+                    results[feature][action] = true;
+                    cacheUpdates[permissionKey] = true;
+                });
+            });
+            setPermissions(prev => ({
+                ...prev,
+                ...cacheUpdates
+            }));
+            return results;
+        }
+
+        const results = {};
+        const missingChecks = [];
+        const ongoingPromises = [];
+
+        Object.entries(featuresConfig).forEach(([featureName, actionNames]) => {
+            results[featureName] = {};
+            actionNames.forEach(actionName => {
+                const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
+
+                if (permissionsRef.current[permissionKey] !== undefined) {
+                    results[featureName][actionName] = permissionsRef.current[permissionKey];
+                } else if (ongoingRequestsRef.current.has(permissionKey)) {
+                    const waitPromise = new Promise((resolve) => {
+                        const checkInterval = setInterval(() => {
+                            if (!ongoingRequestsRef.current.has(permissionKey)) {
+                                clearInterval(checkInterval);
+                                resolve({ featureName, actionName, result: permissionsRef.current[permissionKey] || false });
+                            }
+                        }, 100);
+                    });
+                    ongoingPromises.push(waitPromise);
+                } else {
+                    missingChecks.push({ featureName, actionName });
+                }
+            });
+        });
+
+        if (missingChecks.length > 0) {
+            const missingKeys = missingChecks.map(({ featureName, actionName }) => {
+                const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
+                ongoingRequestsRef.current.add(permissionKey);
+                return permissionKey;
+            });
+
+            try {
+                setError(null);
+                setLoading(true);
+
+                const checks = missingChecks.map(({ featureName, actionName }) => ({
+                    feature_name: featureName,
+                    action_name: actionName,
+                    ...( (companyId || defaultCompanyId) ? { company_id: companyId || defaultCompanyId } : {} )
+                }));
+
+                const requestBody = {
+                    user_name: userId,
+                    checks
+                };
+
+                const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${accessToken}`,
+                    },
+                    body: JSON.stringify(requestBody),
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const bulkResults = data.results || [];
+
+                    const cacheUpdates = {};
+                    missingChecks.forEach(({ featureName, actionName }) => {
+                        const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
+                        const matchingResult = bulkResults.find(
+                            r => r.feature === featureName && r.action === actionName
+                        );
+                        const hasPermission = matchingResult ? matchingResult.has_permission : false;
+
+                        results[featureName][actionName] = hasPermission;
+                        cacheUpdates[permissionKey] = hasPermission;
+                    });
+
+                    setPermissions(prev => ({
+                        ...prev,
+                        ...cacheUpdates
+                    }));
+                } else {
+                    const cacheUpdates = {};
+                    missingChecks.forEach(({ featureName, actionName }) => {
+                        const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
+                        results[featureName][actionName] = false;
+                        cacheUpdates[permissionKey] = false;
+                    });
+                    setPermissions(prev => ({
+                        ...prev,
+                        ...cacheUpdates
+                    }));
+                }
+            } catch (err) {
+                setError(err.message);
+                const cacheUpdates = {};
+                missingChecks.forEach(({ featureName, actionName }) => {
+                    const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
+                    results[featureName][actionName] = false;
+                    cacheUpdates[permissionKey] = false;
+                });
+                setPermissions(prev => ({
+                    ...prev,
+                    ...cacheUpdates
+                }));
+            } finally {
+                missingKeys.forEach(permissionKey => {
+                    ongoingRequestsRef.current.delete(permissionKey);
+                });
+                setLoading(false);
+            }
+        }
+
+        if (ongoingPromises.length > 0) {
+            const waitedResults = await Promise.all(ongoingPromises);
+            waitedResults.forEach(({ featureName, actionName, result }) => {
+                results[featureName][actionName] = result;
+            });
+        }
+
+        return results;
+    }, [getUserData]);
+
     const getCachedPermission = useCallback((featureName, actionName, companyId = null) => {
         const { companyId: defaultCompanyId, super_user } = getUserData();
 
@@ -228,6 +378,7 @@ export const usePermissions = () => {
     return {
         checkPermission,
         checkMultiplePermissions,
+        checkBulkPermissions,
         getCachedPermission,
         isSuperUser,
         clearCache,
@@ -324,6 +475,84 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
         hasAllPermissions: useCallback((actions = null) => {
             const actionsToCheck = actions || actionNamesRef.current;
             return actionsToCheck.every(action => permissions[action]);
+        }, [permissions]),
+        isSuperUser: isSuperUser()
+    };
+};
+
+// ✅ NEW: useBulkPagePermissions for checking multiple features at once
+export const useBulkPagePermissions = (featuresConfig) => {
+    const { checkBulkPermissions, isSuperUser } = usePermissions();
+    const [permissions, setPermissions] = useState({});
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    const featuresConfigRef = useRef(featuresConfig);
+    const initializedRef = useRef(false);
+
+    useEffect(() => {
+        featuresConfigRef.current = featuresConfig;
+    }, [featuresConfig]);
+
+    useEffect(() => {
+        let mounted = true;
+
+        const loadPermissions = async () => {
+            if (initializedRef.current) return;
+
+            const config = featuresConfigRef.current;
+            if (!config || Object.keys(config).length === 0) {
+                initializedRef.current = true;
+                if (mounted) setLoading(false);
+                return;
+            }
+
+            if (isSuperUser()) {
+                const superuserPermissions = {};
+                Object.entries(config).forEach(([featureName, actions]) => {
+                    superuserPermissions[featureName] = {};
+                    actions.forEach(action => {
+                        superuserPermissions[featureName][action] = true;
+                    });
+                });
+                initializedRef.current = true;
+                if (mounted) {
+                    setPermissions(superuserPermissions);
+                    setLoading(false);
+                }
+                return;
+            }
+
+            try {
+                const results = await checkBulkPermissions(config);
+                initializedRef.current = true;
+                if (mounted) {
+                    setPermissions(results);
+                    setLoading(false);
+                }
+            } catch (err) {
+                initializedRef.current = true;
+                if (mounted) {
+                    setError(err.message);
+                    setPermissions({});
+                    setLoading(false);
+                }
+            }
+        };
+
+        loadPermissions();
+
+        return () => {
+            mounted = false;
+        };
+    }, [checkBulkPermissions, isSuperUser]);
+
+    return {
+        permissions,
+        loading,
+        error,
+        hasPermission: useCallback((featureName, action) => {
+            return permissions[featureName]?.[action] || false;
         }, [permissions]),
         isSuperUser: isSuperUser()
     };

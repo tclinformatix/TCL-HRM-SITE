@@ -15,7 +15,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import TableView from '@/components/TableView'
 import { useModal } from '@/hooks/useModalView'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
 import RfqStatusHistoryModal from '../components/RfqStatusHistoryModal'
@@ -28,37 +28,35 @@ const RfqDetailsPage = () => {
   const companyId = searchParams.get('company_id') || ''
 
   const {
+    permissions: bulkPermissions,
     loading: permissionsLoading,
-    hasPermission,
-  } = usePagePermissions('request-for-quotation', ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'publish'])
-
-  const {
-    loading: lineItemsPermissionsLoading,
-    hasPermission: hasLineItemPermission,
-  } = usePagePermissions('request-for-quotation-line-items', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
+  } = useBulkPagePermissions({
+    'request-for-quotation': ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'publish'],
+    'request-for-quotation-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  })
 
   const can = useMemo(
     () => ({
-      view: hasPermission('view'),
-      update: hasPermission('update'),
-      auditView: hasPermission('audit-view'),
-      auditViewModel: hasPermission('audit-view-model'),
-      cancel: hasPermission('cancel'),
-      publish: hasPermission('publish'),
+      view: bulkPermissions['request-for-quotation']?.['view'] || false,
+      update: bulkPermissions['request-for-quotation']?.['update'] || false,
+      auditView: bulkPermissions['request-for-quotation']?.['audit-view'] || false,
+      auditViewModel: bulkPermissions['request-for-quotation']?.['audit-view-model'] || false,
+      cancel: bulkPermissions['request-for-quotation']?.['cancel'] || false,
+      publish: bulkPermissions['request-for-quotation']?.['publish'] || false,
     }),
-    [hasPermission]
+    [bulkPermissions]
   )
 
   const lineItemCan = useMemo(
     () => ({
-      view: hasLineItemPermission('view'),
-      create: hasLineItemPermission('create'),
-      update: hasLineItemPermission('update'),
-      delete: hasLineItemPermission('delete'),
-      auditView: hasLineItemPermission('audit-view'),
-      auditViewModel: hasLineItemPermission('audit-view-model'),
+      view: bulkPermissions['request-for-quotation-line-items']?.['view'] || false,
+      create: bulkPermissions['request-for-quotation-line-items']?.['create'] || false,
+      update: bulkPermissions['request-for-quotation-line-items']?.['update'] || false,
+      delete: bulkPermissions['request-for-quotation-line-items']?.['delete'] || false,
+      auditView: bulkPermissions['request-for-quotation-line-items']?.['audit-view'] || false,
+      auditViewModel: bulkPermissions['request-for-quotation-line-items']?.['audit-view-model'] || false,
     }),
-    [hasLineItemPermission]
+    [bulkPermissions]
   )
 
   // State Management
@@ -362,12 +360,12 @@ const RfqDetailsPage = () => {
     lineItemHistoryModal,
   })
 
-  if (permissionsLoading || lineItemsPermissionsLoading || loading) {
+  if (permissionsLoading || loading) {
     return (
       <LoadingComponent
         subName="Procurement Management"
         title="RFQ Details"
-        message={permissionsLoading || lineItemsPermissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
       />
     )
   }

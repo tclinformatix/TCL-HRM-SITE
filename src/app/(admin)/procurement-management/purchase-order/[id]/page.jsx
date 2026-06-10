@@ -16,7 +16,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
 import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
@@ -29,47 +29,40 @@ const PurchaseOrderDetailsPage = () => {
 
   // Permissions setup
   const {
+    permissions: bulkPermissions,
     loading: permissionsLoading,
-    hasPermission,
-  } = usePagePermissions('purchase-order', ['view', 'create', 'update', 'audit-view', 'submit', 'cancel'])
-
-  const {
-    loading: rfqPermissionsLoading,
-    hasPermission: hasRfqPermission,
-  } = usePagePermissions('request-for-quotation', ['create'])
+  } = useBulkPagePermissions({
+    'purchase-order': ['view', 'create', 'update', 'audit-view', 'submit', 'cancel'],
+    'request-for-quotation': ['create'],
+    'purchase-order-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  })
 
   const canRaiseRfq = useMemo(
-    () => hasRfqPermission('create'),
-    [hasRfqPermission]
+    () => bulkPermissions['request-for-quotation']?.['create'] || false,
+    [bulkPermissions]
   )
 
   const can = useMemo(
     () => ({
-      view: hasPermission('view'),
-      update: hasPermission('update'),
-      auditView: hasPermission('audit-view'),
-      submit: hasPermission('submit'),
-      cancel: hasPermission('cancel'),
+      view: bulkPermissions['purchase-order']?.['view'] || false,
+      update: bulkPermissions['purchase-order']?.['update'] || false,
+      auditView: bulkPermissions['purchase-order']?.['audit-view'] || false,
+      submit: bulkPermissions['purchase-order']?.['submit'] || false,
+      cancel: bulkPermissions['purchase-order']?.['cancel'] || false,
     }),
-    [hasPermission]
+    [bulkPermissions]
   )
-
-  // Line item permissions
-  const {
-    loading: lineItemsPermissionsLoading,
-    hasPermission: hasLineItemPermission,
-  } = usePagePermissions('purchase-order-line-items', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
 
   const lineItemCan = useMemo(
     () => ({
-      view: hasLineItemPermission('view'),
-      create: hasLineItemPermission('create'),
-      update: hasLineItemPermission('update'),
-      delete: hasLineItemPermission('delete'),
-      auditView: hasLineItemPermission('audit-view'),
-      auditViewModel: hasLineItemPermission('audit-view-model'),
+      view: bulkPermissions['purchase-order-line-items']?.['view'] || false,
+      create: bulkPermissions['purchase-order-line-items']?.['create'] || false,
+      update: bulkPermissions['purchase-order-line-items']?.['update'] || false,
+      delete: bulkPermissions['purchase-order-line-items']?.['delete'] || false,
+      auditView: bulkPermissions['purchase-order-line-items']?.['audit-view'] || false,
+      auditViewModel: bulkPermissions['purchase-order-line-items']?.['audit-view-model'] || false,
     }),
-    [hasLineItemPermission]
+    [bulkPermissions]
   )
 
   // State Management
@@ -367,13 +360,13 @@ const PurchaseOrderDetailsPage = () => {
 
 
 
-  if (permissionsLoading || lineItemsPermissionsLoading || rfqPermissionsLoading || loading) {
+  if (permissionsLoading || loading) {
     return (
       <LoadingComponent
         subName="Procurement Management"
         title="Purchase Order Details"
         message={
-          permissionsLoading || lineItemsPermissionsLoading || rfqPermissionsLoading
+          permissionsLoading
             ? 'Checking Permissions...'
             : 'Loading Details...'
         }
