@@ -10,6 +10,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import useOpt from '@/hooks/useOpt';
+import useUrlFilter from '@/hooks/useUrlFilter';
 import PageAccessGuard from '@/components/PageAccessGuard';
 
 import { accountingUtilityApi } from './utils/accountingConfigApi';
@@ -22,6 +23,7 @@ const AccountingConfigPage = () => {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
 
     const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions({
         'accounting-configuration': ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete']
@@ -63,23 +65,15 @@ const AccountingConfigPage = () => {
 
     // Sync state -> searchParams
     useEffect(() => {
-        const params = new URLSearchParams(window.location.search);
-        if (selectedCompany) {
-            params.set('company', selectedCompany);
-        } else {
-            params.delete('company');
+        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+        if (urlCompanyId !== selectedCompany) {
+            if (selectedCompany) {
+                patchUrl('company', selectedCompany);
+            } else {
+                patchUrl({}, ['company', 'company_id']);
+            }
         }
-        const currentParams = new URLSearchParams(window.location.search);
-        if (params.toString() !== currentParams.toString()) {
-            router.replace(`${pathname}?${params.toString()}`);
-        }
-    }, [selectedCompany, pathname, router]);
-
-    const updateQuery = (mutate) => {
-        const params = new URLSearchParams(searchParams.toString());
-        mutate(params);
-        router.replace(`${pathname}?${params.toString()}`);
-    };
+    }, [selectedCompany, searchParams, patchUrl]);
 
     const fetchUtilities = async () => {
         try {
@@ -121,10 +115,7 @@ const AccountingConfigPage = () => {
 
     const handleCompanyChange = (value) => {
         setSelectedCompany(value);
-        updateQuery((p) => {
-            if (value) p.set('company', value); else p.delete('company');
-            p.delete('step'); // reset to overview when switching company
-        });
+        patchUrl({ company: value }, ['step']);
     };
 
     const handleOpenStep = (step) => {
@@ -133,11 +124,11 @@ const AccountingConfigPage = () => {
             router.push(`${step.href}${q}`);
             return;
         }
-        updateQuery((p) => p.set('step', step.key));
+        patchUrl('step', step.key);
     };
 
     const handleBackToOverview = () => {
-        updateQuery((p) => p.delete('step'));
+        patchUrl({}, ['step']);
         refresh();
     };
 
