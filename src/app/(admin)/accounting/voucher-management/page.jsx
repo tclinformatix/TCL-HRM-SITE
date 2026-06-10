@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Button, Form, InputGroup } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -14,11 +14,10 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import TableView from '@/components/TableView'
-import PaginationBar from '@/components/PaginationBar'
 import { useModal } from '@/hooks/useModalView'
 import { useVoucherTableConfig } from './hooks/useVoucherTableConfig'
 import VoucherFilters from './components/VoucherFilters'
+import VoucherTableSection from './components/VoucherTableSection'
 
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
@@ -383,6 +382,7 @@ const JournalManagementPage = () => {
     deleteModal,
     recordHistory,
     handleExport,
+    onView: useCallback((row) => handleRecordClick(row.id, company), [handleRecordClick, company]),
   })
 
   if (permissionsLoading) {
@@ -425,75 +425,25 @@ const JournalManagementPage = () => {
               </span>
             </div>
 
-            {/* ── Table & Pagination Card ──────────────────────── */}
-            <Card className="border">
-              <CardHeader className="py-2 border-bottom bg-transparent">
-                <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                  <small className="text-muted">
-                    {company && !loading && (
-                      <>
-                        Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-                        <span className="fw-semibold text-dark">{pagination.totalPage}</span> -{' '}
-                        <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
-                        {pagination.totalRecords !== 1 ? 's' : ''}
-                      </>
-                    )}
-                  </small>
-                  <div style={{ maxWidth: 320, width: '100%' }}>
-                    <InputGroup>
-                      <InputGroup.Text className="bg-light border-end-0">
-                        <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                      </InputGroup.Text>
-                      <Form.Control
-                        className="border-start-0 bg-light"
-                        placeholder="Search voucher no, voucher type…"
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
-                        disabled={!company}
-                      />
-                      {searchInput && (
-                        <Button variant="outline-secondary" onClick={() => setSearchInput('')}>
-                          <IconifyIcon icon="solar:close-circle-broken" />
-                        </Button>
-                      )}
-                    </InputGroup>
-                  </div>
-                </div>
-              </CardHeader>
-
-              <CardBody className="p-0 voucher-management-table">
-                <TableView
-                  data={entries}
-                  columns={columns}
-                  actions={actions}
-                  loading={loading}
-                  bordered
-                  emptyText={
-                    !company
-                      ? 'Select a company to load entries.'
-                      : filters.search
-                        ? `No entries match "${filters.search}".`
-                        : 'No entries found for the selected filters.'
-                  }
-                  srStartsFrom={Number((pagination.currentPage - 1) * pageSize)}
-                  onRowClick={(r) => handleRecordClick(r.id, company)}
-                />
-
-                {company && !loading && (
-                  <div className="p-3 border-top">
-                    <PaginationBar
-                      info={pagination}
-                      onPage={(p) => fetchEntries(company, p, pageSize)}
-                      pageSize={pageSize}
-                      onPageSizeChange={(size) => {
-                        setPageSize(size)
-                        fetchEntries(company, 1, size)
-                      }}
-                    />
-                  </div>
-                )}
-              </CardBody>
-            </Card>
+            {/* ── Table & Pagination Section ───────────────────── */}
+            <VoucherTableSection
+              data={entries}
+              columns={columns}
+              actions={actions}
+              tableLoading={loading}
+              searchText={searchInput}
+              onSearchChange={setSearchInput}
+              onClearSearch={() => setSearchInput('')}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size)
+                fetchEntries(company, 1, size)
+              }}
+              onPageChange={(p) => fetchEntries(company, p, pageSize)}
+              company={company}
+              onRowClick={(r) => handleRecordClick(r.id, company)}
+              pagination={pagination}
+            />
           </Col>
         </Row>
 

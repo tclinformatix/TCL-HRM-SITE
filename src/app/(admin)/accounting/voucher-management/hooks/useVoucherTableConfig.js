@@ -10,6 +10,7 @@ export const useVoucherTableConfig = ({
   deleteModal,
   recordHistory,
   handleExport,
+  onView,
 }) => {
   const columns = useMemo(
     () => [
@@ -64,9 +65,7 @@ export const useVoucherTableConfig = ({
           icon: 'solar:eye-broken',
           variant: 'soft-info',
           visible: uiPermissions.canView,
-          onClick: (r) => {
-            // handleView(r)
-          },
+          onClick: onView
         },
         {
           key: 'delete',
@@ -103,7 +102,7 @@ export const useVoucherTableConfig = ({
           },
         },
       ].filter((a) => a.visible !== false),
-    [uiPermissions, exportingId, setEntry, submitModal, deleteModal, recordHistory, handleExport],
+    [uiPermissions, exportingId, setEntry, submitModal, deleteModal, recordHistory, handleExport, onView],
   )
 
   return { columns, actions }
