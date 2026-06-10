@@ -16,6 +16,8 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
 import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
+import PurchaseOrderOverviewCard from '../components/PurchaseOrderOverviewCard'
+import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
@@ -70,21 +72,38 @@ const PurchaseOrderDetailsPage = () => {
   const [loading, setLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
   
-  // Updatable states
-  const [editSupplierId, setEditSupplierId] = useState('')
-  const [editTermsId, setEditTermsId] = useState('')
-  const [editTermsText, setEditTermsText] = useState('')
-  const [editExpectedDeliveryDate, setEditExpectedDeliveryDate] = useState('')
-  const [editDeliveryAddress, setEditDeliveryAddress] = useState('')
-  const [editRemarks, setEditRemarks] = useState('')
-  const [editExchangeRate, setEditExchangeRate] = useState('')
-  const [editPurchaseCurrencyId, setEditPurchaseCurrencyId] = useState('')
-  const [editExchangeCurrencyId, setEditExchangeCurrencyId] = useState('')
-  const [editOthersParticulars, setEditOthersParticulars] = useState('')
-  const [editOthersAmount, setEditOthersAmount] = useState('')
-  const [editVatPercentage, setEditVatPercentage] = useState('')
-  const [editAitPercentage, setEditAitPercentage] = useState('')
-  const [editDiscountAmount, setEditDiscountAmount] = useState('')
+  // Updatable states via custom hook
+  const {
+    editSupplierId,
+    setEditSupplierId,
+    editTermsId,
+    setEditTermsId,
+    editTermsText,
+    setEditTermsText,
+    editExpectedDeliveryDate,
+    setEditExpectedDeliveryDate,
+    editDeliveryAddress,
+    setEditDeliveryAddress,
+    editRemarks,
+    setEditRemarks,
+    editExchangeRate,
+    setEditExchangeRate,
+    editPurchaseCurrencyId,
+    setEditPurchaseCurrencyId,
+    editExchangeCurrencyId,
+    setEditExchangeCurrencyId,
+    editOthersParticulars,
+    setEditOthersParticulars,
+    editOthersAmount,
+    setEditOthersAmount,
+    editVatPercentage,
+    setEditVatPercentage,
+    editAitPercentage,
+    setEditAitPercentage,
+    editDiscountAmount,
+    setEditDiscountAmount,
+    resetForm: resetOverviewForm,
+  } = usePurchaseOrderOverviewForm()
 
   // Options states for dropdowns
   const [supplierOptions, setSupplierOptions] = useState([])
@@ -184,22 +203,7 @@ const PurchaseOrderDetailsPage = () => {
   // Toggle edit mode and load current values
   const handleStartEdit = () => {
     if (!record) return
-    const currentTermsId = record.terms_and_conditions_id || record.terms_and_conditions || ''
-    setEditSupplierId(record.supplier ? String(record.supplier) : '')
-    setEditTermsId(currentTermsId ? String(currentTermsId) : '')
-    setEditTermsText(record.terms_and_conditions_text || '')
-    setEditExpectedDeliveryDate(record.expected_delivery_date || '')
-    setEditDeliveryAddress(record.delivery_address || '')
-    setEditRemarks(record.remarks || '')
-    setEditExchangeRate(record.exchange_rate || '1.000000')
-    setEditPurchaseCurrencyId(record.purchase_currency ? String(record.purchase_currency) : '')
-    setEditExchangeCurrencyId(record.exchange_currency ? String(record.exchange_currency) : '')
-    setEditOthersParticulars(record.others_additional_particulars || '')
-    setEditOthersAmount(record.others_additional_particulars_amount || '0.000')
-    setEditVatPercentage(record.value_added_tax_percentage || '0.000')
-    setEditAitPercentage(record.advance_income_tax_percentage || '0.000')
-    setEditDiscountAmount(record.discount_amount || '0.000')
-
+    resetOverviewForm(record)
     setActionError('')
     setEditMode(true)
   }
@@ -519,6 +523,7 @@ const PurchaseOrderDetailsPage = () => {
 
         {record && (
           <Row className="gy-4">
+            {/* Info Cards */}
             {/* Info Cards */}
             <Col xs={12}>
               <Card className="border shadow-none h-100">
