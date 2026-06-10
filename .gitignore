@@ -8,6 +8,8 @@
 .next/
 .idea/
 .vscode/
+.claude/
+.codegraph/
 
 # testing
 /coverage

@@ -1,0 +1,112 @@
+import { Button, Table, Spinner, InputGroup, Form, Row, Col } from 'react-bootstrap';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import EmptyState from './EmptyState';
+
+/**
+ * Standard list layout shared by data-driven steps (tax codes, sub-ledger
+ * policies, subsidiary entities, …): search bar + create action, a hover table,
+ * and consistent loading / empty states.
+ *
+ * Props:
+ *  - loading, items, columns: [{ key, header, render(row, idx), style }]
+ *  - search, onSearch, searchPlaceholder
+ *  - canCreate, onCreate, createLabel
+ *  - emptyIcon, emptyTitle, emptySubtitle
+ *  - rightActions: extra header buttons (e.g. History)
+ *  - footerNote
+ */
+const DataTablePanel = ({
+    loading,
+    items = [],
+    columns = [],
+    search = '',
+    onSearch,
+    searchPlaceholder = 'Search…',
+    canCreate = false,
+    onCreate,
+    createLabel = 'Add',
+    emptyIcon = 'solar:inbox-broken',
+    emptyTitle = 'No records found',
+    emptySubtitle = '',
+    rightActions = null,
+    footerNote,
+}) => {
+    if (loading) {
+        return (
+            <div className="text-center py-5">
+                <Spinner animation="border" variant="primary" />
+                <p className="mt-2 text-muted">Loading…</p>
+            </div>
+        );
+    }
+
+    return (
+        <>
+            <div className="p-3 border-bottom">
+                <Row className="g-2 align-items-center">
+                    <Col md={8}>
+                        {onSearch && (
+                            <InputGroup>
+                                <InputGroup.Text>
+                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                </InputGroup.Text>
+                                <Form.Control
+                                    type="text"
+                                    placeholder={searchPlaceholder}
+                                    value={search}
+                                    onChange={(e) => onSearch(e.target.value)}
+                                />
+                            </InputGroup>
+                        )}
+                    </Col>
+                    <Col md={4} className="d-flex justify-content-end gap-2">
+                        {rightActions}
+                        {canCreate && onCreate && (
+                            <Button variant="primary" onClick={onCreate}>
+                                <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                {createLabel}
+                            </Button>
+                        )}
+                    </Col>
+                </Row>
+            </div>
+
+            {items.length === 0 ? (
+                <EmptyState
+                    icon={emptyIcon}
+                    title={emptyTitle}
+                    subtitle={emptySubtitle}
+                    actionLabel={canCreate ? createLabel : undefined}
+                    onAction={canCreate ? onCreate : undefined}
+                />
+            ) : (
+                <div className="table-responsive">
+                    <Table className="align-middle text-nowrap table-hover mb-0">
+                        <thead className="bg-light-subtle">
+                            <tr>
+                                <th style={{ width: 50 }}>#</th>
+                                {columns.map((c) => (
+                                    <th key={c.key} style={c.style}>{c.header}</th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {items.map((row, idx) => (
+                                <tr key={row.id ?? row.pk ?? idx}>
+                                    <td>{idx + 1}</td>
+                                    {columns.map((c) => (
+                                        <td key={c.key}>{c.render ? c.render(row, idx) : row[c.key]}</td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </Table>
+                </div>
+            )}
+
+            {footerNote && <div className="p-3 border-top"><span className="text-muted">{footerNote}</span></div>}
+        </>
+    );
+};
+
+export default DataTablePanel;

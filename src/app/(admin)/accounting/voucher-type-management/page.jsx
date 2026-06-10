@@ -8,6 +8,7 @@ import {
 import { useState, useEffect, useMemo } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import BackToSetupLink from '../accounting-configuration/shared/BackToSetupLink';
 
 // Import tab components
 import JournalTab from './components/JournalTab';
@@ -53,6 +54,8 @@ const JournalTypeManagementPage = () => {
         <PageAccessGuard featureName="voucher-type-management" requiredAction="view">
             <>
                 <PageTitle subName="Accounting" title="Voucher Types" />
+
+                <BackToSetupLink />
 
                 {/* Alert */}
                 {alert.show && (
