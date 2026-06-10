@@ -80,6 +80,7 @@ export const voucherApi = {
     if (params.journal_id) queryParams.append('journal_id', params.journal_id)
     if (params.status) queryParams.append('status', params.status)
     if (params.pageNo && params.pageNo != 0) queryParams.append('page', params.pageNo)
+    if (params.pageSize) queryParams.append('page_size', params.pageSize)
     if (params.start_date) queryParams.append('start_date', params.start_date)
     if (params.end_date) queryParams.append('end_date', params.end_date)
 

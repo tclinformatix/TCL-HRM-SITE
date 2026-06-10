@@ -59,6 +59,16 @@ export const useVoucherTableConfig = ({
     () =>
       [
         {
+          key: 'view',
+          label: 'View Details',
+          icon: 'solar:eye-broken',
+          variant: 'soft-info',
+          visible: uiPermissions.canView,
+          onClick: (r) => {
+            // handleView(r)
+          },
+        },
+        {
           key: 'delete',
           label: 'Delete Entry',
           icon: 'solar:trash-bin-minimalistic-broken',

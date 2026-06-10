@@ -108,7 +108,7 @@ export const useAssetFuelLogTableConfig = ({
         key: 'view',
         label: 'View',
         icon: 'solar:eye-broken',
-        variant: 'soft-primary',
+        variant: 'soft-info',
         visible: true,
         onClick: (log) => {
           router.push(`/asset-management/asset-fuel-log/${log.id}?company=${company}`)
