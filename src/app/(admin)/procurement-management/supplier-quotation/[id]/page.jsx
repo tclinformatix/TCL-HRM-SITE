@@ -19,7 +19,6 @@ import { showToast } from '@/utils/toast'
 import { supplierQuotationApi } from '../utils/supplierQuotationApi'
 import { rfqApi } from '../../request-for-quotation/utils/rfqApi'
 import { useSupplierQuotationDetailTableConfig } from '../hooks/useSupplierQuotationDetailTableConfig'
-import CreateQuotationLineItemModal from '../components/CreateQuotationLineItemModal'
 
 const SupplierQuotationDetailsPage = () => {
   const { id } = useParams()
@@ -33,7 +32,7 @@ const SupplierQuotationDetailsPage = () => {
     loading: permissionsLoading,
   } = useBulkPagePermissions({
     'supplier-quotation': ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel'],
-    'supplier-quotation-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+    'supplier-quotation-line-items': ['view', 'update', 'audit-view', 'audit-view-model'],
   }, companyId)
 
   const can = useMemo(
@@ -651,16 +650,6 @@ const SupplierQuotationDetailsPage = () => {
           fetchData={() => supplierQuotationApi.getLineItemModelHistory()}
           onHide={lineItemModelHistoryModal.hide}
           modelName="Supplier Quotation Line Item Model Audit Logs"
-        />
-
-        {/* Create Line Item Modal */}
-        <CreateQuotationLineItemModal
-          show={addLineItemModal.open}
-          onHide={addLineItemModal.hide}
-          onSave={handleCreateLineItem}
-          rfqLineItems={rfqLineItems}
-          quotedRfqLineItemIds={quotedRfqLineItemIds}
-          submitting={submitting}
         />
       </>
     </PageAccessGuard>

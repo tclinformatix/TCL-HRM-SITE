@@ -94,11 +94,13 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'notes',
       label: 'Notes',
+      width: '300px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         return isEditing ? (
           <Form.Control
-            type="text"
+            as="textarea"
+            rows={1}
             size="sm"
             value={editLineNotes}
             onChange={(e) => setEditLineNotes(e.target.value)}
@@ -106,7 +108,9 @@ export const useSupplierQuotationDetailTableConfig = ({
             placeholder="Notes..."
           />
         ) : (
-          <span className="text-muted">{record.notes || '—'}</span>
+          <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '200px' }} className="text-muted">
+            {record.notes || '—'}
+          </div>
         )
       }
     }
