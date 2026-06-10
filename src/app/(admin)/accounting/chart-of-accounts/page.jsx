@@ -9,6 +9,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import BackToSetupLink from '../accounting-configuration/shared/BackToSetupLink';
 import { accountApi } from './utils/accountApi';
 import AccountModal from './modals/AccountModal';
 import AccountTreeNode from './components/AccountTreeNode';
@@ -500,6 +501,8 @@ const ChartOfAccountsPage = () => {
                     subName="Accounting"
                     title="Chart of Accounts"
                 />
+
+                <BackToSetupLink />
 
                 {/* Alert */}
                 {alert.show && (
