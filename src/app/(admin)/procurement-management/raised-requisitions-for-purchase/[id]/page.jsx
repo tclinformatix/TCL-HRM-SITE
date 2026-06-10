@@ -527,7 +527,8 @@ const RaisedRequisitionDetailsPage = () => {
         />
 
         <style jsx global>{`
-          .requisition-no-link:hover {
+          .requisition-no-link:hover,
+          tr:hover .requisition-no-link {
             text-decoration: underline !important;
           }
         `}</style>
