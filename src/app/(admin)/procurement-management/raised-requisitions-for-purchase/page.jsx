@@ -32,7 +32,7 @@ const RaisedRequisitionsPage = () => {
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions(
     'raised-requisitions-for-purchase',
-    ['view', 'create', 'update', 'delete', 'audit-view']
+    ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
   )
 
   const can = useMemo(
@@ -41,6 +41,7 @@ const RaisedRequisitionsPage = () => {
       update: hasPermission('update'),
       delete: hasPermission('delete'),
       auditView: hasPermission('audit-view'),
+      auditViewModel: hasPermission('audit-view-model'),
     }),
     [hasPermission]
   )
@@ -379,7 +380,7 @@ const RaisedRequisitionsPage = () => {
               canResetFilter={canResetFilter}
               canCreate={can.create}
               onCreateClick={() => setShowRaiseModal(true)}
-              canAuditViewModel={can.auditView}
+              canAuditViewModel={can.auditViewModel}
               onOpenHistory={historyModal.show}
             />
 

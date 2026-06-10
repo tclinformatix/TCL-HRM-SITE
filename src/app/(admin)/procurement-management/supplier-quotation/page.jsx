@@ -27,12 +27,13 @@ const SupplierQuotationsPage = () => {
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions(
     'supplier-quotation',
-    ['view', 'audit-view']
+    ['view', 'audit-view', 'audit-view-model']
   )
 
   const can = useMemo(
     () => ({
       auditView: hasPermission('audit-view'),
+      auditViewModel: hasPermission('audit-view-model'),
     }),
     [hasPermission]
   )
@@ -66,19 +67,7 @@ const SupplierQuotationsPage = () => {
   const recordHistory = useModal()
   const historyModal = useModal()
 
-  const companyName = useMemo(
-    () => companies.find((item) => String(item.id) === String(company))?.company_name ?? '',
-    [companies, company]
-  )
 
-  useEffect(() => {
-    document.title = companyName
-      ? `Supplier Quotations - ${companyName} - NEXORA`
-      : 'Supplier Quotations - NEXORA'
-    return () => {
-      document.title = 'NEXORA'
-    }
-  }, [companyName])
 
   // Fetch Quotations List
   const fetchQuotations = useCallback(
@@ -304,7 +293,7 @@ const SupplierQuotationsPage = () => {
               onResetFilter={handleResetFilter}
               onClearFilters={handleResetFilter}
               canResetFilter={canResetFilter}
-              canAuditViewModel={can.auditView}
+              canAuditViewModel={can.auditViewModel}
               onOpenHistory={historyModal.show}
             />
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Badge, Spinner, Form, Table } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Badge, Spinner, Form } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -27,21 +27,38 @@ const RfqDetailsPage = () => {
   const searchParams = useSearchParams()
   const companyId = searchParams.get('company_id') || ''
 
-  // Permissions setup
   const {
     loading: permissionsLoading,
     hasPermission,
-  } = usePagePermissions('request-for-quotation', ['view', 'create', 'update', 'audit-view', 'submit', 'cancel', 'publish'])
+  } = usePagePermissions('request-for-quotation', ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'publish'])
+
+  const {
+    loading: lineItemsPermissionsLoading,
+    hasPermission: hasLineItemPermission,
+  } = usePagePermissions('request-for-quotation-line-items', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
 
   const can = useMemo(
     () => ({
       view: hasPermission('view'),
       update: hasPermission('update'),
       auditView: hasPermission('audit-view'),
+      auditViewModel: hasPermission('audit-view-model'),
       cancel: hasPermission('cancel'),
       publish: hasPermission('publish'),
     }),
     [hasPermission]
+  )
+
+  const lineItemCan = useMemo(
+    () => ({
+      view: hasLineItemPermission('view'),
+      create: hasLineItemPermission('create'),
+      update: hasLineItemPermission('update'),
+      delete: hasLineItemPermission('delete'),
+      auditView: hasLineItemPermission('audit-view'),
+      auditViewModel: hasLineItemPermission('audit-view-model'),
+    }),
+    [hasLineItemPermission]
   )
 
   // State Management
@@ -320,7 +337,7 @@ const RfqDetailsPage = () => {
 
   // Derived variables
   const isEditable = record?.status === 'DRAFT'
-  const canEdit = can.update && isEditable
+  const canEdit = lineItemCan.update && isEditable
   const canPublish = record?.can_publish && can.publish
   const canCancel = record?.can_cancel && can.cancel
 
@@ -337,7 +354,7 @@ const RfqDetailsPage = () => {
     setEditLineDesc,
     submitting,
     canEdit,
-    can,
+    can: lineItemCan,
     handleSaveLine,
     handleCancelEditLine,
     handleStartEditLine,
@@ -345,12 +362,12 @@ const RfqDetailsPage = () => {
     lineItemHistoryModal,
   })
 
-  if (permissionsLoading || loading) {
+  if (permissionsLoading || lineItemsPermissionsLoading || loading) {
     return (
       <LoadingComponent
         subName="Procurement Management"
         title="RFQ Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
+        message={permissionsLoading || lineItemsPermissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
       />
     )
   }
@@ -723,7 +740,7 @@ const RfqDetailsPage = () => {
                       <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
                       Line Items ({items.length})
                     </h5>
-                    {can.auditView && (
+                    {lineItemCan.auditViewModel && (
                       <Button
                         variant="soft-secondary"
                         size="sm"

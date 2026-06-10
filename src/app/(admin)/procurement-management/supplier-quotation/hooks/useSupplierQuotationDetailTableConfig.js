@@ -15,6 +15,7 @@ export const useSupplierQuotationDetailTableConfig = ({
   setEditLineNotes,
   submitting,
   canEdit,
+  canDelete,
   can,
   handleSaveLine,
   handleCancelEditLine,
@@ -194,7 +195,7 @@ export const useSupplierQuotationDetailTableConfig = ({
       label: 'Delete Line',
       icon: 'solar:trash-bin-minimalistic-broken',
       variant: 'soft-danger',
-      visibleWhen: (record) => editingLineId !== record.id && canEdit,
+      visibleWhen: (record) => editingLineId !== record.id && canDelete,
       onClick: (record) => handleDeleteLine(record.id),
     },
     {
@@ -208,7 +209,7 @@ export const useSupplierQuotationDetailTableConfig = ({
         lineItemHistoryModal.show()
       },
     }
-  ], [editingLineId, submitting, canEdit, can?.auditView, handleSaveLine, handleCancelEditLine, handleStartEditLine, handleDeleteLine, setHistoryLineItemId, lineItemHistoryModal])
+  ], [editingLineId, submitting, canEdit, canDelete, can?.auditView, handleSaveLine, handleCancelEditLine, handleStartEditLine, handleDeleteLine, setHistoryLineItemId, lineItemHistoryModal])
 
   return { columns, actions }
 }

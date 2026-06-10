@@ -50,7 +50,7 @@ const SupplierQuotationFilters = ({
       <CardBody className="py-2">
         <Row className="g-2 align-items-stretch">
           {/* Company */}
-          <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+          <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
             <UniversalSearchableDropdown
               className="h-100 w-100 d-flex flex-column"
               options={companyOptions}
@@ -64,7 +64,7 @@ const SupplierQuotationFilters = ({
           </Col>
 
           {/* RFQ */}
-          <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+          <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
             <UniversalSearchableDropdown
               className="h-100 w-100 d-flex flex-column"
               options={rfqOptions}
@@ -106,7 +106,7 @@ const SupplierQuotationFilters = ({
           </Col>
 
           {/* Date From */}
-          <Col xs={12} sm={6} md={4} lg={1} className="d-flex">
+          <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
             <div className="w-100 d-flex flex-column h-100 justify-content-end">
               <Form.Label className="mb-2">Date From</Form.Label>
               <Form.Control
@@ -120,7 +120,7 @@ const SupplierQuotationFilters = ({
           </Col>
 
           {/* Date To */}
-          <Col xs={12} sm={6} md={4} lg={1} className="d-flex">
+          <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
             <div className="w-100 d-flex flex-column h-100 justify-content-end">
               <Form.Label className="mb-2">Date To</Form.Label>
               <Form.Control

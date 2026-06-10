@@ -16,7 +16,7 @@ export const useSupplierQuotationTableConfig = ({
         underlineOnHover: true,
         render: (value) => (
           <span className="fw-semibold font-monospace fs-14">
-            {value ?? '—'}
+            {truncateText(value, 20) ?? '—'}
           </span>
         ),
       },

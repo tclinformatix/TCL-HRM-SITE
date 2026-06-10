@@ -31,17 +31,35 @@ const SupplierQuotationDetailsPage = () => {
   const {
     loading: permissionsLoading,
     hasPermission,
-  } = usePagePermissions('supplier-quotation', ['view', 'audit-view', 'submit', 'cancel'])
+  } = usePagePermissions('supplier-quotation', ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel'])
+
+  const {
+    loading: lineItemsPermissionsLoading,
+    hasPermission: hasLineItemPermission,
+  } = usePagePermissions('supplier-quotation-line-items', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
 
   const can = useMemo(
     () => ({
       view: hasPermission('view'),
       update: hasPermission('view'), // Inline updates of line items
       auditView: hasPermission('audit-view'),
+      auditViewModel: hasPermission('audit-view-model'),
       submit: hasPermission('submit'),
       cancel: hasPermission('cancel'),
     }),
     [hasPermission]
+  )
+
+  const lineItemCan = useMemo(
+    () => ({
+      view: hasLineItemPermission('view'),
+      create: hasLineItemPermission('create'),
+      update: hasLineItemPermission('update'),
+      delete: hasLineItemPermission('delete'),
+      auditView: hasLineItemPermission('audit-view'),
+      auditViewModel: hasLineItemPermission('audit-view-model'),
+    }),
+    [hasLineItemPermission]
   )
 
   // State Management
@@ -252,7 +270,8 @@ const SupplierQuotationDetailsPage = () => {
 
   // Derived variables
   const isPending = record?.quotation_status === 'PENDING'
-  const canEdit = can.update && isPending
+  const canEdit = lineItemCan.update && isPending
+  const canDelete = lineItemCan.delete && isPending
 
   const items = useMemo(() => {
     if (!record) return []
@@ -277,7 +296,8 @@ const SupplierQuotationDetailsPage = () => {
     setEditLineNotes,
     submitting,
     canEdit,
-    can,
+    canDelete,
+    can: lineItemCan,
     handleSaveLine,
     handleCancelEditLine,
     handleStartEditLine,
@@ -286,12 +306,12 @@ const SupplierQuotationDetailsPage = () => {
     lineItemHistoryModal,
   })
 
-  if (permissionsLoading || loading) {
+  if (permissionsLoading || lineItemsPermissionsLoading || loading) {
     return (
       <LoadingComponent
         subName="Procurement Management"
         title="Supplier Quotation Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
+        message={permissionsLoading || lineItemsPermissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
       />
     )
   }
@@ -549,7 +569,7 @@ const SupplierQuotationDetailsPage = () => {
                       Line Items ({items.length})
                     </h5>
                     <div className="d-flex gap-2">
-                      {canEdit && (
+                      {lineItemCan.create && isPending && (
                         <Button
                           variant="soft-primary"
                           size="sm"
@@ -561,7 +581,7 @@ const SupplierQuotationDetailsPage = () => {
                           Add Line Item
                         </Button>
                       )}
-                      {can.auditView && (
+                      {lineItemCan.auditViewModel && (
                         <Button
                           variant="soft-secondary"
                           size="sm"
