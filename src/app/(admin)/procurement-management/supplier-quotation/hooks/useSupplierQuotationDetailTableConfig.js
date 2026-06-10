@@ -5,12 +5,6 @@ export const useSupplierQuotationDetailTableConfig = ({
   editingLineId,
   editLineUnitPrice,
   setEditLineUnitPrice,
-  editLineVatPercentage,
-  setEditLineVatPercentage,
-  editLineAitPercentage,
-  setEditLineAitPercentage,
-  editLineDiscount,
-  setEditLineDiscount,
   editLineNotes,
   setEditLineNotes,
   submitting,
@@ -70,22 +64,7 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'value_added_tax_percentage',
       label: 'VAT (%)',
-      render: (val, record) => {
-        const isEditing = editingLineId === record.id
-        return isEditing ? (
-          <Form.Control
-            type="number"
-            step="0.01"
-            size="sm"
-            value={editLineVatPercentage}
-            onChange={(e) => setEditLineVatPercentage(e.target.value)}
-            disabled={submitting}
-            style={{ width: '80px' }}
-          />
-        ) : (
-          <span className="text-muted">{Number(record.value_added_tax_percentage || 0).toFixed(2)}</span>
-        )
-      }
+      render: (val, record) => <span className="text-muted">{Number(record.value_added_tax_percentage || 0).toFixed(2)}</span>
     },
     {
       key: 'value_added_tax_amount',
@@ -95,22 +74,7 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'advance_income_tax_percentage',
       label: 'AIT (%)',
-      render: (val, record) => {
-        const isEditing = editingLineId === record.id
-        return isEditing ? (
-          <Form.Control
-            type="number"
-            step="0.01"
-            size="sm"
-            value={editLineAitPercentage}
-            onChange={(e) => setEditLineAitPercentage(e.target.value)}
-            disabled={submitting}
-            style={{ width: '80px' }}
-          />
-        ) : (
-          <span className="text-muted">{Number(record.advance_income_tax_percentage || 0).toFixed(2)}</span>
-        )
-      }
+      render: (val, record) => <span className="text-muted">{Number(record.advance_income_tax_percentage || 0).toFixed(2)}</span>
     },
     {
       key: 'advance_income_tax_amount',
@@ -120,22 +84,7 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'discount_amount',
       label: 'Discount',
-      render: (val, record) => {
-        const isEditing = editingLineId === record.id
-        return isEditing ? (
-          <Form.Control
-            type="number"
-            step="0.01"
-            size="sm"
-            value={editLineDiscount}
-            onChange={(e) => setEditLineDiscount(e.target.value)}
-            disabled={submitting}
-            style={{ width: '90px' }}
-          />
-        ) : (
-          <span className="text-muted">{Number(record.discount_amount || 0).toFixed(3)}</span>
-        )
-      }
+      render: (val, record) => <span className="text-muted">{Number(record.discount_amount || 0).toFixed(3)}</span>
     },
     {
       key: 'line_total',
@@ -161,7 +110,7 @@ export const useSupplierQuotationDetailTableConfig = ({
         )
       }
     }
-  ], [editingLineId, editLineUnitPrice, editLineVatPercentage, editLineAitPercentage, editLineDiscount, editLineNotes, submitting, setEditLineUnitPrice, setEditLineVatPercentage, setEditLineAitPercentage, setEditLineDiscount, setEditLineNotes])
+  ], [editingLineId, editLineUnitPrice, editLineNotes, submitting, setEditLineUnitPrice, setEditLineNotes])
 
   const actions = useMemo(() => [
     {

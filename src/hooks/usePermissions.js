@@ -112,7 +112,6 @@ export const usePermissions = () => {
                 const checks = missingActions.map(actionName => ({
                     feature_name: featureName,
                     action_name: actionName,
-                    ...( (companyId || defaultCompanyId) ? { company_id: companyId || defaultCompanyId } : {} )
                 }));
 
                 const requestBody = {
@@ -131,13 +130,14 @@ export const usePermissions = () => {
 
                 if (response.ok) {
                     const data = await response.json();
-                    const bulkResults = data.results || [];
+                    const bulkResults = Array.isArray(data) ? data : (data.results || data.data || []);
 
                     const cacheUpdates = {};
                     missingActions.forEach(actionName => {
                         const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
                         const matchingResult = bulkResults.find(
-                            r => r.feature === featureName && r.action === actionName
+                            r => (r.feature === featureName || r.feature_name === featureName) &&
+                                 (r.action === actionName || r.action_name === actionName)
                         );
                         const hasPermission = matchingResult ? matchingResult.has_permission : false;
 
@@ -270,7 +270,6 @@ export const usePermissions = () => {
                 const checks = missingChecks.map(({ featureName, actionName }) => ({
                     feature_name: featureName,
                     action_name: actionName,
-                    ...( (companyId || defaultCompanyId) ? { company_id: companyId || defaultCompanyId } : {} )
                 }));
 
                 const requestBody = {
@@ -289,13 +288,14 @@ export const usePermissions = () => {
 
                 if (response.ok) {
                     const data = await response.json();
-                    const bulkResults = data.results || [];
+                    const bulkResults = Array.isArray(data) ? data : (data.results || data.data || []);
 
                     const cacheUpdates = {};
                     missingChecks.forEach(({ featureName, actionName }) => {
                         const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
                         const matchingResult = bulkResults.find(
-                            r => r.feature === featureName && r.action === actionName
+                            r => (r.feature === featureName || r.feature_name === featureName) &&
+                                 (r.action === actionName || r.action_name === actionName)
                         );
                         const hasPermission = matchingResult ? matchingResult.has_permission : false;
 

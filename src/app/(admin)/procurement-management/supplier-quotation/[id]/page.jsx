@@ -85,9 +85,6 @@ const SupplierQuotationDetailsPage = () => {
 
   // Inline line item inputs state
   const [editLineUnitPrice, setEditLineUnitPrice] = useState('')
-  const [editLineVatPercentage, setEditLineVatPercentage] = useState('')
-  const [editLineAitPercentage, setEditLineAitPercentage] = useState('')
-  const [editLineDiscount, setEditLineDiscount] = useState('')
   const [editLineNotes, setEditLineNotes] = useState('')
 
   // Fetch RFQ Line Items
@@ -177,18 +174,12 @@ const SupplierQuotationDetailsPage = () => {
   const handleStartEditLine = (item) => {
     setEditingLineId(item.id)
     setEditLineUnitPrice(String(item.unit_price || ''))
-    setEditLineVatPercentage(String(item.value_added_tax_percentage || '0'))
-    setEditLineAitPercentage(String(item.advance_income_tax_percentage || '0'))
-    setEditLineDiscount(String(item.discount_amount || '0'))
     setEditLineNotes(item.notes || '')
   }
 
   const handleCancelEditLine = () => {
     setEditingLineId(null)
     setEditLineUnitPrice('')
-    setEditLineVatPercentage('')
-    setEditLineAitPercentage('')
-    setEditLineDiscount('')
     setEditLineNotes('')
   }
 
@@ -201,9 +192,6 @@ const SupplierQuotationDetailsPage = () => {
     try {
       const payload = {
         unit_price: Number(editLineUnitPrice).toFixed(3),
-        value_added_tax_percentage: Number(editLineVatPercentage || 0).toFixed(2),
-        advance_income_tax_percentage: Number(editLineAitPercentage || 0).toFixed(2),
-        discount_amount: Number(editLineDiscount || 0).toFixed(3),
         notes: editLineNotes.trim() || '',
       }
       await supplierQuotationApi.updateLineItem(lineId, payload)
@@ -284,12 +272,6 @@ const SupplierQuotationDetailsPage = () => {
     editingLineId,
     editLineUnitPrice,
     setEditLineUnitPrice,
-    editLineVatPercentage,
-    setEditLineVatPercentage,
-    editLineAitPercentage,
-    setEditLineAitPercentage,
-    editLineDiscount,
-    setEditLineDiscount,
     editLineNotes,
     setEditLineNotes,
     submitting,
@@ -581,17 +563,6 @@ const SupplierQuotationDetailsPage = () => {
                       Line Items ({items.length})
                     </h5>
                     <div className="d-flex gap-2">
-                      {lineItemCan.create && isPending && (
-                        <Button
-                          variant="soft-primary"
-                          size="sm"
-                          className="d-inline-flex align-items-center text-nowrap"
-                          onClick={addLineItemModal.show}
-                        >
-                          <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                          Add Line Item
-                        </Button>
-                      )}
                       {lineItemCan.auditViewModel && (
                         <Button
                           variant="soft-secondary"
