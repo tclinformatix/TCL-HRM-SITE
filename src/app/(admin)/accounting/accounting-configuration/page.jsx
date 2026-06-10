@@ -2,7 +2,10 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Card, CardBody, Col, Row, Alert, Spinner, Form } from 'react-bootstrap';
+import { Card, CardBody, Col, Row } from 'react-bootstrap';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import LoadingComponent from '@/components/LoadingComponent';
+import { showToast } from '@/utils/toast';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -34,7 +37,6 @@ const AccountingConfigPage = () => {
         isSuperUser,
     }), [hasPermission, isSuperUser]);
 
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
     const [companies, setCompanies] = useState([]);
     const [selectedCompany, setSelectedCompany] = useState('');
     const [loadingUtils, setLoadingUtils] = useState(true);
@@ -45,9 +47,15 @@ const AccountingConfigPage = () => {
     const { statuses, loading: statusLoading, refresh, doneCount, totalRequired } =
         useSetupStatus(selectedCompany);
 
+    const companyOptions = useMemo(() => {
+        return companies.map((c) => ({
+            value: c.id.toString(),
+            label: c.company_name,
+        }));
+    }, [companies]);
+
     const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        showToast(message, type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : 'success');
     };
 
     const updateQuery = (mutate) => {
@@ -115,16 +123,12 @@ const AccountingConfigPage = () => {
     };
 
     // ---------- loading / guards ----------
-    if (permissionsLoading || loadingUtils) {
-        return (
-            <>
-                <PageTitle subName="Accounting" title="Accounting Configuration" />
-                <Row><Col xl={12}><Card><CardBody className="text-center py-5">
-                    <Spinner animation="border" variant="primary" />
-                    <p className="mt-2">{permissionsLoading ? 'Checking permissions…' : 'Loading companies…'}</p>
-                </CardBody></Card></Col></Row>
-            </>
-        );
+    if (permissionsLoading) {
+        return <LoadingComponent pageTitle="Accounting Configuration" pageSubName="Accounting" message="Checking permissions..." />;
+    }
+
+    if (loadingUtils) {
+        return <LoadingComponent pageTitle="Accounting Configuration" pageSubName="Accounting" message="Loading companies..." />;
     }
 
     if (companies.length === 0) {
@@ -144,14 +148,6 @@ const AccountingConfigPage = () => {
         <PageAccessGuard featureName="accounting-configuration" requiredAction="view">
             <PageTitle subName="Accounting" title="Accounting Configuration" />
 
-            {alert.show && (
-                <Row><Col xl={12}>
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                        {alert.message}
-                    </Alert>
-                </Col></Row>
-            )}
-
             {/* Company selector */}
             <Card className="mb-3 shadow-sm">
                 <CardBody className="py-3">
@@ -163,12 +159,14 @@ const AccountingConfigPage = () => {
                             </label>
                         </Col>
                         <Col md={5}>
-                            <Form.Select value={selectedCompany} onChange={(e) => handleCompanyChange(e.target.value)}>
-                                <option value="">-- Select a Company --</option>
-                                {companies.map((c) => (
-                                    <option key={c.id} value={c.id}>{c.company_name}</option>
-                                ))}
-                            </Form.Select>
+                            <UniversalSearchableDropdown
+                                name="company"
+                                options={companyOptions}
+                                value={selectedCompany}
+                                onChange={(e) => handleCompanyChange(e.target.value)}
+                                placeholder="Select a Company"
+                                showIcon={false}
+                            />
                         </Col>
                     </Row>
                 </CardBody>

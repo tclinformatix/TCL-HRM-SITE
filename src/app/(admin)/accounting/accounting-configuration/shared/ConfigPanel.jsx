@@ -1,6 +1,7 @@
-import { Card, CardBody, Button } from 'react-bootstrap';
+import { Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from './StatusBadge';
+import BackButton from '@/components/BackButton';
 
 /**
  * Standard wrapper for an individual step's working area.
@@ -10,10 +11,7 @@ const ConfigPanel = ({ step, state, onBack, children }) => (
     <>
         <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
             <div className="d-flex align-items-center gap-3">
-                <Button variant="soft-secondary" size="sm" onClick={onBack}>
-                    <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                    Back to setup
-                </Button>
+                <BackButton onClick={onBack} text="Back to setup" variant="soft-secondary" />
                 <div className="d-flex align-items-center gap-2">
                     <span
                         className="d-inline-flex align-items-center justify-content-center"
