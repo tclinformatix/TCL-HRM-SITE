@@ -28,7 +28,7 @@ const RfqsPage = () => {
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions(
     'request-for-quotation',
-    ['view', 'create', 'update', 'audit-view', 'submit', 'cancel', 'publish']
+    ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'publish']
   )
 
   const can = useMemo(
@@ -36,6 +36,7 @@ const RfqsPage = () => {
       create: hasPermission('create'),
       update: hasPermission('update'),
       auditView: hasPermission('audit-view'),
+      auditViewModel: hasPermission('audit-view-model'),
       cancel: hasPermission('cancel'),
       publish: hasPermission('publish'),
     }),
@@ -74,19 +75,6 @@ const RfqsPage = () => {
   const historyModal = useModal()
   const createModal = useModal()
 
-  const companyName = useMemo(
-    () => companies.find((item) => String(item.id) === String(company))?.company_name ?? '',
-    [companies, company]
-  )
-
-  useEffect(() => {
-    document.title = companyName
-      ? `Request For Quotation (RFQ) - ${companyName} - NEXORA`
-      : 'Request For Quotation (RFQ) - NEXORA'
-    return () => {
-      document.title = 'NEXORA'
-    }
-  }, [companyName])
 
   // Fetch RFQs List
   const fetchRfqs = useCallback(
@@ -328,7 +316,7 @@ const RfqsPage = () => {
               canResetFilter={canResetFilter}
               canCreate={can.create}
               onCreateClick={createModal.show}
-              canAuditViewModel={can.auditView}
+              canAuditViewModel={can.auditViewModel}
               onOpenHistory={historyModal.show}
             />
 

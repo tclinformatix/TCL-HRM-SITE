@@ -13,7 +13,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useModal } from '@/hooks/useModalView'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { raisedRequisitionApi } from '../utils/raisedRequisitionApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
@@ -26,28 +26,26 @@ const RaisedRequisitionDetailsPage = () => {
 
   // Permissions setup
   const {
+    permissions: bulkPermissions,
     loading: permissionsLoading,
-    hasPermission,
-  } = usePagePermissions('raised-requisitions-for-purchase', ['view', 'create', 'update', 'delete', 'audit-view'])
-
-  const {
-    loading: rfqPermissionsLoading,
-    hasPermission: hasRfqPermission,
-  } = usePagePermissions('request-for-quotation', ['create'])
+  } = useBulkPagePermissions({
+    'raised-requisitions-for-purchase': ['view', 'create', 'update', 'delete', 'audit-view'],
+    'request-for-quotation': ['create'],
+  }, companyId)
 
   const can = useMemo(
     () => ({
-      view: hasPermission('view'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
-      auditView: hasPermission('audit-view'),
+      view: bulkPermissions['raised-requisitions-for-purchase']?.['view'] || false,
+      update: bulkPermissions['raised-requisitions-for-purchase']?.['update'] || false,
+      delete: bulkPermissions['raised-requisitions-for-purchase']?.['delete'] || false,
+      auditView: bulkPermissions['raised-requisitions-for-purchase']?.['audit-view'] || false,
     }),
-    [hasPermission]
+    [bulkPermissions]
   )
 
   const canRaiseRfq = useMemo(
-    () => hasRfqPermission('create'),
-    [hasRfqPermission]
+    () => bulkPermissions['request-for-quotation']?.['create'] || false,
+    [bulkPermissions]
   )
 
   // State Management
@@ -183,12 +181,12 @@ const RaisedRequisitionDetailsPage = () => {
     return record.line_items || []
   }, [record])
 
-  if (permissionsLoading || rfqPermissionsLoading || loading) {
+  if (permissionsLoading || loading) {
     return (
       <LoadingComponent
         subName="Procurement Management"
         title="Raised Requisition Details"
-        message={permissionsLoading || rfqPermissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
       />
     )
   }

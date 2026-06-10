@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Badge, Spinner, Form, Table } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Badge, Spinner, Form } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -15,7 +15,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import TableView from '@/components/TableView'
 import { useModal } from '@/hooks/useModalView'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
 import RfqStatusHistoryModal from '../components/RfqStatusHistoryModal'
@@ -27,21 +27,36 @@ const RfqDetailsPage = () => {
   const searchParams = useSearchParams()
   const companyId = searchParams.get('company_id') || ''
 
-  // Permissions setup
   const {
+    permissions: bulkPermissions,
     loading: permissionsLoading,
-    hasPermission,
-  } = usePagePermissions('request-for-quotation', ['view', 'create', 'update', 'audit-view', 'submit', 'cancel', 'publish'])
+  } = useBulkPagePermissions({
+    'request-for-quotation': ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'publish'],
+    'request-for-quotation-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  }, companyId)
 
   const can = useMemo(
     () => ({
-      view: hasPermission('view'),
-      update: hasPermission('update'),
-      auditView: hasPermission('audit-view'),
-      cancel: hasPermission('cancel'),
-      publish: hasPermission('publish'),
+      view: bulkPermissions['request-for-quotation']?.['view'] || false,
+      update: bulkPermissions['request-for-quotation']?.['update'] || false,
+      auditView: bulkPermissions['request-for-quotation']?.['audit-view'] || false,
+      auditViewModel: bulkPermissions['request-for-quotation']?.['audit-view-model'] || false,
+      cancel: bulkPermissions['request-for-quotation']?.['cancel'] || false,
+      publish: bulkPermissions['request-for-quotation']?.['publish'] || false,
     }),
-    [hasPermission]
+    [bulkPermissions]
+  )
+
+  const lineItemCan = useMemo(
+    () => ({
+      view: bulkPermissions['request-for-quotation-line-items']?.['view'] || false,
+      create: bulkPermissions['request-for-quotation-line-items']?.['create'] || false,
+      update: bulkPermissions['request-for-quotation-line-items']?.['update'] || false,
+      delete: bulkPermissions['request-for-quotation-line-items']?.['delete'] || false,
+      auditView: bulkPermissions['request-for-quotation-line-items']?.['audit-view'] || false,
+      auditViewModel: bulkPermissions['request-for-quotation-line-items']?.['audit-view-model'] || false,
+    }),
+    [bulkPermissions]
   )
 
   // State Management
@@ -320,7 +335,7 @@ const RfqDetailsPage = () => {
 
   // Derived variables
   const isEditable = record?.status === 'DRAFT'
-  const canEdit = can.update && isEditable
+  const canEdit = lineItemCan.update && isEditable
   const canPublish = record?.can_publish && can.publish
   const canCancel = record?.can_cancel && can.cancel
 
@@ -337,7 +352,7 @@ const RfqDetailsPage = () => {
     setEditLineDesc,
     submitting,
     canEdit,
-    can,
+    can: lineItemCan,
     handleSaveLine,
     handleCancelEditLine,
     handleStartEditLine,
@@ -715,37 +730,39 @@ const RfqDetailsPage = () => {
             </Col>
 
             {/* Line Items Table Section */}
-            <Col xs={12}>
-              <Card className="border shadow-none">
-                <CardBody className="p-4">
-                  <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-                    <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
-                      <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
-                      Line Items ({items.length})
-                    </h5>
-                    {can.auditView && (
-                      <Button
-                        variant="soft-secondary"
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={lineItemModelHistoryModal.show}
-                      >
-                        <IconifyIcon icon="solar:history-broken" className="me-1" />
-                        Model History
-                      </Button>
-                    )}
-                  </div>
-                  <TableView
-                    data={items}
-                    columns={columns}
-                    actions={tableActions}
-                    showSerial={false}
-                    bordered={true}
-                    emptyText="No line items found for this RFQ."
-                  />
-                </CardBody>
-              </Card>
-            </Col>
+            {lineItemCan.view && (
+              <Col xs={12}>
+                <Card className="border shadow-none">
+                  <CardBody className="p-4">
+                    <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                      <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
+                        <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
+                        Line Items ({items.length})
+                      </h5>
+                      {lineItemCan.auditViewModel && (
+                        <Button
+                          variant="soft-secondary"
+                          size="sm"
+                          className="d-inline-flex align-items-center text-nowrap"
+                          onClick={lineItemModelHistoryModal.show}
+                        >
+                          <IconifyIcon icon="solar:history-broken" className="me-1" />
+                          Model History
+                        </Button>
+                      )}
+                    </div>
+                    <TableView
+                      data={items}
+                      columns={columns}
+                      actions={tableActions}
+                      showSerial={false}
+                      bordered={true}
+                      emptyText="No line items found for this RFQ."
+                    />
+                  </CardBody>
+                </Card>
+              </Col>
+            )}
           </Row>
         )}
 
