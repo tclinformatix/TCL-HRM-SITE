@@ -209,12 +209,7 @@ export const voucherApi = {
     return handleApiError(response)
   },
 
-  canResubmitted: async (id) => {
-    const respo = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/can-resubmit-journal-entry/`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(respo)
-  },
+
 
   getNextVouCode: async (typeId, date) => {
     const respo = await fetch(

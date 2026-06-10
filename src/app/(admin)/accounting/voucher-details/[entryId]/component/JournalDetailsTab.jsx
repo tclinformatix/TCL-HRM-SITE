@@ -18,8 +18,6 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const EMPTY_LINE = { account: '', cost_center: '', description: '', debit: '0.00', credit: '0.00' }
 
-const COMMENT_REQUIRED = new Set(['reject', 'overrideReject'])
-
 const ENTRY_ACTIONS = {
   submit: { icon: 'solar:check-circle-broken', actionName: 'Submit', variant: 'success', label: 'posted' },
   resubmit: { icon: 'solar:restart-circle-broken', actionName: 'Resubmit', variant: 'primary', label: 'resubmitted' },
@@ -78,15 +76,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     try {
       const data = await voucherApi.get(entryId)
       setEntry(data)
-
-      // Resubmit capability is optional for this screen; if the user lacks
-      // resubmit permission, keep view access and just hide the action.
-      try {
-        const resubRes = await voucherApi.canResubmitted(entryId)
-        setResubmitable(Boolean(resubRes?.can_resubmit))
-      } catch {
-        setResubmitable(false)
-      }
+      setResubmitable(Boolean(data?.can_resubmit))
     } catch (err) {
       showAlert(err.message || 'Failed to load entry', 'danger')
     } finally {
