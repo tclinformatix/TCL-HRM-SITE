@@ -33,8 +33,17 @@ const ProgressHeader = ({ done = 0, total = 0, loading = false }) => {
             #f87171 ${activeEnd}%, #fecaca 100%)`;
 
     return (
-        <Card className="mb-3 shadow-sm border-0 overflow-hidden">
-            <div style={{ height: 4, background: `linear-gradient(90deg, ${accentFrom}, ${accent})` }} />
+        <Card className="mb-3 shadow-sm border-2 overflow-hidden">
+            <div
+                style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: '5px',
+                    background: `linear-gradient(180deg, ${accentFrom}, ${accent})`,
+                }}
+            />
             <CardBody>
                 <div className="d-flex align-items-center gap-4 flex-wrap flex-md-nowrap">
                     {/* Progress ring */}
