@@ -417,8 +417,8 @@ const JournalManagementPage = () => {
             />
 
             {/* ── Info Banner ─────────────────────────────────────── */}
-            <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
-              <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
+            <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-center">
+              <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16 flex-shrink-0" />
               <span>
                 Click on a voucher entry to view its lines & details. Use the filters to narrow down entries by company, voucher, date, or status. You can
                 also search by document number or voucher name.
