@@ -1,37 +1,20 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Button, Form, Row, Col, InputGroup, Card, CardBody, CardHeader, Badge } from 'react-bootstrap'
+import { Button, Form, InputGroup, Card, CardBody } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { journalEntryApi, utilsApi } from '../utils/journalApi'
 import JournalEntryModal from '../modals/JournalEntryModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import TableView from '@/components/TableView'
-import { STATUS_COLORS } from '../utils/helper'
 import LoadingComponent from '@/components/LoadingComponent'
 import PaginationBar from '@/components/PaginationBar'
-import { fmt, toOpt } from '../utils/helper'
+import { toOpt } from '../utils/helper'
 import { useModal } from '@/hooks/useModalView'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const COLUMNS = [
-  {
-    key: 'doc_no',
-    label: 'Voucher No',
-    underlineOnHover: true,
-    render: (v) => <span className="fw-semibold font-monospace fs-14">{v || '--'}</span>,
-  },
-  { key: 'date', label: 'Date', render: (v) => (v ? new Date(v).toLocaleDateString() : '—') },
-  { key: 'journal_name', label: 'Voucher Type', render: (v, r) => <small className="text-muted">{v || r.journal_code || '—'}</small> },
-  { key: 'period_name', label: 'Period', render: (v) => <small className="text-muted">{v || '—'}</small> },
-  { key: 'status', label: 'Status', render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v}</Badge> },
-  { key: 'total_debit', label: 'Debit', align: 'end', render: (v) => fmt(v) },
-  { key: 'total_credit', label: 'Credit', align: 'end', render: (v) => fmt(v) },
-]
+import { useVoucherTableConfig } from '../hooks/useVoucherTableConfig'
+import VoucherFilters from './VoucherFilters'
 
 const DEFAULT_FILTERS = { status: '', journal_id: '', start_date: '', end_date: '', search: '' }
 const DEFAULT_PAGE = { totalData: 0, totalPage: 1, currentPage: 1, nextPage: null, previousPage: null }
@@ -343,7 +326,9 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
   // ─── Derived ──────────────────────────────────────────────────────────────
 
-  const activeFilterCount = useMemo(() => Object.entries(filters).filter(([k, v]) => k !== 'search' && v).length, [filters])
+  const canResetFilter = useMemo(() => {
+    return Boolean(filters.journal_id || filters.start_date || filters.end_date || filters.status || searchInput)
+  }, [filters.journal_id, filters.start_date, filters.end_date, filters.status, searchInput])
 
   const companyOptions = useMemo(
     () =>
@@ -373,79 +358,15 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
     [journals],
   )
 
-  // ─── Table action definitions ─────────────────────────────────────────────
-
-  const tableActions = useMemo(
-    () =>
-      [
-        // {
-        //   key: 'edit',
-        //   label: 'Edit Entry',
-        //   icon: 'solar:pen-2-broken',
-        //   variant: 'soft-warning',
-        //   visible: uiPermissions.canUpdate,
-        //   visibleWhen: (r) => r.status === 'DRAFT',
-        //   onClick: (r) => openModal('edit', r),
-        // },
-        {
-          key: 'submit',
-          label: 'Submit Entry',
-          icon: 'solar:check-circle-broken',
-          variant: 'soft-success',
-          visible: uiPermissions.canSubmit,
-          visibleWhen: (r) => r.status === 'DRAFT' && r.can_be_resubmitted === false,
-          onClick: (r) => {
-            setEntry(r)
-            submitModal.show()
-          },
-        },
-        // {
-        //     key: 'resubmit',
-        //     label: 'Resubmit Entry',
-        //     icon: 'solar:restart-broken',
-        //     variant: 'soft-teal',
-        //     visible: uiPermissions.canUpdate,
-        //     visibleWhen: r => r.status === 'DRAFT' && r.can_be_resubmitted,
-        //     onClick: r => {setEntry(r); resubmitModal.show();},
-        // },
-        {
-          key: 'delete',
-          label: 'Delete Entry',
-          icon: 'solar:trash-bin-minimalistic-broken',
-          variant: 'soft-danger',
-          visible: uiPermissions.canDelete,
-          visibleWhen: (r) => r.status === 'DRAFT' || r.status === 'SUBMITTED' || r.status === 'RESUBMITTED',
-          onClick: (r) => {
-            setEntry(r)
-            deleteModal.show()
-          },
-        },
-        {
-          key: 'export',
-          label: 'Export Voucher',
-          icon: 'solar:download-broken',
-          variant: 'soft-success',
-          visible: uiPermissions.canExport,
-          loading: (r) => exportingId === r.id,
-          //visibleWhen: r => r.status !== 'ARCHIVED',
-          onClick: (r) => {
-            handleExport(r)
-          },
-        },
-        {
-          key: 'history',
-          label: 'Audit History',
-          icon: 'solar:history-broken',
-          variant: 'soft-secondary',
-          visible: uiPermissions.canAuditView,
-          onClick: (r) => {
-            setEntry(r)
-            recordHistory.show()
-          },
-        },
-      ].filter((a) => a.visible !== false),
-    [uiPermissions, openModal, handleAction, exportingId],
-  ) // eslint-disable-line react-hooks/exhaustive-deps
+  const { columns, actions } = useVoucherTableConfig({
+    uiPermissions,
+    exportingId,
+    setEntry,
+    submitModal,
+    deleteModal,
+    recordHistory,
+    handleExport,
+  })
 
   // ─── Early returns ────────────────────────────────────────────────────────
 
@@ -453,93 +374,26 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
+
+
   return (
     <>
       <div className="p-3">
-        {/* ── Filters ───────────────────────────────────────── */}
-        <Card className="mb-3 border">
-          <CardHeader className="py-2 border-bottom">
-            <div className="d-flex justify-content-between align-items-center">
-              <span className="fw-medium d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:filter-broken" className="fs-16" /> Filters
-                {activeFilterCount > 0 && (
-                  <Badge bg="primary" pill>
-                    {activeFilterCount}
-                  </Badge>
-                )}
-              </span>
-              <div className="d-flex gap-2">
-                {(activeFilterCount > 0 || searchInput) && (
-                  <Button variant="outline-secondary" size="sm" onClick={clearFilters}>
-                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
-                  </Button>
-                )}
-                {uiPermissions.canAuditViewModel && (
-                  <Button variant="secondary" size="sm" onClick={historyModal.show}>
-                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                  </Button>
-                )}
-              </div>
-            </div>
-          </CardHeader>
-          <CardBody className="py-2">
-            <Row className="g-2 align-items-stretch">
-              <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
-                <UniversalSearchableDropdown
-                  className="h-100 d-flex flex-column"
-                  options={companyOptions}
-                  value={company}
-                  label="Company"
-                  required
-                  onChange={(e) => handleCompanyChange(e.target.value)}
-                  placeholder="Select company…"
-                  showIcon={false}
-                />
-              </Col>
-              <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
-                <UniversalSearchableDropdown
-                  className="h-100 d-flex flex-column"
-                  options={journalOptions}
-                  value={filters.journal_id}
-                  label="Voucher Type"
-                  onChange={(e) => setFilter('journal_id', e.target.value)}
-                  placeholder="All journals"
-                  showIcon={false}
-                  disabled={!company}
-                />
-              </Col>
-              {[
-                ['start_date', 'Date From'],
-                ['end_date', 'Date To'],
-              ].map(([key, label]) => (
-                <Col key={key} xs={6} sm={6} md={2} lg={2} className="d-flex">
-                  <div className="w-100 d-flex flex-column h-100">
-                    <Form.Label>{label}</Form.Label>
-                    <Form.Control
-                      type="date"
-                      value={filters[key]}
-                      onChange={(e) => setFilter(key, e.target.value)}
-                      disabled={!company}
-                      style={{ minHeight: 42 }}
-                    />
-                  </div>
-                </Col>
-              ))}
-              <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
-                <UniversalSearchableDropdown
-                  className="h-100 d-flex flex-column"
-                  options={statusOptions}
-                  value={filters.status}
-                  label="Status"
-                  onChange={(e) => setFilter('status', e.target.value)}
-                  placeholder="All statuses"
-                  showIcon={false}
-                  disabled={!company}
-                />
-              </Col>
-            </Row>
-          </CardBody>
-        </Card>
+        <VoucherFilters
+          company={company}
+          companyOptions={companyOptions}
+          onCompanyChange={handleCompanyChange}
+          filters={filters}
+          onFilterChange={setFilter}
+          journalOptions={journalOptions}
+          statusOptions={statusOptions}
+          onResetFilter={clearFilters}
+          canResetFilter={canResetFilter}
+          canCreate={uiPermissions.canCreate}
+          onCreateClick={() => openModal('create')}
+          canAuditViewModel={uiPermissions.canAuditViewModel}
+          onOpenHistory={historyModal.show}
+        />
 
         {/* ── Toolbar ───────────────────────────────────────── */}
         <div className="d-flex justify-content-between align-items-center mb-2 gap-3">
@@ -567,11 +421,6 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
                 </Button>
               )}
             </InputGroup>
-            {uiPermissions.canCreate && (
-              <Button variant="primary" size="sm" onClick={() => openModal('create')} disabled={!company}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Voucher
-              </Button>
-            )}
           </div>
         </div>
 
@@ -589,8 +438,8 @@ const JournalEntryTab = ({ uiPermissions, showAlert, onRecordClick }) => {
           <CardBody className="p-0 voucher-management-table">
             <TableView
               data={entries}
-              columns={COLUMNS}
-              actions={tableActions}
+              columns={columns}
+              actions={actions}
               loading={loading}
               bordered
               emptyText={
