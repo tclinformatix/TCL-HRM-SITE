@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Spinner, InputGroup, Form, Col, Row, Alert } from 'react-bootstrap'
+import { InputGroup, Form, Col, Row, Alert, Card, CardHeader, CardBody } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { fxRateApi, currencyApi } from '../utils/accountingConfigApi'
 import FxRateModal from '../modals/FxRateModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
@@ -11,7 +12,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { useFxRateTableConfig } from '../hooks/useFxRateTableConfig'
 
 
-const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
+const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
   // State Management
   const [loading, setLoading] = useState(true)
   const [fxRates, setFxRates] = useState([])
@@ -203,78 +204,108 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
     handleShowRecordHistoryModal
   })
 
-  if (loading) {
-    return (
-      <div className="text-center py-5">
-        <Spinner animation="border" variant="primary" />
-        <p className="mt-2">Loading FX rates...</p>
-      </div>
-    )
-  }
+  const currencyOptions = currencies.map((currency) => ({
+    value: currency.code,
+    label: `${currency.code} - ${currency.name}`
+  }))
+
+  const activeFilterCount = (filterCurrency ? 1 : 0);
+  const canResetFilter = filterCurrency || searchTerm
 
   return (
     <>
       {/* Filters and Actions */}
-      <div className="p-3 border-bottom">
-        <Row className="g-3 align-items-center">
-          <Col md={3}>
-            <Form.Group>
-              <Form.Select value={filterCurrency} onChange={(e) => setFilterCurrency(e.target.value)}>
-                <option value="">All Currencies</option>
-                {currencies.map((currency) => (
-                  <option key={currency.id} value={currency.code}>
-                    {currency.code} - {currency.name}
-                  </option>
-                ))}
-              </Form.Select>
-            </Form.Group>
-          </Col>
-          <Col md={5}>
-            <Form.Group>
-              <InputGroup>
-                <InputGroup.Text>
-                  <IconifyIcon icon="solar:magnifer-broken" />
-                </InputGroup.Text>
-                <Form.Control
-                  type="text"
-                  placeholder="Search by currency codes or rate..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </InputGroup>
-            </Form.Group>
-          </Col>
-          <Col md={4} className="d-flex justify-content-end gap-2">
-            {uiPermissions.canCreate && (
+      <Card className="mb-3 border">
+        <CardHeader className="py-2 border-bottom bg-transparent">
+          <div className="d-flex justify-content-between align-items-center">
+            <span className="fw-medium d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="badge bg-primary rounded-pill">
+                  {activeFilterCount}
+                </span>
+              )}
+            </span>
+          </div>
+        </CardHeader>
+        <CardBody className="py-2">
+          <Row className="g-2 align-items-stretch">
+            {/* Company */}
+            <Col xs={12} sm={6} md={4} className="d-flex">
+              <UniversalSearchableDropdown
+                className="h-100 w-100 d-flex flex-column"
+                options={companyOptions}
+                value={companyId}
+                label="Company"
+                onChange={(e) => onCompanyChange(e.target.value)}
+                placeholder="Select Company"
+                showIcon={false}
+                required
+              />
+            </Col>
+            {/* Currency */}
+            <Col xs={12} sm={6} md={4} className="d-flex">
+              <UniversalSearchableDropdown
+                className="h-100 w-100 d-flex flex-column"
+                options={currencyOptions}
+                value={filterCurrency}
+                label="Currency"
+                onChange={(e) => setFilterCurrency(e.target.value)}
+                placeholder="All Currencies"
+                showIcon={false}
+                disabled={!companyId}
+              />
+            </Col>
+          </Row>
+
+          <Row className="mt-2">
+            <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+              {uiPermissions.canCreate && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleShowModal('create')}
+                  disabled={submitting || !companyId || currencies.length < 2}
+                  className="d-inline-flex align-items-center gap-1"
+                  style={{ height: 38 }}
+                >
+                  <IconifyIcon icon="solar:plus-broken" className="fs-16" />
+                  Add FX Rate
+                </Button>
+              )}
               <Button
-                variant="primary"
-                onClick={() => handleShowModal('create')}
-                disabled={submitting || currencies.length < 2}
-                className="d-inline-flex align-items-center gap-1"
+                variant="outline-secondary"
+                size="sm"
+                onClick={() => {
+                  setFilterCurrency('')
+                  setSearchTerm('')
+                }}
+                disabled={!canResetFilter || !companyId}
                 style={{ height: 38 }}
+                className="d-inline-flex align-items-center"
               >
-                <IconifyIcon icon="solar:plus-broken" className="fs-16" />
-                Add FX Rate
+                <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
               </Button>
-            )}
-            {uiPermissions.canAuditViewModel && (
-              <Button
-                variant="secondary"
-                onClick={handleShowHistoryModal}
-                disabled={submitting}
-                className="d-inline-flex align-items-center gap-1"
-                style={{ height: 38 }}
-              >
-                <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" />
-                History
-              </Button>
-            )}
-          </Col>
-        </Row>
-      </div>
+              {uiPermissions.canAuditViewModel && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleShowHistoryModal}
+                  disabled={submitting || !companyId}
+                  style={{ height: 38 }}
+                  className="d-inline-flex align-items-center"
+                >
+                  <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
+                </Button>
+              )}
+            </Col>
+          </Row>
+        </CardBody>
+      </Card>
 
       {/* Warning if not enough currencies */}
-      {currencies.length < 2 && (
+      {companyId && currencies.length < 2 && !loading && (
         <div className="p-3">
           <Alert variant="warning">
             <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
@@ -283,40 +314,70 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
         </div>
       )}
 
-      {/* FX Rate Table */}
-      <TableView
-        data={filteredFxRates}
-        columns={columns}
-        actions={actions}
-        loading={loading}
-        bordered
-        underlineColumn="serial"
-        onRowClick={(record) => handleShowModal('view', record)}
-        emptyText={
-          searchTerm || filterCurrency
-            ? 'No FX rates match your search criteria.'
-            : 'No foreign exchange rates have been configured yet.'
-        }
-        emptyAction={
-          uiPermissions.canCreate && fxRates.length === 0 && currencies.length >= 2
-            ? {
-                label: 'Add First FX Rate',
-                icon: 'solar:plus-broken',
-                variant: 'primary',
-                onClick: () => handleShowModal('create')
-              }
-            : null
-        }
-      />
+      {/* Table Section */}
+      <Card className="border">
+        <CardHeader className="py-2 border-bottom bg-transparent">
+          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <small className="text-muted">
+              {companyId && !loading && (
+                <>
+                  Showing <span className="fw-semibold text-dark">{filteredFxRates.length}</span> of{' '}
+                  <span className="fw-semibold text-dark">{fxRates.length}</span> FX rates
+                </>
+              )}
+            </small>
 
-      {/* Footer */}
-      {!loading && filteredFxRates.length > 0 && (
-        <div className="p-3 border-top">
-          <span className="text-muted">
-            Showing {filteredFxRates.length} of {fxRates.length} FX rates
-          </span>
-        </div>
-      )}
+            <div style={{ maxWidth: 320, width: '100%' }}>
+              <InputGroup>
+                <InputGroup.Text className="bg-light border-end-0">
+                  <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                </InputGroup.Text>
+                <Form.Control
+                  className="border-start-0 bg-light"
+                  placeholder="Search FX rates..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  disabled={!companyId}
+                />
+                {searchTerm && (
+                  <Button variant="outline-secondary" onClick={() => setSearchTerm('')} disabled={!companyId}>
+                    <IconifyIcon icon="solar:close-circle-broken" />
+                  </Button>
+                )}
+              </InputGroup>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardBody className="p-0">
+          <TableView
+            data={companyId ? filteredFxRates : []}
+            columns={columns}
+            actions={actions}
+            loading={companyId && loading}
+            bordered
+            underlineColumn="serial"
+            onRowClick={(record) => handleShowModal('view', record)}
+            emptyText={
+              !companyId
+                ? 'Please select a company to view FX rates.'
+                : searchTerm || filterCurrency
+                ? 'No FX rates match your search criteria.'
+                : 'No foreign exchange rates have been configured yet.'
+            }
+            emptyAction={
+              uiPermissions.canCreate && fxRates.length === 0 && currencies.length >= 2 && companyId
+                ? {
+                    label: 'Add First FX Rate',
+                    icon: 'solar:plus-broken',
+                    variant: 'primary',
+                    onClick: () => handleShowModal('create')
+                  }
+                : null
+            }
+          />
+        </CardBody>
+      </Card>
 
       {/* FX Rate Modal */}
       <FxRateModal

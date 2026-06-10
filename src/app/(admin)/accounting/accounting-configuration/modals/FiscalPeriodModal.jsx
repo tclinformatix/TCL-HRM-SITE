@@ -3,7 +3,7 @@ import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDate from '@/utils/formatDate';
 
-const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData, onHide, onSave, submitting, error }) => {
+const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, onHide, onSave, submitting, error }) => {
     // Form State
     const [formData, setFormData] = useState({
         fiscal_year: '',
@@ -14,7 +14,6 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
     });
 
     const [validationErrors, setValidationErrors] = useState({});
-    const [modalError, setModalError] = useState('');
     const [selectedFiscalYear, setSelectedFiscalYear] = useState(null);
 
     // Reset form when modal opens/closes
@@ -42,7 +41,6 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
                 setSelectedFiscalYear(fy);
             }
             setValidationErrors({});
-            setModalError('');
         }
     }, [show, mode, fiscalPeriod, fiscalYears]);
 
@@ -121,7 +119,6 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        setModalError('');
 
         if (!validateForm()) {
             return;

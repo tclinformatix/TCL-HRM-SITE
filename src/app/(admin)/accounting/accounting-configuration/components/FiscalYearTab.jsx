@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import {
-    Spinner, InputGroup, Form, Col, Row
+    InputGroup, Form, Col, Row, Card, CardHeader, CardBody
 } from 'react-bootstrap';
 import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/TableView';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import formatDate from '@/utils/formatDate';
 import { fiscalYearApi } from '../utils/accountingConfigApi';
 import FiscalYearModal from '../modals/FiscalYearModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
@@ -12,7 +14,7 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { useFiscalYearTableConfig } from '../hooks/useFiscalYearTableConfig';
 
-const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
+const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
     // State Management
     const [loading, setLoading] = useState(true);
     const [fiscalYears, setFiscalYears] = useState([]);
@@ -200,110 +202,170 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
         handleShowRecordHistoryModal
     });
 
-    if (loading) {
-        return (
-            <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-2">Loading fiscal years...</p>
-            </div>
-        );
-    }
+    const statusOptions = [
+        { value: 'active', label: 'Active' },
+        { value: 'closed', label: 'Closed' }
+    ];
+
+    const activeFilterCount = (filterStatus ? 1 : 0);
+    const canResetFilter = filterStatus || searchTerm;
 
     return (
         <>
             {/* Filters and Actions */}
-            <div className="p-3 border-bottom">
-                <Row className="g-3 align-items-center">
-                    <Col md={3}>
-                        <Form.Group>
-                            <Form.Select
+            <Card className="mb-3 border">
+                <CardHeader className="py-2 border-bottom bg-transparent">
+                    <div className="d-flex justify-content-between align-items-center">
+                        <span className="fw-medium d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
+                            Filters
+                            {activeFilterCount > 0 && (
+                                <span className="badge bg-primary rounded-pill">
+                                    {activeFilterCount}
+                                </span>
+                            )}
+                        </span>
+                    </div>
+                </CardHeader>
+                <CardBody className="py-2">
+                    <Row className="g-2 align-items-stretch">
+                        {/* Company */}
+                        <Col xs={12} sm={6} md={4} className="d-flex">
+                            <UniversalSearchableDropdown
+                                className="h-100 w-100 d-flex flex-column"
+                                options={companyOptions}
+                                value={companyId}
+                                label="Company"
+                                onChange={(e) => onCompanyChange(e.target.value)}
+                                placeholder="Select Company"
+                                showIcon={false}
+                                required
+                            />
+                        </Col>
+                        {/* Status */}
+                        <Col xs={12} sm={6} md={4} className="d-flex">
+                            <UniversalSearchableDropdown
+                                className="h-100 w-100 d-flex flex-column"
+                                options={statusOptions}
                                 value={filterStatus}
+                                label="Status"
                                 onChange={(e) => setFilterStatus(e.target.value)}
+                                placeholder="All Status"
+                                showIcon={false}
+                                disabled={!companyId}
+                            />
+                        </Col>
+                    </Row>
+
+                    <Row className="mt-2">
+                        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+                            {uiPermissions.canCreate && (
+                                <Button
+                                    variant="primary"
+                                    size="sm"
+                                    onClick={() => handleShowModal('create')}
+                                    disabled={submitting || !companyId}
+                                    className="d-inline-flex align-items-center gap-1"
+                                    style={{ height: 38 }}
+                                >
+                                    <IconifyIcon icon="solar:plus-broken" className="fs-16" />
+                                    Add Fiscal Year
+                                </Button>
+                            )}
+                            <Button
+                                variant="outline-secondary"
+                                size="sm"
+                                onClick={() => {
+                                    setFilterStatus('');
+                                    setSearchTerm('');
+                                }}
+                                disabled={!canResetFilter || !companyId}
+                                style={{ height: 38 }}
+                                className="d-inline-flex align-items-center"
                             >
-                                <option value="">All Status</option>
-                                <option value="active">Active</option>
-                                <option value="closed">Closed</option>
-                            </Form.Select>
-                        </Form.Group>
-                    </Col>
-                    <Col md={5}>
-                        <Form.Group>
+                                <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
+                            </Button>
+                            {uiPermissions.canAuditViewModel && (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={handleShowHistoryModal}
+                                    disabled={submitting || !companyId}
+                                    style={{ height: 38 }}
+                                    className="d-inline-flex align-items-center"
+                                >
+                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
+                                </Button>
+                            )}
+                        </Col>
+                    </Row>
+                </CardBody>
+            </Card>
+
+            {/* Table Section */}
+            <Card className="border">
+                <CardHeader className="py-2 border-bottom bg-transparent">
+                    <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                        <small className="text-muted">
+                            {companyId && !loading && (
+                                <>
+                                    Showing <span className="fw-semibold text-dark">{filteredFiscalYears.length}</span> of{' '}
+                                    <span className="fw-semibold text-dark">{fiscalYears.length}</span> fiscal years
+                                </>
+                            )}
+                        </small>
+
+                        <div style={{ maxWidth: 320, width: '100%' }}>
                             <InputGroup>
-                                <InputGroup.Text>
-                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                <InputGroup.Text className="bg-light border-end-0">
+                                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
                                 </InputGroup.Text>
                                 <Form.Control
-                                    type="text"
-                                    placeholder="Search by company or dates..."
+                                    className="border-start-0 bg-light"
+                                    placeholder="Search fiscal years..."
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
+                                    disabled={!companyId}
                                 />
+                                {searchTerm && (
+                                    <Button variant="outline-secondary" onClick={() => setSearchTerm('')} disabled={!companyId}>
+                                        <IconifyIcon icon="solar:close-circle-broken" />
+                                    </Button>
+                                )}
                             </InputGroup>
-                        </Form.Group>
-                    </Col>
-                    <Col md={4} className="d-flex justify-content-end gap-2">
-                        {uiPermissions.canCreate && (
-                            <Button
-                                variant="primary"
-                                onClick={() => handleShowModal('create')}
-                                disabled={submitting}
-                                className="d-inline-flex align-items-center gap-1"
-                                style={{ height: 38 }}
-                            >
-                                <IconifyIcon icon="solar:plus-broken" className="fs-16" />
-                                Add Fiscal Year
-                            </Button>
-                        )}
-                        {uiPermissions.canAuditViewModel && (
-                            <Button
-                                variant="secondary"
-                                onClick={handleShowHistoryModal}
-                                disabled={submitting}
-                                className="d-inline-flex align-items-center gap-1"
-                                style={{ height: 38 }}
-                            >
-                                <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" />
-                                History
-                            </Button>
-                        )}
-                    </Col>
-                </Row>
-            </div>
+                        </div>
+                    </div>
+                </CardHeader>
 
-            {/* Fiscal Year Table */}
-            <TableView
-                data={filteredFiscalYears}
-                columns={columns}
-                actions={actions}
-                loading={loading}
-                bordered
-                underlineColumn="serial"
-                onRowClick={(record) => handleShowModal('view', record)}
-                emptyText={
-                    searchTerm || filterStatus
-                        ? 'No fiscal years match your search criteria.'
-                        : 'No fiscal years have been configured yet.'
-                }
-                emptyAction={
-                    uiPermissions.canCreate && fiscalYears.length === 0
-                        ? {
-                            label: 'Add First Fiscal Year',
-                            icon: 'solar:plus-broken',
-                            variant: 'primary',
-                            onClick: () => handleShowModal('create')
+                <CardBody className="p-0">
+                    <TableView
+                        data={companyId ? filteredFiscalYears : []}
+                        columns={columns}
+                        actions={actions}
+                        loading={companyId && loading}
+                        bordered
+                        underlineColumn="serial"
+                        onRowClick={(record) => handleShowModal('view', record)}
+                        emptyText={
+                            !companyId
+                                ? 'Please select a company to view fiscal years.'
+                                : searchTerm || filterStatus
+                                ? 'No fiscal years match your search criteria.'
+                                : 'No fiscal years have been configured yet.'
                         }
-                        : null
-                }
-            />
-
-            {/* Footer */}
-            {!loading && filteredFiscalYears.length > 0 && (
-                <div className="p-3 border-top">
-                    <span className="text-muted">
-                        Showing {filteredFiscalYears.length} of {fiscalYears.length} fiscal years
-                    </span>
-                </div>
-            )}
+                        emptyAction={
+                            uiPermissions.canCreate && fiscalYears.length === 0 && companyId
+                                ? {
+                                    label: 'Add First Fiscal Year',
+                                    icon: 'solar:plus-broken',
+                                    variant: 'primary',
+                                    onClick: () => handleShowModal('create')
+                                }
+                                : null
+                        }
+                    />
+                </CardBody>
+            </Card>
 
             {/* Fiscal Year Modal */}
             <FiscalYearModal

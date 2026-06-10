@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, Form, InputGroup, Col, Row } from 'react-bootstrap';
 import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/TableView';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 
 const CurrencyTableSection = ({
     data = [],
@@ -18,93 +19,153 @@ const CurrencyTableSection = ({
     submitting = false,
     onAddClick = () => {},
     onHistoryClick = () => {},
-    totalRecords = 0
+    totalRecords = 0,
+    companyId = '',
+    companyOptions = [],
+    onCompanyChange = () => {}
 }) => {
+    const activeFilterCount = 0; // No status or other filters for currency currently
+    const canResetFilter = searchTerm;
+
     return (
-        <Card className="border">
-            <CardHeader className="py-3 border-bottom bg-transparent">
-                <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-                    <div style={{ maxWidth: 350, width: '100%' }}>
-                        <InputGroup style={{ height: 38 }}>
-                            <InputGroup.Text className="bg-light border-end-0">
-                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                            </InputGroup.Text>
-                            <Form.Control
-                                className="border-start-0 bg-light"
-                                placeholder="Search by code, name, symbol, or company..."
-                                value={searchTerm}
-                                onChange={(e) => onSearchChange(e.target.value)}
-                                style={{ height: 38 }}
-                            />
-                            {searchTerm && (
-                                <Button variant="outline-secondary" onClick={onClearSearch} style={{ height: 38 }}>
-                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                </Button>
+        <>
+            {/* Filters and Actions */}
+            <Card className="mb-3 border">
+                <CardHeader className="py-2 border-bottom bg-transparent">
+                    <div className="d-flex justify-content-between align-items-center">
+                        <span className="fw-medium d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
+                            Filters
+                            {activeFilterCount > 0 && (
+                                <span className="badge bg-primary rounded-pill">
+                                    {activeFilterCount}
+                                </span>
                             )}
-                        </InputGroup>
-                    </div>
-                    <div className="d-flex justify-content-end gap-2">
-                        {uiPermissions.canCreate && (
-                            <Button
-                                variant="primary"
-                                onClick={onAddClick}
-                                disabled={submitting}
-                                className="d-inline-flex align-items-center gap-1"
-                                style={{ height: 38 }}
-                            >
-                                <IconifyIcon icon="solar:plus-broken" className="fs-16" />
-                                Add Currency
-                            </Button>
-                        )}
-                        {uiPermissions.canAuditViewModel && (
-                            <Button
-                                variant="secondary"
-                                onClick={onHistoryClick}
-                                disabled={submitting}
-                                className="d-inline-flex align-items-center gap-1"
-                                style={{ height: 38 }}
-                            >
-                                <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" />
-                                History
-                            </Button>
-                        )}
-                    </div>
-                </div>
-            </CardHeader>
-
-            <CardBody className="p-0">
-                <TableView
-                    data={data}
-                    columns={columns}
-                    actions={actions}
-                    loading={loading}
-                    bordered
-                    emptyText={
-                        searchTerm
-                            ? `No currencies match "${searchTerm}".`
-                            : 'No currencies have been configured yet.'
-                    }
-                    emptyAction={
-                        uiPermissions.canCreate && !searchTerm && !loading
-                            ? {
-                                  label: 'Add First Currency',
-                                  icon: 'solar:plus-broken',
-                                  variant: 'primary',
-                                  onClick: onAddClick
-                              }
-                            : null
-                    }
-                />
-
-                {!loading && data.length > 0 && (
-                    <div className="p-3 border-top">
-                        <span className="text-muted">
-                            Showing {data.length} of {totalRecords} currencies
                         </span>
                     </div>
-                )}
-            </CardBody>
-        </Card>
+                </CardHeader>
+                <CardBody className="py-2">
+                    <Row className="g-2 align-items-stretch">
+                        {/* Company */}
+                        <Col xs={12} sm={6} md={4} className="d-flex">
+                            <UniversalSearchableDropdown
+                                className="h-100 w-100 d-flex flex-column"
+                                options={companyOptions}
+                                value={companyId}
+                                label="Company"
+                                onChange={(e) => onCompanyChange(e.target.value)}
+                                placeholder="Select Company"
+                                showIcon={false}
+                                required
+                            />
+                        </Col>
+                    </Row>
+
+                    <Row className="mt-2">
+                        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+                            {uiPermissions.canCreate && (
+                                <Button
+                                    variant="primary"
+                                    size="sm"
+                                    onClick={onAddClick}
+                                    disabled={submitting || !companyId}
+                                    className="d-inline-flex align-items-center gap-1"
+                                    style={{ height: 38 }}
+                                >
+                                    <IconifyIcon icon="solar:plus-broken" className="fs-16" />
+                                    Add Currency
+                                </Button>
+                            )}
+                            <Button
+                                variant="outline-secondary"
+                                size="sm"
+                                onClick={onClearSearch}
+                                disabled={!canResetFilter || !companyId}
+                                style={{ height: 38 }}
+                                className="d-inline-flex align-items-center"
+                            >
+                                <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
+                            </Button>
+                            {uiPermissions.canAuditViewModel && (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={onHistoryClick}
+                                    disabled={submitting || !companyId}
+                                    style={{ height: 38 }}
+                                    className="d-inline-flex align-items-center"
+                                >
+                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
+                                </Button>
+                            )}
+                        </Col>
+                    </Row>
+                </CardBody>
+            </Card>
+
+            {/* Table Card */}
+            <Card className="border">
+                <CardHeader className="py-2 border-bottom bg-transparent">
+                    <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                        <small className="text-muted">
+                            {companyId && !loading && (
+                                <>
+                                    Showing <span className="fw-semibold text-dark">{data.length}</span> of{' '}
+                                    <span className="fw-semibold text-dark">{totalRecords}</span> currencies
+                                </>
+                            )}
+                        </small>
+
+                        <div style={{ maxWidth: 320, width: '100%' }}>
+                            <InputGroup>
+                                <InputGroup.Text className="bg-light border-end-0">
+                                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                </InputGroup.Text>
+                                <Form.Control
+                                    className="border-start-0 bg-light"
+                                    placeholder="Search by code, name, symbol..."
+                                    value={searchTerm}
+                                    onChange={(e) => onSearchChange(e.target.value)}
+                                    disabled={!companyId}
+                                />
+                                {searchTerm && (
+                                    <Button variant="outline-secondary" onClick={onClearSearch} disabled={!companyId}>
+                                        <IconifyIcon icon="solar:close-circle-broken" />
+                                    </Button>
+                                )}
+                            </InputGroup>
+                        </div>
+                    </div>
+                </CardHeader>
+
+                <CardBody className="p-0">
+                    <TableView
+                        data={companyId ? data : []}
+                        columns={columns}
+                        actions={actions}
+                        loading={companyId && loading}
+                        bordered
+                        emptyText={
+                            !companyId
+                                ? 'Please select a company to view currencies.'
+                                : searchTerm
+                                ? `No currencies match "${searchTerm}".`
+                                : 'No currencies have been configured yet.'
+                        }
+                        emptyAction={
+                            uiPermissions.canCreate && !searchTerm && !loading && companyId
+                                ? {
+                                      label: 'Add First Currency',
+                                      icon: 'solar:plus-broken',
+                                      variant: 'primary',
+                                      onClick: onAddClick
+                                  }
+                                : null
+                        }
+                    />
+                </CardBody>
+            </Card>
+        </>
     );
 };
 

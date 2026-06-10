@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { Spinner } from 'react-bootstrap';
 import { currencyApi } from '../utils/accountingConfigApi';
 import CurrencyModal from '../modals/CurrencyModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
@@ -8,7 +7,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { useCurrencyTableConfig } from '../hooks/useCurrencyTableConfig';
 import CurrencyTableSection from './CurrencyTableSection';
 
-const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
+const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
     // State Management
     const [loading, setLoading] = useState(true);
     const [currencies, setCurrencies] = useState([]);
@@ -183,15 +182,6 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
         handleShowRecordHistoryModal
     });
 
-    if (loading) {
-        return (
-            <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-2">Loading currencies...</p>
-            </div>
-        );
-    }
-
     return (
         <>
             <CurrencyTableSection
@@ -207,6 +197,9 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId }) => {
                 onAddClick={() => handleShowModal('create')}
                 onHistoryClick={handleShowHistoryModal}
                 totalRecords={currencies.length}
+                companyId={companyId}
+                companyOptions={companyOptions}
+                onCompanyChange={onCompanyChange}
             />
 
             {/* Currency Modal */}

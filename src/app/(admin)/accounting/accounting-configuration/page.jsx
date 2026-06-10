@@ -168,28 +168,30 @@ const AccountingConfigPage = () => {
             <PageTitle subName="Accounting" title="Accounting Configuration" />
 
             {/* Company selector */}
-            <Card className="mb-3 shadow-sm">
-                <CardBody className="py-3">
-                    <Row className="align-items-center g-2">
-                        <Col md="auto">
-                            <label className="form-label fw-semibold mb-0">
-                                <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                                Company
-                            </label>
-                        </Col>
-                        <Col md={5}>
-                            <UniversalSearchableDropdown
-                                name="company"
-                                options={companyOptions}
-                                value={selectedCompany}
-                                onChange={(e) => handleCompanyChange(e.target.value)}
-                                placeholder="Select a Company"
-                                showIcon={false}
-                            />
-                        </Col>
-                    </Row>
-                </CardBody>
-            </Card>
+            {!activeStep && (
+                <Card className="mb-3 shadow-sm">
+                    <CardBody className="py-3">
+                        <Row className="align-items-center g-2">
+                            <Col md="auto">
+                                <label className="form-label fw-semibold mb-0">
+                                    <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
+                                    Company
+                                </label>
+                            </Col>
+                            <Col md={5}>
+                                <UniversalSearchableDropdown
+                                    name="company"
+                                    options={companyOptions}
+                                    value={selectedCompany}
+                                    onChange={(e) => handleCompanyChange(e.target.value)}
+                                    placeholder="Select a Company"
+                                    showIcon={false}
+                                />
+                            </Col>
+                        </Row>
+                    </CardBody>
+                </Card>
+            )}
 
             {!selectedCompany ? (
                 <Card><CardBody className="text-center py-5">
@@ -203,6 +205,8 @@ const AccountingConfigPage = () => {
                         uiPermissions={uiPermissions}
                         showAlert={showAlert}
                         companyId={selectedCompany}
+                        companyOptions={companyOptions}
+                        onCompanyChange={handleCompanyChange}
                         onChanged={refresh}
                     />
                 </ConfigPanel>

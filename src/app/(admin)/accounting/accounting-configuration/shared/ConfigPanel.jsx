@@ -1,4 +1,3 @@
-import { Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from './StatusBadge';
 import BackButton from '@/components/BackButton';
@@ -34,9 +33,7 @@ const ConfigPanel = ({ step, state, onBack, children }) => (
             {state && <StatusBadge status={state.status} />}
         </div>
 
-        <Card className="shadow-sm">
-            <CardBody className="p-0">{children}</CardBody>
-        </Card>
+        {children}
     </>
 );
 

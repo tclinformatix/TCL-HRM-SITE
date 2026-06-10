@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 export const useCurrencyTableConfig = ({
     uiPermissions,
