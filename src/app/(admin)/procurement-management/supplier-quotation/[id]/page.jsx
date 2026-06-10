@@ -426,44 +426,56 @@ const SupplierQuotationDetailsPage = () => {
                       </span>
                     </Col>
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Currency</span>
-                      <span className="text-dark fw-medium">
-                        {record.quotation_currency_code || '—'}
-                        {record.exchange_rate && <span className="text-muted small ms-1">(Rate: {record.exchange_rate})</span>}
-                      </span>
-                    </Col>
+                    {record.quotation_currency_code && (
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Currency</span>
+                        <span className="text-dark fw-medium">
+                          {record.quotation_currency_code}
+                          {record.exchange_rate && <span className="text-muted small ms-1">(Rate: {record.exchange_rate})</span>}
+                        </span>
+                      </Col>
+                    )}
 
-                    <Col sm={4}>
-                      <span className="text-muted d-block small">Quotation Date</span>
-                      <span className="text-dark fw-medium">
-                        {record.quotation_date ? new Date(record.quotation_date).toLocaleDateString('en-GB') : '—'}
-                      </span>
-                    </Col>
+                    {record.quotation_date && (
+                      <Col sm={4}>
+                        <span className="text-muted d-block small">Quotation Date</span>
+                        <span className="text-dark fw-medium">
+                          {new Date(record.quotation_date).toLocaleDateString('en-GB')}
+                        </span>
+                      </Col>
+                    )}
 
-                    <Col sm={4}>
-                      <span className="text-muted d-block small">Validity Date</span>
-                      <span className="text-dark fw-medium">
-                        {record.validity_date ? new Date(record.validity_date).toLocaleDateString('en-GB') : '—'}
-                      </span>
-                    </Col>
+                    {record.validity_date && (
+                      <Col sm={4}>
+                        <span className="text-muted d-block small">Validity Date</span>
+                        <span className="text-dark fw-medium">
+                          {new Date(record.validity_date).toLocaleDateString('en-GB')}
+                        </span>
+                      </Col>
+                    )}
 
-                    <Col sm={4}>
-                      <span className="text-muted d-block small">Proposed Delivery Date</span>
-                      <span className="text-dark fw-medium">
-                        {record.proposed_delivery_date ? new Date(record.proposed_delivery_date).toLocaleDateString('en-GB') : '—'}
-                      </span>
-                    </Col>
+                    {record.proposed_delivery_date && (
+                      <Col sm={4}>
+                        <span className="text-muted d-block small">Proposed Delivery Date</span>
+                        <span className="text-dark fw-medium">
+                          {new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')}
+                        </span>
+                      </Col>
+                    )}
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Delivery Terms</span>
-                      <span className="text-dark fw-medium">{record.delivery_terms || '—'}</span>
-                    </Col>
+                    {record.delivery_terms && (
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Delivery Terms</span>
+                        <span className="text-dark fw-medium">{record.delivery_terms}</span>
+                      </Col>
+                    )}
 
-                    <Col sm={6}>
-                      <span className="text-muted d-block small">Payment Terms</span>
-                      <span className="text-dark fw-medium">{record.payment_terms || '—'}</span>
-                    </Col>
+                    {record.payment_terms && (
+                      <Col sm={6}>
+                        <span className="text-muted d-block small">Payment Terms</span>
+                        <span className="text-dark fw-medium">{record.payment_terms}</span>
+                      </Col>
+                    )}
 
                     <Col sm={6}>
                       <span className="text-muted d-block small">Created By</span>
@@ -497,10 +509,12 @@ const SupplierQuotationDetailsPage = () => {
                       </>
                     )}
 
-                    <Col xs={12}>
-                      <span className="text-muted d-block small">Notes</span>
-                      <span className="text-dark fw-medium">{record.notes || '—'}</span>
-                    </Col>
+                    {record.notes && (
+                      <Col xs={12}>
+                        <span className="text-muted d-block small">Notes</span>
+                        <span className="text-dark fw-medium">{record.notes}</span>
+                      </Col>
+                    )}
                   </Row>
                 </CardBody>
               </Card>
