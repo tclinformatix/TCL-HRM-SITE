@@ -19,6 +19,7 @@ import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHi
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
+import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
 
 const PurchaseOrderDetailsPage = () => {
   const { id } = useParams()
@@ -31,6 +32,16 @@ const PurchaseOrderDetailsPage = () => {
     loading: permissionsLoading,
     hasPermission,
   } = usePagePermissions('purchase-order', ['view', 'create', 'update', 'audit-view', 'submit', 'cancel'])
+
+  const {
+    loading: rfqPermissionsLoading,
+    hasPermission: hasRfqPermission,
+  } = usePagePermissions('request-for-quotation', ['create'])
+
+  const canRaiseRfq = useMemo(
+    () => hasRfqPermission('create'),
+    [hasRfqPermission]
+  )
 
   const can = useMemo(
     () => ({
@@ -101,8 +112,7 @@ const PurchaseOrderDetailsPage = () => {
   const statusHistoryModal = useModal()
   const submitModal = useModal()
   const cancelModal = useModal()
-
-
+  const raiseRfqModal = useModal()
 
   // Fetch details
   const fetchDetails = useCallback(async (showPageLoader = true) => {
@@ -122,6 +132,14 @@ const PurchaseOrderDetailsPage = () => {
       }
     }
   }, [id])
+
+  const handleRaiseRfqSuccess = useCallback((newRfq) => {
+    if (newRfq?.id) {
+      router.push(`/procurement-management/request-for-quotation/${newRfq.id}?company_id=${companyId}`)
+    } else {
+      fetchDetails()
+    }
+  }, [router, companyId, fetchDetails])
 
   useEffect(() => {
     fetchDetails()
@@ -349,13 +367,13 @@ const PurchaseOrderDetailsPage = () => {
 
 
 
-  if (permissionsLoading || lineItemsPermissionsLoading || loading) {
+  if (permissionsLoading || lineItemsPermissionsLoading || rfqPermissionsLoading || loading) {
     return (
       <LoadingComponent
         subName="Procurement Management"
         title="Purchase Order Details"
         message={
-          permissionsLoading || lineItemsPermissionsLoading
+          permissionsLoading || lineItemsPermissionsLoading || rfqPermissionsLoading
             ? 'Checking Permissions...'
             : 'Loading Details...'
         }
@@ -390,6 +408,17 @@ const PurchaseOrderDetailsPage = () => {
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {!editMode && (
                   <>
+                    {canRaiseRfq && record?.can_raise_for_rfq && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="d-inline-flex align-items-center text-nowrap"
+                        onClick={raiseRfqModal.show}
+                      >
+                        <IconifyIcon icon="solar:document-add-broken" className="me-1" />
+                        Raise RFQ
+                      </Button>
+                    )}
                     {canEdit && (
                       <Button
                         variant="warning"
@@ -1001,6 +1030,14 @@ const PurchaseOrderDetailsPage = () => {
           message="Are you sure you want to cancel this purchase order?"
           onConfirm={handleCancelConfirm}
           submitting={actionLoading}
+        />
+
+        <CreateRfqModal
+          show={raiseRfqModal.open}
+          onHide={raiseRfqModal.hide}
+          companyId={companyId}
+          prefilledPoId={record?.id}
+          onSuccess={handleRaiseRfqSuccess}
         />
 
 

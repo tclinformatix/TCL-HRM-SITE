@@ -15,6 +15,7 @@ const CreateRfqModal = ({
   companyId = '',
   onSuccess = () => {},
   prefilledRequisitionId = null,
+  prefilledPoId = null,
 }) => {
   const [submitting, setSubmitting] = useState(false)
   const [loadingOptions, setLoadingOptions] = useState(false)
@@ -89,11 +90,15 @@ const CreateRfqModal = ({
         setCreationMode('requisition')
         setRaisedForPoId(String(prefilledRequisitionId))
         loadOptions('requisition')
+      } else if (prefilledPoId) {
+        setCreationMode('po')
+        setPoId(String(prefilledPoId))
+        loadOptions('po')
       } else {
         setCreationMode('')
         setRaisedForPoId('')
+        setPoId('')
       }
-      setPoId('')
       setSelectedSupplierIds([])
       setDeadline('')
       setDeliveryLocation('')
@@ -106,7 +111,7 @@ const CreateRfqModal = ({
       setPurchaseOrderOptions([])
       setTermsOptions([])
     }
-  }, [show, prefilledRequisitionId, loadOptions])
+  }, [show, prefilledRequisitionId, prefilledPoId, loadOptions])
 
   // Handle mode changes
   const handleModeChange = (mode) => {
@@ -253,7 +258,7 @@ const CreateRfqModal = ({
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
           {/* RFQ Creation Mode Dropdown */}
-          {!prefilledRequisitionId && (
+          {!prefilledRequisitionId && !prefilledPoId && (
             <div className="bg-light-subtle p-3 rounded border mb-3">
               <Row className="g-3">
                 <Col md={12}>
@@ -310,7 +315,7 @@ const CreateRfqModal = ({
                       </Form.Group>
                     </Col>
                   )}
-                  {creationMode === 'po' && (
+                  {creationMode === 'po' && !prefilledPoId && (
                     <Col md={6}>
                       <Form.Group>
                         <UniversalSearchableDropdown

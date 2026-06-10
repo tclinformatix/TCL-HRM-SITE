@@ -220,7 +220,7 @@ const RaisedRequisitionDetailsPage = () => {
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {!editMode && (
                   <>
-                    {canRaiseRfq && record?.status === 'PENDING' && (
+                    {canRaiseRfq && record?.can_raise_for_rfq && (
                       <Button
                         variant="primary"
                         size="sm"
