@@ -1,10 +1,16 @@
-import { useState, useEffect } from 'react';
-import { Button, Badge } from 'react-bootstrap';
+import { memo } from 'react';
+import { Button, Badge, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
+/**
+ * Store-driven tree row. Expansion + children come from the lazy tree store
+ * (`tree` prop) rather than from a nested `account.children` array, so each level
+ * is fetched on demand and the whole tree never lives in memory at once.
+ */
 const AccountTreeNode = ({
     account,
     level = 0,
+    tree,
     uiPermissions,
     onAddChild,
     onEdit,
@@ -12,19 +18,12 @@ const AccountTreeNode = ({
     onViewHistory,
     onDelete,
     accountTypeColors,
-    expandAll
 }) => {
-    // Initialize based on expandAll prop
-    const [isExpanded, setIsExpanded] = useState(expandAll || false);
-
-    const hasChildren = account.children && account.children.length > 0;
+    const hasChildren = !!account.has_children;
+    const isExpanded = tree.isExpanded(account.id);
+    const isLoading = tree.isLoading(account.id);
+    const childNodes = isExpanded ? tree.getChildNodes(account.id) : [];
     const indent = level * 30; // 30px per level
-
-    const toggleExpand = () => {
-        if (hasChildren) {
-            setIsExpanded(!isExpanded);
-        }
-    };
 
     const getAccountTypeBadge = (accountType) => {
         const color = accountTypeColors[accountType] || 'secondary';
@@ -40,16 +39,9 @@ const AccountTreeNode = ({
         );
     };
 
-    // Update isExpanded when expandAll changes
-    useEffect(() => {
-        if (expandAll !== undefined && expandAll !== null) {
-            setIsExpanded(expandAll);
-        }
-    }, [expandAll]);
-
     return (
         <>
-            <tr className="account-tree-row">
+            <tr className={`account-tree-row${account.is_match ? ' table-warning' : ''}`}>
                 <td style={{ paddingLeft: `${indent + 10}px` }}>
                     <div className="d-flex align-items-center">
                         {hasChildren ? (
@@ -57,13 +49,18 @@ const AccountTreeNode = ({
                                 variant="link"
                                 size="sm"
                                 className="p-0 me-2 text-decoration-none"
-                                onClick={toggleExpand}
+                                onClick={() => tree.toggle(account)}
                                 style={{ width: '20px' }}
+                                disabled={isLoading}
                             >
-                                <IconifyIcon
-                                    icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                                    className="text-muted"
-                                />
+                                {isLoading ? (
+                                    <Spinner animation="border" size="sm" className="text-muted" />
+                                ) : (
+                                    <IconifyIcon
+                                        icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
+                                        className="text-muted"
+                                    />
+                                )}
                             </Button>
                         ) : (
                             <span style={{ width: '20px', display: 'inline-block', marginRight: '8px' }}></span>
@@ -112,7 +109,7 @@ const AccountTreeNode = ({
                             title="View Details"
                         >
                             <IconifyIcon icon="solar:eye-broken" />
-                        </Button> 
+                        </Button>
                         {uiPermissions.canUpdate && (
                             <Button
                                 variant="soft-primary"
@@ -134,7 +131,7 @@ const AccountTreeNode = ({
                         {uiPermissions.canAuditView && (
                             <Button
                                 variant='soft-secondary'
-                                onClick={()=>onViewHistory(account)}
+                                onClick={() => onViewHistory(account)}
                                 disabled={false}
                                 title="View Edit Hostory"
                             >
@@ -145,12 +142,13 @@ const AccountTreeNode = ({
                 </td>
             </tr>
 
-            {/* Render children recursively */}
-            {isExpanded && hasChildren && account.children.map((child) => (
+            {/* Render children from the store (lazily loaded) */}
+            {isExpanded && childNodes.map((child) => (
                 <AccountTreeNode
                     key={child.id}
                     account={child}
                     level={level + 1}
+                    tree={tree}
                     uiPermissions={uiPermissions}
                     onAddChild={onAddChild}
                     onEdit={onEdit}
@@ -158,11 +156,10 @@ const AccountTreeNode = ({
                     onViewHistory={onViewHistory}
                     onDelete={onDelete}
                     accountTypeColors={accountTypeColors}
-                    expandAll={expandAll}
                 />
             ))}
         </>
     );
 };
 
-export default AccountTreeNode;
+export default memo(AccountTreeNode);
