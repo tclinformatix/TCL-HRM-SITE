@@ -1,15 +1,16 @@
 import { useState, useEffect } from 'react';
 import {
-    Table, Spinner, InputGroup, Form, Col, Row, Badge
+    Spinner, InputGroup, Form, Col, Row
 } from 'react-bootstrap';
 import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import TableView from '@/components/TableView';
 import { fiscalYearApi } from '../utils/accountingConfigApi';
 import FiscalYearModal from '../modals/FiscalYearModal';
-import DeleteConfirmModal from '../../../../../components/modals/DeleteConfirmModal';
-import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
-import formatDate from '@/utils/formatDate';
-import RecordHistoryModal from '../../../../../components/modals/RecordHistoryModal';
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import { useFiscalYearTableConfig } from '../hooks/useFiscalYearTableConfig';
 
 const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
@@ -191,15 +192,13 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
         }
     };
 
-    const getStatusBadge = (fiscalYear) => {
-        if (fiscalYear.is_closed) {
-            return <Badge bg="secondary">Closed</Badge>;
-        }
-        if (fiscalYear.is_active) {
-            return <Badge bg="success">Active</Badge>;
-        }
-        return <Badge bg="info">Inactive</Badge>;
-    };
+    const { columns, actions } = useFiscalYearTableConfig({
+        uiPermissions,
+        submitting,
+        handleShowModal,
+        handleShowDeleteModal,
+        handleShowRecordHistoryModal
+    });
 
     if (loading) {
         return (
@@ -272,111 +271,39 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
             </div>
 
             {/* Fiscal Year Table */}
-            {filteredFiscalYears.length === 0 ? (
-                <div className="text-center py-5">
-                    <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
-                    <h5 className="text-muted">No Fiscal Years Found</h5>
-                    <p className="text-muted">
-                        {fiscalYears.length === 0
-                            ? 'No fiscal years have been configured yet.'
-                            : 'No fiscal years match your search criteria.'
+            <TableView
+                data={filteredFiscalYears}
+                columns={columns}
+                actions={actions}
+                loading={loading}
+                bordered
+                underlineColumn="serial"
+                onRowClick={(record) => handleShowModal('view', record)}
+                emptyText={
+                    searchTerm || filterStatus
+                        ? 'No fiscal years match your search criteria.'
+                        : 'No fiscal years have been configured yet.'
+                }
+                emptyAction={
+                    uiPermissions.canCreate && fiscalYears.length === 0
+                        ? {
+                            label: 'Add First Fiscal Year',
+                            icon: 'solar:plus-broken',
+                            variant: 'primary',
+                            onClick: () => handleShowModal('create')
                         }
-                    </p>
-                    {uiPermissions.canCreate && fiscalYears.length === 0 && (
-                        <Button
-                            variant="primary"
-                            onClick={() => handleShowModal('create')}
-                            className="d-inline-flex align-items-center gap-1"
-                            style={{ height: 38 }}
-                        >
-                            <IconifyIcon icon="solar:plus-broken" className="fs-16" />
-                            Add First Fiscal Year
-                        </Button>
-                    )}
-                </div>
-            ) : (
-                <div className="table-responsive">
-                    <Table className="align-middle text-nowrap table-hover mb-0">
-                        <thead className="bg-light-subtle">
-                            <tr>
-                                <th>#</th>
-                                <th>Start Date</th>
-                                <th>End Date</th>
-                                <th>Duration</th>
-                                <th>Status</th>
-                                <th style={{ width: '120px' }}>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filteredFiscalYears.map((fy, idx) => {
-                                const startDate = new Date(fy.start_date);
-                                const endDate = new Date(fy.end_date);
-                                const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
-
-                                return (
-                                    <tr key={fy.id}>
-                                        <td>{idx + 1}</td>
-                                        <td>{formatDate(fy.start_date)}</td>
-                                        <td>{formatDate(fy.end_date)}</td>
-                                        <td>
-                                            <small className="text-muted">{durationDays} days</small>
-                                        </td>
-                                        <td>{getStatusBadge(fy)}</td>
-                                        <td>
-                                            <div className="d-flex gap-1">
-                                                <Button
-                                                    variant="soft-info"
-                                                    onClick={() => handleShowModal('view', fy)}
-                                                    title="View Details"
-                                                >
-                                                    <IconifyIcon icon="solar:eye-broken" />
-                                                </Button>
-                                                {uiPermissions.canUpdate && !fy.is_closed && (
-                                                    <Button
-                                                        variant="soft-primary"
-                                                        onClick={() => handleShowModal('edit', fy)}
-                                                        disabled={submitting}
-                                                        title="Edit Fiscal Year"
-                                                    >
-                                                        <IconifyIcon icon="solar:pen-2-broken" />
-                                                    </Button>
-                                                )}
-                                                {uiPermissions.canDelete && !fy.is_active && !fy.is_closed && (
-                                                    <Button
-                                                        variant="soft-danger"
-                                                        onClick={() => handleShowDeleteModal(fy)}
-                                                        disabled={submitting}
-                                                        title="Delete Fiscal Year"
-                                                    >
-                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                                    </Button>
-                                                )}
-                                                {uiPermissions.canAuditView && (
-                                                    <Button
-                                                        variant='soft-secondary'
-                                                        onClick={()=>handleShowRecordHistoryModal(fy)}
-                                                        disabled={false}
-                                                        title="View Edit Hostory"
-                                                    >
-                                                        <IconifyIcon icon="solar:history-broken" />
-                                                    </Button>
-                                                )} 
-                                            </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </Table>
-                </div>
-            )}
+                        : null
+                }
+            />
 
             {/* Footer */}
-            <div className="p-3 border-top">
-                <span className="text-muted">
-                    Showing {filteredFiscalYears.length} of {fiscalYears.length} fiscal years
-                </span>
-            </div>
+            {!loading && filteredFiscalYears.length > 0 && (
+                <div className="p-3 border-top">
+                    <span className="text-muted">
+                        Showing {filteredFiscalYears.length} of {fiscalYears.length} fiscal years
+                    </span>
+                </div>
+            )}
 
             {/* Fiscal Year Modal */}
             <FiscalYearModal
