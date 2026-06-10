@@ -13,6 +13,7 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { useFiscalYearTableConfig } from '../hooks/useFiscalYearTableConfig';
+import PaginationBar from '@/components/PaginationBar';
 
 const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
     // State Management
@@ -23,6 +24,11 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
     const [filterStatus, setFilterStatus] = useState(''); // '', 'active', 'closed'
     const [submitting, setSubmitting] = useState(false);
     const [modalError, setModalError] = useState('');
+
+    // Pagination State
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
+    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -43,8 +49,14 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
 
         try {
             setLoading(true);
-            const data = await fiscalYearApi.getAll(companyId);
-            setFiscalYears(data);
+            const data = await fiscalYearApi.getAll(companyId, pageSize, page);
+            const list = data?.results || [];
+            setFiscalYears(list);
+            setPagination({
+                currentPage: data?.current_page || 1,
+                totalPage: data?.total_pages || 1,
+                totalRecords: data?.count || 0
+            });
         } catch (error) {
             showAlert(`Failed to load fiscal years: ${error.message}`, 'danger');
         } finally {
@@ -59,10 +71,14 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
     }
 
     useEffect(() => {
+        setPage(1);
+    }, [companyId]);
+
+    useEffect(() => {
         if (uiPermissions.canView && companyId) {
             fetchFiscalYears();
         }
-    }, [uiPermissions.canView, companyId]);
+    }, [uiPermissions.canView, companyId, pageSize, page]);
 
     // Filter fiscal years
     useEffect(() => {
@@ -310,7 +326,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                             {companyId && !loading && (
                                 <>
                                     Showing <span className="fw-semibold text-dark">{filteredFiscalYears.length}</span> of{' '}
-                                    <span className="fw-semibold text-dark">{fiscalYears.length}</span> fiscal years
+                                    <span className="fw-semibold text-dark">{pagination.totalRecords}</span> fiscal years
                                 </>
                             )}
                         </small>
@@ -364,6 +380,16 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                                 : null
                         }
                     />
+                    {companyId && !loading && pagination.totalRecords > 0 && (
+                        <div className="p-3 border-top">
+                            <PaginationBar
+                                info={pagination}
+                                onPage={setPage}
+                                pageSize={pageSize}
+                                onPageSizeChange={setPageSize}
+                            />
+                        </div>
+                    )}
                 </CardBody>
             </Card>
 

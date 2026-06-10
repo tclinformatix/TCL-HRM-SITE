@@ -33,7 +33,7 @@ export const accountingUtilityApi = {
      */
     getUtils: async (companyId = null) => {
         const url = companyId
-            ? `${API_BASE_URL}/api/accounting/accounting-utils/accounting-configuration/utils/?company_uuid=${companyId}`
+            ? `${API_BASE_URL}/api/accounting/accounting-utils/accounting-configuration/utils/?company_id=${companyId}`
             : `${API_BASE_URL}/api/accounting/accounting-utils/accounting-configuration/utils/`;
         const response = await fetch(url, {
             headers: getHeaders(),
@@ -48,10 +48,8 @@ export const accountingConfigApi = {
     /**
      * Get all accounting configurations
      */
-    getConfigs: async (companyId = null) => {
-        const url = companyId
-            ? `${API_BASE_URL}/api/accounting/configuration/get-configs/?company_uuid=${companyId}`
-            : `${API_BASE_URL}/api/accounting/configuration/get-configs/`;
+    getConfigs: async (companyId) => {
+        const url = `${API_BASE_URL}/api/accounting/configuration/get-configs/?company_id=${companyId}`;
         const response = await fetch(url, {
             headers: getHeaders(),
         });
@@ -121,10 +119,12 @@ export const currencyApi = {
     /**
      * Get all currencies
      */
-    getAll: async (companyId = null) => {
-        const url = companyId
-            ? `${API_BASE_URL}/api/accounting/currencies/?company_uuid=${companyId}`
-            : `${API_BASE_URL}/api/accounting/currencies/`;
+    getAll: async (companyId = null, pageSize = 20, page = 1) => {
+        const queryParams = new URLSearchParams();
+        if (companyId) queryParams.set('company_id', companyId);
+        if (pageSize) queryParams.set('page_size', String(pageSize));
+        if (page) queryParams.set('page', String(page));
+        const url = `${API_BASE_URL}/api/accounting/currencies/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
         const response = await fetch(url, {
             headers: getHeaders(),
         });
@@ -186,10 +186,12 @@ export const fxRateApi = {
     /**
      * Get all FX rates
      */
-    getAll: async (companyId = null) => {
-        const url = companyId
-            ? `${API_BASE_URL}/api/accounting/fx-rate/get-fxrates/?company_uuid=${companyId}`
-            : `${API_BASE_URL}/api/accounting/fx-rate/get-fxrates/`;
+    getAll: async (companyId = null, pageSize = 20, page = 1) => {
+        const queryParams = new URLSearchParams();
+        if (companyId) queryParams.set('company_id', companyId);
+        if (pageSize) queryParams.set('page_size', String(pageSize));
+        if (page) queryParams.set('page', String(page));
+        const url = `${API_BASE_URL}/api/accounting/fx-rate/get-fxrates/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
         const response = await fetch(url, {
             headers: getHeaders(),
         });
@@ -260,10 +262,12 @@ export const fiscalYearApi = {
     /**
      * Get all fiscal years
      */
-    getAll: async (companyId = null) => {
-        const url = companyId
-            ? `${API_BASE_URL}/api/accounting/fiscal-year/?company_uuid=${companyId}`
-            : `${API_BASE_URL}/api/accounting/fiscal-year/`;
+    getAll: async (companyId = null, pageSize = 20, page = 1) => {
+        const queryParams = new URLSearchParams();
+        if (companyId) queryParams.set('company_id', companyId);
+        if (pageSize) queryParams.set('page_size', String(pageSize));
+        if (page) queryParams.set('page', String(page));
+        const url = `${API_BASE_URL}/api/accounting/fiscal-year/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
         const response = await fetch(url, {
             headers: getHeaders(),
         });
@@ -336,10 +340,12 @@ export const fiscalPeriodApi = {
     /**
      * Get all fiscal periods
      */
-    getAll: async (companyId = null) => {
-        const url = companyId
-            ? `${API_BASE_URL}/api/accounting/fiscal-period/?company_uuid=${companyId}`
-            : `${API_BASE_URL}/api/accounting/fiscal-period/`;
+    getAll: async (companyId = null, pageSize = 20, page = 1) => {
+        const queryParams = new URLSearchParams();
+        if (companyId) queryParams.set('company_id', companyId);
+        if (pageSize) queryParams.set('page_size', String(pageSize));
+        if (page) queryParams.set('page', String(page));
+        const url = `${API_BASE_URL}/api/accounting/fiscal-period/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
         const response = await fetch(url, {
             headers: getHeaders(),
         });

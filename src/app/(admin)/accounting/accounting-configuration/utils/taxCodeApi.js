@@ -20,7 +20,7 @@ const handleApiError = async (response) => {
 };
 
 const withCompany = (companyId, extra = '') =>
-    `${companyId ? `?company_uuid=${companyId}` : ''}${extra ? `${companyId ? '&' : '?'}${extra}` : ''}`;
+    `${companyId ? `?company_id=${companyId}` : ''}${extra ? `${companyId ? '&' : '?'}${extra}` : ''}`;
 
 // Tax type enum (mirrors backend TaxType choices)
 export const TAX_TYPES = [
@@ -30,8 +30,8 @@ export const TAX_TYPES = [
 ];
 
 export const taxCodeApi = {
-    getAll: async (companyId = null) => {
-        const url = `${API_BASE_URL}/api/accounting/tax-codes/fetch/${withCompany(companyId)}`;
+    getAll: async (companyId = null, pageSize = 20, page = 1) => {
+        const url = `${API_BASE_URL}/api/accounting/tax-codes/fetch/${withCompany(companyId, `page_size=${pageSize}&page=${page}`)}`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },

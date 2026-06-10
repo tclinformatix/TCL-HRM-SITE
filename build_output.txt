@@ -1,0 +1,8 @@
+
+> nexora@0.1.0 build
+> tsc && next build
+
+  ▲ Next.js 14.2.6
+  - Environments: .env.local
+
+   Creating an optimized production build ...

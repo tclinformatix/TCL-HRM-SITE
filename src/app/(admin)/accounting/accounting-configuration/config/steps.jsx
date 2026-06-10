@@ -60,7 +60,8 @@ export const STEPS = [
         icon: 'solar:dollar-broken',
         Component: CurrencyTab,
         getStatus: async (cid) => {
-            const list = toArray(await currencyApi.getAll(cid));
+            const res = await currencyApi.getAll(cid);
+            const list = toArray(res?.results ?? res);
             return list.length
                 ? { status: 'configured', summary: `${list.length} ${list.length === 1 ? 'currency' : 'currencies'} defined` }
                 : { status: 'not-started', summary: 'No currency defined yet' };
@@ -75,7 +76,8 @@ export const STEPS = [
         icon: 'solar:settings-broken',
         Component: AccountingConfigTab,
         getStatus: async (cid) => {
-            const list = toArray(await accountingConfigApi.getConfigs(cid));
+            const res = await accountingConfigApi.getConfigs(cid);
+            const list = toArray(res?.results ?? res);
             if (!list.length) return { status: 'not-started', summary: 'Not configured' };
             const c = list[0];
             const parts = [c.coa_type, c.code_format].filter(Boolean);
@@ -92,7 +94,8 @@ export const STEPS = [
         optional: true,
         Component: FxRateTab,
         getStatus: async (cid) => {
-            const list = toArray(await fxRateApi.getAll(cid));
+            const res = await fxRateApi.getAll(cid);
+            const list = toArray(res?.results ?? res);
             return list.length
                 ? { status: 'configured', summary: `${list.length} rate(s)` }
                 : { status: 'optional', summary: 'Optional — for multi-currency postings' };
@@ -109,7 +112,8 @@ export const STEPS = [
         icon: 'solar:calendar-broken',
         Component: FiscalYearTab,
         getStatus: async (cid) => {
-            const list = toArray(await fiscalYearApi.getAll(cid));
+            const res = await fiscalYearApi.getAll(cid);
+            const list = toArray(res?.results ?? res);
             if (!list.length) return { status: 'not-started', summary: 'No fiscal year' };
             const active = list.find((y) => y.is_active);
             return active
@@ -126,7 +130,8 @@ export const STEPS = [
         icon: 'solar:calendar-date-broken',
         Component: FiscalPeriodTab,
         getStatus: async (cid) => {
-            const list = toArray(await fiscalPeriodApi.getAll(cid));
+            const res = await fiscalPeriodApi.getAll(cid);
+            const list = toArray(res?.results ?? res);
             if (!list.length) return { status: 'not-started', summary: 'No periods' };
             const open = list.filter((p) => p.status === 'OPEN').length;
             return open > 0
@@ -196,7 +201,8 @@ export const STEPS = [
         icon: 'solar:shield-check-broken',
         Component: SubLedgerPolicyStep,
         getStatus: async (cid) => {
-            const list = toArray(await subLedgerApi.getAll(cid)).filter((p) => p.is_active !== false);
+            const res = await subLedgerApi.getAll(cid);
+            const list = toArray(res?.results ?? res).filter((p) => p.is_active !== false);
             return list.length
                 ? { status: 'configured', summary: `${list.length} active policy${list.length === 1 ? '' : 's'}` }
                 : { status: 'not-started', summary: 'No policies configured' };
@@ -212,7 +218,8 @@ export const STEPS = [
         optional: true,
         Component: SubsidiaryEntityStep,
         getStatus: async (cid) => {
-            const list = toArray(await subsidiaryEntityApi.getAll(cid));
+            const res = await subsidiaryEntityApi.getAll(cid);
+            const list = toArray(res?.results ?? res);
             return list.length
                 ? { status: 'configured', summary: `${list.length} entit${list.length === 1 ? 'y' : 'ies'}` }
                 : { status: 'optional', summary: 'Auto-created with suppliers/customers' };
@@ -227,7 +234,8 @@ export const STEPS = [
         icon: 'solar:tag-price-broken',
         Component: TaxCodeStep,
         getStatus: async (cid) => {
-            const list = toArray(await taxCodeApi.getAll(cid));
+            const res = await taxCodeApi.getAll(cid);
+            const list = toArray(res?.results ?? res);
             return list.length
                 ? { status: 'configured', summary: `${list.length} tax code${list.length === 1 ? '' : 's'}` }
                 : { status: 'not-started', summary: 'No tax codes' };

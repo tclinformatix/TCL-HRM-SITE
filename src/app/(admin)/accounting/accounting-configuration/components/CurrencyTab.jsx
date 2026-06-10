@@ -16,6 +16,11 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
     const [submitting, setSubmitting] = useState(false);
     const [modalError, setModalError] = useState('');
 
+    // Pagination State
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
+    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+
     // Modal States
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
@@ -36,8 +41,14 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
 
         try {
             setLoading(true);
-            const data = await currencyApi.getAll(companyId);
-            setCurrencies(data);
+            const data = await currencyApi.getAll(companyId, pageSize, page);
+            const list = data?.results || [];
+            setCurrencies(list);
+            setPagination({
+                currentPage: data?.current_page || 1,
+                totalPage: data?.total_pages || 1,
+                totalRecords: data?.count || 0
+            });
         } catch (error) {
             showAlert(`Failed to load currencies: ${error.message}`, 'danger');
         } finally {
@@ -52,10 +63,14 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
     }
 
     useEffect(() => {
+        setPage(1);
+    }, [companyId]);
+
+    useEffect(() => {
         if (uiPermissions.canView && companyId) {
             fetchCurrencies();
         }
-    }, [uiPermissions.canView, companyId]);
+    }, [uiPermissions.canView, companyId, pageSize, page]);
 
     // Filter currencies based on search
     useEffect(() => {
@@ -196,10 +211,14 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
                 submitting={submitting}
                 onAddClick={() => handleShowModal('create')}
                 onHistoryClick={handleShowHistoryModal}
-                totalRecords={currencies.length}
+                totalRecords={pagination.totalRecords}
                 companyId={companyId}
                 companyOptions={companyOptions}
                 onCompanyChange={onCompanyChange}
+                pagination={pagination}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
             />
 
             {/* Currency Modal */}

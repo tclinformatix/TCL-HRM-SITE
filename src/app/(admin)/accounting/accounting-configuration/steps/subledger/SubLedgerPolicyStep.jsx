@@ -15,6 +15,11 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
+    // Pagination State
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
+    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
     const [selected, setSelected] = useState(null);
@@ -28,12 +33,18 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
         if (!companyId) return;
         try {
             setLoading(true);
-            const [policies, accs] = await Promise.all([
-                subLedgerApi.getAll(companyId),
+            const [policiesRes, accsRes] = await Promise.all([
+                subLedgerApi.getAll(companyId, pageSize, page),
                 accountApi.getAll(companyId).catch(() => []),
             ]);
+            const policies = policiesRes?.results || [];
             setItems(toArray(policies));
-            setAccounts(toArray(accs).filter((a) => a.is_active !== false));
+            setPagination({
+                currentPage: policiesRes?.current_page || 1,
+                totalPage: policiesRes?.total_pages || 1,
+                totalRecords: policiesRes?.count || 0
+            });
+            setAccounts(toArray(accsRes).filter((a) => a.is_active !== false));
         } catch (e) {
             showAlert(`Failed to load sub-ledger policies: ${e.message}`, 'danger');
         } finally {
@@ -42,9 +53,13 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
     };
 
     useEffect(() => {
+        setPage(1);
+    }, [companyId]);
+
+    useEffect(() => {
         if (uiPermissions.canView && companyId) fetchData();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uiPermissions.canView, companyId]);
+    }, [uiPermissions.canView, companyId, pageSize, page]);
 
     const accountLabel = (row) => {
         if (row.account_code || row.account_name) return `${row.account_code || ''}${row.account_code ? ' — ' : ''}${row.account_name || ''}`;
@@ -161,7 +176,11 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
                 emptyIcon="solar:shield-check-broken"
                 emptyTitle="No sub-ledger policies"
                 emptySubtitle="Define which control accounts must be tagged with a supplier, customer, etc."
-                footerNote={`Showing ${filtered.length} of ${items.length} policies`}
+                footerNote={`Showing ${filtered.length} of ${pagination.totalRecords} policies`}
+                pagination={pagination}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
             />
 
             <SubLedgerPolicyModal

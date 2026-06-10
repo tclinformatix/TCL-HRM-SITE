@@ -12,6 +12,7 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { useFiscalPeriodTableConfig } from '../hooks/useFiscalPeriodTableConfig';
+import PaginationBar from '@/components/PaginationBar';
 
 const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
     // State Management
@@ -23,6 +24,11 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions =
     const [submitting, setSubmitting] = useState(false);
     const [utilityData, setUtilityData] = useState(null);
     const [modalError, setModalError] = useState('');
+
+    // Pagination State
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
+    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -53,8 +59,14 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions =
 
         try {
             setLoading(true);
-            const data = await fiscalPeriodApi.getAll(companyId);
-            setFiscalPeriods(data);
+            const data = await fiscalPeriodApi.getAll(companyId, pageSize, page);
+            const list = data?.results || [];
+            setFiscalPeriods(list);
+            setPagination({
+                currentPage: data?.current_page || 1,
+                totalPage: data?.total_pages || 1,
+                totalRecords: data?.count || 0
+            });
         } catch (error) {
             showAlert(`Failed to load fiscal periods: ${error.message}`, 'danger');
         } finally {
@@ -69,11 +81,15 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions =
     }
 
     useEffect(() => {
+        setPage(1);
+    }, [companyId]);
+
+    useEffect(() => {
         if (uiPermissions.canView && companyId) {
             fetchFiscalPeriods();
             fetchUtilityData(companyId);
         }
-    }, [uiPermissions.canView, companyId]);
+    }, [uiPermissions.canView, companyId, pageSize, page]);
 
     // Filter fiscal periods
     useEffect(() => {
@@ -323,7 +339,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions =
                             {companyId && !loading && (
                                 <>
                                     Showing <span className="fw-semibold text-dark">{filteredFiscalPeriods.length}</span> of{' '}
-                                    <span className="fw-semibold text-dark">{fiscalPeriods.length}</span> fiscal periods
+                                    <span className="fw-semibold text-dark">{pagination.totalRecords}</span> fiscal periods
                                 </>
                             )}
                         </small>
@@ -376,6 +392,16 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions =
                                 : null
                         }
                     />
+                    {companyId && !loading && pagination.totalRecords > 0 && (
+                        <div className="p-3 border-top">
+                            <PaginationBar
+                                info={pagination}
+                                onPage={setPage}
+                                pageSize={pageSize}
+                                onPageSizeChange={setPageSize}
+                            />
+                        </div>
+                    )}
                 </CardBody>
             </Card>
 

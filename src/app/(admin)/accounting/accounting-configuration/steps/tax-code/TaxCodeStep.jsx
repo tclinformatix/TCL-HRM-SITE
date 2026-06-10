@@ -21,6 +21,11 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
+    // Pagination State
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
+    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
     const [selected, setSelected] = useState(null);
@@ -34,11 +39,17 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         if (!companyId) return;
         try {
             setLoading(true);
-            const [codes, accs] = await Promise.all([
-                taxCodeApi.getAll(companyId),
+            const [codesRes, accs] = await Promise.all([
+                taxCodeApi.getAll(companyId, pageSize, page),
                 accountApi.getAll(companyId).catch(() => []),
             ]);
+            const codes = codesRes?.results || [];
             setItems(toArray(codes));
+            setPagination({
+                currentPage: codesRes?.current_page || 1,
+                totalPage: codesRes?.total_pages || 1,
+                totalRecords: codesRes?.count || 0
+            });
             setAccounts(toArray(accs).filter((a) => a.is_active !== false));
         } catch (e) {
             showAlert(`Failed to load tax codes: ${e.message}`, 'danger');
@@ -48,9 +59,13 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     };
 
     useEffect(() => {
+        setPage(1);
+    }, [companyId]);
+
+    useEffect(() => {
         if (uiPermissions.canView && companyId) fetchData();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uiPermissions.canView, companyId]);
+    }, [uiPermissions.canView, companyId, pageSize, page]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -156,7 +171,11 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 emptyIcon="solar:tag-price-broken"
                 emptyTitle="No tax codes"
                 emptySubtitle="Create VAT and withholding (AIT) codes mapped to GL accounts."
-                footerNote={`Showing ${filtered.length} of ${items.length} tax codes`}
+                footerNote={`Showing ${filtered.length} of ${pagination.totalRecords} tax codes`}
+                pagination={pagination}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
             />
 
             <TaxCodeModal

@@ -6,6 +6,7 @@ import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/TableView';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import PaginationBar from '@/components/PaginationBar';
 
 const CurrencyTableSection = ({
     data = [],
@@ -22,7 +23,11 @@ const CurrencyTableSection = ({
     totalRecords = 0,
     companyId = '',
     companyOptions = [],
-    onCompanyChange = () => {}
+    onCompanyChange = () => {},
+    pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
+    pageSize = 20,
+    onPageChange = () => {},
+    onPageSizeChange = () => {}
 }) => {
     const activeFilterCount = 0; // No status or other filters for currency currently
     const canResetFilter = searchTerm;
@@ -163,6 +168,16 @@ const CurrencyTableSection = ({
                                 : null
                         }
                     />
+                    {companyId && !loading && totalRecords > 0 && (
+                        <div className="p-3 border-top">
+                            <PaginationBar
+                                info={pagination}
+                                onPage={onPageChange}
+                                pageSize={pageSize}
+                                onPageSizeChange={onPageSizeChange}
+                            />
+                        </div>
+                    )}
                 </CardBody>
             </Card>
         </>

@@ -78,11 +78,11 @@ const AccountingConfigPage = () => {
     const fetchUtilities = async () => {
         try {
             setLoadingUtils(true);
-            const data = await accountingUtilityApi.getUtils();
+            const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+            const data = await accountingUtilityApi.getUtils(urlCompanyId);
             const companyList = data.companies || [];
             setCompanies(companyList);
 
-            const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
             const hasUrlCompany = companyList.some(c => c.id.toString() === urlCompanyId?.toString());
 
             if (urlCompanyId && hasUrlCompany) {

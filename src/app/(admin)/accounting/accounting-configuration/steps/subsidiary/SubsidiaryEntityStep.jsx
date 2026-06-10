@@ -23,6 +23,11 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
+    // Pagination State
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
+    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
     const [selected, setSelected] = useState(null);
@@ -36,11 +41,17 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
         if (!companyId) return;
         try {
             setLoading(true);
-            const [entities, types] = await Promise.all([
-                subsidiaryEntityApi.getAll(companyId),
+            const [entitiesRes, types] = await Promise.all([
+                subsidiaryEntityApi.getAll(companyId, pageSize, page),
                 subsidiaryEntityApi.getEntityTypes().catch(() => []),
             ]);
+            const entities = entitiesRes?.results || [];
             setItems(toArray(entities));
+            setPagination({
+                currentPage: entitiesRes?.current_page || 1,
+                totalPage: entitiesRes?.total_pages || 1,
+                totalRecords: entitiesRes?.count || 0
+            });
             setEntityTypes(toArray(types));
         } catch (e) {
             showAlert(`Failed to load subsidiary entities: ${e.message}`, 'danger');
@@ -50,9 +61,13 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
     };
 
     useEffect(() => {
+        setPage(1);
+    }, [companyId]);
+
+    useEffect(() => {
         if (uiPermissions.canView && companyId) fetchData();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uiPermissions.canView, companyId]);
+    }, [uiPermissions.canView, companyId, pageSize, page]);
 
     const typeLabel = (val) => entityTypes.find((t) => t.value === val)?.label || val;
 
@@ -155,7 +170,11 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
                 emptyIcon="solar:users-group-rounded-broken"
                 emptyTitle="No subsidiary entities"
                 emptySubtitle="Suppliers/customers register automatically; add manual entries here when needed."
-                footerNote={`Showing ${filtered.length} of ${items.length} entities`}
+                footerNote={`Showing ${filtered.length} of ${pagination.totalRecords} entities`}
+                pagination={pagination}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
             />
 
             <SubsidiaryEntityModal

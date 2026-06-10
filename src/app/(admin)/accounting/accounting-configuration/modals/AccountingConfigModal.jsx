@@ -40,7 +40,7 @@ const AccountingConfigModal = ({
             try {
                 const [currenciesData, utilsData] = await Promise.all([
                     currencyApi.getAll(companyId),
-                    accountingUtilityApi.getUtils()
+                    accountingUtilityApi.getUtils(companyId)
                 ]);
                 setCurrencies(currenciesData);
                 setEntityTypes(utilsData.entity_types || []); // Add this

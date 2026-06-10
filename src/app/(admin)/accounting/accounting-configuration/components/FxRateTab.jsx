@@ -10,6 +10,7 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { useFxRateTableConfig } from '../hooks/useFxRateTableConfig'
+import PaginationBar from '@/components/PaginationBar'
 
 
 const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
@@ -22,6 +23,11 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
   const [filterCurrency, setFilterCurrency] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
+
+  // Pagination State
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
 
   // Modal States
   const [showModal, setShowModal] = useState(false)
@@ -41,8 +47,8 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
     if (!companyId) return
 
     try {
-      const data = await currencyApi.getAll(companyId)
-      setCurrencies(data)
+      const data = await currencyApi.getAll(companyId, 100, 1)
+      setCurrencies(data?.results || [])
     } catch (error) {
       console.error('Failed to fetch currencies:', error)
     }
@@ -54,8 +60,13 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
 
     try {
       setLoading(true)
-      const data = await fxRateApi.getAll(companyId)
-      setFxRates(data)
+      const data = await fxRateApi.getAll(companyId, pageSize, page)
+      setFxRates(data?.results || [])
+      setPagination({
+        currentPage: data?.current_page || 1,
+        totalPage: data?.total_pages || 1,
+        totalRecords: data?.count || 0
+      })
     } catch (error) {
       showAlert(`Failed to load FX rates: ${error.message}`, 'danger')
     } finally {
@@ -68,11 +79,15 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
   }
 
   useEffect(() => {
+    setPage(1)
+  }, [companyId])
+
+  useEffect(() => {
     if (uiPermissions.canView && companyId) {
       fetchCurrencies()
       fetchFxRates()
     }
-  }, [uiPermissions.canView, companyId])
+  }, [uiPermissions.canView, companyId, pageSize, page])
 
   // Filter FX rates
   useEffect(() => {
@@ -322,7 +337,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
               {companyId && !loading && (
                 <>
                   Showing <span className="fw-semibold text-dark">{filteredFxRates.length}</span> of{' '}
-                  <span className="fw-semibold text-dark">{fxRates.length}</span> FX rates
+                  <span className="fw-semibold text-dark">{pagination.totalRecords}</span> FX rates
                 </>
               )}
             </small>
@@ -376,6 +391,16 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
                 : null
             }
           />
+          {companyId && !loading && pagination.totalRecords > 0 && (
+            <div className="p-3 border-top">
+              <PaginationBar
+                info={pagination}
+                onPage={setPage}
+                pageSize={pageSize}
+                onPageSizeChange={setPageSize}
+              />
+            </div>
+          )}
         </CardBody>
       </Card>
 
