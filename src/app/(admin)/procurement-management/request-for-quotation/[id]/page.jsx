@@ -163,6 +163,18 @@ const RfqDetailsPage = () => {
     })
   }
 
+  // Handle select all / deselect all suppliers
+  const handleSelectAllSuppliers = useCallback((supplierIds, select) => {
+    setEditSelectedSupplierIds((prev) => {
+      if (select) {
+        const unique = new Set([...prev, ...supplierIds])
+        return Array.from(unique)
+      } else {
+        return prev.filter((id) => !supplierIds.includes(id))
+      }
+    })
+  }, [])
+
   const handleStartEditLine = (item) => {
     setEditingLineId(item.id)
     setEditLineQty(String(item.quantity || ''))
@@ -660,6 +672,7 @@ const RfqDetailsPage = () => {
                           items={supplierItems}
                           selectedIds={editSelectedSupplierIds}
                           onToggle={toggleSupplier}
+                          onSelectAll={handleSelectAllSuppliers}
                           placeholder="Search suppliers by name or code..."
                           disabled={submitting}
                           label="Selected Suppliers"

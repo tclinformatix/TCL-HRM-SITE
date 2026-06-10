@@ -143,6 +143,18 @@ const CreateRfqModal = ({
     })
   }
 
+  // Handle select all / deselect all suppliers
+  const handleSelectAllSuppliers = useCallback((supplierIds, select) => {
+    setSelectedSupplierIds((prev) => {
+      if (select) {
+        const unique = new Set([...prev, ...supplierIds])
+        return Array.from(unique)
+      } else {
+        return prev.filter((id) => !supplierIds.includes(id))
+      }
+    })
+  }, [])
+
   // Filtered suppliers search
   // Map suppliers to format expected by SearchableCheckboxList
   const supplierItems = useMemo(() => {
@@ -356,6 +368,7 @@ const CreateRfqModal = ({
                       items={supplierItems}
                       selectedIds={selectedSupplierIds}
                       onToggle={toggleSupplier}
+                      onSelectAll={handleSelectAllSuppliers}
                       placeholder="Search suppliers by name or code..."
                       disabled={submitting}
                       label="Selected Suppliers"
