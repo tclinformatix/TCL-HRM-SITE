@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Button, Table, Spinner, InputGroup, Form, Col, Row, Badge, Alert } from 'react-bootstrap'
+import { Table, Spinner, InputGroup, Form, Col, Row, Badge, Alert } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fxRateApi, currencyApi } from '../utils/accountingConfigApi'
 import FxRateModal from '../modals/FxRateModal'
@@ -238,14 +239,26 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
           </Col>
           <Col md={4} className="d-flex justify-content-end gap-2">
             {uiPermissions.canCreate && (
-              <Button variant="primary" onClick={() => handleShowModal('create')} disabled={submitting || currencies.length < 2}>
-                <IconifyIcon icon="solar:plus-broken" className="me-1" />
+              <Button
+                variant="primary"
+                onClick={() => handleShowModal('create')}
+                disabled={submitting || currencies.length < 2}
+                className="d-inline-flex align-items-center gap-1"
+                style={{ height: 38 }}
+              >
+                <IconifyIcon icon="solar:plus-broken" className="fs-16" />
                 Add FX Rate
               </Button>
             )}
             {uiPermissions.canAuditViewModel && (
-              <Button variant="secondary" onClick={handleShowHistoryModal} disabled={submitting}>
-                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+              <Button
+                variant="secondary"
+                onClick={handleShowHistoryModal}
+                disabled={submitting}
+                className="d-inline-flex align-items-center gap-1"
+                style={{ height: 38 }}
+              >
+                <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" />
                 History
               </Button>
             )}
@@ -272,8 +285,13 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
             {fxRates.length === 0 ? 'No foreign exchange rates have been configured yet.' : 'No FX rates match your search criteria.'}
           </p>
           {uiPermissions.canCreate && fxRates.length === 0 && currencies.length >= 2 && (
-            <Button variant="primary" onClick={() => handleShowModal('create')}>
-              <IconifyIcon icon="solar:plus-broken" className="me-1" />
+            <Button
+              variant="primary"
+              onClick={() => handleShowModal('create')}
+              className="d-inline-flex align-items-center gap-1"
+              style={{ height: 38 }}
+            >
+              <IconifyIcon icon="solar:plus-broken" className="fs-16" />
               Add First FX Rate
             </Button>
           )}

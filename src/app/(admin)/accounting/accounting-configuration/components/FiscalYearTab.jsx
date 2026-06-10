@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import {
-    Button, Table, Spinner, InputGroup, Form, Col, Row, Badge
+    Table, Spinner, InputGroup, Form, Col, Row, Badge
 } from 'react-bootstrap';
+import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { fiscalYearApi } from '../utils/accountingConfigApi';
 import FiscalYearModal from '../modals/FiscalYearModal';
@@ -247,8 +248,10 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                                 variant="primary"
                                 onClick={() => handleShowModal('create')}
                                 disabled={submitting}
+                                className="d-inline-flex align-items-center gap-1"
+                                style={{ height: 38 }}
                             >
-                                <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                <IconifyIcon icon="solar:plus-broken" className="fs-16" />
                                 Add Fiscal Year
                             </Button>
                         )}
@@ -257,8 +260,10 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                                 variant="secondary"
                                 onClick={handleShowHistoryModal}
                                 disabled={submitting}
+                                className="d-inline-flex align-items-center gap-1"
+                                style={{ height: 38 }}
                             >
-                                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                                <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" />
                                 History
                             </Button>
                         )}
@@ -278,8 +283,13 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId }) => {
                         }
                     </p>
                     {uiPermissions.canCreate && fiscalYears.length === 0 && (
-                        <Button variant="primary" onClick={() => handleShowModal('create')}>
-                            <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                        <Button
+                            variant="primary"
+                            onClick={() => handleShowModal('create')}
+                            className="d-inline-flex align-items-center gap-1"
+                            style={{ height: 38 }}
+                        >
+                            <IconifyIcon icon="solar:plus-broken" className="fs-16" />
                             Add First Fiscal Year
                         </Button>
                     )}

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import {
-    Button, Spinner, Col, Row, Badge, Card, CardHeader, CardBody, Alert
+    Spinner, Col, Row, Badge, Card, CardHeader, CardBody, Alert
 } from 'react-bootstrap';
+import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { accountingConfigApi } from '../utils/accountingConfigApi';
 import AccountingConfigModal from '../modals/AccountingConfigModal';
@@ -163,8 +164,10 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                             variant="primary"
                             onClick={() => handleShowModal('create')}
                             disabled={submitting}
+                            className="d-inline-flex align-items-center gap-1"
+                            style={{ height: 38 }}
                         >
-                            <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                            <IconifyIcon icon="solar:plus-broken" className="fs-16" />
                             Create Configuration
                         </Button>
                     )}
@@ -194,8 +197,10 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                             variant="primary"
                             onClick={() => handleShowModal('edit')}
                             disabled={submitting}
+                            className="d-inline-flex align-items-center gap-1"
+                            style={{ height: 38 }}
                         >
-                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                            <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                             Edit Configuration
                         </Button>
                     )}
@@ -204,8 +209,10 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                             variant="danger"
                             onClick={handleDelete}
                             disabled={submitting}
+                            className="d-inline-flex align-items-center gap-1"
+                            style={{ height: 38 }}
                         >
-                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" />
                             Delete
                         </Button>
                     )}
@@ -214,8 +221,10 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                             variant="secondary"
                             onClick={handleShowHistoryModal}
                             disabled={submitting}
+                            className="d-inline-flex align-items-center gap-1"
+                            style={{ height: 38 }}
                         >
-                            <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                            <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" />
                             History
                         </Button>
                     )}
