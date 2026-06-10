@@ -53,6 +53,11 @@ const RaisedRequisitionDetailsPage = () => {
   // State Management
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
+
+  const hasSignatories = useMemo(() => {
+    const details = record?.signatory_details || {}
+    return Object.keys(details).length > 0 && !!details['1']
+  }, [record])
   const [editMode, setEditMode] = useState(false)
   const [remarks, setRemarks] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -311,7 +316,7 @@ const RaisedRequisitionDetailsPage = () => {
         {record && (
           <Row className="gy-4">
             {/* Info Cards */}
-            <Col lg={8}>
+            <Col lg={12}>
               <Card className="border shadow-none h-100">
                 <CardBody className="p-4">
                   <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
@@ -388,23 +393,7 @@ const RaisedRequisitionDetailsPage = () => {
               </Card>
             </Col>
 
-            {/* Signatories panel */}
-            <Col lg={4}>
-              <SignatoryCard
-                signatory_details={record.signatory_details ?? {}}
-                signatory_history={record.signatory_history ?? {}}
-                objectId={record.id}
-                modelName="requisitionraisedforpo"
-                status={record.status}
-                uiPermissions={{
-                  ...can,
-                  canApprove: true,
-                  canReject: true,
-                  canSubmit: true,
-                }}
-                onActionSuccess={fetchDetails}
-              />
-            </Col>
+
 
             {/* Line Items Card */}
             <Col xs={12}>
@@ -496,6 +485,26 @@ const RaisedRequisitionDetailsPage = () => {
                 </CardBody>
               </Card>
             </Col>
+
+            {/* Signatories panel */}
+            {hasSignatories && (
+              <Col xs={12}>
+                <SignatoryCard
+                  signatory_details={record.signatory_details ?? {}}
+                  signatory_history={record.signatory_history ?? {}}
+                  objectId={record.id}
+                  modelName="requisitionraisedforpo"
+                  status={record.status}
+                  uiPermissions={{
+                    ...can,
+                    canApprove: true,
+                    canReject: true,
+                    canSubmit: true,
+                  }}
+                  onActionSuccess={fetchDetails}
+                />
+              </Col>
+            )}
           </Row>
         )}
 
