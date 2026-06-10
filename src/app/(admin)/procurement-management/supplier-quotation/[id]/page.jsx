@@ -255,8 +255,9 @@ const SupplierQuotationDetailsPage = () => {
 
   // Derived variables
   const isPending = record?.quotation_status === 'PENDING'
-  const canEdit = lineItemCan.update && isPending
-  const canDelete = lineItemCan.delete && isPending
+  const isViewed = record?.quotation_status === 'VIEWED'
+  const canEditLineItem = lineItemCan.update && (isPending || isViewed)
+  const canDeleteLineItem = lineItemCan.delete && isPending
 
   const items = useMemo(() => {
     if (!record) return []
@@ -274,8 +275,8 @@ const SupplierQuotationDetailsPage = () => {
     editLineNotes,
     setEditLineNotes,
     submitting,
-    canEdit,
-    canDelete,
+    canEdit: canEditLineItem,
+    canDelete: canDeleteLineItem,
     can: lineItemCan,
     handleSaveLine,
     handleCancelEditLine,
