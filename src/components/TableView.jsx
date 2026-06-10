@@ -128,7 +128,11 @@ const TableView = ({
           onClick={(e) => onRowClick?.(record, e)}>
           {showSerial && (
             <td className="text-muted" style={{ width: 40 }}>
-              {idx + srStartsFrom + 1}
+              {underlineColumn === 'serial' || underlineColumn === '#' ? (
+                <span className="row-hover-underline">{idx + srStartsFrom + 1}</span>
+              ) : (
+                idx + srStartsFrom + 1
+              )}
             </td>
           )}
 

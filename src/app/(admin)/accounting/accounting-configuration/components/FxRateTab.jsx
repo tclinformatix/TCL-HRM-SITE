@@ -1,16 +1,15 @@
 import { useState, useEffect } from 'react'
-import { Table, Spinner, InputGroup, Form, Col, Row, Badge, Alert } from 'react-bootstrap'
+import { Spinner, InputGroup, Form, Col, Row, Alert } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import TableView from '@/components/TableView'
 import { fxRateApi, currencyApi } from '../utils/accountingConfigApi'
 import FxRateModal from '../modals/FxRateModal'
-import DeleteConfirmModal from '../../../../../components/modals/DeleteConfirmModal'
-import HistoryViewModal from '../../../../../components/modals/HistoryViewModal'
-import formatDate from '@/utils/formatDate'
-import RecordHistoryModal from '../../../../../components/modals/RecordHistoryModal'
-import { formatNumber } from '@/utils/numberFormatter'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import { useFxRateTableConfig } from '../hooks/useFxRateTableConfig'
 
-const formatFxRate = (value) => formatNumber(value, { minimumFractionDigits: 6, maximumFractionDigits: 6 })
 
 const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
   // State Management
@@ -196,6 +195,14 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
     }
   }
 
+  const { columns, actions } = useFxRateTableConfig({
+    uiPermissions,
+    submitting,
+    handleShowModal,
+    handleShowDeleteModal,
+    handleShowRecordHistoryModal
+  })
+
   if (loading) {
     return (
       <div className="text-center py-5">
@@ -277,89 +284,39 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
       )}
 
       {/* FX Rate Table */}
-      {filteredFxRates.length === 0 ? (
-        <div className="text-center py-5">
-          <IconifyIcon icon="solar:card-transfer-broken" className="fs-48 text-muted mb-3" />
-          <h5 className="text-muted">No FX Rates Found</h5>
-          <p className="text-muted">
-            {fxRates.length === 0 ? 'No foreign exchange rates have been configured yet.' : 'No FX rates match your search criteria.'}
-          </p>
-          {uiPermissions.canCreate && fxRates.length === 0 && currencies.length >= 2 && (
-            <Button
-              variant="primary"
-              onClick={() => handleShowModal('create')}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38 }}
-            >
-              <IconifyIcon icon="solar:plus-broken" className="fs-16" />
-              Add First FX Rate
-            </Button>
-          )}
-        </div>
-      ) : (
-        <div className="table-responsive">
-          <Table className="align-middle text-nowrap table-hover mb-0">
-            <thead className="bg-light-subtle">
-              <tr>
-                <th>#</th>
-                <th>From Currency</th>
-                <th>To Currency</th>
-                <th>Exchange Rate</th>
-                <th>Date</th>
-                <th style={{ width: '120px' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredFxRates.map((rate, idx) => (
-                <tr key={rate.id}>
-                  <td>{idx + 1}</td>
-                  <td>
-                    <Badge bg="primary">{rate.from_currency_code}</Badge>
-                  </td>
-                  <td>
-                    <Badge bg="info">{rate.to_currency_code}</Badge>
-                  </td>
-                  <td className="fw-bold">{formatFxRate(rate.rate)}</td>
-                  <td>{formatDate(rate.date)}</td>
-                  <td>
-                    <div className="d-flex gap-1">
-                      <Button variant="soft-info" onClick={() => handleShowModal('view', rate)} title="View Details">
-                        <IconifyIcon icon="solar:eye-broken" />
-                      </Button>
-                      {uiPermissions.canUpdate && (
-                        <Button variant="soft-primary" onClick={() => handleShowModal('edit', rate)} disabled={submitting} title="Edit FX Rate">
-                          <IconifyIcon icon="solar:pen-2-broken" />
-                        </Button>
-                      )}
-                      {uiPermissions.canDelete && (
-                        <Button variant="soft-danger" onClick={() => handleShowDeleteModal(rate)} disabled={submitting} title="Delete FX Rate">
-                          <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                        </Button>
-                      )}
-                      {uiPermissions.canAuditView && (
-                        <Button
-                          variant="soft-secondary"
-                          onClick={() => handleShowRecordHistoryModal(rate)}
-                          disabled={false}
-                          title="View Edit Hostory">
-                          <IconifyIcon icon="solar:history-broken" />
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </div>
-      )}
+      <TableView
+        data={filteredFxRates}
+        columns={columns}
+        actions={actions}
+        loading={loading}
+        bordered
+        underlineColumn="serial"
+        onRowClick={(record) => handleShowModal('view', record)}
+        emptyText={
+          searchTerm || filterCurrency
+            ? 'No FX rates match your search criteria.'
+            : 'No foreign exchange rates have been configured yet.'
+        }
+        emptyAction={
+          uiPermissions.canCreate && fxRates.length === 0 && currencies.length >= 2
+            ? {
+                label: 'Add First FX Rate',
+                icon: 'solar:plus-broken',
+                variant: 'primary',
+                onClick: () => handleShowModal('create')
+              }
+            : null
+        }
+      />
 
       {/* Footer */}
-      <div className="p-3 border-top">
-        <span className="text-muted">
-          Showing {filteredFxRates.length} of {fxRates.length} FX rates
-        </span>
-      </div>
+      {!loading && filteredFxRates.length > 0 && (
+        <div className="p-3 border-top">
+          <span className="text-muted">
+            Showing {filteredFxRates.length} of {fxRates.length} FX rates
+          </span>
+        </div>
+      )}
 
       {/* FX Rate Modal */}
       <FxRateModal
