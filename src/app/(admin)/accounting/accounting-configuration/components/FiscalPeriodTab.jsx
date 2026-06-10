@@ -1,15 +1,16 @@
 import { useState, useEffect } from 'react';
 import {
-    Table, Spinner, InputGroup, Form, Col, Row, Badge
+    Spinner, InputGroup, Form, Col, Row
 } from 'react-bootstrap';
 import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import TableView from '@/components/TableView';
 import { accountingUtilityApi, fiscalPeriodApi } from '../utils/accountingConfigApi';
 import FiscalPeriodModal from '../modals/FiscalPeriodModal';
-import DeleteConfirmModal from '../../../../../components/modals/DeleteConfirmModal';
-import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
-import formatDate from '@/utils/formatDate';
-import RecordHistoryModal from '../../../../../components/modals/RecordHistoryModal';
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import { useFiscalPeriodTableConfig } from '../hooks/useFiscalPeriodTableConfig';
 
 const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
     // State Management
@@ -204,27 +205,14 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
         }
     };
 
-    const getStatusBadge = (fiscalPeriod) => {
-        // Handle status field from API (OPEN, CLOSED, etc.)
-        if (fiscalPeriod.status) {
-            if (fiscalPeriod.status === 'CLOSED') {
-                return <Badge bg="secondary">Closed</Badge>;
-            }
-            if (fiscalPeriod.status === 'OPEN') {
-                return <Badge bg="success">Open</Badge>;
-            }
-            return <Badge bg="info">{fiscalPeriod.status}</Badge>;
-        }
-
-        // Fallback to old boolean fields
-        if (fiscalPeriod.is_closed) {
-            return <Badge bg="secondary">Closed</Badge>;
-        }
-        if (fiscalPeriod.is_active) {
-            return <Badge bg="success">Active</Badge>;
-        }
-        return <Badge bg="info">Inactive</Badge>;
-    };
+    const { columns, actions } = useFiscalPeriodTableConfig({
+        uiPermissions,
+        submitting,
+        utilityData,
+        handleShowModal,
+        handleShowDeleteModal,
+        handleShowRecordHistoryModal
+    });
 
     if (loading) {
         return (
@@ -297,122 +285,38 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId }) => {
             </div>
 
             {/* Fiscal Period Table */}
-            {filteredFiscalPeriods.length === 0 ? (
-                <div className="text-center py-5">
-                    <IconifyIcon icon="solar:calendar-date-broken" className="fs-48 text-muted mb-3" />
-                    <h5 className="text-muted">No Fiscal Periods Found</h5>
-                    <p className="text-muted">
-                        {fiscalPeriods.length === 0
-                            ? 'No fiscal periods have been configured yet.'
-                            : 'No fiscal periods match your search criteria.'
+            <TableView
+                data={filteredFiscalPeriods}
+                columns={columns}
+                actions={actions}
+                loading={loading}
+                bordered
+                onRowClick={(record) => handleShowModal('view', record)}
+                emptyText={
+                    searchTerm || filterStatus
+                        ? 'No fiscal periods match your search criteria.'
+                        : 'No fiscal periods have been configured yet.'
+                }
+                emptyAction={
+                    uiPermissions.canCreate && fiscalPeriods.length === 0
+                        ? {
+                            label: 'Add First Fiscal Period',
+                            icon: 'solar:plus-broken',
+                            variant: 'primary',
+                            onClick: () => handleShowModal('create')
                         }
-                    </p>
-                    {uiPermissions.canCreate && fiscalPeriods.length === 0 && (
-                        <Button
-                            variant="primary"
-                            onClick={() => handleShowModal('create')}
-                            className="d-inline-flex align-items-center gap-1"
-                            style={{ height: 38 }}
-                        >
-                            <IconifyIcon icon="solar:plus-broken" className="fs-16" />
-                            Add First Fiscal Period
-                        </Button>
-                    )}
-                </div>
-            ) : (
-                <div className="table-responsive">
-                    <Table className="align-middle text-nowrap table-hover mb-0">
-                        <thead className="bg-light-subtle">
-                            <tr>
-                                <th>#</th>
-                                <th>Period Name</th>
-                                <th>Fiscal Year</th>
-                                <th>Start Date</th>
-                                <th>End Date</th>
-                                <th>Duration</th>
-                                <th>Status</th>
-                                <th style={{ width: '120px' }}>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filteredFiscalPeriods.map((fp, idx) => {
-                                const startDate = new Date(fp.start_date);
-                                const endDate = new Date(fp.end_date);
-                                const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
-
-                                return (
-                                    <tr key={fp.id}>
-                                        <td>{idx + 1}</td>
-                                        <td>
-                                            <strong>{fp.name || fp.period_name}</strong>
-                                        </td>
-                                        <td>
-                                            {(() => {
-                                                const fy = utilityData?.fiscal_years.find(e => e.id === fp.fiscal_year);
-                                                return fy ? `${formatDate(fy.start_date)} to ${formatDate(fy.end_date)}` : "N/A";
-                                            })()}
-                                        </td>
-                                        <td>{formatDate(fp.start_date)}</td>
-                                        <td>{formatDate(fp.end_date)}</td>
-                                        <td>
-                                            <small className="text-muted">{durationDays} days</small>
-                                        </td>
-                                        <td>{getStatusBadge(fp)}</td>
-                                        <td>
-                                            <div className="d-flex gap-1">
-                                                <Button
-                                                    variant="soft-info"
-                                                    onClick={() => handleShowModal('view', fp)}
-                                                    title="View Details"
-                                                >
-                                                    <IconifyIcon icon="solar:eye-broken" />
-                                                </Button>
-                                                {uiPermissions.canUpdate && !(fp.status === 'CLOSED') && (
-                                                    <Button
-                                                        variant="soft-primary"
-                                                        onClick={() => handleShowModal('edit', fp)}
-                                                        disabled={submitting}
-                                                        title="Edit Fiscal Period"
-                                                    >
-                                                        <IconifyIcon icon="solar:pen-2-broken" />
-                                                    </Button>
-                                                )}
-                                                { uiPermissions.canDelete && (fp.status === 'CLOSED') && (
-                                                    <Button
-                                                        variant="soft-danger"
-                                                        onClick={() => handleShowDeleteModal(fp)}
-                                                        disabled={submitting}
-                                                        title="Delete Fiscal Period"
-                                                    >
-                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                                    </Button>
-                                                )}
-                                               {uiPermissions.canAuditView && (
-                                                    <Button
-                                                        variant='soft-secondary'
-                                                        onClick={()=>handleShowRecordHistoryModal(fp)}
-                                                        disabled={false}
-                                                        title="View Edit Hostory"
-                                                    >
-                                                        <IconifyIcon icon="solar:history-broken" />
-                                                    </Button>
-                                                )} 
-                                            </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </Table>
-                </div>
-            )}
+                        : null
+                }
+            />
 
             {/* Footer */}
-            <div className="p-3 border-top">
-                <span className="text-muted">
-                    Showing {filteredFiscalPeriods.length} of {fiscalPeriods.length} fiscal periods
-                </span>
-            </div>
+            {!loading && filteredFiscalPeriods.length > 0 && (
+                <div className="p-3 border-top">
+                    <span className="text-muted">
+                        Showing {filteredFiscalPeriods.length} of {fiscalPeriods.length} fiscal periods
+                    </span>
+                </div>
+            )}
 
             {/* Fiscal Period Modal */}
             <FiscalPeriodModal
