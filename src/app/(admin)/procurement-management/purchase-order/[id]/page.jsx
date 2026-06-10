@@ -959,17 +959,19 @@ const PurchaseOrderDetailsPage = () => {
             </Col>
 
             {/* Line Items Card Component */}
-            <PurchaseOrderLineItemsSection
-              id={id}
-              companyId={activeCompanyId}
-              record={record}
-              items={items}
-              isEditable={isEditable}
-              creationMode={creationMode}
-              lineItemCan={lineItemCan}
-              formatCurrency={formatCurrency}
-              fetchDetails={fetchDetails}
-            />
+            {lineItemCan.view && (
+              <PurchaseOrderLineItemsSection
+                id={id}
+                companyId={activeCompanyId}
+                record={record}
+                items={items}
+                isEditable={isEditable}
+                creationMode={creationMode}
+                lineItemCan={lineItemCan}
+                formatCurrency={formatCurrency}
+                fetchDetails={fetchDetails}
+              />
+            )}
             {hasSignatories && (
               <Col xs={12}>
                 <SignatoryCard

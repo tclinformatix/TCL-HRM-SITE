@@ -730,37 +730,39 @@ const RfqDetailsPage = () => {
             </Col>
 
             {/* Line Items Table Section */}
-            <Col xs={12}>
-              <Card className="border shadow-none">
-                <CardBody className="p-4">
-                  <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-                    <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
-                      <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
-                      Line Items ({items.length})
-                    </h5>
-                    {lineItemCan.auditViewModel && (
-                      <Button
-                        variant="soft-secondary"
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={lineItemModelHistoryModal.show}
-                      >
-                        <IconifyIcon icon="solar:history-broken" className="me-1" />
-                        Model History
-                      </Button>
-                    )}
-                  </div>
-                  <TableView
-                    data={items}
-                    columns={columns}
-                    actions={tableActions}
-                    showSerial={false}
-                    bordered={true}
-                    emptyText="No line items found for this RFQ."
-                  />
-                </CardBody>
-              </Card>
-            </Col>
+            {lineItemCan.view && (
+              <Col xs={12}>
+                <Card className="border shadow-none">
+                  <CardBody className="p-4">
+                    <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                      <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
+                        <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
+                        Line Items ({items.length})
+                      </h5>
+                      {lineItemCan.auditViewModel && (
+                        <Button
+                          variant="soft-secondary"
+                          size="sm"
+                          className="d-inline-flex align-items-center text-nowrap"
+                          onClick={lineItemModelHistoryModal.show}
+                        >
+                          <IconifyIcon icon="solar:history-broken" className="me-1" />
+                          Model History
+                        </Button>
+                      )}
+                    </div>
+                    <TableView
+                      data={items}
+                      columns={columns}
+                      actions={tableActions}
+                      showSerial={false}
+                      bordered={true}
+                      emptyText="No line items found for this RFQ."
+                    />
+                  </CardBody>
+                </Card>
+              </Col>
+            )}
           </Row>
         )}
 
