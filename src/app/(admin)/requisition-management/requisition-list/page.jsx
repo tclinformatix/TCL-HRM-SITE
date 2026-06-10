@@ -475,10 +475,6 @@ const RequisitionListPage = () => {
         </Row>
 
         <style jsx global>{`
-          .requisition-list-table tbody tr:hover .requisition-no-link {
-            text-decoration: underline;
-            cursor: pointer;
-          }
           .req-search-input {
             width: 300px;
             max-width: 100%;

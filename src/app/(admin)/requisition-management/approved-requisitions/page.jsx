@@ -479,13 +479,7 @@ const ApprovedRequisitionsPage = () => {
           modelName="Requisition"
         />
 
-        <style jsx global>{`
-          .entity-list-row:hover .requisition-no-link {
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 2px;
-          }
-        `}</style>
+
       </>
     </PageAccessGuard>
   )
