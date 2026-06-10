@@ -3,7 +3,8 @@
 import { useParams, useSearchParams } from 'next/navigation'
 import { useRouter } from 'next/navigation'
 import { useCallback } from 'react'
-import { Card, CardBody, Col, Row, Button } from 'react-bootstrap'
+import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import BackButton from '@/components/BackButton'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -11,7 +12,6 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { useMemo } from 'react'
 import JournalDetailsTab from './component/JournalDetailsTab'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const JournalDetailsPage = () => {
   const { entryId } = useParams()
@@ -57,9 +57,7 @@ const JournalDetailsPage = () => {
   if (!entryId) {
     return (
       <>
-        <Button variant="outline-secondary" size="sm" onClick={handleBack}>
-          <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
-        </Button>
+        <BackButton onClick={handleBack} />
         <LoadingComponent subName="Accounting" title="Voucher Details" message="Invalid entry..." />
       </>
     )

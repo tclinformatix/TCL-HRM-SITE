@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { Button, Form, Spinner } from 'react-bootstrap'
+import { Form, Spinner } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmt, toOpt } from '../../../voucher-management/utils/helper'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'

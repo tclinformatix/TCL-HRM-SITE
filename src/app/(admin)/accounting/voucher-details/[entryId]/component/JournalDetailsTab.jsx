@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Table, Form, InputGroup, Spinner } from 'react-bootstrap'
+import { Row, Col, Card, CardBody, CardHeader, Badge, Table, Form, InputGroup, Spinner } from 'react-bootstrap'
+import Button from '@/components/AppButton'
+import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -306,9 +308,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         {/* ── Page Header ────────────────────────────────────────── */}
         <section className="d-flex align-items-center justify-content-between mb-3">
           <div className="d-flex align-items-center gap-3">
-            <Button variant="outline-secondary" size="sm" onClick={onBack}>
-              <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
-            </Button>
+            <BackButton onClick={onBack} />
             <h5 className="mb-0 fw-bold">Voucher No: {docNo}</h5>
           </div>
           <div className="d-flex align-items-center gap-2">

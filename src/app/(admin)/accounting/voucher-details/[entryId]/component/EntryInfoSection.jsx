@@ -1,7 +1,8 @@
 import { STATUS_COLORS, toOpt } from "../../../voucher-management/utils/helper";
 import formatDate from "@/utils/formatDate";
 import { useState, useCallback, useEffect } from "react";
-import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Alert } from "react-bootstrap";
+import { Row, Col, Card, CardBody, CardHeader, Badge, Spinner, Form, Alert } from "react-bootstrap";
+import Button from '@/components/AppButton'
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
 import { voucherApi } from "../../../voucher-management/utils/voucherApi";
