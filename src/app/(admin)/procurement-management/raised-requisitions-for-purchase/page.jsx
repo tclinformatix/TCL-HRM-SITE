@@ -462,12 +462,6 @@ const RaisedRequisitionsPage = () => {
           }}
           modelName="Raised Requisition"
         />
-
-        <style jsx global>{`
-          .requisition-no-link:hover {
-            text-decoration: underline !important;
-          }
-        `}</style>
       </>
     </PageAccessGuard>
   )

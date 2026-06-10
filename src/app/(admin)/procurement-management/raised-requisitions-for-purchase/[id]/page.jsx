@@ -16,6 +16,7 @@ import { useModal } from '@/hooks/useModalView'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { raisedRequisitionApi } from '../utils/raisedRequisitionApi'
+import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
 
 const RaisedRequisitionDetailsPage = () => {
   const { id } = useParams()
@@ -29,6 +30,11 @@ const RaisedRequisitionDetailsPage = () => {
     hasPermission,
   } = usePagePermissions('raised-requisitions-for-purchase', ['view', 'create', 'update', 'delete', 'audit-view'])
 
+  const {
+    loading: rfqPermissionsLoading,
+    hasPermission: hasRfqPermission,
+  } = usePagePermissions('request-for-quotation', ['create'])
+
   const can = useMemo(
     () => ({
       view: hasPermission('view'),
@@ -37,6 +43,11 @@ const RaisedRequisitionDetailsPage = () => {
       auditView: hasPermission('audit-view'),
     }),
     [hasPermission]
+  )
+
+  const canRaiseRfq = useMemo(
+    () => hasRfqPermission('create'),
+    [hasRfqPermission]
   )
 
   // State Management
@@ -52,6 +63,7 @@ const RaisedRequisitionDetailsPage = () => {
   // Modals state
   const deleteModal = useModal()
   const historyModal = useModal()
+  const raiseRfqModal = useModal()
 
   // Fetch details
   const fetchDetails = useCallback(async () => {
@@ -67,6 +79,14 @@ const RaisedRequisitionDetailsPage = () => {
       setLoading(false)
     }
   }, [id])
+
+  const handleRaiseRfqSuccess = useCallback((newRfq) => {
+    if (newRfq?.id) {
+      router.push(`/procurement-management/request-for-quotation/${newRfq.id}?company_id=${companyId}`)
+    } else {
+      fetchDetails()
+    }
+  }, [router, companyId, fetchDetails])
 
   useEffect(() => {
     fetchDetails()
@@ -158,12 +178,12 @@ const RaisedRequisitionDetailsPage = () => {
     return record.line_items || []
   }, [record])
 
-  if (permissionsLoading || loading) {
+  if (permissionsLoading || rfqPermissionsLoading || loading) {
     return (
       <LoadingComponent
         subName="Procurement Management"
         title="Raised Requisition Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
+        message={permissionsLoading || rfqPermissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
       />
     )
   }
@@ -200,6 +220,17 @@ const RaisedRequisitionDetailsPage = () => {
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {!editMode && (
                   <>
+                    {canRaiseRfq && record?.can_raise_for_rfq && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="d-inline-flex align-items-center text-nowrap"
+                        onClick={raiseRfqModal.show}
+                      >
+                        <IconifyIcon icon="solar:document-add-broken" className="me-1" />
+                        Raise RFQ
+                      </Button>
+                    )}
                     {canEdit && (
                       <Button
                         variant="warning"
@@ -487,11 +518,13 @@ const RaisedRequisitionDetailsPage = () => {
           modelName="Raised Requisition"
         />
 
-        <style jsx global>{`
-          .requisition-no-link:hover {
-            text-decoration: underline !important;
-          }
-        `}</style>
+        <CreateRfqModal
+          show={raiseRfqModal.open}
+          onHide={raiseRfqModal.hide}
+          companyId={companyId}
+          prefilledRequisitionId={record?.id}
+          onSuccess={handleRaiseRfqSuccess}
+        />
       </>
     </PageAccessGuard>
   )

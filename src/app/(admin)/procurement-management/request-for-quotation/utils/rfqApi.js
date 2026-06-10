@@ -222,4 +222,48 @@ export const rfqApi = {
     )
     return handleApiError(response)
   },
+<<<<<<< HEAD
+=======
+
+  /**
+   * Update RFQ Line Item (PATCH)
+   */
+  updateLineItem: async (lineItemId, data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/rfq/rfq-line-items/${lineItemId}/update/`,
+      {
+        method: 'PATCH',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Fetch audit history for a specific RFQ line item
+   */
+  getLineItemHistory: async (lineItemId) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/rfq/rfq-line-items/${lineItemId}/get-rfq-line-item-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Fetch audit model history for all RFQ line items
+   */
+  getLineItemModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/rfq/rfq-line-items/get-rfq-line-item-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+>>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
 }

@@ -12,10 +12,13 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import SearchableCheckboxList from '@/components/SearchableCheckboxList'
+import TableView from '@/components/TableView'
 import { useModal } from '@/hooks/useModalView'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
+import RfqStatusHistoryModal from '../components/RfqStatusHistoryModal'
 
 const RfqDetailsPage = () => {
   const { id } = useParams()
@@ -54,8 +57,17 @@ const RfqDetailsPage = () => {
   const [editSelectedSupplierIds, setEditSelectedSupplierIds] = useState([])
 
   // Options states for dropdowns
-  const [supplierOptions, setSupplierOptions] = useState([])
+  const [suppliers, setSuppliers] = useState([])
   const [termsOptions, setTermsOptions] = useState([])
+
+  // Format suppliers for SearchableCheckboxList
+  const supplierItems = useMemo(() => {
+    return suppliers.map((sup) => ({
+      id: String(sup.id),
+      name: sup.supplier_name,
+      subtitle: sup.supplier_code ? `Code: ${sup.supplier_code}` : 'Supplier',
+    }))
+  }, [suppliers])
 
   const [submitting, setSubmitting] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
@@ -65,6 +77,13 @@ const RfqDetailsPage = () => {
   const statusHistoryModal = useModal()
   const publishModal = useModal()
   const cancelModal = useModal()
+  const lineItemHistoryModal = useModal()
+  const lineItemModelHistoryModal = useModal()
+
+  const [historyLineItemId, setHistoryLineItemId] = useState(null)
+  const [editingLineId, setEditingLineId] = useState(null)
+  const [editLineQty, setEditLineQty] = useState('')
+  const [editLineDesc, setEditLineDesc] = useState('')
 
   // Fetch RFQ details
   const fetchDetails = useCallback(async (showPageLoader = true) => {
@@ -89,36 +108,8 @@ const RfqDetailsPage = () => {
     fetchDetails()
   }, [fetchDetails])
 
-  // Fetch dropdown utilities based on selected company
+  // Active company ID derived from props or record
   const activeCompanyId = companyId || record?.company_id || record?.company || ''
-
-  useEffect(() => {
-    if (!activeCompanyId) return
-    rfqApi
-      .getUtils({ company_id: activeCompanyId })
-      .then((data) => {
-        // Map suppliers
-        const rawSuppliers = data?.suppliers || []
-        setSupplierOptions(
-          rawSuppliers.map((s) => ({
-            value: String(s.id),
-            label: s.supplier_name,
-          }))
-        )
-
-        // Map terms and conditions
-        const rawTerms = data?.terms_and_conditions || []
-        setTermsOptions(
-          rawTerms.map((t) => ({
-            value: String(t.id),
-            label: t.title || t.name,
-          }))
-        )
-      })
-      .catch((err) => {
-        console.error('Failed to load edit configurations:', err)
-      })
-  }, [activeCompanyId, record])
 
   // Toggle edit mode and load current values
   const handleStartEdit = () => {
@@ -134,7 +125,88 @@ const RfqDetailsPage = () => {
       : []
     setEditSelectedSupplierIds(initialSuppliers)
 
+    // Lazily fetch edit configurations only when starting edit
+    if (activeCompanyId) {
+      rfqApi
+        .getUtils({ company_id: activeCompanyId })
+        .then((data) => {
+          // Map suppliers
+          const rawSuppliers = data?.suppliers || []
+          setSuppliers(rawSuppliers)
+
+          // Map terms and conditions
+          const rawTerms = data?.terms_and_conditions || []
+          setTermsOptions(
+            rawTerms.map((t) => ({
+              value: String(t.id),
+              label: t.title || t.name,
+            }))
+          )
+        })
+        .catch((err) => {
+          console.error('Failed to load edit configurations:', err)
+        })
+    }
+
     setEditMode(true)
+  }
+
+  // Toggle supplier checkbox state
+  const toggleSupplier = (supplierId) => {
+    setEditSelectedSupplierIds((prev) => {
+      const sId = String(supplierId)
+      if (prev.includes(sId)) {
+        return prev.filter((id) => id !== sId)
+      } else {
+        return [...prev, sId]
+      }
+    })
+  }
+
+  // Handle select all / deselect all suppliers
+  const handleSelectAllSuppliers = useCallback((supplierIds, select) => {
+    setEditSelectedSupplierIds((prev) => {
+      if (select) {
+        const unique = new Set([...prev, ...supplierIds])
+        return Array.from(unique)
+      } else {
+        return prev.filter((id) => !supplierIds.includes(id))
+      }
+    })
+  }, [])
+
+  const handleStartEditLine = (item) => {
+    setEditingLineId(item.id)
+    setEditLineQty(String(item.quantity || ''))
+    setEditLineDesc(item.description || '')
+  }
+
+  const handleCancelEditLine = () => {
+    setEditingLineId(null)
+    setEditLineQty('')
+    setEditLineDesc('')
+  }
+
+  const handleSaveLine = async (lineId) => {
+    if (!editLineQty || Number(editLineQty) <= 0) {
+      showToast('Quantity must be greater than zero.', 'danger')
+      return
+    }
+    setSubmitting(true)
+    try {
+      const payload = {
+        quantity: Number(editLineQty).toFixed(3),
+        description: editLineDesc || '',
+      }
+      await rfqApi.updateLineItem(lineId, payload)
+      showToast('Line item updated successfully.', 'success')
+      setEditingLineId(null)
+      fetchDetails(false)
+    } catch (err) {
+      showToast(err.message || 'Failed to update line item.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   // Save changes handler
@@ -255,6 +327,121 @@ const RfqDetailsPage = () => {
     if (!record) return []
     return record.line_items || []
   }, [record])
+
+  const columns = useMemo(() => [
+    {
+      key: 'line_no',
+      label: 'Line No',
+      width: '80px',
+      render: (val, record) => <span className="fw-semibold text-dark">{record.line_no}</span>
+    },
+    {
+      key: 'item_sku',
+      label: 'SKU',
+      render: (val, record) => <span className="font-monospace text-muted">{record.item_sku || '—'}</span>
+    },
+    {
+      key: 'item_name',
+      label: 'Item Name',
+      render: (val, record) => <span className="fw-medium text-dark">{record.item_name || '—'}</span>
+    },
+    {
+      key: 'quantity',
+      label: 'Quantity',
+      render: (val, record) => {
+        const isEditing = editingLineId === record.id
+        return isEditing ? (
+          <Form.Control
+            type="number"
+            step="0.001"
+            min="0.001"
+            size="sm"
+            value={editLineQty}
+            onChange={(e) => setEditLineQty(e.target.value)}
+            disabled={submitting}
+            style={{ width: '110px' }}
+            required
+          />
+        ) : (
+          <span className="fw-bold text-dark">{Number(record.quantity || 0).toFixed(3)}</span>
+        )
+      }
+    },
+    {
+      key: 'source_quantity',
+      label: 'Source Quantity',
+      render: (val, record) => <span className="text-muted">{Number(record.source_quantity || 0).toFixed(4)}</span>
+    },
+    {
+      key: 'source_type',
+      label: 'Source Type',
+      render: (val, record) => (
+        <Badge bg={record.source_type === 'REQUISITION' ? 'info' : 'secondary'} className="text-capitalize">
+          {record.source_type?.toLowerCase() || '—'}
+        </Badge>
+      )
+    },
+    {
+      key: 'description',
+      label: 'Description',
+      render: (val, record) => {
+        const isEditing = editingLineId === record.id
+        return isEditing ? (
+          <Form.Control
+            as="textarea"
+            rows={1}
+            size="sm"
+            value={editLineDesc}
+            onChange={(e) => setEditLineDesc(e.target.value)}
+            disabled={submitting}
+            placeholder="Enter description..."
+          />
+        ) : (
+          <span className="text-muted">{record.description || '—'}</span>
+        )
+      }
+    }
+  ], [editingLineId, editLineQty, editLineDesc, submitting])
+
+  const tableActions = useMemo(() => [
+    {
+      key: 'save',
+      label: 'Save',
+      icon: 'solar:diskette-broken',
+      variant: 'soft-success',
+      visibleWhen: (record) => editingLineId === record.id,
+      onClick: (record) => handleSaveLine(record.id),
+      disabled: submitting,
+    },
+    {
+      key: 'cancel',
+      label: 'Cancel',
+      icon: 'solar:close-circle-broken',
+      variant: 'soft-danger',
+      visibleWhen: (record) => editingLineId === record.id,
+      onClick: handleCancelEditLine,
+      disabled: submitting,
+    },
+    {
+      key: 'edit',
+      label: 'Edit Line',
+      icon: 'solar:pen-2-broken',
+      variant: 'soft-warning',
+      visibleWhen: (record) => editingLineId !== record.id && canEdit,
+      onClick: (record) => handleStartEditLine(record),
+    },
+    {
+      key: 'history',
+      label: 'Line Item History',
+      icon: 'solar:history-broken',
+      variant: 'soft-secondary',
+      visibleWhen: (record) => editingLineId !== record.id && can.auditView,
+      onClick: (record) => {
+        setHistoryLineItemId(record.id)
+        lineItemHistoryModal.show()
+      },
+    }
+  ], [editingLineId, submitting, canEdit, can.auditView])
 
   if (permissionsLoading || loading) {
     return (
@@ -481,18 +668,18 @@ const RfqDetailsPage = () => {
                       </Col>
 
                       <Col xs={12}>
-                        <Form.Group>
-                          <UniversalSearchableDropdown
-                            options={supplierOptions}
-                            value={editSelectedSupplierIds}
-                            label="Selected Suppliers"
-                            onChange={(e) => setEditSelectedSupplierIds(e.target.value)}
-                            placeholder="Select Suppliers..."
-                            isMulti={true}
-                            showIcon={false}
-                            required
-                          />
-                        </Form.Group>
+                        <SearchableCheckboxList
+                          items={supplierItems}
+                          selectedIds={editSelectedSupplierIds}
+                          onToggle={toggleSupplier}
+                          onSelectAll={handleSelectAllSuppliers}
+                          placeholder="Search suppliers by name or code..."
+                          disabled={submitting}
+                          label="Selected Suppliers"
+                          required
+                          emptyText="No suppliers available"
+                          labelText={`Selected: ${editSelectedSupplierIds.length} supplier${editSelectedSupplierIds.length !== 1 ? 's' : ''}`}
+                        />
                       </Col>
 
                       <Col xs={12}>
@@ -621,54 +808,31 @@ const RfqDetailsPage = () => {
             <Col xs={12}>
               <Card className="border shadow-none">
                 <CardBody className="p-4">
-                  <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
-                    Line Items ({items.length})
-                  </h5>
-                  <div className="table-responsive">
-                    <Table hover className="align-middle mb-0 table-nowrap">
-                      <thead className="table-light">
-                        <tr>
-                          <th style={{ width: '80px' }}>Line No</th>
-                          <th>SKU</th>
-                          <th>Item Name</th>
-                          <th>Quantity</th>
-                          <th>Source Quantity</th>
-                          <th>Source Type</th>
-                          <th>Description</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {items.length > 0 ? (
-                          items.map((item) => (
-                            <tr key={item.id}>
-                              <td className="fw-semibold text-dark">{item.line_no}</td>
-                              <td className="font-monospace text-muted">{item.item_sku || '—'}</td>
-                              <td className="fw-medium text-dark">{item.item_name || '—'}</td>
-                              <td>
-                                <span className="fw-bold text-dark">{Number(item.quantity || 0).toFixed(3)}</span>
-                              </td>
-                              <td>
-                                <span className="text-muted">{Number(item.source_quantity || 0).toFixed(4)}</span>
-                              </td>
-                              <td>
-                                <Badge bg={item.source_type === 'REQUISITION' ? 'info' : 'secondary'} className="text-capitalize">
-                                  {item.source_type?.toLowerCase() || '—'}
-                                </Badge>
-                              </td>
-                              <td className="text-muted">{item.description || '—'}</td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan={7} className="text-center py-4 text-muted">
-                              No line items found for this RFQ.
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </Table>
+                  <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                    <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
+                      <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
+                      Line Items ({items.length})
+                    </h5>
+                    {can.auditView && (
+                      <Button
+                        variant="soft-secondary"
+                        size="sm"
+                        className="d-inline-flex align-items-center text-nowrap"
+                        onClick={lineItemModelHistoryModal.show}
+                      >
+                        <IconifyIcon icon="solar:history-broken" className="me-1" />
+                        Model History
+                      </Button>
+                    )}
                   </div>
+                  <TableView
+                    data={items}
+                    columns={columns}
+                    actions={tableActions}
+                    showSerial={false}
+                    bordered={true}
+                    emptyText="No line items found for this RFQ."
+                  />
                 </CardBody>
               </Card>
             </Col>
@@ -680,7 +844,9 @@ const RfqDetailsPage = () => {
           show={publishModal.open}
           onHide={publishModal.hide}
           onConfirm={handlePublishConfirm}
-          title="Publish Request For Quotation"
+          actionName="Publish"
+          variant="success"
+          icon="solar:check-circle-broken"
           message="Are you sure you want to publish this Request For Quotation? Once published, suppliers will be notified."
           submitting={actionLoading}
         />
@@ -690,17 +856,19 @@ const RfqDetailsPage = () => {
           show={cancelModal.open}
           onHide={cancelModal.hide}
           onConfirm={handleCancelConfirm}
-          title="Cancel Request For Quotation"
+          actionName="Cancel"
+          variant="danger"
+          icon="solar:close-circle-broken"
           message="Are you sure you want to cancel this Request For Quotation? This action cannot be undone."
           submitting={actionLoading}
         />
 
         {/* Status History Modal */}
-        <RecordHistoryModal
+        <RfqStatusHistoryModal
           show={statusHistoryModal.open}
-          fetchData={() => rfqApi.getStatusHistory(id)}
           onHide={statusHistoryModal.hide}
-          modelName="RFQ Status History"
+          rfqId={id}
+          rfqNo={record?.rfq_no}
         />
 
         {/* History Modal */}
@@ -709,6 +877,22 @@ const RfqDetailsPage = () => {
           fetchData={() => rfqApi.getHistory(id)}
           onHide={historyModal.hide}
           modelName="RFQ Audit Logs"
+        />
+
+        {/* Line Item History Modal */}
+        <RecordHistoryModal
+          show={lineItemHistoryModal.open && !!historyLineItemId}
+          fetchData={() => rfqApi.getLineItemHistory(historyLineItemId)}
+          onHide={lineItemHistoryModal.hide}
+          modelName="RFQ Line Item Audit Logs"
+        />
+
+        {/* Line Item Model History Modal */}
+        <RecordHistoryModal
+          show={lineItemModelHistoryModal.open}
+          fetchData={() => rfqApi.getLineItemModelHistory()}
+          onHide={lineItemModelHistoryModal.hide}
+          modelName="RFQ Line Item Model Audit Logs"
         />
       </>
     </PageAccessGuard>

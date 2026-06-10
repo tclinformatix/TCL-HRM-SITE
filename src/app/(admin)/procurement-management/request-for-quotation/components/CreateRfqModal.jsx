@@ -14,6 +14,8 @@ const CreateRfqModal = ({
   onHide = () => {},
   companyId = '',
   onSuccess = () => {},
+  prefilledRequisitionId = null,
+  prefilledPoId = null,
 }) => {
   const [submitting, setSubmitting] = useState(false)
   const [loadingOptions, setLoadingOptions] = useState(false)
@@ -37,26 +39,6 @@ const CreateRfqModal = ({
   const [itemRequiredDeliveryDate, setItemRequiredDeliveryDate] = useState('')
   const [termsAndConditionsId, setTermsAndConditionsId] = useState('')
   const [autoPopulateLines, setAutoPopulateLines] = useState(true)
-
-  // Reset form states when modal opens/closes
-  useEffect(() => {
-    if (show) {
-      setCreationMode('')
-      setRaisedForPoId('')
-      setPoId('')
-      setSelectedSupplierIds([])
-      setDeadline('')
-      setDeliveryLocation('')
-      setNotes('')
-      setItemRequiredDeliveryDate('')
-      setTermsAndConditionsId('')
-      setAutoPopulateLines(true)
-      setSuppliers([])
-      setRequisitionOptions([])
-      setPurchaseOrderOptions([])
-      setTermsOptions([])
-    }
-  }, [show])
 
   // Load dropdown options based on selected mode and company
   const loadOptions = useCallback(async (mode) => {
@@ -101,6 +83,36 @@ const CreateRfqModal = ({
     }
   }, [companyId])
 
+  // Reset form states when modal opens/closes
+  useEffect(() => {
+    if (show) {
+      if (prefilledRequisitionId) {
+        setCreationMode('requisition')
+        setRaisedForPoId(String(prefilledRequisitionId))
+        loadOptions('requisition')
+      } else if (prefilledPoId) {
+        setCreationMode('po')
+        setPoId(String(prefilledPoId))
+        loadOptions('po')
+      } else {
+        setCreationMode('')
+        setRaisedForPoId('')
+        setPoId('')
+      }
+      setSelectedSupplierIds([])
+      setDeadline('')
+      setDeliveryLocation('')
+      setNotes('')
+      setItemRequiredDeliveryDate('')
+      setTermsAndConditionsId('')
+      setAutoPopulateLines(true)
+      setSuppliers([])
+      setRequisitionOptions([])
+      setPurchaseOrderOptions([])
+      setTermsOptions([])
+    }
+  }, [show, prefilledRequisitionId, prefilledPoId, loadOptions])
+
   // Handle mode changes
   const handleModeChange = (mode) => {
     setCreationMode(mode)
@@ -130,6 +142,18 @@ const CreateRfqModal = ({
       }
     })
   }
+
+  // Handle select all / deselect all suppliers
+  const handleSelectAllSuppliers = useCallback((supplierIds, select) => {
+    setSelectedSupplierIds((prev) => {
+      if (select) {
+        const unique = new Set([...prev, ...supplierIds])
+        return Array.from(unique)
+      } else {
+        return prev.filter((id) => !supplierIds.includes(id))
+      }
+    })
+  }, [])
 
   // Filtered suppliers search
   // Map suppliers to format expected by SearchableCheckboxList
@@ -246,27 +270,29 @@ const CreateRfqModal = ({
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
           {/* RFQ Creation Mode Dropdown */}
-          <div className="bg-light-subtle p-3 rounded border mb-3">
-            <Row className="g-3">
-              <Col md={12}>
-                <Form.Group className="mb-0">
-                  <UniversalSearchableDropdown
-                    options={[
-                      { label: 'Raise RFQ from Requisition', value: 'requisition' },
-                      { label: 'Raise RFQ from Purchase Order (PO)', value: 'po' }
-                    ]}
-                    value={creationMode}
-                    onChange={(e) => handleModeChange(e.target.value)}
-                    label="RFQ Creation Mode"
-                    placeholder="Select RFQ Creation Mode..."
-                    showIcon={false}
-                    required
-                    disabled={submitting}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-          </div>
+          {!prefilledRequisitionId && !prefilledPoId && (
+            <div className="bg-light-subtle p-3 rounded border mb-3">
+              <Row className="g-3">
+                <Col md={12}>
+                  <Form.Group className="mb-0">
+                    <UniversalSearchableDropdown
+                      options={[
+                        { label: 'Request from Raised Requisitions for PO', value: 'requisition' },
+                        { label: 'Request from Purchase Orders', value: 'po' }
+                      ]}
+                      value={creationMode}
+                      onChange={(e) => handleModeChange(e.target.value)}
+                      label="RFQ Creation Mode"
+                      placeholder="Select RFQ Creation Mode..."
+                      showIcon={false}
+                      required
+                      disabled={submitting}
+                    />
+                  </Form.Group>
+                </Col>
+              </Row>
+            </div>
+          )}
 
           {!creationMode && (
             <div className="text-center py-5 border border-dashed rounded bg-light">
@@ -285,7 +311,7 @@ const CreateRfqModal = ({
               ) : (
                 <Row className="g-3">
                   {/* Mode-specific source selection */}
-                  {creationMode === 'requisition' ? (
+                  {creationMode === 'requisition' && !prefilledRequisitionId && (
                     <Col md={12}>
                       <Form.Group>
                         <UniversalSearchableDropdown
@@ -300,7 +326,8 @@ const CreateRfqModal = ({
                         />
                       </Form.Group>
                     </Col>
-                  ) : (
+                  )}
+                  {creationMode === 'po' && !prefilledPoId && (
                     <Col md={6}>
                       <Form.Group>
                         <UniversalSearchableDropdown
@@ -341,6 +368,7 @@ const CreateRfqModal = ({
                       items={supplierItems}
                       selectedIds={selectedSupplierIds}
                       onToggle={toggleSupplier}
+                      onSelectAll={handleSelectAllSuppliers}
                       placeholder="Search suppliers by name or code..."
                       disabled={submitting}
                       label="Selected Suppliers"

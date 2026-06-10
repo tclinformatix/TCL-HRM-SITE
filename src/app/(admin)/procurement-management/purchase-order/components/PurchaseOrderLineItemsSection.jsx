@@ -383,7 +383,7 @@ const PurchaseOrderLineItemsSection = ({
                                     type="submit"
                                     disabled={submitting}
                                   >
-                                    <IconifyIcon icon="solar:check-read-broken" />
+                                    <IconifyIcon icon="solar:diskette-broken" />
                                   </Button>
                                   <Button
                                     variant="soft-danger"
@@ -425,16 +425,6 @@ const PurchaseOrderLineItemsSection = ({
                             {(lineItemCan.update || lineItemCan.auditView || (lineItemCan.delete && record?.status === 'DRAFT')) && (
                               <td className="text-center">
                                 <div className="d-flex justify-content-center gap-1">
-                                  {lineItemCan.auditView && (
-                                    <Button
-                                      variant="soft-secondary"
-                                      size="xs"
-                                      title="View Line Item History"
-                                      onClick={() => handleViewLineItemHistory(item.id)}
-                                    >
-                                      <IconifyIcon icon="solar:history-broken" />
-                                    </Button>
-                                  )}
                                   {lineItemCan.update && isEditable && (
                                     <Button
                                       variant="soft-warning"
@@ -453,6 +443,16 @@ const PurchaseOrderLineItemsSection = ({
                                       onClick={() => handleStartDeleteLineItem(item)}
                                     >
                                       <IconifyIcon icon={creationMode === 'direct' ? "solar:trash-bin-minimalistic-broken" : "solar:close-circle-broken"} />
+                                    </Button>
+                                  )}
+                                  {lineItemCan.auditView && (
+                                    <Button
+                                      variant="soft-secondary"
+                                      size="xs"
+                                      title="View Line Item History"
+                                      onClick={() => handleViewLineItemHistory(item.id)}
+                                    >
+                                      <IconifyIcon icon="solar:history-broken" />
                                     </Button>
                                   )}
                                 </div>
@@ -588,7 +588,7 @@ const PurchaseOrderLineItemsSection = ({
                               type="submit"
                               disabled={submitting}
                             >
-                              <IconifyIcon icon="solar:check-read-broken" />
+                              <IconifyIcon icon="solar:diskette-broken" />
                             </Button>
                             <Button
                               variant="soft-danger"

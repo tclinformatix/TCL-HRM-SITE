@@ -384,12 +384,6 @@ const PurchaseOrdersPage = () => {
             }
           }}
         />
-
-        <style jsx global>{`
-          .po-no-link:hover {
-            text-decoration: underline !important;
-          }
-        `}</style>
       </>
     </PageAccessGuard>
   )

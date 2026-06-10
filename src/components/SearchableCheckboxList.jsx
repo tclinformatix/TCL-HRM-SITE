@@ -14,8 +14,14 @@ const SearchableCheckboxList = ({
   items = [], // Array of { id, name, subtitle }
   selectedIds = [], // Array of string IDs
   onToggle, // Callback function (id) => void
+<<<<<<< HEAD
   placeholder = 'Search...',
   maxHeight = '240px',
+=======
+  onSelectAll, // Callback function (ids, select) => void
+  placeholder = 'Search...',
+  maxHeight = '280px',
+>>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
   disabled = false,
   label = '',
   required = false,
@@ -44,6 +50,17 @@ const SearchableCheckboxList = ({
 
   const showGroups = selectedIds.length > 0 && !search
 
+<<<<<<< HEAD
+=======
+  const allFilteredSelected = useMemo(() => {
+    return filteredItems.length > 0 && filteredItems.every((item) => selectedIds.includes(String(item.id)))
+  }, [filteredItems, selectedIds])
+
+  const noneFilteredSelected = useMemo(() => {
+    return filteredItems.every((item) => !selectedIds.includes(String(item.id)))
+  }, [filteredItems, selectedIds])
+
+>>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
   const formatId = (id) => {
     const idStr = String(id)
     // If it's a UUID (length 36, contains hyphens)
@@ -53,6 +70,25 @@ const SearchableCheckboxList = ({
     return idStr
   }
 
+<<<<<<< HEAD
+=======
+  const handleBulkSelect = (select) => {
+    if (disabled) return
+    const targetIds = filteredItems.map((item) => String(item.id))
+    if (onSelectAll) {
+      onSelectAll(targetIds, select)
+    } else {
+      // Fallback: update individual items
+      targetIds.forEach((id) => {
+        const isSelected = selectedIds.includes(id)
+        if (select !== isSelected) {
+          onToggle(id)
+        }
+      })
+    }
+  }
+
+>>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
   const renderItem = (item, isSelected) => {
     const formattedId = formatId(item.id)
     return (
@@ -136,6 +172,43 @@ const SearchableCheckboxList = ({
         )}
       </div>
 
+<<<<<<< HEAD
+=======
+      {/* Control Bar (Select All / Deselect All) */}
+      {!disabled && filteredItems.length > 0 && !(allFilteredSelected && noneFilteredSelected) && (
+        <div className="control-bar-wrapper d-flex align-items-center justify-content-between mb-2 px-2 py-1 bg-light rounded-2 border">
+          <span className="control-bar-count text-muted fs-11 fw-medium">
+            {search
+              ? `Found ${filteredItems.length} of ${items.length}`
+              : `Showing ${filteredItems.length} option${filteredItems.length !== 1 ? 's' : ''}`}
+          </span>
+          <div className="d-flex align-items-center gap-2">
+            {!allFilteredSelected && (
+              <button
+                type="button"
+                className="control-bar-btn select-all text-primary"
+                onClick={() => handleBulkSelect(true)}
+              >
+                Select All
+              </button>
+            )}
+            {!allFilteredSelected && !noneFilteredSelected && (
+              <span className="control-bar-separator">|</span>
+            )}
+            {!noneFilteredSelected && (
+              <button
+                type="button"
+                className="control-bar-btn deselect-all text-danger"
+                onClick={() => handleBulkSelect(false)}
+              >
+                Deselect All
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+>>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
       {/* List Container */}
       <div
         className="scrollable-list-container custom-scrollable-container"
@@ -152,6 +225,7 @@ const SearchableCheckboxList = ({
                   <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-14 me-2" />
                   Selected ({selectedIds.length})
                 </span>
+<<<<<<< HEAD
                 {selectedIds.length > 0 && !disabled && (
                   <button
                     type="button"
@@ -165,6 +239,8 @@ const SearchableCheckboxList = ({
                     Deselect All
                   </button>
                 )}
+=======
+>>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
               </div>
               {selectedList.map((item) => renderItem(item, true))}
 
@@ -245,12 +321,53 @@ const SearchableCheckboxList = ({
           background-color: #f1f5f9;
         }
 
+<<<<<<< HEAD
+=======
+        .control-bar-wrapper {
+          border: 1px solid #e2e8f0 !important;
+          background-color: #f8fafc !important;
+        }
+        .control-bar-count {
+          color: #64748b !important;
+        }
+        .control-bar-btn {
+          background: none;
+          border: none;
+          padding: 2px 6px;
+          font-size: 10.5px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          border-radius: 4px;
+          transition: all 0.15s ease;
+        }
+        .control-bar-btn:hover {
+          background-color: rgba(0, 0, 0, 0.04);
+        }
+        .control-bar-btn.select-all:hover {
+          color: var(--bs-primary-hover) !important;
+        }
+        .control-bar-btn.deselect-all:hover {
+          color: #b91c1c !important;
+        }
+        .control-bar-separator {
+          color: #cbd5e1;
+          font-size: 11px;
+          user-select: none;
+        }
+
+>>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
         .scrollable-list-container {
           border: 1px solid #e2e8f0 !important;
           border-radius: 8px !important;
           padding: 10px 12px !important;
           background-color: #ffffff;
           box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02) !important;
+<<<<<<< HEAD
+=======
+          scrollbar-width: thin;
+          scrollbar-color: #cbd5e1 #f8fafc;
+>>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
         }
 
         .group-header {
@@ -358,7 +475,11 @@ const SearchableCheckboxList = ({
         }
 
         .custom-scrollable-container::-webkit-scrollbar {
+<<<<<<< HEAD
           width: 5px;
+=======
+          width: 6px;
+>>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
         }
         .custom-scrollable-container::-webkit-scrollbar-track {
           background: #f8fafc;
@@ -370,10 +491,18 @@ const SearchableCheckboxList = ({
         }
         .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
           background: #94a3b8;
+<<<<<<< HEAD
+=======
+          border-radius: 4px;
+>>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
         }
       `}</style>
     </Form.Group>
   )
 }
 
+<<<<<<< HEAD
 export default SearchableCheckboxList
+=======
+export default SearchableCheckboxList
+>>>>>>> f568093dfb5749da649a7ccd7b9d978796518aa8
