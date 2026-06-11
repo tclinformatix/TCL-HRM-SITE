@@ -676,6 +676,12 @@ export const MENU_ITEMS = [
         url: '/accounting/voucher-management',
         parentKey: 'accounting',
       },
+      {
+        key: 'accounting-reports',
+        label: 'Financial Reports',
+        url: '/accounting/accounting-reports',
+        parentKey: 'accounting',
+      },
     ],
   },
   {
