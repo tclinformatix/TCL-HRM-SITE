@@ -16,6 +16,7 @@ import { useModal } from '@/hooks/useModalView'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { comparativeStatementApi } from '../utils/comparativeStatementApi'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
 const ComparativeStatementDetailsPage = () => {
   const { id } = useParams()
@@ -279,6 +280,15 @@ const ComparativeStatementDetailsPage = () => {
     )
   }
 
+  // Options for Award All Supplier Dropdown
+  const awardAllOptions = useMemo(() => {
+    if (!record?.compared_quotations_info) return []
+    return record.compared_quotations_info.map((q) => ({
+      value: String(q.id),
+      label: `${q.supplier_name} (${q.quotation_no})`,
+    }))
+  }, [record])
+
   if (permissionsLoading || loading) {
     return (
       <LoadingComponent
@@ -288,15 +298,6 @@ const ComparativeStatementDetailsPage = () => {
       />
     )
   }
-
-  // Options for Award All Supplier Dropdown
-  const awardAllOptions = useMemo(() => {
-    if (!record?.compared_quotations_info) return []
-    return record.compared_quotations_info.map((q) => ({
-      value: String(q.id),
-      label: `${q.supplier_name} (${q.quotation_no})`,
-    }))
-  }, [record])
 
   return (
     <PageAccessGuard featureName="comparative-statement" requiredAction="view">
