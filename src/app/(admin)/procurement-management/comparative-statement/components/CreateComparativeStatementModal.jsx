@@ -9,14 +9,10 @@ import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import { showToast } from '@/utils/toast'
 import { comparativeStatementApi } from '../utils/comparativeStatementApi'
 
-const CreateComparativeStatementModal = ({
-  show = false,
-  onHide = () => {},
-  companyId = '',
-  onSuccess = () => {},
-}) => {
+const CreateComparativeStatementModal = ({ show = false, onHide = () => {}, companyId = '', onSuccess = () => {} }) => {
   const [submitting, setSubmitting] = useState(false)
   const [loadingOptions, setLoadingOptions] = useState(false)
+  const [loadingQuotations, setLoadingQuotations] = useState(false)
 
   // Options from API
   const [rfqs, setRfqs] = useState([])
@@ -34,7 +30,7 @@ const CreateComparativeStatementModal = ({
     try {
       const data = await comparativeStatementApi.getUtils({ company_id: companyId })
       setRfqs(data?.request_for_quotations || [])
-      setSupplierQuotations(data?.supplier_quotations || [])
+      setSupplierQuotations([])
     } catch (err) {
       showToast(err.message || 'Failed to load options for company.', 'danger')
     } finally {
@@ -64,32 +60,44 @@ const CreateComparativeStatementModal = ({
     }))
   }, [rfqs])
 
-  // Find selected RFQ's number to filter quotations
-  const selectedRfqNo = useMemo(() => {
-    return rfqs.find((r) => String(r.id) === String(rfqId))?.rfq_no || ''
-  }, [rfqs, rfqId])
-
-  // Filter supplier quotations for selected RFQ
-  const filteredQuotations = useMemo(() => {
-    if (!selectedRfqNo) return []
-    return supplierQuotations.filter(
-      (sq) => sq.quotation_no && sq.quotation_no.includes(selectedRfqNo)
-    )
-  }, [supplierQuotations, selectedRfqNo])
+  // Fetch quotations for the selected RFQ
+  const fetchQuotationsForRfq = useCallback(
+    async (selectedRfqId) => {
+      if (!companyId || !selectedRfqId) {
+        setSupplierQuotations([])
+        return
+      }
+      setLoadingQuotations(true)
+      try {
+        const data = await comparativeStatementApi.getUtils({
+          company_id: companyId,
+          rfq_id: selectedRfqId,
+        })
+        setSupplierQuotations(data?.supplier_quotations || [])
+      } catch (err) {
+        showToast(err.message || 'Failed to load supplier quotations for selected RFQ.', 'danger')
+        setSupplierQuotations([])
+      } finally {
+        setLoadingQuotations(false)
+      }
+    },
+    [companyId],
+  )
 
   // Map to SearchableCheckboxList format
   const quotationItems = useMemo(() => {
-    return filteredQuotations.map((sq) => ({
+    return supplierQuotations.map((sq) => ({
       id: String(sq.id),
       name: sq.quotation_no,
       subtitle: 'Supplier Quotation',
     }))
-  }, [filteredQuotations])
+  }, [supplierQuotations])
 
-  // Reset selected quotations when RFQ changes
+  // Reset selected quotations and fetch quotations when RFQ changes
   const handleRfqChange = (val) => {
     setRfqId(val)
     setSelectedQuotationIds([])
+    fetchQuotationsForRfq(val)
   }
 
   // Toggle quotation selection
@@ -188,18 +196,25 @@ const CreateComparativeStatementModal = ({
               {/* Quotations Checklist */}
               {rfqId && (
                 <Col md={12}>
-                  <SearchableCheckboxList
-                    items={quotationItems}
-                    selectedIds={selectedQuotationIds}
-                    onToggle={toggleQuotation}
-                    onSelectAll={handleSelectAllQuotations}
-                    placeholder="Search quotations..."
-                    disabled={submitting}
-                    label="Supplier Quotations to Compare"
-                    required
-                    emptyText="No quotations found for the selected RFQ"
-                    labelText={`Selected: ${selectedQuotationIds.length} quotation${selectedQuotationIds.length !== 1 ? 's' : ''}`}
-                  />
+                  {loadingQuotations ? (
+                    <div className="text-center py-4">
+                      <Spinner size="sm" className="text-primary mb-2" />
+                      <div className="text-muted fs-12">Loading quotations...</div>
+                    </div>
+                  ) : (
+                    <SearchableCheckboxList
+                      items={quotationItems}
+                      selectedIds={selectedQuotationIds}
+                      onToggle={toggleQuotation}
+                      onSelectAll={handleSelectAllQuotations}
+                      placeholder="Search quotations..."
+                      disabled={submitting}
+                      label="Supplier Quotations to Compare"
+                      required
+                      emptyText="No quotations found for the selected RFQ"
+                      labelText={`Selected: ${selectedQuotationIds.length} quotation${selectedQuotationIds.length !== 1 ? 's' : ''}`}
+                    />
+                  )}
                 </Col>
               )}
 

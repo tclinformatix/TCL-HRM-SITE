@@ -56,13 +56,16 @@ export const comparativeStatementApi = {
   getUtils: async (params = {}) => {
     const queryParams = new URLSearchParams()
     const companyId = params.companyId || params.company_id
+    const rfqId = params.rfqId || params.rfq_id
+
     if (companyId) queryParams.set('company_id', companyId)
+    if (rfqId) queryParams.set('rfq_id', rfqId)
 
     const response = await fetch(
       `${API_BASE_URL}/api/procurement/utils/comparision-cs/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
       {
         headers: getHeaders(),
-      }
+      },
     )
     return handleApiError(response)
   },
@@ -88,12 +91,9 @@ export const comparativeStatementApi = {
       params.set(queryKey, String(value))
     })
 
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/comparisons/fetch/?${params.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/fetch/?${params.toString()}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -101,14 +101,11 @@ export const comparativeStatementApi = {
    * Create Comparative Statement (CS)
    */
   create: async (data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/comparisons/create/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/create/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
     return handleApiError(response)
   },
 
@@ -116,12 +113,9 @@ export const comparativeStatementApi = {
    * Fetch details of a specific Comparative Statement by ID
    */
   getDetails: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/detail/`,
-      {
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/detail/`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -129,14 +123,11 @@ export const comparativeStatementApi = {
    * Award all lines to a supplier
    */
   awardAllToSupplier: async (id, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/award-all-to-supplier/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/award-all-to-supplier/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
     return handleApiError(response)
   },
 
@@ -144,14 +135,11 @@ export const comparativeStatementApi = {
    * Award single RFQ line
    */
   awardLine: async (id, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/award-line/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/award-line/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
     return handleApiError(response)
   },
 
@@ -159,13 +147,10 @@ export const comparativeStatementApi = {
    * Submit Comparative Statement
    */
   submit: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/submit/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/submit/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -173,13 +158,10 @@ export const comparativeStatementApi = {
    * Re-draft Comparative Statement
    */
   reDraft: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/re-draft/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/re-draft/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -187,13 +169,10 @@ export const comparativeStatementApi = {
    * Resubmit Comparative Statement (points to submit endpoint)
    */
   resubmit: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/submit/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/submit/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -201,12 +180,9 @@ export const comparativeStatementApi = {
    * Get record-level audit history for a comparative statement
    */
   getHistory: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/get-comparision-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/get-comparision-history/`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -214,12 +190,9 @@ export const comparativeStatementApi = {
    * Get model-level audit history for comparative statements
    */
   getModelHistory: async () => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/comparisons/get-comparision-model-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/get-comparision-model-history/`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 }

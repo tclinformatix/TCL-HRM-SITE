@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Badge, Spinner, Form, Table, Modal } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Badge, Spinner, Form, Modal } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -26,10 +26,16 @@ const ComparativeStatementDetailsPage = () => {
   const searchParams = useSearchParams()
   const companyId = searchParams.get('company_id') || ''
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions(
-    'comparative-statement',
-    ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'resubmit', 're-draft']
-  )
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('comparative-statement', [
+    'view',
+    'create',
+    'update',
+    'audit-view',
+    'audit-view-model',
+    'submit',
+    'resubmit',
+    're-draft',
+  ])
 
   const can = useMemo(
     () => ({
@@ -41,7 +47,7 @@ const ComparativeStatementDetailsPage = () => {
       resubmit: hasPermission('resubmit'),
       reDraft: hasPermission('re-draft'),
     }),
-    [hasPermission]
+    [hasPermission],
   )
 
   // State Management
@@ -67,17 +73,7 @@ const ComparativeStatementDetailsPage = () => {
 
   const [activeAwardLine, setActiveAwardLine] = useState(null)
   const [awardLineNotes, setAwardLineNotes] = useState('')
-  const [viewMode, setViewMode] = useState('card')
-
-  useEffect(() => {
-    if (record?.compared_quotations_info) {
-      if (record.compared_quotations_info.length > 3) {
-        setViewMode('table')
-      } else {
-        setViewMode('card')
-      }
-    }
-  }, [record])
+  const [viewMode, setViewMode] = useState('table')
 
   // Fetch details
   const fetchDetails = useCallback(
@@ -98,7 +94,7 @@ const ComparativeStatementDetailsPage = () => {
         }
       }
     },
-    [id]
+    [id],
   )
 
   useEffect(() => {
@@ -219,8 +215,6 @@ const ComparativeStatementDetailsPage = () => {
     )
   }
 
-
-
   // Options for Award All Supplier Dropdown
   const awardAllOptions = useMemo(() => {
     if (!record?.compared_quotations_info) return []
@@ -229,8 +223,6 @@ const ComparativeStatementDetailsPage = () => {
       label: `${q.supplier_name} (${q.quotation_no})`,
     }))
   }, [record])
-
-
 
   if (permissionsLoading || loading) {
     return (
@@ -255,9 +247,7 @@ const ComparativeStatementDetailsPage = () => {
               <div className="d-flex align-items-center gap-3 flex-nowrap">
                 <BackButton
                   onClick={() => {
-                    router.push(
-                      `/procurement-management/comparative-statement?company_id=${companyId}`
-                    )
+                    router.push(`/procurement-management/comparative-statement?company_id=${companyId}`)
                   }}
                 />
                 <div>
@@ -268,55 +258,30 @@ const ComparativeStatementDetailsPage = () => {
 
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {record?.can_submit && can.submit && (
-                  <Button
-                    variant="success"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={submitModal.show}
-                  >
+                  <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={submitModal.show}>
                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                     Submit
                   </Button>
                 )}
                 {record?.can_re_draft && can.reDraft && (
-                  <Button
-                    variant="warning"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={reDraftModal.show}
-                  >
+                  <Button variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={reDraftModal.show}>
                     <IconifyIcon icon="solar:restart-broken" className="me-1" />
                     Re-Draft
                   </Button>
                 )}
                 {record?.can_re_submit && can.resubmit && (
-                  <Button
-                    variant="success"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={resubmitModal.show}
-                  >
+                  <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={resubmitModal.show}>
                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                     Resubmit
                   </Button>
                 )}
                 {can.auditView && (
                   <>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={historyModal.show}
-                    >
+                    <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={historyModal.show}>
                       <IconifyIcon icon="solar:history-broken" className="me-1" />
                       Model History
                     </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={recordHistory.show}
-                    >
+                    <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
                       <IconifyIcon icon="solar:history-broken" className="me-1" />
                       History
                     </Button>
@@ -341,16 +306,12 @@ const ComparativeStatementDetailsPage = () => {
                   <Row className="gy-3">
                     <Col sm={6}>
                       <span className="text-muted d-block small">CS Number</span>
-                      <span className="fw-semibold font-monospace text-dark fs-14">
-                        {record.comparison_no || '—'}
-                      </span>
+                      <span className="fw-semibold font-monospace text-dark fs-14">{record.comparison_no || '—'}</span>
                     </Col>
 
                     <Col sm={6}>
                       <span className="text-muted d-block small">RFQ Number</span>
-                      <span className="fw-semibold font-monospace text-dark fs-14">
-                        {record.rfq_no || '—'}
-                      </span>
+                      <span className="fw-semibold font-monospace text-dark fs-14">{record.rfq_no || '—'}</span>
                     </Col>
 
                     <Col sm={4}>
@@ -377,25 +338,19 @@ const ComparativeStatementDetailsPage = () => {
 
                     <Col sm={6}>
                       <span className="text-muted d-block small">Created At</span>
-                      <span className="text-dark fw-medium">
-                        {record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}
-                      </span>
+                      <span className="text-dark fw-medium">{record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}</span>
                     </Col>
 
                     {record.last_updated_at && (
                       <Col sm={6}>
                         <span className="text-muted d-block small">Last Updated At</span>
-                        <span className="text-dark fw-medium">
-                          {new Date(record.last_updated_at).toLocaleString('en-GB')}
-                        </span>
+                        <span className="text-dark fw-medium">{new Date(record.last_updated_at).toLocaleString('en-GB')}</span>
                       </Col>
                     )}
 
                     {record.rejection_reason && (
                       <Col xs={12}>
-                        <span className="text-muted d-block small text-danger fw-semibold">
-                          Rejection Reason
-                        </span>
+                        <span className="text-muted d-block small text-danger fw-semibold">Rejection Reason</span>
                         <span className="text-danger fw-medium">{record.rejection_reason}</span>
                       </Col>
                     )}
@@ -420,12 +375,14 @@ const ComparativeStatementDetailsPage = () => {
                 </h5>
                 <Row className="g-3">
                   {record.compared_quotations_info.map((q, idx) => {
-                    const colSize = record.compared_quotations_info.length === 1 ? 12 : record.compared_quotations_info.length === 2 ? 6 : 4;
-                    const colors = ['primary', 'success', 'info', 'purple'];
-                    const variant = colors[idx % colors.length];
+                    const colSize = record.compared_quotations_info.length === 1 ? 12 : record.compared_quotations_info.length === 2 ? 6 : 4
+                    const colors = ['primary', 'success', 'info', 'purple']
+                    const variant = colors[idx % colors.length]
                     return (
                       <Col key={q.id} xs={12} sm={6} lg={colSize}>
-                        <Card className="shadow-sm h-100 bg-white rounded-3" style={{ border: '1px solid var(--bs-border-color)', borderLeft: `4px solid var(--bs-${variant})` }}>
+                        <Card
+                          className="shadow-sm h-100 bg-white rounded-3"
+                          style={{ border: '1px solid var(--bs-border-color)', borderLeft: `4px solid var(--bs-${variant})` }}>
                           <CardBody className="p-3 d-flex justify-content-between align-items-center">
                             <div className="flex-grow-1 min-w-0 me-2">
                               <span className="text-muted fs-11 text-uppercase fw-semibold d-block text-truncate mb-1" title={q.supplier_name}>
@@ -437,17 +394,17 @@ const ComparativeStatementDetailsPage = () => {
                                   maximumFractionDigits: 2,
                                 })}
                               </h3>
-                              <span className="text-secondary font-monospace fs-11">
-                                Quote: {q.quotation_no}
-                              </span>
+                              <span className="text-secondary font-monospace fs-11">Quote: {q.quotation_no}</span>
                             </div>
-                            <div className={`avatar-md bg-${variant}-subtle text-${variant} rounded-3 d-flex align-items-center justify-content-center`} style={{ width: '42px', height: '42px', minWidth: '42px' }}>
+                            <div
+                              className={`avatar-md bg-${variant}-subtle text-${variant} rounded-3 d-flex align-items-center justify-content-center`}
+                              style={{ width: '42px', height: '42px', minWidth: '42px' }}>
                               <IconifyIcon icon="solar:bill-list-bold-duotone" className="fs-22" />
                             </div>
                           </CardBody>
                         </Card>
                       </Col>
-                    );
+                    )
                   })}
                 </Row>
               </Col>
@@ -459,7 +416,10 @@ const ComparativeStatementDetailsPage = () => {
                 <CardBody className="p-4">
                   <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                     <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
-                      <IconifyIcon icon={viewMode === 'card' ? 'solar:widget-broken' : 'solar:list-arrow-down-broken'} className="text-primary fs-20" />
+                      <IconifyIcon
+                        icon={viewMode === 'card' ? 'solar:widget-broken' : 'solar:list-arrow-down-broken'}
+                        className="text-primary fs-20"
+                      />
                       Comparison Grid
                     </h5>
                     <div className="d-flex align-items-center gap-3 flex-wrap">
@@ -469,25 +429,19 @@ const ComparativeStatementDetailsPage = () => {
                           <button
                             type="button"
                             className={`btn btn-sm d-inline-flex align-items-center px-3 py-1 rounded-pill border-0 shadow-none ${
-                              viewMode === 'card'
-                                ? 'bg-white text-primary shadow-sm fw-semibold'
-                                : 'bg-transparent text-secondary fw-medium'
+                              viewMode === 'card' ? 'bg-white text-primary shadow-sm fw-semibold' : 'bg-transparent text-secondary fw-medium'
                             }`}
                             style={{ fontSize: '13.5px', transition: 'all 0.2s ease-in-out' }}
-                            onClick={() => setViewMode('card')}
-                          >
+                            onClick={() => setViewMode('card')}>
                             Card View
                           </button>
                           <button
                             type="button"
                             className={`btn btn-sm d-inline-flex align-items-center px-3 py-1 rounded-pill border-0 shadow-none ${
-                              viewMode === 'table'
-                                ? 'bg-white text-primary shadow-sm fw-semibold'
-                                : 'bg-transparent text-secondary fw-medium'
+                              viewMode === 'table' ? 'bg-white text-primary shadow-sm fw-semibold' : 'bg-transparent text-secondary fw-medium'
                             }`}
                             style={{ fontSize: '13.5px', transition: 'all 0.2s ease-in-out' }}
-                            onClick={() => setViewMode('table')}
-                          >
+                            onClick={() => setViewMode('table')}>
                             Table View
                           </button>
                         </div>
@@ -499,8 +453,7 @@ const ComparativeStatementDetailsPage = () => {
                           size="sm"
                           className="d-inline-flex align-items-center gap-1 shadow-none"
                           onClick={awardAllModal.show}
-                          disabled={!record.compared_quotations_info?.length}
-                        >
+                          disabled={!record.compared_quotations_info?.length}>
                           <IconifyIcon icon="solar:cup-first-broken" className="fs-16" />
                           Award All Items
                         </Button>
@@ -570,11 +523,7 @@ const ComparativeStatementDetailsPage = () => {
         {/* Model History Modal */}
         <HistoryViewModal
           show={historyModal.open}
-          fetchData={() =>
-            comparativeStatementApi.getModelHistory
-              ? comparativeStatementApi.getModelHistory()
-              : Promise.resolve([])
-          }
+          fetchData={() => (comparativeStatementApi.getModelHistory ? comparativeStatementApi.getModelHistory() : Promise.resolve([]))}
           onHide={historyModal.hide}
           modelName="Comparative Statement Model History"
         />
@@ -582,11 +531,7 @@ const ComparativeStatementDetailsPage = () => {
         {/* Record History Modal */}
         <RecordHistoryModal
           show={recordHistory.open}
-          fetchData={() =>
-            comparativeStatementApi.getHistory
-              ? comparativeStatementApi.getHistory(id)
-              : Promise.resolve([])
-          }
+          fetchData={() => (comparativeStatementApi.getHistory ? comparativeStatementApi.getHistory(id) : Promise.resolve([]))}
           onHide={recordHistory.hide}
           modelName="Comparative Statement"
         />
@@ -659,12 +604,8 @@ const ComparativeStatementDetailsPage = () => {
 
                   <Col md={12}>
                     <span className="text-muted d-block small">Award To Supplier</span>
-                    <span className="text-dark fw-semibold fs-14">
-                      {activeAwardLine.supplier_name}
-                    </span>
-                    <small className="text-muted d-block font-monospace fs-11 mt-0.5">
-                      Quote: {activeAwardLine.quotation_no}
-                    </small>
+                    <span className="text-dark fw-semibold fs-14">{activeAwardLine.supplier_name}</span>
+                    <small className="text-muted d-block font-monospace fs-11 mt-0.5">Quote: {activeAwardLine.quotation_no}</small>
                   </Col>
 
                   <Col md={12}>

@@ -3,13 +3,7 @@
 import { Card, Row, Col, Badge, Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
-export default function ComparisonGridCards({
-  record,
-  can,
-  setActiveAwardLine,
-  setAwardLineNotes,
-  awardLineModal,
-}) {
+export default function ComparisonGridCards({ record, can, setActiveAwardLine, setAwardLineNotes, awardLineModal }) {
   const getCheapestSupplierId = (row) => {
     let cheapestSupplierId = null
     let minPrice = Infinity
@@ -47,7 +41,7 @@ export default function ComparisonGridCards({
       setAwardLineNotes('')
       awardLineModal.show()
     } else {
-      const q = record.compared_quotations_info.find(qi => String(qi.supplier_id) === String(supplierId))
+      const q = record.compared_quotations_info.find((qi) => String(qi.supplier_id) === String(supplierId))
       const priceInfo = row.supplier_prices?.[supplierId]
       const quoteLineId = priceInfo?.quotation_line_id || priceInfo?.supplier_quotation_line_id || priceInfo?.id
 
@@ -88,12 +82,8 @@ export default function ComparisonGridCards({
             {/* Card Header: Item info */}
             <Card.Header className="bg-light py-2.5 px-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
               <div className="d-flex align-items-center gap-2">
-                <span className="badge bg-secondary-subtle text-secondary fs-11 px-2 py-1 border border-secondary-subtle">
-                  L.No {item.line_no}
-                </span>
-                <span className="fw-semibold text-dark fs-14">
-                  {item.item_name}
-                </span>
+                <span className="badge bg-secondary-subtle text-secondary fs-11 px-2 py-1 border border-secondary-subtle">L.No {item.line_no}</span>
+                <span className="fw-semibold text-dark fs-14">{item.item_name}</span>
               </div>
               <div className="d-flex align-items-center gap-1 fs-13 text-secondary">
                 <IconifyIcon icon="solar:box-broken" className="fs-16" />
@@ -125,22 +115,18 @@ export default function ComparisonGridCards({
                           borderLeft: isAwarded
                             ? '4px solid var(--bs-success)'
                             : isCheapest
-                            ? '4px solid var(--bs-primary)'
-                            : '1px solid var(--bs-border-color)'
-                        }}
-                      >
+                              ? '4px solid var(--bs-primary)'
+                              : '1px solid var(--bs-border-color)',
+                        }}>
                         {/* Status indicators */}
                         <div className="d-flex align-items-start justify-content-between gap-1 mb-2">
                           <div className="d-flex flex-column">
-                            <span className="text-dark fw-bold fs-13">
-                              {supplier.supplier_name}
-                            </span>
-                            <small className="text-muted font-monospace fs-10">
-                              {supplier.quotation_no}
-                            </small>
+                            <span className="text-dark fw-bold fs-13">{supplier.supplier_name}</span>
+                            <small className="text-muted font-monospace fs-10">{supplier.quotation_no}</small>
                           </div>
                           {isCheapest && (
-                            <Badge bg="primary-subtle" className="text-primary fs-10 px-2 py-0.5 fw-medium">
+                            <Badge bg="success" className="text-white fs-11 px-2 py-1 fw-bold shadow-sm d-inline-flex align-items-center gap-0.5">
+                              <IconifyIcon icon="solar:cup-first-bold" className="fs-13" />
                               Lowest Price
                             </Badge>
                           )}
@@ -152,7 +138,7 @@ export default function ComparisonGridCards({
                             <div>
                               <div className="d-flex align-items-baseline gap-1">
                                 <span className="text-muted fs-11">Unit:</span>
-                                <span className="fs-18 fw-bold text-dark">
+                                <span className={`fs-18 fw-bold ${isCheapest ? 'text-success' : 'text-dark'}`}>
                                   {Number(priceInfo.unit_price || priceInfo.rate || priceInfo || 0).toLocaleString('en-US', {
                                     minimumFractionDigits: 2,
                                     maximumFractionDigits: 3,
@@ -162,10 +148,13 @@ export default function ComparisonGridCards({
                               <div className="text-muted fs-11 mt-1">
                                 Total Price:{' '}
                                 <span className="fw-semibold text-dark">
-                                  {Number(priceInfo.line_total || priceInfo.total || (Number(priceInfo) * Number(item.quantity || 0))).toLocaleString('en-US', {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })}
+                                  {Number(priceInfo.line_total || priceInfo.total || Number(priceInfo) * Number(item.quantity || 0)).toLocaleString(
+                                    'en-US',
+                                    {
+                                      minimumFractionDigits: 2,
+                                      maximumFractionDigits: 2,
+                                    },
+                                  )}
                                 </span>
                               </div>
                             </div>
@@ -183,8 +172,7 @@ export default function ComparisonGridCards({
                                   variant="success"
                                   size="sm"
                                   className="w-100 fs-12 fw-semibold d-inline-flex align-items-center justify-content-center gap-1"
-                                  disabled={true}
-                                >
+                                  disabled={true}>
                                   <IconifyIcon icon="solar:cup-first-bold" className="fs-15" />
                                   Awarded
                                 </Button>
@@ -193,8 +181,7 @@ export default function ComparisonGridCards({
                                   size="sm"
                                   title="Clear Award"
                                   className="px-2 d-inline-flex align-items-center justify-content-center"
-                                  onClick={() => handleAwardClick(item, supplier.supplier_id, true)}
-                                >
+                                  onClick={() => handleAwardClick(item, supplier.supplier_id, true)}>
                                   <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-15" />
                                 </Button>
                               </div>
@@ -204,15 +191,16 @@ export default function ComparisonGridCards({
                                 size="sm"
                                 className="w-100 fs-12 fw-semibold d-inline-flex align-items-center justify-content-center gap-1"
                                 disabled={!priceInfo}
-                                onClick={() => handleAwardClick(item, supplier.supplier_id, false)}
-                              >
+                                onClick={() => handleAwardClick(item, supplier.supplier_id, false)}>
                                 <IconifyIcon icon="solar:cup-first-broken" className="fs-15" />
                                 Award Item
                               </Button>
                             )
                           ) : (
                             isAwarded && (
-                              <Badge bg="success-subtle" className="text-success border border-success-subtle w-100 py-1.5 px-2.5 fs-11 text-center fw-semibold">
+                              <Badge
+                                bg="success-subtle"
+                                className="text-success border border-success-subtle w-100 py-1.5 px-2.5 fs-11 text-center fw-semibold">
                                 <IconifyIcon icon="solar:cup-first-bold" className="me-1 align-middle fs-13" />
                                 Awarded
                               </Badge>

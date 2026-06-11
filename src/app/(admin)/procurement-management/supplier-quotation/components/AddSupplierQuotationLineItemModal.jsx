@@ -23,10 +23,16 @@ const AddSupplierQuotationLineItemModal = ({
 
   // Map available RFQ line items to options format
   const rfqItemOptions = useMemo(() => {
-    return availableRfqLineItems.map((item) => ({
-      value: String(item.id),
-      label: `${item.item_name || 'Unnamed Item'} (${item.item_sku || 'No SKU'}) - Required Qty: ${Number(item.quantity || 0).toFixed(3)}`,
-    }))
+    return availableRfqLineItems.map((item) => {
+      const val = String(item.id || item.rfq_line_item_id || item.rfq_line_item || '')
+      const name = item.item_name || item.item?.name || item.name || 'Unnamed Item'
+      const sku = item.item_sku || item.item?.sku || item.sku || 'No SKU'
+      const qty = item.quantity || item.requested_quantity || item.ordered_quantity || 0
+      return {
+        value: val,
+        label: `${name} (${sku}) - Required Qty: ${Number(qty).toFixed(3)}`,
+      }
+    })
   }, [availableRfqLineItems])
 
   // Reset form fields when modal opens

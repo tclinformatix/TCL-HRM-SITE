@@ -17,7 +17,6 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 
 import { supplierQuotationApi } from '../utils/supplierQuotationApi'
-import { rfqApi } from '../../request-for-quotation/utils/rfqApi'
 import { useSupplierQuotationDetailTableConfig } from '../hooks/useSupplierQuotationDetailTableConfig'
 import AddSupplierQuotationLineItemModal from '../components/AddSupplierQuotationLineItemModal'
 
@@ -63,7 +62,7 @@ const SupplierQuotationDetailsPage = () => {
   // State Management
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [rfqLineItems, setRfqLineItems] = useState([])
+  const [availableRfqLineItems, setAvailableRfqLineItems] = useState([])
 
   // Modal loaders
   const [submitting, setSubmitting] = useState(false)
@@ -89,17 +88,24 @@ const SupplierQuotationDetailsPage = () => {
   const [editLineUnitPrice, setEditLineUnitPrice] = useState('')
   const [editLineNotes, setEditLineNotes] = useState('')
 
-  // Fetch RFQ Line Items
-  const fetchRfqLineItems = useCallback(async (rfqId) => {
-    if (!rfqId) return
-    try {
-      const res = await rfqApi.getDetails(rfqId)
-      const rfqData = res?.data || res
-      setRfqLineItems(rfqData?.line_items || [])
-    } catch (err) {
-      console.error('Failed to load RFQ line items:', err)
-    }
-  }, [])
+  // Fetch Available RFQ Line Items for Supplier Quotation Dropdown
+  const fetchAvailableRfqLineItems = useCallback(
+    async (rfqId) => {
+      if (!rfqId || !companyId || !id) return
+      try {
+        const res = await supplierQuotationApi.getLineItemUtils({
+          company_id: companyId,
+          rfq_id: rfqId,
+          supplier_quotation_id: id,
+        })
+        const items = Array.isArray(res) ? res : res?.rfq_lines || []
+        setAvailableRfqLineItems(items)
+      } catch (err) {
+        console.error('Failed to load RFQ line items:', err)
+      }
+    },
+    [companyId, id],
+  )
 
   // Fetch Supplier Quotation details
   const fetchDetails = useCallback(
@@ -113,7 +119,7 @@ const SupplierQuotationDetailsPage = () => {
         const data = res?.data || res
         setRecord(data)
         if (data?.rfq) {
-          fetchRfqLineItems(data.rfq)
+          fetchAvailableRfqLineItems(data.rfq)
         }
       } catch (err) {
         showToast(err.message || 'Failed to load supplier quotation details.', 'danger')
@@ -123,7 +129,7 @@ const SupplierQuotationDetailsPage = () => {
         }
       }
     },
-    [id, fetchRfqLineItems],
+    [id, fetchAvailableRfqLineItems],
   )
 
   useEffect(() => {
@@ -276,14 +282,6 @@ const SupplierQuotationDetailsPage = () => {
     if (!record) return []
     return record.line_items || []
   }, [record])
-
-  const quotedRfqLineItemIds = useMemo(() => {
-    return items.map((item) => String(item.rfq_line_item))
-  }, [items])
-
-  const availableRfqLineItems = useMemo(() => {
-    return rfqLineItems.filter((rfqItem) => !quotedRfqLineItemIds.includes(String(rfqItem.id)))
-  }, [rfqLineItems, quotedRfqLineItemIds])
 
   const { columns, actions: tableActions } = useSupplierQuotationDetailTableConfig({
     editingLineId,
