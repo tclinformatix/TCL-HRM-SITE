@@ -10,7 +10,7 @@ const StepCard = ({ step, state, onOpen }) => {
     const status = state?.status || 'loading';
     const summary = state?.summary;
     const done = status === 'configured' || status === 'optional';
-    const disabled = status === 'pending';
+    const disabled = status === 'pending' || status === 'permission-denied';
 
     return (
         <Card className="mb-2 shadow-sm">
@@ -47,12 +47,15 @@ const StepCard = ({ step, state, onOpen }) => {
                     <StatusBadge status={status} />
                     <Button
                         size="sm"
-                        variant={done ? 'soft-secondary' : 'soft-primary'}
+                        variant={status === 'permission-denied' ? 'soft-danger' : done ? 'soft-secondary' : 'soft-primary'}
                         onClick={() => onOpen(step)}
                         disabled={disabled}
                     >
-                        {done ? 'Review' : 'Set up'}
-                        <IconifyIcon icon="solar:arrow-right-broken" className="ms-1" />
+                        {status === 'permission-denied' ? 'Locked' : done ? 'Review' : 'Set up'}
+                        <IconifyIcon 
+                            icon={status === 'permission-denied' ? 'solar:lock-keyhole-broken' : 'solar:arrow-right-broken'} 
+                            className="ms-1" 
+                        />
                     </Button>
                 </div>
             </Card.Body>

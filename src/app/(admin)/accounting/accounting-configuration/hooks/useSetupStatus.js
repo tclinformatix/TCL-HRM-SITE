@@ -20,7 +20,16 @@ export const useSetupStatus = (companyId) => {
                 try {
                     return [step.key, await step.getStatus(companyId)];
                 } catch (e) {
-                    return [step.key, { status: 'error', summary: e?.message || 'Failed to load' }];
+                    const msg = e?.message || 'Failed to load';
+                    const isPermissionDenied =
+                        e?.status === 403
+                    return [
+                        step.key,
+                        {
+                            status: isPermissionDenied ? 'permission-denied' : 'error',
+                            summary: msg,
+                        },
+                    ];
                 }
             })
         );

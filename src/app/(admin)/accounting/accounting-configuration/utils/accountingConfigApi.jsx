@@ -20,7 +20,9 @@ const getHeaders = () => {
 const handleApiError = async (response) => {
     if (!response.ok) {
         const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        throw new Error(error.error || error.detail || 'API request failed');
+        const err = new Error(error.error || error.detail || 'API request failed');
+        err.status = response.status;
+        throw err;
     }
     return response.json();
 };

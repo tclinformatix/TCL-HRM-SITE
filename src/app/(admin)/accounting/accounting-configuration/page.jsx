@@ -192,14 +192,26 @@ const AccountingConfigPage = () => {
                 </CardBody></Card>
             ) : activeStep && activeStep.Component ? (
                 <ConfigPanel step={activeStep} state={statuses[activeStep.key]} onBack={handleBackToOverview}>
-                    <activeStep.Component
-                        uiPermissions={uiPermissions}
-                        showAlert={showAlert}
-                        companyId={selectedCompany}
-                        companyOptions={companyOptions}
-                        onCompanyChange={handleCompanyChange}
-                        onChanged={refresh}
-                    />
+                    {statuses[activeStep.key]?.status === 'permission-denied' ? (
+                        <Card className="border-danger-subtle bg-danger-subtle bg-opacity-10 mb-4 shadow-sm">
+                            <CardBody className="text-center py-5">
+                                <IconifyIcon icon="solar:lock-keyhole-bold" className="fs-48 text-danger mb-3" />
+                                <h5 className="text-danger fw-semibold">Access Denied</h5>
+                                <p className="text-muted mx-auto mb-0" style={{ maxWidth: '480px' }}>
+                                    {statuses[activeStep.key]?.summary || 'You do not have permission to view this section.'}
+                                </p>
+                            </CardBody>
+                        </Card>
+                    ) : (
+                        <activeStep.Component
+                            uiPermissions={uiPermissions}
+                            showAlert={showAlert}
+                            companyId={selectedCompany}
+                            companyOptions={companyOptions}
+                            onCompanyChange={handleCompanyChange}
+                            onChanged={refresh}
+                        />
+                    )}
                 </ConfigPanel>
             ) : (
                 <SetupOverview
