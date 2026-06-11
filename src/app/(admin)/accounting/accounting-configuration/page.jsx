@@ -15,7 +15,7 @@ import PageAccessGuard from '@/components/PageAccessGuard';
 
 import { accountingUtilityApi } from './utils/accountingConfigApi';
 import { useSetupStatus } from './hooks/useSetupStatus';
-import { getStepByKey } from './config/steps';
+import { getStepByKey, STEPS } from './config/steps';
 import SetupOverview from './components/SetupOverview';
 import ConfigPanel from './shared/ConfigPanel';
 
@@ -25,26 +25,46 @@ const AccountingConfigPage = () => {
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
 
-    const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions({
-        'accounting-configuration': ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete']
-    });
+    const activeStepKey = searchParams.get('step');
+    const activeStep = activeStepKey ? getStepByKey(activeStepKey) : null;
+
+    const featuresConfig = useMemo(() => {
+        const config = {
+            'accounting-configuration': ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete']
+        };
+        STEPS.forEach(step => {
+            const feat = step.permissionFeature;
+            if (feat) {
+                if (!config[feat]) {
+                    config[feat] = [];
+                }
+                ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete'].forEach(act => {
+                    if (!config[feat].includes(act)) {
+                        config[feat].push(act);
+                    }
+                });
+            }
+        });
+        return config;
+    }, []);
+
+    const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions(featuresConfig);
+
+    const activeFeature = activeStep?.permissionFeature || 'accounting-configuration';
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('accounting-configuration', 'view'),
-        canAuditViewModel: hasPermission('accounting-configuration', 'audit-view-model'),
-        canAuditView: hasPermission('accounting-configuration', 'audit-view'),
-        canCreate: hasPermission('accounting-configuration', 'create'),
-        canUpdate: hasPermission('accounting-configuration', 'update'),
-        canDelete: hasPermission('accounting-configuration', 'delete'),
+        canView: hasPermission(activeFeature, 'view'),
+        canAuditViewModel: hasPermission(activeFeature, 'audit-view-model'),
+        canAuditView: hasPermission(activeFeature, 'audit-view'),
+        canCreate: hasPermission(activeFeature, 'create'),
+        canUpdate: hasPermission(activeFeature, 'update'),
+        canDelete: hasPermission(activeFeature, 'delete'),
         isSuperUser,
-    }), [hasPermission, isSuperUser]);
+    }), [hasPermission, activeFeature, isSuperUser]);
 
     const [companies, setCompanies] = useState([]);
     const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || searchParams.get('company_id') || '');
     const [loadingUtils, setLoadingUtils] = useState(true);
-
-    const activeStepKey = searchParams.get('step');
-    const activeStep = activeStepKey ? getStepByKey(activeStepKey) : null;
 
     const { statuses, loading: statusLoading, refresh, doneCount, totalRequired } =
         useSetupStatus(selectedCompany);

@@ -58,6 +58,8 @@ export const STEPS = [
         title: 'Currency',
         description: 'Define your functional (base) currency and any foreign currencies.',
         icon: 'solar:dollar-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: CurrencyTab,
         getStatus: async (cid, utilData) => {
             if (utilData && utilData.statistics) {
@@ -80,6 +82,8 @@ export const STEPS = [
         title: 'Accounting Configuration',
         description: 'COA structure, code generation, hierarchy depth and fiscal-year start.',
         icon: 'solar:settings-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: AccountingConfigTab,
         getStatus: async (cid) => {
             const res = await accountingConfigApi.getConfigs(cid);
@@ -98,6 +102,8 @@ export const STEPS = [
         description: 'Exchange rates for foreign currencies (only when multi-currency is enabled).',
         icon: 'solar:card-transfer-broken',
         optional: true,
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: FxRateTab,
         getStatus: async (cid, utilData) => {
             if (utilData && utilData.statistics) {
@@ -122,6 +128,8 @@ export const STEPS = [
         title: 'Fiscal Year',
         description: 'Define fiscal years; exactly one must be active for posting.',
         icon: 'solar:calendar-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: FiscalYearTab,
         getStatus: async (cid, utilData) => {
             let list = null;
@@ -145,6 +153,8 @@ export const STEPS = [
         title: 'Fiscal Periods',
         description: 'Monthly/quarterly periods; only OPEN periods accept postings.',
         icon: 'solar:calendar-date-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: FiscalPeriodTab,
         getStatus: async (cid, utilData) => {
             let list = null;
@@ -173,6 +183,8 @@ export const STEPS = [
         icon: 'solar:document-text-broken',
         external: true,
         href: '/accounting/chart-of-accounts',
+        permissionFeature: 'chart-of-accounts',
+        permissionAction: 'view',
         getStatus: async (cid, utilData) => {
             if (utilData && utilData.statistics) {
                 const count = utilData.statistics.account_count ?? 0;
@@ -195,6 +207,8 @@ export const STEPS = [
         icon: 'solar:notebook-broken',
         external: true,
         href: '/accounting/voucher-type-management',
+        permissionFeature: 'voucher-type-management',
+        permissionAction: 'view',
         getStatus: async (cid, utilData) => {
             if (utilData && utilData.statistics) {
                 const count = utilData.statistics.journal_counts ?? 0;
@@ -218,6 +232,8 @@ export const STEPS = [
         description: 'Required on every journal line for profitability analysis.',
         icon: 'solar:pie-chart-2-broken',
         pending: true,
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: () => (
             <ComingSoon
                 title="Cost Centers"
@@ -234,6 +250,8 @@ export const STEPS = [
         title: 'Sub-ledger Policies',
         description: 'Tagging rules for control accounts (AP→supplier, AR→customer).',
         icon: 'solar:shield-check-broken',
+        permissionFeature: 'subledger_policy',
+        permissionAction: 'view',
         Component: SubLedgerPolicyStep,
         getStatus: async (cid, utilData) => {
             if (utilData && utilData.statistics) {
@@ -257,6 +275,8 @@ export const STEPS = [
         description: 'Registry of suppliers/customers/etc. used to tag GL lines.',
         icon: 'solar:users-group-rounded-broken',
         optional: true,
+        permissionFeature: 'subsidiary_entity',
+        permissionAction: 'view',
         Component: SubsidiaryEntityStep,
         getStatus: async (cid, utilData) => {
             if (utilData && utilData.statistics) {
@@ -279,6 +299,8 @@ export const STEPS = [
         title: 'Tax Codes',
         description: 'Input VAT and withholding (AIT) rates mapped to GL accounts.',
         icon: 'solar:tag-price-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: TaxCodeStep,
         getStatus: async (cid, utilData) => {
             if (utilData && utilData.statistics) {
@@ -303,12 +325,24 @@ export const STEPS = [
         title: 'Module GL Wiring',
         description: 'Default accounts/journals for Procurement, Treasury and Assets.',
         icon: 'solar:link-circle-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: ModuleGLStep,
         getStatus: async (cid) => {
-            const [proc, treasury] = await Promise.all([
-                procurementConfigApi.get().then((r) => !!r?.data).catch(() => false),
-                treasuryConfigApi.get(cid).then(() => true).catch(() => false),
+            const results = await Promise.allSettled([
+                procurementConfigApi.get(),
+                treasuryConfigApi.get(cid)
             ]);
+            for (const res of results) {
+                if (res.status === 'rejected') {
+                    const err = res.reason;
+                    if (err?.status === 403) {
+                        throw err;
+                    }
+                }
+            }
+            const proc = results[0].status === 'fulfilled' && !!results[0].value?.data;
+            const treasury = results[1].status === 'fulfilled';
             const done = [proc, treasury].filter(Boolean).length;
             if (done === 0) return { status: 'not-started', summary: 'Procurement · Treasury · Assets' };
             if (done === 2) return { status: 'configured', summary: 'Procurement & Treasury wired' };
