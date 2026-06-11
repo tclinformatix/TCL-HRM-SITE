@@ -195,7 +195,7 @@ const CreateComparativeStatementModal = ({
                     onSelectAll={handleSelectAllQuotations}
                     placeholder="Search quotations..."
                     disabled={submitting}
-                    label="Compared Quotations"
+                    label="Supplier Quotations to Compare"
                     required
                     emptyText="No quotations found for the selected RFQ"
                     labelText={`Selected: ${selectedQuotationIds.length} quotation${selectedQuotationIds.length !== 1 ? 's' : ''}`}
