@@ -682,6 +682,12 @@ export const MENU_ITEMS = [
         url: '/accounting/accounting-reports',
         parentKey: 'accounting',
       },
+      {
+        key: 'bank-management',
+        label: 'Bank Management',
+        url: '/accounting/bank-management',
+        parentKey: 'accounting',
+      },
     ],
   },
   {
