@@ -221,7 +221,7 @@ const ComparativeStatementDetailsPage = () => {
   }
 
   const renderPriceInfo = (row, quotationId, quotation) => {
-    const priceInfo = row.supplier_prices?.[quotationId]
+    const priceInfo = row.supplier_prices?.[quotation.supplier_id]
     if (!priceInfo) return <span className="text-muted">—</span>
 
     let unit = '0'
@@ -230,8 +230,8 @@ const ComparativeStatementDetailsPage = () => {
 
     if (typeof priceInfo === 'object') {
       unit = priceInfo.unit_price || priceInfo.rate || priceInfo.price || '0'
-      total = priceInfo.total_price || priceInfo.total || '0'
-      quoteLineId = priceInfo.supplier_quotation_line_id || priceInfo.id || priceInfo.quotation_line_id
+      total = priceInfo.line_total || priceInfo.total_price || priceInfo.total || '0'
+      quoteLineId = priceInfo.quotation_line_id || priceInfo.supplier_quotation_line_id || priceInfo.id
     } else {
       unit = priceInfo
       total = String(Number(priceInfo) * Number(row.quantity || 0))
@@ -248,8 +248,7 @@ const ComparativeStatementDetailsPage = () => {
 
     const isAwardedToThis =
       row.current_award &&
-      (String(row.current_award.supplier_quotation_id) === String(quotationId) ||
-        String(row.current_award.supplier_id) === String(quotation.supplier_id))
+      String(row.current_award.awarded_to_supplier_id) === String(quotation.supplier_id)
 
     return (
       <div className="d-flex flex-column align-items-start gap-1 p-1">

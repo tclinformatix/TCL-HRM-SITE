@@ -196,4 +196,30 @@ export const comparativeStatementApi = {
     )
     return handleApiError(response)
   },
+
+  /**
+   * Get record-level audit history for a comparative statement
+   */
+  getHistory: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/get-comparision-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Get model-level audit history for comparative statements
+   */
+  getModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/rfq/comparisons/get-comparision-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
 }
