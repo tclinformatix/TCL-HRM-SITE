@@ -2,12 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
 
-export const useComparativeStatementTableConfig = ({
-  can,
-  setSelectedRecord,
-  recordHistory,
-  onView,
-}) => {
+export const useComparativeStatementTableConfig = ({ can, setSelectedRecord, recordHistory, onView }) => {
   const columns = useMemo(
     () => [
       {
@@ -34,23 +29,17 @@ export const useComparativeStatementTableConfig = ({
       {
         key: 'compared_quotations_count',
         label: 'Compared Quotations',
-        render: (value) => (
-          <span className="fw-semibold text-dark">{value ?? 0}</span>
-        ),
+        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
       },
       {
         key: 'awards_count',
         label: 'Awards Count',
-        render: (value) => (
-          <span className="fw-semibold text-dark">{value ?? 0}</span>
-        ),
+        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
       },
       {
         key: 'unawarded_count',
         label: 'Unawarded Count',
-        render: (value) => (
-          <span className="fw-semibold text-dark">{value ?? 0}</span>
-        ),
+        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
       },
       {
         key: 'created_by_name',
@@ -74,10 +63,11 @@ export const useComparativeStatementTableConfig = ({
           const statusText = row.status_display || value || '—'
           let bgVariant = 'secondary'
 
-          if (value === 'PENDING') bgVariant = 'warning'
+          if (value === 'PENDING' || value === 'PENDING_APPROVAL') bgVariant = 'warning'
           else if (value === 'VIEWED') bgVariant = 'info'
-          else if (value === 'SUBMITTED' || value === 'APPROVED') bgVariant = 'success'
-          else if (value === 'CANCELLED') bgVariant = 'danger'
+          else if (value === 'SUBMITTED') bgVariant = 'info'
+          else if (value === 'APPROVED') bgVariant = 'success'
+          else if (value === 'CANCELLED' || value === 'REJECTED') bgVariant = 'danger'
           else if (value === 'DRAFT') bgVariant = 'secondary'
 
           return (

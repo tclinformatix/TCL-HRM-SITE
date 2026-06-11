@@ -55,6 +55,7 @@ const ComparativeStatementDetailsPage = () => {
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [showSummary, setShowSummary] = useState(false)
 
   // Modals state
   const recordHistory = useModal()
@@ -187,9 +188,10 @@ const ComparativeStatementDetailsPage = () => {
     const text = record?.status_display || statusValue || '—'
     let bgVariant = 'secondary'
 
-    if (statusValue === 'SUBMITTED' || statusValue === 'APPROVED') bgVariant = 'success'
-    else if (statusValue === 'CANCELLED') bgVariant = 'danger'
-    else if (statusValue === 'PENDING') bgVariant = 'warning'
+    if (statusValue === 'SUBMITTED') bgVariant = 'info'
+    else if (statusValue === 'APPROVED') bgVariant = 'success'
+    else if (statusValue === 'CANCELLED' || statusValue === 'REJECTED') bgVariant = 'danger'
+    else if (statusValue === 'PENDING' || statusValue === 'PENDING_APPROVAL') bgVariant = 'warning'
     else if (statusValue === 'VIEWED') bgVariant = 'info'
     else if (statusValue === 'DRAFT') bgVariant = 'secondary'
 
@@ -343,44 +345,60 @@ const ComparativeStatementDetailsPage = () => {
             {/* Separate Row: Compared Quotations Stat Cards */}
             {record.compared_quotations_info?.length > 0 && (
               <Col xs={12} className="mt-4">
-                <h5 className="card-title text-dark mb-3 fw-semibold d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary fs-20" />
-                  Compared Quotations Summary
-                </h5>
-                <Row className="g-3">
-                  {record.compared_quotations_info.map((q, idx) => {
-                    const colSize = record.compared_quotations_info.length === 1 ? 12 : record.compared_quotations_info.length === 2 ? 6 : 4
-                    const colors = ['primary', 'success', 'info', 'purple']
-                    const variant = colors[idx % colors.length]
-                    return (
-                      <Col key={q.id} xs={12} sm={6} lg={colSize}>
-                        <Card
-                          className="shadow-sm h-100 bg-white rounded-3"
-                          style={{ border: '1px solid var(--bs-border-color)', borderLeft: `4px solid var(--bs-${variant})` }}>
-                          <CardBody className="p-3 d-flex justify-content-between align-items-center">
-                            <div className="flex-grow-1 min-w-0 me-2">
-                              <span className="text-muted fs-11 text-uppercase fw-semibold d-block text-truncate mb-1" title={q.supplier_name}>
-                                {q.supplier_name}
-                              </span>
-                              <h3 className="fw-bold text-dark mb-1 fs-22">
-                                {Number(q.grand_total).toLocaleString('en-US', {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })}
-                              </h3>
-                              <span className="text-secondary font-monospace fs-11">Quote: {q.quotation_no}</span>
-                            </div>
-                            <div
-                              className={`avatar-md bg-${variant}-subtle text-${variant} rounded-3 d-flex align-items-center justify-content-center`}
-                              style={{ width: '42px', height: '42px', minWidth: '42px' }}>
-                              <IconifyIcon icon="solar:bill-list-bold-duotone" className="fs-22" />
-                            </div>
-                          </CardBody>
-                        </Card>
-                      </Col>
-                    )
-                  })}
-                </Row>
+                <div className={`d-flex justify-content-between align-items-center ${showSummary ? 'mb-3' : 'mb-2'}`}>
+                  {showSummary ? (
+                    <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
+                      <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary fs-20" />
+                      Compared Quotations Summary
+                    </h5>
+                  ) : (
+                    <span />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowSummary(!showSummary)}
+                    className="btn btn-link text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13 shadow-none border-0"
+                    aria-expanded={showSummary}>
+                    <IconifyIcon icon={showSummary ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
+                    {showSummary ? 'Hide Summary' : 'Show Summary'}
+                  </button>
+                </div>
+                {showSummary && (
+                  <Row className="g-3">
+                    {record.compared_quotations_info.map((q, idx) => {
+                      const colSize = record.compared_quotations_info.length === 1 ? 12 : record.compared_quotations_info.length === 2 ? 6 : 4
+                      const colors = ['primary', 'success', 'info', 'purple']
+                      const variant = colors[idx % colors.length]
+                      return (
+                        <Col key={q.id} xs={12} sm={6} lg={colSize}>
+                          <Card
+                            className="shadow-sm h-100 bg-white rounded-3"
+                            style={{ border: '1px solid var(--bs-border-color)', borderLeft: `4px solid var(--bs-${variant})` }}>
+                            <CardBody className="p-3 d-flex justify-content-between align-items-center">
+                              <div className="flex-grow-1 min-w-0 me-2">
+                                <span className="text-muted fs-11 text-uppercase fw-semibold d-block text-truncate mb-1" title={q.supplier_name}>
+                                  {q.supplier_name}
+                                </span>
+                                <h3 className="fw-bold text-dark mb-1 fs-22">
+                                  {Number(q.grand_total).toLocaleString('en-US', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })}
+                                </h3>
+                                <span className="text-secondary font-monospace fs-11">Quote: {q.quotation_no}</span>
+                              </div>
+                              <div
+                                className={`avatar-md bg-${variant}-subtle text-${variant} rounded-3 d-flex align-items-center justify-content-center`}
+                                style={{ width: '42px', height: '42px', minWidth: '42px' }}>
+                                <IconifyIcon icon="solar:bill-list-bold-duotone" className="fs-22" />
+                              </div>
+                            </CardBody>
+                          </Card>
+                        </Col>
+                      )
+                    })}
+                  </Row>
+                )}
               </Col>
             )}
 
@@ -403,20 +421,20 @@ const ComparativeStatementDetailsPage = () => {
                           <button
                             type="button"
                             className={`btn btn-sm d-inline-flex align-items-center px-3 py-1 rounded-pill border-0 shadow-none ${
-                              viewMode === 'card' ? 'bg-white text-primary shadow-sm fw-semibold' : 'bg-transparent text-secondary fw-medium'
-                            }`}
-                            style={{ fontSize: '13.5px', transition: 'all 0.2s ease-in-out' }}
-                            onClick={() => setViewMode('card')}>
-                            Card View
-                          </button>
-                          <button
-                            type="button"
-                            className={`btn btn-sm d-inline-flex align-items-center px-3 py-1 rounded-pill border-0 shadow-none ${
                               viewMode === 'table' ? 'bg-white text-primary shadow-sm fw-semibold' : 'bg-transparent text-secondary fw-medium'
                             }`}
                             style={{ fontSize: '13.5px', transition: 'all 0.2s ease-in-out' }}
                             onClick={() => setViewMode('table')}>
                             Table View
+                          </button>
+                          <button
+                            type="button"
+                            className={`btn btn-sm d-inline-flex align-items-center px-3 py-1 rounded-pill border-0 shadow-none ${
+                              viewMode === 'card' ? 'bg-white text-primary shadow-sm fw-semibold' : 'bg-transparent text-secondary fw-medium'
+                            }`}
+                            style={{ fontSize: '13.5px', transition: 'all 0.2s ease-in-out' }}
+                            onClick={() => setViewMode('card')}>
+                            Card View
                           </button>
                         </div>
                       )}
