@@ -330,8 +330,8 @@ const ComparativeStatementDetailsPage = () => {
         {record && (
           <Row className="gy-4">
             {/* Left Column: Overview Details */}
-            <Col lg={7} md={12}>
-              <Card className="border shadow-none h-100">
+            <Col xs={12}>
+              <Card className="border shadow-none">
                 <CardBody className="p-4">
                   <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:info-circle-broken" className="text-primary fs-20" />
@@ -411,55 +411,45 @@ const ComparativeStatementDetailsPage = () => {
               </Card>
             </Col>
 
-            {/* Right Column: Quotations Summary & Bulk Award */}
-            <Col lg={5} md={12}>
-              <Card className="border shadow-none h-100">
-                <CardBody className="p-4 d-flex flex-column justify-content-between">
-                  <div>
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                      <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
-                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary fs-20" />
-                        Compared Quotations Summary
-                      </h5>
-                    </div>
-
-                    <div className="table-responsive">
-                      <Table hover bordered size="sm" className="mb-0">
-                        <thead className="bg-light">
-                          <tr>
-                            <th className="fs-12">Supplier</th>
-                            <th className="fs-12">Quotation No</th>
-                            <th className="fs-12 text-end">Grand Total</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {record.compared_quotations_info?.length > 0 ? (
-                            record.compared_quotations_info.map((q) => (
-                              <tr key={q.id}>
-                                <td className="fs-12 fw-medium text-dark">{q.supplier_name}</td>
-                                <td className="fs-12 font-monospace text-muted">{q.quotation_no}</td>
-                                <td className="fs-12 fw-semibold text-dark text-end">
-                                  {Number(q.grand_total).toLocaleString('en-US', {
-                                    minimumFractionDigits: 2,
-                                  })}
-                                </td>
-                              </tr>
-                            ))
-                          ) : (
-                            <tr>
-                              <td colSpan={3} className="text-center py-3 text-muted">
-                                No quotations compared.
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </Table>
-                    </div>
-                  </div>
-
-                </CardBody>
-              </Card>
-            </Col>
+            {/* Separate Row: Compared Quotations Stat Cards */}
+            {record.compared_quotations_info?.length > 0 && (
+              <Col xs={12} className="mt-4">
+                <h5 className="card-title text-dark mb-3 fw-semibold d-flex align-items-center gap-2">
+                  <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary fs-20" />
+                  Compared Quotations Summary
+                </h5>
+                <Row className="g-3">
+                  {record.compared_quotations_info.map((q) => {
+                    const colSize = record.compared_quotations_info.length === 1 ? 12 : record.compared_quotations_info.length === 2 ? 6 : 4;
+                    return (
+                      <Col key={q.id} xs={12} sm={6} lg={colSize}>
+                        <Card className="border shadow-none h-100 bg-white rounded-3">
+                          <CardBody className="p-3 d-flex align-items-center gap-3">
+                            <div className="avatar-md bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style={{ width: '46px', height: '46px', minWidth: '46px' }}>
+                              <IconifyIcon icon="solar:bill-list-broken" className="fs-22" />
+                            </div>
+                            <div className="flex-grow-1 min-w-0">
+                              <span className="text-muted fs-11 text-uppercase fw-semibold d-block text-truncate mb-0.5" title={q.supplier_name}>
+                                {q.supplier_name}
+                              </span>
+                              <h4 className="fw-bold text-dark mb-1">
+                                {Number(q.grand_total).toLocaleString('en-US', {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })}
+                              </h4>
+                              <span className="text-secondary font-monospace fs-11 text-truncate d-block">
+                                Quote: {q.quotation_no}
+                              </span>
+                            </div>
+                          </CardBody>
+                        </Card>
+                      </Col>
+                    );
+                  })}
+                </Row>
+              </Col>
+            )}
 
             {/* Bottom Row: The Comparison Grid */}
             <Col xs={12} className="mt-4">
