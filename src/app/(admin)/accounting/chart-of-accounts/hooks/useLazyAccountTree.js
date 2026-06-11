@@ -219,29 +219,48 @@ export const useLazyAccountTree = () => {
         dispatch({ type: 'SET_EXPANDED', expanded: {} });
     }, []);
 
+    const expandingRef = useRef(false);
+
     // Recursively expand every node, lazily loading levels as it descends.
     const expandAll = useCallback(async () => {
-        const expanded = {};
-        const visit = async (ids) => {
-            for (const id of ids) {
-                const node = stateRef.current.nodesById[id];
-                if (!node || !node.has_children) continue;
-                expanded[id] = true;
-                let childIds = stateRef.current.childrenByParent[id];
-                if (childIds === undefined) {
-                    const children = await fetchChildren(id);
-                    dispatch({ type: 'SET_CHILDREN', parentId: id, nodes: children });
-                    childIds = children.map((c) => sid(c.id));
+        if (expandingRef.current) return;
+        expandingRef.current = true;
+        try {
+            const expanded = {};
+            const visited = new Set();
+            const localNodesById = { ...stateRef.current.nodesById };
+            const localChildrenByParent = { ...stateRef.current.childrenByParent };
+
+            const visit = async (ids) => {
+                for (const id of ids) {
+                    if (visited.has(id)) continue;
+                    visited.add(id);
+
+                    const node = localNodesById[id];
+                    if (!node || !node.has_children) continue;
+                    expanded[id] = true;
+                    let childIds = localChildrenByParent[id];
+                    if (childIds === undefined) {
+                        const children = await fetchChildren(id);
+                        dispatch({ type: 'SET_CHILDREN', parentId: id, nodes: children });
+                        children.forEach((c) => {
+                            localNodesById[sid(c.id)] = c;
+                        });
+                        childIds = children.map((c) => sid(c.id));
+                        localChildrenByParent[id] = childIds;
+                    }
+                    await visit(childIds);
                 }
-                await visit(childIds);
-            }
-        };
-        const roots = [
-            ...stateRef.current.motherRootIds,
-            ...Object.values(stateRef.current.entityRootIds).flat(),
-        ];
-        await visit(roots);
-        dispatch({ type: 'SET_EXPANDED', expanded });
+            };
+            const roots = [
+                ...stateRef.current.motherRootIds,
+                ...Object.values(stateRef.current.entityRootIds).flat(),
+            ];
+            await visit(roots);
+            dispatch({ type: 'SET_EXPANDED', expanded });
+        } finally {
+            expandingRef.current = false;
+        }
     }, [fetchChildren]);
 
     const search = useCallback(async (q) => {
