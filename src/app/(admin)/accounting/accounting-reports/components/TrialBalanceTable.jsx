@@ -72,18 +72,15 @@ const TrialBalanceTable = ({ movement, loading, onDrill, onOpenLedger }) => {
       ]
     : null
 
-  const debitCreditBalanced = Math.abs(Number(totals.total_debit_balance || 0) - Number(totals.total_credit_balance || 0)) < 0.005
-
   return (
     <>
       {rows.length > 0 && (
         <div className="d-flex justify-content-end mb-2">
-          <Badge bg={debitCreditBalanced ? 'success' : 'danger'} className="bg-opacity-10 text-dark border">
-            <IconifyIcon
-              icon={debitCreditBalanced ? 'solar:check-circle-broken' : 'solar:danger-triangle-broken'}
-              className={`me-1 ${debitCreditBalanced ? 'text-success' : 'text-danger'}`}
-            />
-            Period Dr {fmt(totals.total_debit_balance)} {debitCreditBalanced ? '=' : '≠'} Cr {fmt(totals.total_credit_balance)}
+          {/* Neutral readout — a single control account's subtree is not expected
+              to net to zero, so we don't assert a Dr = Cr balance here. */}
+          <Badge bg="light" text="dark" className="border">
+            <IconifyIcon icon="solar:calculator-minimalistic-broken" className="me-1 text-muted" />
+            Period movement — Dr {fmt(totals.total_debit_balance)} · Cr {fmt(totals.total_credit_balance)}
           </Badge>
         </div>
       )}

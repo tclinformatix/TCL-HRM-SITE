@@ -100,9 +100,17 @@ const AccountMovementTab = ({ uiPermissions, showAlert }) => {
       // Never let a date go empty — the movement/ledger endpoints require a
       // valid window. Clearing a field snaps it back to the default range.
       const next = value || (key === 'start_date' ? fallbackDates.start_date : fallbackDates.end_date)
+      // Guard the range: "Date From" must not be after "Date To".
+      // (ISO YYYY-MM-DD strings compare correctly lexicographically.)
+      const prospectiveStart = key === 'start_date' ? next : startDate
+      const prospectiveEnd = key === 'end_date' ? next : endDate
+      if (prospectiveStart && prospectiveEnd && prospectiveStart > prospectiveEnd) {
+        showAlert('“Date From” cannot be after “Date To”.', 'warning')
+        return
+      }
       patchUrl({ [key]: next })
     },
-    [patchUrl, fallbackDates],
+    [patchUrl, fallbackDates, startDate, endDate, showAlert],
   )
 
   const openLedger = useCallback(

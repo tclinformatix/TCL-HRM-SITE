@@ -74,17 +74,19 @@ const ReportFilters = ({
             />
           </Col>
 
-          {/* Date window */}
+          {/* Date window — From must not exceed To and vice-versa */}
           {[
-            ['start_date', 'Date From', startDate],
-            ['end_date', 'Date To', endDate],
-          ].map(([key, label, value]) => (
+            ['start_date', 'Date From', startDate, { max: endDate || undefined }],
+            ['end_date', 'Date To', endDate, { min: startDate || undefined }],
+          ].map(([key, label, value, bounds]) => (
             <Col key={key} xs={6} sm={6} md={2} lg={2} className="d-flex">
               <div className="w-100 d-flex flex-column h-100">
                 <Form.Label className="mb-1">{label}</Form.Label>
                 <Form.Control
                   type="date"
                   value={value}
+                  min={bounds.min}
+                  max={bounds.max}
                   onChange={(e) => onDateChange(key, e.target.value)}
                   disabled={!company}
                   style={{ minHeight: 42 }}

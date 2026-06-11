@@ -17,14 +17,14 @@ export const accountLabel = (a) =>
 const iso = (d) => d.toISOString().slice(0, 10);
 
 /**
- * Sensible default reporting window: 1st of the current calendar year → today.
+ * Default reporting window: today → today.
  * The movement / ledger endpoints need a start_date, so we never start empty.
  */
 export const defaultDateRange = () => {
-    const now = new Date();
+    const today = iso(new Date());
     return {
-        start_date: iso(new Date(now.getFullYear(), 0, 1)),
-        end_date: iso(now),
+        start_date: today,
+        end_date: today,
     };
 };
 
