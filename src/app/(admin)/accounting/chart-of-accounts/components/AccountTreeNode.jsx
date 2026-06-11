@@ -11,7 +11,6 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 const AccountTreeNode = ({
     account,
     level = 0,
-    tree,
     uiPermissions,
     onAddChild,
     onEdit,
@@ -19,11 +18,15 @@ const AccountTreeNode = ({
     onViewHistory,
     onDelete,
     accountTypeColors,
+    isExpanded,
+    isLoading,
+    childNodes = [],
+    onToggle,
+    onIsExpanded,
+    onIsLoading,
+    onGetChildNodes,
 }) => {
     const hasChildren = !!account.has_children;
-    const isExpanded = tree.isExpanded(account.id);
-    const isLoading = tree.isLoading(account.id);
-    const childNodes = isExpanded ? tree.getChildNodes(account.id) : [];
     const indent = level * 30; // 30px per level
 
     const getAccountTypeBadge = (accountType) => {
@@ -50,7 +53,7 @@ const AccountTreeNode = ({
                                 variant="link"
                                 size="sm"
                                 className="p-0 me-2 text-decoration-none"
-                                onClick={() => tree.toggle(account)}
+                                onClick={() => onToggle(account)}
                                 style={{ width: '20px' }}
                                 disabled={isLoading}
                             >
@@ -174,7 +177,6 @@ const AccountTreeNode = ({
                     key={child.id}
                     account={child}
                     level={level + 1}
-                    tree={tree}
                     uiPermissions={uiPermissions}
                     onAddChild={onAddChild}
                     onEdit={onEdit}
@@ -182,10 +184,28 @@ const AccountTreeNode = ({
                     onViewHistory={onViewHistory}
                     onDelete={onDelete}
                     accountTypeColors={accountTypeColors}
+                    isExpanded={onIsExpanded(child.id)}
+                    isLoading={onIsLoading(child.id)}
+                    childNodes={onGetChildNodes(child.id)}
+                    onToggle={onToggle}
+                    onIsExpanded={onIsExpanded}
+                    onIsLoading={onIsLoading}
+                    onGetChildNodes={onGetChildNodes}
                 />
             ))}
         </>
     );
 };
 
-export default memo(AccountTreeNode);
+export default memo(AccountTreeNode, (prevProps, nextProps) => {
+    return (
+        prevProps.account === nextProps.account &&
+        prevProps.level === nextProps.level &&
+        prevProps.uiPermissions === nextProps.uiPermissions &&
+        prevProps.isExpanded === nextProps.isExpanded &&
+        prevProps.isLoading === nextProps.isLoading &&
+        prevProps.accountTypeColors === nextProps.accountTypeColors &&
+        prevProps.childNodes.length === nextProps.childNodes.length &&
+        prevProps.childNodes.every((child, idx) => child === nextProps.childNodes[idx])
+    );
+});

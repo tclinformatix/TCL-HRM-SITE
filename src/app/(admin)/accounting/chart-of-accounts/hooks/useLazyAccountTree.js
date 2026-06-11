@@ -235,14 +235,14 @@ export const useLazyAccountTree = () => {
 
     const toggle = useCallback(async (account) => {
         const id = sid(account.id);
-        const isOpen = !!state.expanded[id];
+        const isOpen = !!stateRef.current.expanded[id];
         // Collapsing is always instant.
         if (isOpen) {
             dispatch({ type: 'TOGGLE', id });
             return;
         }
         // Expanding: load children once, then keep them cached.
-        const alreadyLoaded = state.childrenByParent[id] !== undefined;
+        const alreadyLoaded = stateRef.current.childrenByParent[id] !== undefined;
         if (!alreadyLoaded && account.has_children) {
             dispatch({ type: 'SET_LOADING', id, value: true });
             try {
@@ -256,7 +256,7 @@ export const useLazyAccountTree = () => {
             }
         }
         dispatch({ type: 'TOGGLE', id });
-    }, [state.expanded, state.childrenByParent, fetchChildren]);
+    }, [fetchChildren]);
 
     const collapseAll = useCallback(() => {
         dispatch({ type: 'SET_EXPANDED', expanded: {} });
@@ -303,10 +303,13 @@ export const useLazyAccountTree = () => {
 
     // Selectors
     const getChildNodes = useCallback((parentId) => {
-        const ids = state.childrenByParent[sid(parentId)];
+        const ids = stateRef.current.childrenByParent[sid(parentId)];
         if (!ids) return [];
-        return ids.map((cid) => state.nodesById[cid]).filter(Boolean);
-    }, [state.childrenByParent, state.nodesById]);
+        return ids.map((cid) => stateRef.current.nodesById[cid]).filter(Boolean);
+    }, []);
+
+    const isExpanded = useCallback((id) => !!stateRef.current.expanded[sid(id)], []);
+    const isLoading = useCallback((id) => !!stateRef.current.loading[sid(id)], []);
 
     const motherRootNodes = state.motherRootIds
         .map((id) => state.nodesById[id])
@@ -328,8 +331,8 @@ export const useLazyAccountTree = () => {
         motherRootNodes,
         entityRootGroups,
         getChildNodes,
-        isExpanded: (id) => !!state.expanded[sid(id)],
-        isLoading: (id) => !!state.loading[sid(id)],
+        isExpanded,
+        isLoading,
         searchMode: state.searchMode,
         hasMotherCoa: state.motherRootIds.length > 0,
         totalRootCount,

@@ -200,28 +200,17 @@ const ChartOfAccountsPage = () => {
             }
             return true;
         });
-    };
-
-    // Shared handlers passed to every tree node.
-    const treeHandlers = {
-        onAddChild: (acc) => handleShowModal('create', null, acc),
-        onEdit: (acc) => handleShowModal('edit', acc),
-        onView: (acc) => handleShowModal('view', acc),
-        onViewHistory: (acc) => handleShowRecordHistoryModal(acc),
-        onDelete: (acc) => handleShowDeleteModal(acc),
-    };
-
-    // Modal Handlers
-    const handleShowModal = (mode, account = null, parent = null, entityId = '') => {
+    };    // Modal Handlers
+    const handleShowModal = useCallback((mode, account = null, parent = null, entityId = '') => {
         setModalMode(mode);
         setSelectedAccount(account);
         setParentAccount(parent);
         setSelectedEntityId(entityId);
         setModalError('');
         setShowModal(true);
-    };
+    }, []);
 
-    const handleShowRecordHistoryModal = (account = null) => {
+    const handleShowRecordHistoryModal = useCallback((account = null) => {
         if(!uiPermissions.canAuditView){
             showAlert('You do not have permission to view history', 'warning');
             return;
@@ -229,7 +218,22 @@ const ChartOfAccountsPage = () => {
         setSelectedAccount(account);
         setModalError('');
         setShowRecordHistoryModal(true);
-    }
+    }, [uiPermissions.canAuditView]);
+
+    // Delete Handlers
+    const handleShowDeleteModal = useCallback((account) => {
+        setAccountToDelete(account);
+        setDeleteError('');
+        setShowDeleteModal(true);
+    }, []);
+    // Shared handlers passed to every tree node.
+    const treeHandlers = useMemo(() => ({
+        onAddChild: (acc) => handleShowModal('create', null, acc),
+        onEdit: (acc) => handleShowModal('edit', acc),
+        onView: (acc) => handleShowModal('view', acc),
+        onViewHistory: (acc) => handleShowRecordHistoryModal(acc),
+        onDelete: (acc) => handleShowDeleteModal(acc),
+    }), [handleShowModal, handleShowRecordHistoryModal, handleShowDeleteModal]);
 
     const handleShowHistoryModal = ()=>{
         if(!uiPermissions.canAuditViewModel){
@@ -275,11 +279,6 @@ const ChartOfAccountsPage = () => {
     };
 
     // Delete Handlers
-    const handleShowDeleteModal = (account) => {
-        setAccountToDelete(account);
-        setDeleteError('');
-        setShowDeleteModal(true);
-    };
 
     const handleCloseDeleteModal = () => {
         setShowDeleteModal(false);
@@ -733,7 +732,13 @@ const ChartOfAccountsPage = () => {
                                                                                     key={account.id}
                                                                                     account={account}
                                                                                     level={0}
-                                                                                    tree={tree}
+                                                                                    isExpanded={tree.isExpanded(account.id)}
+                                                                                    isLoading={tree.isLoading(account.id)}
+                                                                                    childNodes={tree.getChildNodes(account.id)}
+                                                                                    onToggle={tree.toggle}
+                                                                                    onIsExpanded={tree.isExpanded}
+                                                                                    onIsLoading={tree.isLoading}
+                                                                                    onGetChildNodes={tree.getChildNodes}
                                                                                     uiPermissions={uiPermissions}
                                                                                     {...treeHandlers}
                                                                                     accountTypeColors={accountTypeColors}
@@ -834,7 +839,13 @@ const ChartOfAccountsPage = () => {
                                                                                                     key={account.id}
                                                                                                     account={account}
                                                                                                     level={0}
-                                                                                                    tree={tree}
+                                                                                                    isExpanded={tree.isExpanded(account.id)}
+                                                                                                    isLoading={tree.isLoading(account.id)}
+                                                                                                    childNodes={tree.getChildNodes(account.id)}
+                                                                                                    onToggle={tree.toggle}
+                                                                                                    onIsExpanded={tree.isExpanded}
+                                                                                                    onIsLoading={tree.isLoading}
+                                                                                                    onGetChildNodes={tree.getChildNodes}
                                                                                                     uiPermissions={uiPermissions}
                                                                                                     {...treeHandlers}
                                                                                                     accountTypeColors={accountTypeColors}
@@ -885,7 +896,13 @@ const ChartOfAccountsPage = () => {
                                                                 key={account.id}
                                                                 account={account}
                                                                 level={0}
-                                                                tree={tree}
+                                                                isExpanded={tree.isExpanded(account.id)}
+                                                                isLoading={tree.isLoading(account.id)}
+                                                                childNodes={tree.getChildNodes(account.id)}
+                                                                onToggle={tree.toggle}
+                                                                onIsExpanded={tree.isExpanded}
+                                                                onIsLoading={tree.isLoading}
+                                                                onGetChildNodes={tree.getChildNodes}
                                                                 uiPermissions={uiPermissions}
                                                                 {...treeHandlers}
                                                                 accountTypeColors={accountTypeColors}
