@@ -1,6 +1,7 @@
 import { useMemo, useCallback } from 'react'
 import { Badge, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
 export const useComparisonGridTableConfig = ({
   record,
@@ -158,12 +159,21 @@ export const useComparisonGridTableConfig = ({
       render: (val, row) => {
         const isDraft = record?.comparison_status === 'DRAFT'
         if (isDraft && can.update) {
+          const dropdownOptions = record.compared_quotations_info
+            ?.filter((q) => row.supplier_prices?.[q.supplier_id])
+            ?.map((q) => ({
+              value: String(q.supplier_id),
+              label: q.supplier_name,
+            })) || []
+
           return (
-            <Form.Select
-              size="sm"
-              className="fs-12 py-1"
+            <UniversalSearchableDropdown
+              options={dropdownOptions}
+              value={row.current_award ? String(row.current_award.awarded_to_supplier_id || row.current_award.supplier_id || '') : ''}
+              placeholder="-- Unawarded --"
+              compact={true}
+              showIcon={false}
               style={{ minWidth: '160px' }}
-              value={row.current_award ? (row.current_award.awarded_to_supplier_id || row.current_award.supplier_id || '') : ''}
               onChange={(e) => {
                 const selectedSupplierId = e.target.value
                 if (!selectedSupplierId) {
@@ -194,18 +204,7 @@ export const useComparisonGridTableConfig = ({
                   awardLineModal.show()
                 }
               }}
-            >
-              <option value="">-- Unawarded --</option>
-              {record.compared_quotations_info?.map((q) => {
-                const priceInfo = row.supplier_prices?.[q.supplier_id]
-                if (!priceInfo) return null
-                return (
-                  <option key={q.id} value={q.supplier_id}>
-                    {q.supplier_name}
-                  </option>
-                )
-              })}
-            </Form.Select>
+            />
           )
         }
 
