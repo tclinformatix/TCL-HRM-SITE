@@ -12,6 +12,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import ComparisonGridTable from '../components/ComparisonGridTable'
 import { useModal } from '@/hooks/useModalView'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
@@ -206,78 +207,7 @@ const ComparativeStatementDetailsPage = () => {
     )
   }
 
-  const renderCurrentAward = (award) => {
-    if (!award) return null
-    if (typeof award === 'string') return award
-    if (typeof award === 'object') {
-      return (
-        award.supplier_name ||
-        award.quotation_no ||
-        award.supplier_quotation_no ||
-        JSON.stringify(award)
-      )
-    }
-    return String(award)
-  }
 
-  const renderPriceInfo = (row, quotationId, quotation) => {
-    const priceInfo = row.supplier_prices?.[quotation.supplier_id]
-    if (!priceInfo) return <span className="text-muted">—</span>
-
-    let unit = '0'
-    let total = '0'
-    let quoteLineId = null
-
-    if (typeof priceInfo === 'object') {
-      unit = priceInfo.unit_price || priceInfo.rate || priceInfo.price || '0'
-      total = priceInfo.line_total || priceInfo.total_price || priceInfo.total || '0'
-      quoteLineId = priceInfo.quotation_line_id || priceInfo.supplier_quotation_line_id || priceInfo.id
-    } else {
-      unit = priceInfo
-      total = String(Number(priceInfo) * Number(row.quantity || 0))
-    }
-
-    const formattedUnit = Number(unit).toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 3,
-    })
-    const formattedTotal = Number(total).toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 3,
-    })
-
-    const isAwardedToThis =
-      row.current_award &&
-      String(row.current_award.awarded_to_supplier_id) === String(quotation.supplier_id)
-
-    return (
-      <div className="d-flex flex-column align-items-start gap-1 p-1">
-        <span className="fw-semibold text-dark fs-13">Unit: {formattedUnit}</span>
-        <small className="text-muted">Total: {formattedTotal}</small>
-        {record?.comparison_status === 'DRAFT' && can.update && (
-          <Button
-            variant={isAwardedToThis ? 'success' : 'outline-primary'}
-            size="xs"
-            className="mt-1 py-0 px-2 fw-medium fs-10 d-inline-flex align-items-center gap-1"
-            onClick={() => {
-              setActiveAwardLine({
-                rfq_line_item_id: row.rfq_line_item_id,
-                supplier_quotation_line_id: quoteLineId,
-                item_name: row.item_name,
-                supplier_name: quotation.supplier_name,
-                quotation_no: quotation.quotation_no,
-              })
-              setAwardLineNotes('')
-              awardLineModal.show()
-            }}
-          >
-            <IconifyIcon icon="solar:check-circle-broken" className="fs-12" />
-            {isAwardedToThis ? 'Awarded' : 'Award Line'}
-          </Button>
-        )}
-      </div>
-    )
-  }
 
   // Options for Award All Supplier Dropdown
   const awardAllOptions = useMemo(() => {
@@ -287,6 +217,8 @@ const ComparativeStatementDetailsPage = () => {
       label: `${q.supplier_name} (${q.quotation_no})`,
     }))
   }, [record])
+
+
 
   if (permissionsLoading || loading) {
     return (
@@ -513,101 +445,40 @@ const ComparativeStatementDetailsPage = () => {
                     </div>
                   </div>
 
-                  {record?.comparison_status === 'DRAFT' && can.update && (
-                    <div className="mt-3 pt-3 border-top d-flex justify-content-end">
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        className="d-inline-flex align-items-center gap-1"
-                        onClick={awardAllModal.show}
-                        disabled={!record.compared_quotations_info?.length}
-                      >
-                        <IconifyIcon icon="solar:cup-first-broken" className="fs-16" />
-                        Award All Items to Supplier
-                      </Button>
-                    </div>
-                  )}
                 </CardBody>
               </Card>
             </Col>
 
             {/* Bottom Row: The Comparison Grid */}
-            <Col xs={12}>
+            <Col xs={12} className="mt-4">
               <Card className="border shadow-none">
                 <CardBody className="p-4">
-                  <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
-                    Comparison Grid
-                  </h5>
-
-                  <div className="table-responsive">
-                    <Table bordered hover className="align-middle mb-0">
-                      <thead className="bg-light-subtle">
-                        <tr>
-                          <th style={{ width: '60px' }} className="text-center">
-                            L.No
-                          </th>
-                          <th style={{ minWidth: '180px' }}>Item Name</th>
-                          <th style={{ width: '100px' }} className="text-end">
-                            Quantity
-                          </th>
-                          {record.compared_quotations_info?.map((q) => (
-                            <th key={q.id} style={{ minWidth: '200px' }}>
-                              <div className="d-flex flex-column">
-                                <span className="text-dark fw-semibold fs-12">{q.supplier_name}</span>
-                                <small className="text-muted font-monospace fs-10">{q.quotation_no}</small>
-                              </div>
-                            </th>
-                          ))}
-                          <th style={{ minWidth: '150px' }}>Current Award</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {record.comparison_grid?.length > 0 ? (
-                          record.comparison_grid.map((row) => (
-                            <tr key={row.rfq_line_item_id}>
-                              <td className="text-center fw-semibold text-muted">{row.line_no}</td>
-                              <td>
-                                <span className="fw-medium text-dark">{row.item_name}</span>
-                              </td>
-                              <td className="text-end fw-semibold text-dark">
-                                {Number(row.quantity).toLocaleString('en-US', {
-                                  minimumFractionDigits: 0,
-                                  maximumFractionDigits: 3,
-                                })}
-                              </td>
-                              {record.compared_quotations_info?.map((q) => (
-                                <td key={q.id}>{renderPriceInfo(row, q.id, q)}</td>
-                              ))}
-                              <td>
-                                {row.current_award ? (
-                                  <Badge bg="success-subtle" className="text-success border border-success-subtle py-1.5 px-2 fs-12 text-wrap">
-                                    <IconifyIcon icon="solar:cup-first-broken" className="me-1 align-middle" />
-                                    <span className="align-middle">
-                                      {renderCurrentAward(row.current_award)}
-                                    </span>
-                                  </Badge>
-                                ) : (
-                                  <Badge bg="warning-subtle" className="text-warning border border-warning-subtle py-1.5 px-2 fs-12">
-                                    Unawarded
-                                  </Badge>
-                                )}
-                              </td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td
-                              colSpan={4 + (record.compared_quotations_info?.length || 0)}
-                              className="text-center py-4 text-muted"
-                            >
-                              No comparison items found.
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </Table>
+                  <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                    <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
+                      <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
+                      Comparison Grid
+                    </h5>
+                    {record?.comparison_status === 'DRAFT' && can.update && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="d-inline-flex align-items-center gap-1 shadow-none"
+                        onClick={awardAllModal.show}
+                        disabled={!record.compared_quotations_info?.length}
+                      >
+                        <IconifyIcon icon="solar:cup-first-broken" className="fs-16" />
+                        Award All Items
+                      </Button>
+                    )}
                   </div>
+
+                  <ComparisonGridTable
+                    record={record}
+                    can={can}
+                    setActiveAwardLine={setActiveAwardLine}
+                    setAwardLineNotes={setAwardLineNotes}
+                    awardLineModal={awardLineModal}
+                  />
                 </CardBody>
               </Card>
             </Col>
