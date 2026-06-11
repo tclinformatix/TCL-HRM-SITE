@@ -41,7 +41,10 @@ export const useFiscalPeriodTableConfig = ({
             key: 'fiscal_year',
             label: 'Fiscal Year',
             render: (value) => {
-                const fy = utilityData?.fiscal_years?.find(e => e.id === value);
+                const fyList = Array.isArray(utilityData?.fiscal_years)
+                    ? utilityData.fiscal_years
+                    : (utilityData?.fiscal_years?.data ?? utilityData?.fiscal_years?.results ?? []);
+                const fy = fyList.find(e => e.id === value);
                 return fy ? `${formatDate(fy.start_date)} to ${formatDate(fy.end_date)}` : "N/A";
             }
         },
