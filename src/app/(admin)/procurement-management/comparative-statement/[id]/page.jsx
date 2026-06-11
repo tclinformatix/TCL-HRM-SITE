@@ -18,7 +18,6 @@ import { useModal } from '@/hooks/useModalView'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { comparativeStatementApi } from '../utils/comparativeStatementApi'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
 const ComparativeStatementDetailsPage = () => {
   const { id } = useParams()
@@ -57,11 +56,9 @@ const ComparativeStatementDetailsPage = () => {
   const [submitting, setSubmitting] = useState(false)
 
   // Modals state
-  const historyModal = useModal()
   const recordHistory = useModal()
   const submitModal = useModal()
   const reDraftModal = useModal()
-  const resubmitModal = useModal()
 
   // Award Modals state
   const awardAllModal = useModal()
@@ -132,19 +129,6 @@ const ComparativeStatementDetailsPage = () => {
   }, [id, reDraftModal, fetchDetails])
 
   // Resubmit action handler
-  const handleResubmitConfirm = useCallback(async () => {
-    setActionLoading(true)
-    try {
-      const res = await comparativeStatementApi.resubmit(id)
-      showToast(res?.message || 'Comparative Statement resubmitted successfully.', 'success')
-      resubmitModal.hide()
-      fetchDetails(false)
-    } catch (err) {
-      showToast(err.message || 'Failed to resubmit Comparative Statement.', 'danger')
-    } finally {
-      setActionLoading(false)
-    }
-  }, [id, resubmitModal, fetchDetails])
 
   // Award All Lines to Supplier handler
   const handleAwardAllSubmit = async (e) => {
@@ -269,23 +253,12 @@ const ComparativeStatementDetailsPage = () => {
                     Re-Draft
                   </Button>
                 )}
-                {record?.can_re_submit && can.resubmit && (
-                  <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={resubmitModal.show}>
-                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                    Resubmit
-                  </Button>
-                )}
+
                 {can.auditView && (
-                  <>
-                    <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={historyModal.show}>
-                      <IconifyIcon icon="solar:history-broken" className="me-1" />
-                      Model History
-                    </Button>
-                    <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
-                      <IconifyIcon icon="solar:history-broken" className="me-1" />
-                      History
-                    </Button>
-                  </>
+                  <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                    <IconifyIcon icon="solar:history-broken" className="me-1" />
+                    History
+                  </Button>
                 )}
               </div>
             </div>
@@ -506,26 +479,6 @@ const ComparativeStatementDetailsPage = () => {
           icon="solar:restart-broken"
           message="Are you sure you want to revert this Comparative Statement back to Draft? Any currently locked actions will be editable."
           submitting={actionLoading}
-        />
-
-        {/* Resubmit Confirm Modal */}
-        <ActionConfirmModal
-          show={resubmitModal.open}
-          onHide={resubmitModal.hide}
-          onConfirm={handleResubmitConfirm}
-          actionName="Resubmit"
-          variant="success"
-          icon="solar:check-circle-broken"
-          message="Are you sure you want to resubmit this Comparative Statement?"
-          submitting={actionLoading}
-        />
-
-        {/* Model History Modal */}
-        <HistoryViewModal
-          show={historyModal.open}
-          fetchData={() => (comparativeStatementApi.getModelHistory ? comparativeStatementApi.getModelHistory() : Promise.resolve([]))}
-          onHide={historyModal.hide}
-          modelName="Comparative Statement Model History"
         />
 
         {/* Record History Modal */}
