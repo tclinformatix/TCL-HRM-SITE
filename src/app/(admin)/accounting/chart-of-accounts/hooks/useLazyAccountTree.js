@@ -108,6 +108,49 @@ const reducer = (state, action) => {
         case 'SET_EXPANDED':
             return { ...state, expanded: action.expanded };
 
+        case 'SET_ALL_NODES': {
+            const results = action.nodes || [];
+            const nodesById = {};
+            const idSet = new Set(results.map((n) => sid(n.id)));
+            results.forEach((n) => {
+                nodesById[sid(n.id)] = n;
+            });
+
+            const childrenByParent = {};
+            const motherRootIds = [];
+            const entityRootIds = {};
+            results.forEach((node) => {
+                const id = sid(node.id);
+                const parentId = sid(node.parent);
+                if (parentId && idSet.has(parentId)) {
+                    (childrenByParent[parentId] = childrenByParent[parentId] || []).push(id);
+                } else {
+                    const ref = node.reference_id;
+                    if (ref) {
+                        const key = sid(ref);
+                        (entityRootIds[key] = entityRootIds[key] || []).push(id);
+                    } else {
+                        motherRootIds.push(id);
+                    }
+                }
+            });
+
+            // Expand all nodes that have children
+            const expanded = {};
+            Object.keys(childrenByParent).forEach((pid) => {
+                expanded[pid] = true;
+            });
+
+            return {
+                ...state,
+                nodesById,
+                childrenByParent,
+                motherRootIds,
+                entityRootIds,
+                expanded,
+            };
+        }
+
         case 'APPLY_SEARCH': {
             const results = action.results || [];
             const nodesById = {};
@@ -221,47 +264,22 @@ export const useLazyAccountTree = () => {
 
     const expandingRef = useRef(false);
 
-    // Recursively expand every node, lazily loading levels as it descends.
+    // Fetch all nodes recursively in a single call using the expand_all=true endpoint.
     const expandAll = useCallback(async () => {
         if (expandingRef.current) return;
         expandingRef.current = true;
         try {
-            const expanded = {};
-            const visited = new Set();
-            const localNodesById = { ...stateRef.current.nodesById };
-            const localChildrenByParent = { ...stateRef.current.childrenByParent };
-
-            const visit = async (ids) => {
-                for (const id of ids) {
-                    if (visited.has(id)) continue;
-                    visited.add(id);
-
-                    const node = localNodesById[id];
-                    if (!node || !node.has_children) continue;
-                    expanded[id] = true;
-                    let childIds = localChildrenByParent[id];
-                    if (childIds === undefined) {
-                        const children = await fetchChildren(id);
-                        dispatch({ type: 'SET_CHILDREN', parentId: id, nodes: children });
-                        children.forEach((c) => {
-                            localNodesById[sid(c.id)] = c;
-                        });
-                        childIds = children.map((c) => sid(c.id));
-                        localChildrenByParent[id] = childIds;
-                    }
-                    await visit(childIds);
-                }
-            };
-            const roots = [
-                ...stateRef.current.motherRootIds,
-                ...Object.values(stateRef.current.entityRootIds).flat(),
-            ];
-            await visit(roots);
-            dispatch({ type: 'SET_EXPANDED', expanded });
+            const data = await accountApi.getExpandedAll(
+                queryRef.current.companyId,
+                buildLevelFiltersFromRef(queryRef)
+            );
+            const mother = Array.isArray(data?.mother_coa) ? data.mother_coa : [];
+            const entity = data?.entity_coa ? Object.values(data.entity_coa).flat() : [];
+            dispatch({ type: 'SET_ALL_NODES', nodes: [...mother, ...entity] });
         } finally {
             expandingRef.current = false;
         }
-    }, [fetchChildren]);
+    }, []);
 
     const search = useCallback(async (q) => {
         const results = await accountApi.searchAccounts(queryRef.current.companyId, q);
