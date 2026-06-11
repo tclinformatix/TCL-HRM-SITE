@@ -33,6 +33,7 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
 
     // ── Data ──────────────────────────────────────────────────────────────────
     const [journals,          setJournals]          = useState([]);
@@ -75,29 +76,11 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     const historyModal  = useModal();
     const recordHistory = useModal();
 
-    // ── Sync debounced search to URL query parameters ────────────────────────
-    useEffect(() => {
-        const urlSearch = searchParams.get('search') || '';
-        if (debouncedSearch !== urlSearch) {
-            patchUrl({ search: debouncedSearch, page: '1' });
-        }
-    }, [debouncedSearch, patchUrl, searchParams]);
+    // ─── Handlers ─────────────────────────────────────────────────────────────
 
-    // ── Sync URL search back to local input state ────────────────────────────
-    useEffect(() => {
-        const urlSearch = searchParams.get('search') || '';
-        setSearchInput((prev) => (urlSearch !== prev ? urlSearch : prev));
-    }, [searchParams]);
-
-    // ── Fetch journals whenever selectedCompany, page, or pageSize changes ────
-    useEffect(() => {
-        if (selectedCompany) {
-            fetchJournals(selectedCompany, page, pageSize);
-        }
-    }, [selectedCompany, page, pageSize, fetchJournals]);
-
-    // ── Initial load ──────────────────────────────────────────────────────────
-    useEffect(() => { fetchUtils(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    const handleCompanySelection = useCallback((id) => {
+        setJournals([]);
+    }, []);
 
     // ─── API ──────────────────────────────────────────────────────────────────
 
@@ -156,11 +139,29 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         }
     }, [showAlert]);
 
-    // ─── Handlers ─────────────────────────────────────────────────────────────
+    // ── Sync debounced search to URL query parameters ────────────────────────
+    useEffect(() => {
+        const urlSearch = searchParams.get('search') || '';
+        if (debouncedSearch !== urlSearch) {
+            patchUrl({ search: debouncedSearch, page: '1' });
+        }
+    }, [debouncedSearch, searchParams]);
 
-    const handleCompanySelection = useCallback((id) => {
-        setJournals([]);
-    }, []);
+    // ── Sync URL search back to local input state ────────────────────────────
+    useEffect(() => {
+        const urlSearch = searchParams.get('search') || '';
+        setSearchInput((prev) => (urlSearch !== prev ? urlSearch : prev));
+    }, [searchParams]);
+
+    // ── Fetch journals whenever selectedCompany, page, or pageSize changes ────
+    useEffect(() => {
+        if (selectedCompany) {
+            fetchJournals(selectedCompany, page, pageSize);
+        }
+    }, [selectedCompany, page, pageSize, fetchJournals]);
+
+    // ── Initial load ──────────────────────────────────────────────────────────
+    useEffect(() => { fetchUtils(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Open modal helpers — consolidated into one function per pattern
     const openJournalModal = useCallback((mode, journal = null) => {
