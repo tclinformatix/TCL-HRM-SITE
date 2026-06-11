@@ -57,24 +57,30 @@ const AccountTreeNode = ({
                                 style={{ width: '20px' }}
                                 disabled={isLoading}
                             >
-                                {isLoading ? (
-                                    <Spinner animation="border" size="sm" className="text-muted" />
-                                ) : (
-                                    <IconifyIcon
-                                        icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                                        className="text-muted"
-                                    />
-                                )}
+                                <IconifyIcon
+                                    icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
+                                    className="text-muted"
+                                    style={{ opacity: isLoading ? 0.5 : 1 }}
+                                />
                             </Button>
                         ) : (
                             <span style={{ width: '20px', display: 'inline-block', marginRight: '8px' }}></span>
                         )}
                         <div className="d-flex align-items-center">
-                            <IconifyIcon
-                                icon={hasChildren ? 'solar:folder-bold-duotone' : 'solar:document-bold-duotone'}
-                                className={`me-2 ${hasChildren ? 'text-warning' : 'text-primary'}`}
-                                style={{ fontSize: '1.2rem' }}
-                            />
+                            {isLoading ? (
+                                <Spinner
+                                    animation="border"
+                                    size="sm"
+                                    className="text-warning me-2"
+                                    style={{ width: '1.2rem', height: '1.2rem', borderWidth: '1.5px' }}
+                                />
+                            ) : (
+                                <IconifyIcon
+                                    icon={hasChildren ? 'solar:folder-bold-duotone' : 'solar:document-bold-duotone'}
+                                    className={`me-2 ${hasChildren ? 'text-warning' : 'text-primary'}`}
+                                    style={{ fontSize: '1.2rem' }}
+                                />
+                            )}
                             <div>
                                 <span
                                     className="fw-semibold text-primary text-hover-underline"
