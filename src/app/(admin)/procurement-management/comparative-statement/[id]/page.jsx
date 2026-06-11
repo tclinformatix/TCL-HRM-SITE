@@ -13,6 +13,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ComparisonGridTable from '../components/ComparisonGridTable'
+import ComparisonGridCards from '../components/ComparisonGridCards'
 import { useModal } from '@/hooks/useModalView'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
@@ -66,6 +67,17 @@ const ComparativeStatementDetailsPage = () => {
 
   const [activeAwardLine, setActiveAwardLine] = useState(null)
   const [awardLineNotes, setAwardLineNotes] = useState('')
+  const [viewMode, setViewMode] = useState('card')
+
+  useEffect(() => {
+    if (record?.compared_quotations_info) {
+      if (record.compared_quotations_info.length > 3) {
+        setViewMode('table')
+      } else {
+        setViewMode('card')
+      }
+    }
+  }, [record])
 
   // Fetch details
   const fetchDetails = useCallback(
@@ -455,30 +467,66 @@ const ComparativeStatementDetailsPage = () => {
                 <CardBody className="p-4">
                   <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                     <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
-                      <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
+                      <IconifyIcon icon={viewMode === 'card' ? 'solar:widget-broken' : 'solar:list-arrow-down-broken'} className="text-primary fs-20" />
                       Comparison Grid
                     </h5>
-                    {record?.comparison_status === 'DRAFT' && can.update && (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        className="d-inline-flex align-items-center gap-1 shadow-none"
-                        onClick={awardAllModal.show}
-                        disabled={!record.compared_quotations_info?.length}
-                      >
-                        <IconifyIcon icon="solar:cup-first-broken" className="fs-16" />
-                        Award All Items
-                      </Button>
-                    )}
+                    <div className="d-flex align-items-center gap-3 flex-wrap">
+                      {/* View Mode Toggle */}
+                      {record?.compared_quotations_info?.length > 0 && (
+                        <div className="btn-group border rounded-2 p-0.5 bg-light" style={{ padding: '2px' }}>
+                          <Button
+                            variant={viewMode === 'card' ? 'primary' : 'light'}
+                            size="sm"
+                            className={`py-1 px-2.5 fs-12 border-0 shadow-none rounded-1 ${viewMode === 'card' ? 'text-white' : 'text-secondary bg-transparent'}`}
+                            onClick={() => setViewMode('card')}
+                          >
+                            <IconifyIcon icon="solar:widget-broken" className="me-1 align-middle fs-14" />
+                            Card View
+                          </Button>
+                          <Button
+                            variant={viewMode === 'table' ? 'primary' : 'light'}
+                            size="sm"
+                            className={`py-1 px-2.5 fs-12 border-0 shadow-none rounded-1 ${viewMode === 'table' ? 'text-white' : 'text-secondary bg-transparent'}`}
+                            onClick={() => setViewMode('table')}
+                          >
+                            <IconifyIcon icon="solar:list-arrow-down-broken" className="me-1 align-middle fs-14" />
+                            Table View
+                          </Button>
+                        </div>
+                      )}
+
+                      {record?.comparison_status === 'DRAFT' && can.update && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          className="d-inline-flex align-items-center gap-1 shadow-none"
+                          onClick={awardAllModal.show}
+                          disabled={!record.compared_quotations_info?.length}
+                        >
+                          <IconifyIcon icon="solar:cup-first-broken" className="fs-16" />
+                          Award All Items
+                        </Button>
+                      )}
+                    </div>
                   </div>
 
-                  <ComparisonGridTable
-                    record={record}
-                    can={can}
-                    setActiveAwardLine={setActiveAwardLine}
-                    setAwardLineNotes={setAwardLineNotes}
-                    awardLineModal={awardLineModal}
-                  />
+                  {viewMode === 'table' ? (
+                    <ComparisonGridTable
+                      record={record}
+                      can={can}
+                      setActiveAwardLine={setActiveAwardLine}
+                      setAwardLineNotes={setAwardLineNotes}
+                      awardLineModal={awardLineModal}
+                    />
+                  ) : (
+                    <ComparisonGridCards
+                      record={record}
+                      can={can}
+                      setActiveAwardLine={setActiveAwardLine}
+                      setAwardLineNotes={setAwardLineNotes}
+                      awardLineModal={awardLineModal}
+                    />
+                  )}
                 </CardBody>
               </Card>
             </Col>
