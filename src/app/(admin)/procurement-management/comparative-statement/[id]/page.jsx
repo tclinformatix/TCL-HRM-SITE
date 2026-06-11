@@ -419,28 +419,30 @@ const ComparativeStatementDetailsPage = () => {
                   Compared Quotations Summary
                 </h5>
                 <Row className="g-3">
-                  {record.compared_quotations_info.map((q) => {
+                  {record.compared_quotations_info.map((q, idx) => {
                     const colSize = record.compared_quotations_info.length === 1 ? 12 : record.compared_quotations_info.length === 2 ? 6 : 4;
+                    const colors = ['primary', 'success', 'info', 'purple'];
+                    const variant = colors[idx % colors.length];
                     return (
                       <Col key={q.id} xs={12} sm={6} lg={colSize}>
-                        <Card className="border shadow-none h-100 bg-white rounded-3">
-                          <CardBody className="p-3 d-flex align-items-center gap-3">
-                            <div className="avatar-md bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style={{ width: '46px', height: '46px', minWidth: '46px' }}>
-                              <IconifyIcon icon="solar:bill-list-broken" className="fs-22" />
-                            </div>
-                            <div className="flex-grow-1 min-w-0">
-                              <span className="text-muted fs-11 text-uppercase fw-semibold d-block text-truncate mb-0.5" title={q.supplier_name}>
+                        <Card className="shadow-sm h-100 bg-white rounded-3" style={{ border: '1px solid var(--bs-border-color)', borderLeft: `4px solid var(--bs-${variant})` }}>
+                          <CardBody className="p-3 d-flex justify-content-between align-items-center">
+                            <div className="flex-grow-1 min-w-0 me-2">
+                              <span className="text-muted fs-11 text-uppercase fw-semibold d-block text-truncate mb-1" title={q.supplier_name}>
                                 {q.supplier_name}
                               </span>
-                              <h4 className="fw-bold text-dark mb-1">
+                              <h3 className="fw-bold text-dark mb-1 fs-22">
                                 {Number(q.grand_total).toLocaleString('en-US', {
                                   minimumFractionDigits: 2,
                                   maximumFractionDigits: 2,
                                 })}
-                              </h4>
-                              <span className="text-secondary font-monospace fs-11 text-truncate d-block">
+                              </h3>
+                              <span className="text-secondary font-monospace fs-11">
                                 Quote: {q.quotation_no}
                               </span>
+                            </div>
+                            <div className={`avatar-md bg-${variant}-subtle text-${variant} rounded-3 d-flex align-items-center justify-content-center`} style={{ width: '42px', height: '42px', minWidth: '42px' }}>
+                              <IconifyIcon icon="solar:bill-list-bold-duotone" className="fs-22" />
                             </div>
                           </CardBody>
                         </Card>

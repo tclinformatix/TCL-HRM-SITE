@@ -84,9 +84,9 @@ export default function ComparisonGridCards({
         const cheapestSupplierId = getCheapestSupplierId(item)
 
         return (
-          <Card key={item.id || idx} className="mb-4 border border-light-subtle shadow-none">
+          <Card key={item.id || idx} className="mb-4 border shadow-sm">
             {/* Card Header: Item info */}
-            <Card.Header className="bg-light-subtle py-2.5 px-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <Card.Header className="bg-light py-2.5 px-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
               <div className="d-flex align-items-center gap-2">
                 <span className="badge bg-secondary-subtle text-secondary fs-11 px-2 py-1 border border-secondary-subtle">
                   L.No {item.line_no}
@@ -118,14 +118,16 @@ export default function ComparisonGridCards({
                   return (
                     <Col key={supplier.id} xs={12} md={6} lg={colLg}>
                       <div
-                        className={`h-100 p-3 rounded-3 border d-flex flex-column justify-content-between transition-all ${
-                          isAwarded
-                            ? 'border-success bg-success-subtle bg-opacity-10'
+                        className="h-100 p-3 rounded-3 d-flex flex-column justify-content-between transition-all bg-white"
+                        style={{
+                          position: 'relative',
+                          border: '1px solid var(--bs-border-color)',
+                          borderLeft: isAwarded
+                            ? '4px solid var(--bs-success)'
                             : isCheapest
-                            ? 'border-info-subtle bg-info-subtle bg-opacity-10'
-                            : 'border-light-subtle bg-light'
-                        }`}
-                        style={{ position: 'relative' }}
+                            ? '4px solid var(--bs-primary)'
+                            : '1px solid var(--bs-border-color)'
+                        }}
                       >
                         {/* Status indicators */}
                         <div className="d-flex align-items-start justify-content-between gap-1 mb-2">
@@ -138,7 +140,7 @@ export default function ComparisonGridCards({
                             </small>
                           </div>
                           {isCheapest && (
-                            <Badge bg="success" className="text-white fs-10 px-2 py-0.5 fw-medium">
+                            <Badge bg="primary-subtle" className="text-primary fs-10 px-2 py-0.5 fw-medium">
                               Lowest Price
                             </Badge>
                           )}
