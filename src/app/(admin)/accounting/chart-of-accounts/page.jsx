@@ -9,7 +9,7 @@ import Button from '@/components/AppButton';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
 import useUrlFilter from '@/hooks/useUrlFilter';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
