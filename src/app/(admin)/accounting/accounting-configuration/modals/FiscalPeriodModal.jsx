@@ -3,7 +3,9 @@ import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDate from '@/utils/formatDate';
 
-const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData, onHide, onSave, submitting, error }) => {
+const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, onHide, onSave, submitting, error }) => {
+    const fyList = Array.isArray(fiscalYears) ? fiscalYears : (fiscalYears?.data ?? fiscalYears?.results ?? []);
+
     // Form State
     const [formData, setFormData] = useState({
         fiscal_year: '',
@@ -14,7 +16,6 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
     });
 
     const [validationErrors, setValidationErrors] = useState({});
-    const [modalError, setModalError] = useState('');
     const [selectedFiscalYear, setSelectedFiscalYear] = useState(null);
 
     // Reset form when modal opens/closes
@@ -38,17 +39,16 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
                     status: fiscalPeriod.status || 'OPEN',
                 });
                 // Find fiscal year details
-                const fy = fiscalYears.find(y => y.id === fiscalPeriod.fiscal_year);
+                const fy = fyList.find(y => y.id === fiscalPeriod.fiscal_year);
                 setSelectedFiscalYear(fy);
             }
             setValidationErrors({});
-            setModalError('');
         }
-    }, [show, mode, fiscalPeriod, fiscalYears]);
+    }, [show, mode, fiscalPeriod, fyList]);
 
     // Update selected fiscal year when changed
     const handleFiscalYearChange = (fiscalYearId) => {
-        const fy = fiscalYears.find(y => y.id === fiscalYearId);
+        const fy = fyList.find(y => y.id === fiscalYearId);
         setSelectedFiscalYear(fy);
         setFormData(prev => ({ ...prev, fiscal_year: fiscalYearId }));
     };
@@ -121,7 +121,6 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        setModalError('');
 
         if (!validateForm()) {
             return;
@@ -178,7 +177,7 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
                                     required
                                 >
                                     <option value="">Select Fiscal Year</option>
-                                    {fiscalYears.map(fy => (
+                                    {fyList.map(fy => (
                                         <option key={fy.id} value={fy.id}>
                                             {formatDate(fy.start_date)} to {formatDate(fy.end_date)}
                                             {fy.is_active && ' (Active)'}

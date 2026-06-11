@@ -1,6 +1,7 @@
 import { Button, Table, Spinner, InputGroup, Form, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import EmptyState from './EmptyState';
+import PaginationBar from '@/components/PaginationBar';
 
 /**
  * Standard list layout shared by data-driven steps (tax codes, sub-ledger
@@ -14,6 +15,10 @@ import EmptyState from './EmptyState';
  *  - emptyIcon, emptyTitle, emptySubtitle
  *  - rightActions: extra header buttons (e.g. History)
  *  - footerNote
+ *  - pagination: { currentPage, totalPage, totalRecords }
+ *  - pageSize
+ *  - onPageChange
+ *  - onPageSizeChange
  */
 const DataTablePanel = ({
     loading,
@@ -30,6 +35,10 @@ const DataTablePanel = ({
     emptySubtitle = '',
     rightActions = null,
     footerNote,
+    pagination = null,
+    pageSize = 20,
+    onPageChange,
+    onPageSizeChange,
 }) => {
     if (loading) {
         return (
@@ -80,28 +89,43 @@ const DataTablePanel = ({
                     onAction={canCreate ? onCreate : undefined}
                 />
             ) : (
-                <div className="table-responsive">
-                    <Table className="align-middle text-nowrap table-hover mb-0">
-                        <thead className="bg-light-subtle">
-                            <tr>
-                                <th style={{ width: 50 }}>#</th>
-                                {columns.map((c) => (
-                                    <th key={c.key} style={c.style}>{c.header}</th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {items.map((row, idx) => (
-                                <tr key={row.id ?? row.pk ?? idx}>
-                                    <td>{idx + 1}</td>
+                <>
+                    <div className="table-responsive">
+                        <Table className="align-middle text-nowrap table-hover mb-0">
+                            <thead className="bg-light-subtle">
+                                <tr>
+                                    <th style={{ width: 50 }}>#</th>
                                     {columns.map((c) => (
-                                        <td key={c.key}>{c.render ? c.render(row, idx) : row[c.key]}</td>
+                                        <th key={c.key} style={c.style}>{c.header}</th>
                                     ))}
                                 </tr>
-                            ))}
-                        </tbody>
-                    </Table>
-                </div>
+                            </thead>
+                            <tbody>
+                                {items.map((row, idx) => {
+                                    const serial = pagination ? (pagination.currentPage - 1) * pageSize + idx + 1 : idx + 1;
+                                    return (
+                                        <tr key={row.id ?? row.pk ?? idx}>
+                                            <td>{serial}</td>
+                                            {columns.map((c) => (
+                                                <td key={c.key}>{c.render ? c.render(row, idx) : row[c.key]}</td>
+                                            ))}
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </Table>
+                    </div>
+                    {pagination && pagination.totalRecords > 0 && (
+                        <div className="p-3 border-top">
+                            <PaginationBar
+                                info={pagination}
+                                onPage={onPageChange}
+                                pageSize={pageSize}
+                                onPageSizeChange={onPageSizeChange}
+                            />
+                        </div>
+                    )}
+                </>
             )}
 
             {footerNote && <div className="p-3 border-top"><span className="text-muted">{footerNote}</span></div>}

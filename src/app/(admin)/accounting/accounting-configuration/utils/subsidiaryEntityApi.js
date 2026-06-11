@@ -14,21 +14,28 @@ const getHeaders = () => {
 const handleApiError = async (response) => {
     if (!response.ok) {
         const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        throw new Error(error.error || error.detail || 'API request failed');
+        const err = new Error(error.error || error.detail || 'API request failed');
+        err.status = response.status;
+        throw err;
     }
     return response.json();
 };
 
 const companyQuery = (companyId, extra = '') => {
     const params = [];
-    if (companyId) params.push(`company_uuid=${companyId}`);
+    if (companyId) params.push(`company_id=${companyId}`);
     if (extra) params.push(extra);
     return params.length ? `?${params.join('&')}` : '';
 };
 
 export const subsidiaryEntityApi = {
-    getAll: async (companyId = null, filters = {}) => {
-        const extra = Object.entries(filters)
+    getAll: async (companyId = null, pageSize = 20, page = 1, filters = {}) => {
+        const queryParams = {
+            page_size: pageSize,
+            page: page,
+            ...filters
+        };
+        const extra = Object.entries(queryParams)
             .filter(([, v]) => v !== undefined && v !== null && v !== '')
             .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
             .join('&');

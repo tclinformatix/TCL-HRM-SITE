@@ -119,10 +119,6 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
 
   return (
     <div className="p-2">
-      <style>{`
-        .name-hover-underline { cursor: pointer; }
-        .name-hover-underline:hover { text-decoration: underline; }
-      `}</style>
       <table className={TABLE_CLASS} style={{ width: '100%' }}>
         {categories.map((category) => {
           const catItems = category.data ?? []
@@ -135,7 +131,7 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                   const bi = item.boq_item ?? {}
                   return (
                     <tr key={item.id ?? rowIndex} style={{ verticalAlign: 'middle' }}>
-                      <td className="text-muted text-center">{rowIndex}</td>
+                       <td className="text-muted text-center">{rowIndex}</td>
                       <td>
                         {bi.sku ? (
                           <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
@@ -144,7 +140,7 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                         ) : ('—')}
                       </td>
                       <td style={NAME_CELL}>
-                        <span className="name-hover-underline">{bi.name ?? '—'}</span>
+                        <span>{bi.name ?? '—'}</span>
                       </td>
                       <td style={SUBCAT_CELL}>{bi.sub_category_name ?? '—'}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatQty(item.planned_quantity)}</td>

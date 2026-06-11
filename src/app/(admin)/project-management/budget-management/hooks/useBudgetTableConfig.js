@@ -21,10 +21,11 @@ export const useBudgetTableConfig = ({
         {
             key: 'title',
             label: 'Title',
+            underlineOnHover: true,
             render: (val, row) => (
                 <div style={{ maxWidth: 300, whiteSpace: 'normal' }}>
                     <div 
-                        className="fw-semibold text-dark hover-underline"
+                        className="fw-semibold text-dark"
                     >
                         {val || '—'}
                     </div>

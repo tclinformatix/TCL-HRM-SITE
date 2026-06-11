@@ -16,9 +16,12 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
 import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import PurchaseOrderOverviewCard from '../components/PurchaseOrderOverviewCard'
+import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
+import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
+import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
 
 const PurchaseOrderDetailsPage = () => {
   const { id } = useParams()
@@ -28,37 +31,40 @@ const PurchaseOrderDetailsPage = () => {
 
   // Permissions setup
   const {
+    permissions: bulkPermissions,
     loading: permissionsLoading,
-    hasPermission,
-  } = usePagePermissions('purchase-order', ['view', 'create', 'update', 'audit-view', 'submit', 'cancel'])
+  } = useBulkPagePermissions({
+    'purchase-order': ['view', 'create', 'update', 'audit-view', 'submit', 'cancel'],
+    'request-for-quotation': ['create'],
+    'purchase-order-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+  }, companyId)
+
+  const canRaiseRfq = useMemo(
+    () => bulkPermissions['request-for-quotation']?.['create'] || false,
+    [bulkPermissions]
+  )
 
   const can = useMemo(
     () => ({
-      view: hasPermission('view'),
-      update: hasPermission('update'),
-      auditView: hasPermission('audit-view'),
-      submit: hasPermission('submit'),
-      cancel: hasPermission('cancel'),
+      view: bulkPermissions['purchase-order']?.['view'] || false,
+      update: bulkPermissions['purchase-order']?.['update'] || false,
+      auditView: bulkPermissions['purchase-order']?.['audit-view'] || false,
+      submit: bulkPermissions['purchase-order']?.['submit'] || false,
+      cancel: bulkPermissions['purchase-order']?.['cancel'] || false,
     }),
-    [hasPermission]
+    [bulkPermissions]
   )
-
-  // Line item permissions
-  const {
-    loading: lineItemsPermissionsLoading,
-    hasPermission: hasLineItemPermission,
-  } = usePagePermissions('purchase-order-line-items', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
 
   const lineItemCan = useMemo(
     () => ({
-      view: hasLineItemPermission('view'),
-      create: hasLineItemPermission('create'),
-      update: hasLineItemPermission('update'),
-      delete: hasLineItemPermission('delete'),
-      auditView: hasLineItemPermission('audit-view'),
-      auditViewModel: hasLineItemPermission('audit-view-model'),
+      view: bulkPermissions['purchase-order-line-items']?.['view'] || false,
+      create: bulkPermissions['purchase-order-line-items']?.['create'] || false,
+      update: bulkPermissions['purchase-order-line-items']?.['update'] || false,
+      delete: bulkPermissions['purchase-order-line-items']?.['delete'] || false,
+      auditView: bulkPermissions['purchase-order-line-items']?.['audit-view'] || false,
+      auditViewModel: bulkPermissions['purchase-order-line-items']?.['audit-view-model'] || false,
     }),
-    [hasLineItemPermission]
+    [bulkPermissions]
   )
 
   // State Management
@@ -66,21 +72,38 @@ const PurchaseOrderDetailsPage = () => {
   const [loading, setLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
   
-  // Updatable states
-  const [editSupplierId, setEditSupplierId] = useState('')
-  const [editTermsId, setEditTermsId] = useState('')
-  const [editTermsText, setEditTermsText] = useState('')
-  const [editExpectedDeliveryDate, setEditExpectedDeliveryDate] = useState('')
-  const [editDeliveryAddress, setEditDeliveryAddress] = useState('')
-  const [editRemarks, setEditRemarks] = useState('')
-  const [editExchangeRate, setEditExchangeRate] = useState('')
-  const [editPurchaseCurrencyId, setEditPurchaseCurrencyId] = useState('')
-  const [editExchangeCurrencyId, setEditExchangeCurrencyId] = useState('')
-  const [editOthersParticulars, setEditOthersParticulars] = useState('')
-  const [editOthersAmount, setEditOthersAmount] = useState('')
-  const [editVatPercentage, setEditVatPercentage] = useState('')
-  const [editAitPercentage, setEditAitPercentage] = useState('')
-  const [editDiscountAmount, setEditDiscountAmount] = useState('')
+  // Updatable states via custom hook
+  const {
+    editSupplierId,
+    setEditSupplierId,
+    editTermsId,
+    setEditTermsId,
+    editTermsText,
+    setEditTermsText,
+    editExpectedDeliveryDate,
+    setEditExpectedDeliveryDate,
+    editDeliveryAddress,
+    setEditDeliveryAddress,
+    editRemarks,
+    setEditRemarks,
+    editExchangeRate,
+    setEditExchangeRate,
+    editPurchaseCurrencyId,
+    setEditPurchaseCurrencyId,
+    editExchangeCurrencyId,
+    setEditExchangeCurrencyId,
+    editOthersParticulars,
+    setEditOthersParticulars,
+    editOthersAmount,
+    setEditOthersAmount,
+    editVatPercentage,
+    setEditVatPercentage,
+    editAitPercentage,
+    setEditAitPercentage,
+    editDiscountAmount,
+    setEditDiscountAmount,
+    resetForm: resetOverviewForm,
+  } = usePurchaseOrderOverviewForm()
 
   // Options states for dropdowns
   const [supplierOptions, setSupplierOptions] = useState([])
@@ -101,8 +124,7 @@ const PurchaseOrderDetailsPage = () => {
   const statusHistoryModal = useModal()
   const submitModal = useModal()
   const cancelModal = useModal()
-
-
+  const raiseRfqModal = useModal()
 
   // Fetch details
   const fetchDetails = useCallback(async (showPageLoader = true) => {
@@ -122,6 +144,14 @@ const PurchaseOrderDetailsPage = () => {
       }
     }
   }, [id])
+
+  const handleRaiseRfqSuccess = useCallback((newRfq) => {
+    if (newRfq?.id) {
+      router.push(`/procurement-management/request-for-quotation/${newRfq.id}?company_id=${companyId}&from=po&source_id=${id}`)
+    } else {
+      fetchDetails()
+    }
+  }, [router, companyId, fetchDetails, id])
 
   useEffect(() => {
     fetchDetails()
@@ -173,22 +203,7 @@ const PurchaseOrderDetailsPage = () => {
   // Toggle edit mode and load current values
   const handleStartEdit = () => {
     if (!record) return
-    const currentTermsId = record.terms_and_conditions_id || record.terms_and_conditions || ''
-    setEditSupplierId(record.supplier ? String(record.supplier) : '')
-    setEditTermsId(currentTermsId ? String(currentTermsId) : '')
-    setEditTermsText(record.terms_and_conditions_text || '')
-    setEditExpectedDeliveryDate(record.expected_delivery_date || '')
-    setEditDeliveryAddress(record.delivery_address || '')
-    setEditRemarks(record.remarks || '')
-    setEditExchangeRate(record.exchange_rate || '1.000000')
-    setEditPurchaseCurrencyId(record.purchase_currency ? String(record.purchase_currency) : '')
-    setEditExchangeCurrencyId(record.exchange_currency ? String(record.exchange_currency) : '')
-    setEditOthersParticulars(record.others_additional_particulars || '')
-    setEditOthersAmount(record.others_additional_particulars_amount || '0.000')
-    setEditVatPercentage(record.value_added_tax_percentage || '0.000')
-    setEditAitPercentage(record.advance_income_tax_percentage || '0.000')
-    setEditDiscountAmount(record.discount_amount || '0.000')
-
+    resetOverviewForm(record)
     setActionError('')
     setEditMode(true)
   }
@@ -349,13 +364,13 @@ const PurchaseOrderDetailsPage = () => {
 
 
 
-  if (permissionsLoading || lineItemsPermissionsLoading || loading) {
+  if (permissionsLoading || loading) {
     return (
       <LoadingComponent
         subName="Procurement Management"
         title="Purchase Order Details"
         message={
-          permissionsLoading || lineItemsPermissionsLoading
+          permissionsLoading
             ? 'Checking Permissions...'
             : 'Loading Details...'
         }
@@ -390,6 +405,17 @@ const PurchaseOrderDetailsPage = () => {
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {!editMode && (
                   <>
+                    {canRaiseRfq && record?.can_raise_for_rfq && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="d-inline-flex align-items-center text-nowrap"
+                        onClick={raiseRfqModal.show}
+                      >
+                        <IconifyIcon icon="solar:document-add-broken" className="me-1" />
+                        Raise RFQ
+                      </Button>
+                    )}
                     {canEdit && (
                       <Button
                         variant="warning"
@@ -497,6 +523,7 @@ const PurchaseOrderDetailsPage = () => {
 
         {record && (
           <Row className="gy-4">
+            {/* Info Cards */}
             {/* Info Cards */}
             <Col xs={12}>
               <Card className="border shadow-none h-100">
@@ -932,17 +959,19 @@ const PurchaseOrderDetailsPage = () => {
             </Col>
 
             {/* Line Items Card Component */}
-            <PurchaseOrderLineItemsSection
-              id={id}
-              companyId={activeCompanyId}
-              record={record}
-              items={items}
-              isEditable={isEditable}
-              creationMode={creationMode}
-              lineItemCan={lineItemCan}
-              formatCurrency={formatCurrency}
-              fetchDetails={fetchDetails}
-            />
+            {lineItemCan.view && (
+              <PurchaseOrderLineItemsSection
+                id={id}
+                companyId={activeCompanyId}
+                record={record}
+                items={items}
+                isEditable={isEditable}
+                creationMode={creationMode}
+                lineItemCan={lineItemCan}
+                formatCurrency={formatCurrency}
+                fetchDetails={fetchDetails}
+              />
+            )}
             {hasSignatories && (
               <Col xs={12}>
                 <SignatoryCard
@@ -1003,13 +1032,15 @@ const PurchaseOrderDetailsPage = () => {
           submitting={actionLoading}
         />
 
+        <CreateRfqModal
+          show={raiseRfqModal.open}
+          onHide={raiseRfqModal.hide}
+          companyId={companyId}
+          prefilledPoId={record?.id}
+          onSuccess={handleRaiseRfqSuccess}
+        />
 
 
-        <style jsx global>{`
-          .requisition-no-link:hover {
-            text-decoration: underline !important;
-          }
-        `}</style>
       </>
     </PageAccessGuard>
   )

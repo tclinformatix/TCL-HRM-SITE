@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Table, Form, InputGroup, Spinner } from 'react-bootstrap'
+import { Row, Col, Card, CardBody, CardHeader, Badge, Table, Form, InputGroup, Spinner } from 'react-bootstrap'
+import Button from '@/components/AppButton'
+import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { journalEntryApi, journalLineApi } from '../../../voucher-management/utils/journalApi'
+import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi'
 import LoadingComponent from '@/components/LoadingComponent'
 import { fmt } from '../../../voucher-management/utils/helper'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
@@ -15,8 +17,6 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 // ─── Module-level config ──────────────────────────────────────────────────────
 
 const EMPTY_LINE = { account: '', cost_center: '', description: '', debit: '0.00', credit: '0.00' }
-
-const COMMENT_REQUIRED = new Set(['reject', 'overrideReject'])
 
 const ENTRY_ACTIONS = {
   submit: { icon: 'solar:check-circle-broken', actionName: 'Submit', variant: 'success', label: 'posted' },
@@ -65,7 +65,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   }
 
   const refreshLines = useCallback(async () => {
-    const data = await journalLineApi.get(entryId)
+    const data = await voucherLineApi.get(entryId)
     if (data?.journal_lines) setEntry((prev) => ({ ...prev, lines: data.journal_lines }))
   }, [entryId])
 
@@ -74,17 +74,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   const loadEntry = useCallback(async () => {
     setLoad('entry', true)
     try {
-      const data = await journalEntryApi.get(entryId)
+      const data = await voucherApi.get(entryId)
       setEntry(data)
-
-      // Resubmit capability is optional for this screen; if the user lacks
-      // resubmit permission, keep view access and just hide the action.
-      try {
-        const resubRes = await journalEntryApi.canResubmitted(entryId)
-        setResubmitable(Boolean(resubRes?.can_resubmit))
-      } catch {
-        setResubmitable(false)
-      }
+      setResubmitable(Boolean(data?.can_resubmit))
     } catch (err) {
       showAlert(err.message || 'Failed to load entry', 'danger')
     } finally {
@@ -128,7 +120,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
 
     setLoad('adding', true)
     try {
-      await journalLineApi.create({
+      await voucherLineApi.create({
         entry_id: entryId,
         account_id: newLine.account,
         cost_center_id: newLine.cost_center,
@@ -159,7 +151,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     }
     setLineOp((p) => ({ ...p, saving: line.id }))
     try {
-      await journalLineApi.update(line.id, {
+      await voucherLineApi.update(line.id, {
         account_id: d.account,
         cost_center_id: d.cost_center,
         description: d.description || '',
@@ -184,7 +176,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
 
     setLineOp((p) => ({ ...p, deleting: lineToDelete.id }))
     try {
-      await journalLineApi.delete(lineToDelete.id)
+      await voucherLineApi.delete(lineToDelete.id)
       showAlert('Line deleted successfully', 'success')
       cancelEdit()
       await refreshLines()
@@ -219,9 +211,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
       }
 
       const apiMap = {
-        submit: () => journalEntryApi.submitJournal(entry.id),
-        resubmit: () => journalEntryApi.resubmit(entry.id),
-        reverse: () => journalEntryApi.reverse(entry.id, { reversal_date: new Date().toLocaleDateString('en-CA'), reason: reversalReason }),
+        submit: () => voucherApi.submitJournal(entry.id),
+        resubmit: () => voucherApi.resubmit(entry.id),
+        reverse: () => voucherApi.reverse(entry.id, { reversal_date: new Date().toLocaleDateString('en-CA'), reason: reversalReason }),
       }
 
       setLoad('action', true)
@@ -244,7 +236,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     if (!entry?.id) return
     try {
       setLoad('export', true)
-      const blob = await journalEntryApi.getExport(entry.id)
+      const blob = await voucherApi.getExport(entry.id)
       const url = window.URL.createObjectURL(blob)
       window.open(url, '_blank')
       showAlert('Voucher report opened in a new tab', 'success')
@@ -306,9 +298,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         {/* ── Page Header ────────────────────────────────────────── */}
         <section className="d-flex align-items-center justify-content-between mb-3">
           <div className="d-flex align-items-center gap-3">
-            <Button variant="outline-secondary" size="sm" onClick={onBack}>
-              <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
-            </Button>
+            <BackButton onClick={onBack} />
             <h5 className="mb-0 fw-bold">Voucher No: {docNo}</h5>
           </div>
           <div className="d-flex align-items-center gap-2">

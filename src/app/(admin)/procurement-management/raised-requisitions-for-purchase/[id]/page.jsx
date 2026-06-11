@@ -13,9 +13,10 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useModal } from '@/hooks/useModalView'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { raisedRequisitionApi } from '../utils/raisedRequisitionApi'
+import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
 
 const RaisedRequisitionDetailsPage = () => {
   const { id } = useParams()
@@ -25,23 +26,36 @@ const RaisedRequisitionDetailsPage = () => {
 
   // Permissions setup
   const {
+    permissions: bulkPermissions,
     loading: permissionsLoading,
-    hasPermission,
-  } = usePagePermissions('raised-requisitions-for-purchase', ['view', 'create', 'update', 'delete', 'audit-view'])
+  } = useBulkPagePermissions({
+    'raised-requisitions-for-purchase': ['view', 'create', 'update', 'delete', 'audit-view'],
+    'request-for-quotation': ['create'],
+  }, companyId)
 
   const can = useMemo(
     () => ({
-      view: hasPermission('view'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
-      auditView: hasPermission('audit-view'),
+      view: bulkPermissions['raised-requisitions-for-purchase']?.['view'] || false,
+      update: bulkPermissions['raised-requisitions-for-purchase']?.['update'] || false,
+      delete: bulkPermissions['raised-requisitions-for-purchase']?.['delete'] || false,
+      auditView: bulkPermissions['raised-requisitions-for-purchase']?.['audit-view'] || false,
     }),
-    [hasPermission]
+    [bulkPermissions]
+  )
+
+  const canRaiseRfq = useMemo(
+    () => bulkPermissions['request-for-quotation']?.['create'] || false,
+    [bulkPermissions]
   )
 
   // State Management
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
+
+  const hasSignatories = useMemo(() => {
+    const details = record?.signatory_details || {}
+    return Object.keys(details).length > 0 && !!details['1']
+  }, [record])
   const [editMode, setEditMode] = useState(false)
   const [remarks, setRemarks] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -52,6 +66,7 @@ const RaisedRequisitionDetailsPage = () => {
   // Modals state
   const deleteModal = useModal()
   const historyModal = useModal()
+  const raiseRfqModal = useModal()
 
   // Fetch details
   const fetchDetails = useCallback(async () => {
@@ -67,6 +82,14 @@ const RaisedRequisitionDetailsPage = () => {
       setLoading(false)
     }
   }, [id])
+
+  const handleRaiseRfqSuccess = useCallback((newRfq) => {
+    if (newRfq?.id) {
+      router.push(`/procurement-management/request-for-quotation/${newRfq.id}?company_id=${companyId}&from=raised&source_id=${id}`)
+    } else {
+      fetchDetails()
+    }
+  }, [router, companyId, fetchDetails, id])
 
   useEffect(() => {
     fetchDetails()
@@ -200,6 +223,17 @@ const RaisedRequisitionDetailsPage = () => {
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {!editMode && (
                   <>
+                    {canRaiseRfq && record?.can_raise_for_rfq && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="d-inline-flex align-items-center text-nowrap"
+                        onClick={raiseRfqModal.show}
+                      >
+                        <IconifyIcon icon="solar:document-add-broken" className="me-1" />
+                        Raise RFQ
+                      </Button>
+                    )}
                     {canEdit && (
                       <Button
                         variant="warning"
@@ -280,7 +314,7 @@ const RaisedRequisitionDetailsPage = () => {
         {record && (
           <Row className="gy-4">
             {/* Info Cards */}
-            <Col lg={8}>
+            <Col lg={12}>
               <Card className="border shadow-none h-100">
                 <CardBody className="p-4">
                   <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
@@ -357,23 +391,7 @@ const RaisedRequisitionDetailsPage = () => {
               </Card>
             </Col>
 
-            {/* Signatories panel */}
-            <Col lg={4}>
-              <SignatoryCard
-                signatory_details={record.signatory_details ?? {}}
-                signatory_history={record.signatory_history ?? {}}
-                objectId={record.id}
-                modelName="requisitionraisedforpo"
-                status={record.status}
-                uiPermissions={{
-                  ...can,
-                  canApprove: true,
-                  canReject: true,
-                  canSubmit: true,
-                }}
-                onActionSuccess={fetchDetails}
-              />
-            </Col>
+
 
             {/* Line Items Card */}
             <Col xs={12}>
@@ -465,6 +483,26 @@ const RaisedRequisitionDetailsPage = () => {
                 </CardBody>
               </Card>
             </Col>
+
+            {/* Signatories panel */}
+            {hasSignatories && (
+              <Col xs={12}>
+                <SignatoryCard
+                  signatory_details={record.signatory_details ?? {}}
+                  signatory_history={record.signatory_history ?? {}}
+                  objectId={record.id}
+                  modelName="requisitionraisedforpo"
+                  status={record.status}
+                  uiPermissions={{
+                    ...can,
+                    canApprove: true,
+                    canReject: true,
+                    canSubmit: true,
+                  }}
+                  onActionSuccess={fetchDetails}
+                />
+              </Col>
+            )}
           </Row>
         )}
 
@@ -487,11 +525,13 @@ const RaisedRequisitionDetailsPage = () => {
           modelName="Raised Requisition"
         />
 
-        <style jsx global>{`
-          .requisition-no-link:hover {
-            text-decoration: underline !important;
-          }
-        `}</style>
+        <CreateRfqModal
+          show={raiseRfqModal.open}
+          onHide={raiseRfqModal.hide}
+          companyId={companyId}
+          prefilledRequisitionId={record?.id}
+          onSuccess={handleRaiseRfqSuccess}
+        />
       </>
     </PageAccessGuard>
   )

@@ -16,8 +16,9 @@ export const useVoucherTypeTableConfig = ({
         {
             key: 'name',
             label: 'Name',
+            underlineOnHover: true,
             render: (value) => (
-                <span className="fw-semibold voucher-name-link">
+                <span className="fw-semibold text-dark">
                     {value || '—'}
                 </span>
             )
@@ -55,7 +56,7 @@ export const useVoucherTypeTableConfig = ({
             key: 'view',
             label: 'View',
             icon: 'solar:eye-broken',
-            variant: 'soft-primary',
+            variant: 'soft-info',
             onClick: (record) => openJournalModal('view', record)
         },
         {

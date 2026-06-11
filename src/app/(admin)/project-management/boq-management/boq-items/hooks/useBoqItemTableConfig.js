@@ -19,6 +19,7 @@ export const useBoqItemTableConfig = ({
         {
             key: 'boq_header_title',
             label: 'BOQ Header',
+            underlineOnHover: true,
             render: (val, row) => {
                 const headerCode = row.boq_header_code;
                 const headerPk = row.boq_header_pk ?? row.boq_header;
@@ -26,7 +27,7 @@ export const useBoqItemTableConfig = ({
                     <div style={{ maxWidth: 150, whiteSpace: 'normal' }}>
                         {headerCode && (
                             <div 
-                                className="text-primary fw-semibold cursor-pointer hover-underline"
+                                className="text-primary fw-semibold cursor-pointer"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     router.push(`/project-management/boq-management/boq-items/${headerPk}?company_id=${selectedCompanyId}`);
@@ -43,6 +44,7 @@ export const useBoqItemTableConfig = ({
         {
             key: 'work_breakdown_name',
             label: 'Work Breakdown',
+            underlineOnHover: true,
             render: (val, row) => (
                 <div style={{ maxWidth: 280, whiteSpace: 'normal' }}>
                     {row.work_breakdown_code && (
@@ -50,7 +52,7 @@ export const useBoqItemTableConfig = ({
                             {row.work_breakdown_code}
                         </Badge>
                     )}
-                    <span className="fw-medium text-dark cursor-pointer hover-underline">{val}</span>
+                    <span className="fw-medium text-dark cursor-pointer">{val}</span>
                 </div>
             ),
         },

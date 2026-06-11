@@ -32,7 +32,7 @@ const RaisedRequisitionsPage = () => {
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions(
     'raised-requisitions-for-purchase',
-    ['view', 'create', 'update', 'delete', 'audit-view']
+    ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
   )
 
   const can = useMemo(
@@ -41,6 +41,7 @@ const RaisedRequisitionsPage = () => {
       update: hasPermission('update'),
       delete: hasPermission('delete'),
       auditView: hasPermission('audit-view'),
+      auditViewModel: hasPermission('audit-view-model'),
     }),
     [hasPermission]
   )
@@ -263,17 +264,22 @@ const RaisedRequisitionsPage = () => {
       setSubmitting(true)
       setRaiseError('')
       try {
-        await raisedRequisitionApi.create(payload)
+        const response = await raisedRequisitionApi.create(payload)
+        const newId = response?.id
         setShowRaiseModal(false)
         showToast('Requisition raised successfully.', 'success')
-        await fetchRaisedRequisitions(company, page, pageSize, activeFilters)
+        if (newId) {
+          router.push(`/procurement-management/raised-requisitions-for-purchase/${newId}?company_id=${company}`)
+        } else {
+          await fetchRaisedRequisitions(company, page, pageSize, activeFilters)
+        }
       } catch (err) {
         setRaiseError(err.message || 'Failed to raise requisition.')
       } finally {
         setSubmitting(false)
       }
     },
-    [company, page, pageSize, activeFilters, fetchRaisedRequisitions]
+    [company, page, pageSize, activeFilters, fetchRaisedRequisitions, router]
   )
 
   // Save Remarks handler (Update)
@@ -374,7 +380,7 @@ const RaisedRequisitionsPage = () => {
               canResetFilter={canResetFilter}
               canCreate={can.create}
               onCreateClick={() => setShowRaiseModal(true)}
-              canAuditViewModel={can.auditView}
+              canAuditViewModel={can.auditViewModel}
               onOpenHistory={historyModal.show}
             />
 
@@ -462,12 +468,6 @@ const RaisedRequisitionsPage = () => {
           }}
           modelName="Raised Requisition"
         />
-
-        <style jsx global>{`
-          .requisition-no-link:hover {
-            text-decoration: underline !important;
-          }
-        `}</style>
       </>
     </PageAccessGuard>
   )

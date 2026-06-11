@@ -1,4 +1,4 @@
-import { Button } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 /**

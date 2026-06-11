@@ -1,15 +1,14 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { Card, CardBody } from 'react-bootstrap';
 import { voucherTypeApi, utilsApi } from '../utils/voucherTypeApi';
 import JournalModal from '../modals/JournalModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import LoadingComponent from '@/components/LoadingComponent';
-import TableView from '@/components/TableView';
 import { useVoucherTypeTableConfig } from '../hooks/useVoucherTypeTableConfig';
-import VoucherTypeFilters from './VoucherTypeFilters';
+import VoucherTypeTableSection from './VoucherTypeTableSection';
+import useUrlFilter from '@/hooks/useUrlFilter';
 
 // ─── Local hook: debounce value ───────────────────────────────────────────────
 const useDebounce = (value, delay = 500) => {
@@ -34,14 +33,30 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
 
     // ── Data ──────────────────────────────────────────────────────────────────
     const [journals,          setJournals]          = useState([]);
     const [companies,         setCompanies]         = useState([]);
     const [journalCategories, setJournalCategories] = useState([]);
-    const [selectedCompany,   setSelectedCompany]   = useState(() => searchParams.get('company') || searchParams.get('company_id') || '');
-    const [searchInput,       setSearchInput]       = useState(() => searchParams.get('search') || '');
+    
+    // URL search params as source of truth
+    const selectedCompany = searchParams.get('company') || searchParams.get('company_id') || '';
+    const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
     const debouncedSearch = useDebounce(searchInput);
+
+    // ── Pagination ────────────────────────────────────────────────────────────
+    const page = useMemo(() => {
+        const p = parseInt(searchParams.get('page'), 10);
+        return isNaN(p) || p <= 0 ? 1 : p;
+    }, [searchParams]);
+
+    const pageSize = useMemo(() => {
+        const s = parseInt(searchParams.get('page_size'), 10);
+        return isNaN(s) || s <= 0 ? 20 : s;
+    }, [searchParams]);
+
+    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     // ── Loading ───────────────────────────────────────────────────────────────
     const [loading,      setLoading]      = useState(false);
@@ -61,41 +76,11 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     const historyModal  = useModal();
     const recordHistory = useModal();
 
-    // ── Sync debounced search to URL query parameters ────────────────────────
-    useEffect(() => {
-        const params = new URLSearchParams(window.location.search);
-        if (debouncedSearch) {
-            params.set('search', debouncedSearch);
-        } else {
-            params.delete('search');
-        }
+    // ─── Handlers ─────────────────────────────────────────────────────────────
 
-        const currentParams = new URLSearchParams(window.location.search);
-        if (params.toString() !== currentParams.toString()) {
-            router.replace(`${pathname}?${params.toString()}`);
-        }
-    }, [debouncedSearch, pathname, router]);
-
-    // ── Sync searchParams to selectedCompany and searchInput on change ────────
-    useEffect(() => {
-        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id') || '';
-        const urlSearch = searchParams.get('search') || '';
-
-        if (urlCompanyId) {
-            setSelectedCompany((prev) => (urlCompanyId !== prev ? urlCompanyId : prev));
-        }
-        setSearchInput((prev) => (urlSearch !== prev ? urlSearch : prev));
-    }, [searchParams]);
-
-    // ── Fetch journals whenever selectedCompany changes ───────────────────────
-    useEffect(() => {
-        if (selectedCompany) {
-            fetchJournals(selectedCompany);
-        }
-    }, [selectedCompany]);
-
-    // ── Initial load ──────────────────────────────────────────────────────────
-    useEffect(() => { fetchUtils(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    const handleCompanySelection = useCallback((id) => {
+        setJournals([]);
+    }, []);
 
     // ─── API ──────────────────────────────────────────────────────────────────
 
@@ -135,12 +120,18 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         }
     };
 
-    const fetchJournals = useCallback(async (companyId) => {
+    const fetchJournals = useCallback(async (companyId, pageNum, sizeNum) => {
         if (!companyId) return;
         setLoading(true);
         try {
-            const data = await voucherTypeApi.getAll(companyId);
-            setJournals(data);
+            const data = await voucherTypeApi.getAll(companyId, sizeNum, pageNum);
+            const list = Array.isArray(data) ? data : (data?.results || []);
+            setJournals(list);
+            setPagination({
+                currentPage: data?.current_page || 1,
+                totalPage: data?.total_pages || 1,
+                totalRecords: data?.count || 0
+            });
         } catch (err) {
             showAlert(err.message || 'Failed to fetch journals', 'danger');
         } finally {
@@ -148,12 +139,29 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
         }
     }, [showAlert]);
 
-    // ─── Handlers ─────────────────────────────────────────────────────────────
+    // ── Sync debounced search to URL query parameters ────────────────────────
+    useEffect(() => {
+        const urlSearch = searchParams.get('search') || '';
+        if (debouncedSearch !== urlSearch) {
+            patchUrl({ search: debouncedSearch, page: '1' });
+        }
+    }, [debouncedSearch, searchParams]);
 
-    const handleCompanySelection = useCallback((id) => {
-        setSelectedCompany(id);
-        setJournals([]);
-    }, []);
+    // ── Sync URL search back to local input state ────────────────────────────
+    useEffect(() => {
+        const urlSearch = searchParams.get('search') || '';
+        setSearchInput((prev) => (urlSearch !== prev ? urlSearch : prev));
+    }, [searchParams]);
+
+    // ── Fetch journals whenever selectedCompany, page, or pageSize changes ────
+    useEffect(() => {
+        if (selectedCompany) {
+            fetchJournals(selectedCompany, page, pageSize);
+        }
+    }, [selectedCompany, page, pageSize, fetchJournals]);
+
+    // ── Initial load ──────────────────────────────────────────────────────────
+    useEffect(() => { fetchUtils(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Open modal helpers — consolidated into one function per pattern
     const openJournalModal = useCallback((mode, journal = null) => {
@@ -175,13 +183,13 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                 showAlert('Voucher type updated successfully', 'success');
             }
             journalModal.hide();
-            fetchJournals(selectedCompany);
+            fetchJournals(selectedCompany, page, pageSize);
         } catch (err) {
             setModalError(err.message || 'Failed to save voucher type');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selectedJournal, selectedCompany, journalModal, fetchJournals, showAlert]);
+    }, [modalMode, selectedJournal, selectedCompany, page, pageSize, journalModal, fetchJournals, showAlert]);
 
     const handleDeleteClick = useCallback((journal) => {
         setSelectedJournal(journal);
@@ -198,13 +206,13 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
             showAlert('Voucher type deleted successfully', 'success');
             deleteModal.hide();
             setSelectedJournal(null);
-            fetchJournals(selectedCompany);
+            fetchJournals(selectedCompany, page, pageSize);
         } catch (err) {
             setDeleteError(err.message || 'Failed to delete voucher type');
         } finally {
             setDeleting(false);
         }
-    }, [selectedJournal, selectedCompany, deleteModal, fetchJournals, showAlert]);
+    }, [selectedJournal, selectedCompany, page, pageSize, deleteModal, fetchJournals, showAlert]);
 
     const handleShowRecordHistory = useCallback((journal) => {
         setSelectedJournal(journal);
@@ -246,56 +254,32 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     return (
         <>
             <div className="p-3">
-
-                {/* ── Filters & Header ────────────────────────────────── */}
-                <VoucherTypeFilters
-                    companyOptions={companyOptions}
-                    selectedCompany={selectedCompany}
-                    onCompanyChange={e => { 
-                        const value = e.target.value;
-                        handleCompanySelection(value); 
-                        setSearchInput(''); 
-                        
-                        // Sync URL
-                        const params = new URLSearchParams(searchParams.toString());
-                        if (value) params.set('company', value);
-                        else params.delete('company');
-                        router.replace(`${pathname}?${params.toString()}`);
-                    }}
+                <VoucherTypeTableSection
+                    data={filteredJournals}
+                    columns={columns}
+                    actions={actions}
+                    loading={loading}
+                    searchTerm={searchInput}
+                    onSearchChange={setSearchInput}
+                    onClearSearch={() => setSearchInput('')}
                     uiPermissions={uiPermissions}
-                    openJournalModal={openJournalModal}
-                    onHistoryShow={historyModal.show}
-                    searchInput={searchInput}
-                    onSearchChange={e => setSearchInput(e.target.value)}
+                    submitting={submitting}
+                    onAddClick={() => openJournalModal('create')}
+                    onHistoryClick={historyModal.show}
+                    totalRecords={pagination.totalRecords}
+                    companyId={selectedCompany}
+                    companyOptions={companyOptions}
+                    onCompanyChange={(value) => {
+                        handleCompanySelection(value);
+                        setSearchInput('');
+                        patchUrl({ company: value, page: '1' }, ['search']);
+                    }}
+                    pagination={pagination}
+                    pageSize={pageSize}
+                    onPageChange={(p) => patchUrl('page', String(p))}
+                    onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                    onRowClick={(record) => router.push(`/accounting/voucher-management?company=${selectedCompany}&journal_id=${record.id}`)}
                 />
-
-                {/* ── Table ───────────────────────────────────────────── */}
-                <Card className="border mb-2">
-                    <CardBody className="p-0 voucher-type-table">
-                        <TableView
-                            data={filteredJournals}
-                            columns={columns}
-                            actions={actions}
-                            loading={loading}
-                            bordered
-                            showSerial={false}
-                            onRowClick={(record) => router.push(`/accounting/voucher-management?company=${selectedCompany}&journal_id=${record.id}`)}
-                            emptyText={
-                                !selectedCompany
-                                    ? 'Select a company to load voucher types.'
-                                    : searchInput
-                                    ? `No voucher types match "${searchInput}".`
-                                    : 'No types found for this company. Create the first one.'
-                            }
-                        />
-                    </CardBody>
-                </Card>
-
-                <style jsx global>{`
-                    .voucher-type-table tbody tr:hover .voucher-name-link {
-                        text-decoration: underline;
-                    }
-                `}</style>
             </div>
 
             {/* ── Modals ──────────────────────────────────────────────── */}

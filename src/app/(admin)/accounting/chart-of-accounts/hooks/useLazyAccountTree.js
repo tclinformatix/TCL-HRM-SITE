@@ -108,6 +108,49 @@ const reducer = (state, action) => {
         case 'SET_EXPANDED':
             return { ...state, expanded: action.expanded };
 
+        case 'SET_ALL_NODES': {
+            const results = action.nodes || [];
+            const nodesById = {};
+            const idSet = new Set(results.map((n) => sid(n.id)));
+            results.forEach((n) => {
+                nodesById[sid(n.id)] = n;
+            });
+
+            const childrenByParent = {};
+            const motherRootIds = [];
+            const entityRootIds = {};
+            results.forEach((node) => {
+                const id = sid(node.id);
+                const parentId = sid(node.parent);
+                if (parentId && idSet.has(parentId)) {
+                    (childrenByParent[parentId] = childrenByParent[parentId] || []).push(id);
+                } else {
+                    const ref = node.reference_id;
+                    if (ref) {
+                        const key = sid(ref);
+                        (entityRootIds[key] = entityRootIds[key] || []).push(id);
+                    } else {
+                        motherRootIds.push(id);
+                    }
+                }
+            });
+
+            // Expand all nodes that have children
+            const expanded = {};
+            Object.keys(childrenByParent).forEach((pid) => {
+                expanded[pid] = true;
+            });
+
+            return {
+                ...state,
+                nodesById,
+                childrenByParent,
+                motherRootIds,
+                entityRootIds,
+                expanded,
+            };
+        }
+
         case 'APPLY_SEARCH': {
             const results = action.results || [];
             const nodesById = {};
@@ -192,14 +235,14 @@ export const useLazyAccountTree = () => {
 
     const toggle = useCallback(async (account) => {
         const id = sid(account.id);
-        const isOpen = !!state.expanded[id];
+        const isOpen = !!stateRef.current.expanded[id];
         // Collapsing is always instant.
         if (isOpen) {
             dispatch({ type: 'TOGGLE', id });
             return;
         }
         // Expanding: load children once, then keep them cached.
-        const alreadyLoaded = state.childrenByParent[id] !== undefined;
+        const alreadyLoaded = stateRef.current.childrenByParent[id] !== undefined;
         if (!alreadyLoaded && account.has_children) {
             dispatch({ type: 'SET_LOADING', id, value: true });
             try {
@@ -213,36 +256,30 @@ export const useLazyAccountTree = () => {
             }
         }
         dispatch({ type: 'TOGGLE', id });
-    }, [state.expanded, state.childrenByParent, fetchChildren]);
+    }, [fetchChildren]);
 
     const collapseAll = useCallback(() => {
         dispatch({ type: 'SET_EXPANDED', expanded: {} });
     }, []);
 
-    // Recursively expand every node, lazily loading levels as it descends.
+    const expandingRef = useRef(false);
+
+    // Fetch all nodes recursively in a single call using the expand_all=true endpoint.
     const expandAll = useCallback(async () => {
-        const expanded = {};
-        const visit = async (ids) => {
-            for (const id of ids) {
-                const node = stateRef.current.nodesById[id];
-                if (!node || !node.has_children) continue;
-                expanded[id] = true;
-                let childIds = stateRef.current.childrenByParent[id];
-                if (childIds === undefined) {
-                    const children = await fetchChildren(id);
-                    dispatch({ type: 'SET_CHILDREN', parentId: id, nodes: children });
-                    childIds = children.map((c) => sid(c.id));
-                }
-                await visit(childIds);
-            }
-        };
-        const roots = [
-            ...stateRef.current.motherRootIds,
-            ...Object.values(stateRef.current.entityRootIds).flat(),
-        ];
-        await visit(roots);
-        dispatch({ type: 'SET_EXPANDED', expanded });
-    }, [fetchChildren]);
+        if (expandingRef.current) return;
+        expandingRef.current = true;
+        try {
+            const data = await accountApi.getExpandedAll(
+                queryRef.current.companyId,
+                buildLevelFiltersFromRef(queryRef)
+            );
+            const mother = Array.isArray(data?.mother_coa) ? data.mother_coa : [];
+            const entity = data?.entity_coa ? Object.values(data.entity_coa).flat() : [];
+            dispatch({ type: 'SET_ALL_NODES', nodes: [...mother, ...entity] });
+        } finally {
+            expandingRef.current = false;
+        }
+    }, []);
 
     const search = useCallback(async (q) => {
         const results = await accountApi.searchAccounts(queryRef.current.companyId, q);
@@ -266,10 +303,13 @@ export const useLazyAccountTree = () => {
 
     // Selectors
     const getChildNodes = useCallback((parentId) => {
-        const ids = state.childrenByParent[sid(parentId)];
+        const ids = stateRef.current.childrenByParent[sid(parentId)];
         if (!ids) return [];
-        return ids.map((cid) => state.nodesById[cid]).filter(Boolean);
-    }, [state.childrenByParent, state.nodesById]);
+        return ids.map((cid) => stateRef.current.nodesById[cid]).filter(Boolean);
+    }, []);
+
+    const isExpanded = useCallback((id) => !!stateRef.current.expanded[sid(id)], []);
+    const isLoading = useCallback((id) => !!stateRef.current.loading[sid(id)], []);
 
     const motherRootNodes = state.motherRootIds
         .map((id) => state.nodesById[id])
@@ -291,8 +331,8 @@ export const useLazyAccountTree = () => {
         motherRootNodes,
         entityRootGroups,
         getChildNodes,
-        isExpanded: (id) => !!state.expanded[sid(id)],
-        isLoading: (id) => !!state.loading[sid(id)],
+        isExpanded,
+        isLoading,
         searchMode: state.searchMode,
         hasMotherCoa: state.motherRootIds.length > 0,
         totalRootCount,

@@ -34,9 +34,10 @@ export const useAssetReturnRequestTableConfig = ({
       {
         key: 'asset_details',
         label: 'Asset Details',
+        underlineOnHover: true,
         render: (_, row) => (
           <div style={{ minWidth: '180px' }}>
-            <div className="fw-bold text-dark entity-name-link">{truncateText(row.assignment?.asset_name || '—', 40)}</div>
+            <div className="fw-bold text-dark">{truncateText(row.assignment?.asset_name || '—', 40)}</div>
             <div className="fs-12 text-muted font-monospace">{row.assignment?.asset_code || '—'}</div>
           </div>
         ),

@@ -33,9 +33,10 @@ export const useAllAssetRequestTableConfig = ({
       {
         key: 'requester',
         label: 'Requester',
+        underlineOnHover: true,
         render: (value) => (
           <div className="d-flex flex-column">
-            <span className="fw-semibold text-dark entity-name-link">{value?.employee_name || '—'}</span>
+            <span className="fw-semibold text-dark">{value?.employee_name || '—'}</span>
             <small className="text-muted font-monospace">{value?.employee_id || ''}</small>
           </div>
         ),

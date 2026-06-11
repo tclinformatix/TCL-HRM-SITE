@@ -58,9 +58,18 @@ export const STEPS = [
         title: 'Currency',
         description: 'Define your functional (base) currency and any foreign currencies.',
         icon: 'solar:dollar-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: CurrencyTab,
-        getStatus: async (cid) => {
-            const list = toArray(await currencyApi.getAll(cid));
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.currency_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} ${count === 1 ? 'currency' : 'currencies'} defined` }
+                    : { status: 'not-started', summary: 'No currency defined yet' };
+            }
+            const res = await currencyApi.getAll(cid);
+            const list = toArray(res?.results ?? res);
             return list.length
                 ? { status: 'configured', summary: `${list.length} ${list.length === 1 ? 'currency' : 'currencies'} defined` }
                 : { status: 'not-started', summary: 'No currency defined yet' };
@@ -73,9 +82,12 @@ export const STEPS = [
         title: 'Accounting Configuration',
         description: 'COA structure, code generation, hierarchy depth and fiscal-year start.',
         icon: 'solar:settings-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: AccountingConfigTab,
         getStatus: async (cid) => {
-            const list = toArray(await accountingConfigApi.getConfigs(cid));
+            const res = await accountingConfigApi.getConfigs(cid);
+            const list = toArray(res?.results ?? res);
             if (!list.length) return { status: 'not-started', summary: 'Not configured' };
             const c = list[0];
             const parts = [c.coa_type, c.code_format].filter(Boolean);
@@ -90,9 +102,18 @@ export const STEPS = [
         description: 'Exchange rates for foreign currencies (only when multi-currency is enabled).',
         icon: 'solar:card-transfer-broken',
         optional: true,
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: FxRateTab,
-        getStatus: async (cid) => {
-            const list = toArray(await fxRateApi.getAll(cid));
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.fxrate_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} rate(s)` }
+                    : { status: 'optional', summary: 'Optional — for multi-currency postings' };
+            }
+            const res = await fxRateApi.getAll(cid);
+            const list = toArray(res?.results ?? res);
             return list.length
                 ? { status: 'configured', summary: `${list.length} rate(s)` }
                 : { status: 'optional', summary: 'Optional — for multi-currency postings' };
@@ -107,9 +128,17 @@ export const STEPS = [
         title: 'Fiscal Year',
         description: 'Define fiscal years; exactly one must be active for posting.',
         icon: 'solar:calendar-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: FiscalYearTab,
-        getStatus: async (cid) => {
-            const list = toArray(await fiscalYearApi.getAll(cid));
+        getStatus: async (cid, utilData) => {
+            let list = null;
+            if (utilData && utilData.fiscal_years) {
+                list = toArray(utilData.fiscal_years.results ?? utilData.fiscal_years);
+            } else {
+                const res = await fiscalYearApi.getAll(cid);
+                list = toArray(res?.results ?? res);
+            }
             if (!list.length) return { status: 'not-started', summary: 'No fiscal year' };
             const active = list.find((y) => y.is_active);
             return active
@@ -124,9 +153,18 @@ export const STEPS = [
         title: 'Fiscal Periods',
         description: 'Monthly/quarterly periods; only OPEN periods accept postings.',
         icon: 'solar:calendar-date-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: FiscalPeriodTab,
-        getStatus: async (cid) => {
-            const list = toArray(await fiscalPeriodApi.getAll(cid));
+        getStatus: async (cid, utilData) => {
+            let list = null;
+            if (utilData && utilData.fiscal_years) {
+                const fyList = toArray(utilData.fiscal_years.results ?? utilData.fiscal_years);
+                list = fyList.flatMap((fy) => fy.fiscal_periods || []);
+            } else {
+                const res = await fiscalPeriodApi.getAll(cid);
+                list = toArray(res?.results ?? res);
+            }
             if (!list.length) return { status: 'not-started', summary: 'No periods' };
             const open = list.filter((p) => p.status === 'OPEN').length;
             return open > 0
@@ -145,7 +183,15 @@ export const STEPS = [
         icon: 'solar:document-text-broken',
         external: true,
         href: '/accounting/chart-of-accounts',
-        getStatus: async (cid) => {
+        permissionFeature: 'chart-of-accounts',
+        permissionAction: 'view',
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.account_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} account(s)` }
+                    : { status: 'not-started', summary: 'No accounts created' };
+            }
             const list = toArray(await accountApi.getAll(cid));
             return list.length
                 ? { status: 'configured', summary: `${list.length} account(s)` }
@@ -161,7 +207,15 @@ export const STEPS = [
         icon: 'solar:notebook-broken',
         external: true,
         href: '/accounting/voucher-type-management',
-        getStatus: async (cid) => {
+        permissionFeature: 'voucher-type-management',
+        permissionAction: 'view',
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.journal_counts ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} journal(s)` }
+                    : { status: 'not-started', summary: 'No journals created' };
+            }
             const list = toArray(await voucherTypeApi.getAll(cid));
             return list.length
                 ? { status: 'configured', summary: `${list.length} journal(s)` }
@@ -178,6 +232,8 @@ export const STEPS = [
         description: 'Required on every journal line for profitability analysis.',
         icon: 'solar:pie-chart-2-broken',
         pending: true,
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: () => (
             <ComingSoon
                 title="Cost Centers"
@@ -194,9 +250,18 @@ export const STEPS = [
         title: 'Sub-ledger Policies',
         description: 'Tagging rules for control accounts (AP→supplier, AR→customer).',
         icon: 'solar:shield-check-broken',
+        permissionFeature: 'subledger_policy',
+        permissionAction: 'view',
         Component: SubLedgerPolicyStep,
-        getStatus: async (cid) => {
-            const list = toArray(await subLedgerApi.getAll(cid)).filter((p) => p.is_active !== false);
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.sub_ledger_policies_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} active policy${count === 1 ? '' : 's'}` }
+                    : { status: 'not-started', summary: 'No policies configured' };
+            }
+            const res = await subLedgerApi.getAll(cid);
+            const list = toArray(res?.results ?? res).filter((p) => p.is_active !== false);
             return list.length
                 ? { status: 'configured', summary: `${list.length} active policy${list.length === 1 ? '' : 's'}` }
                 : { status: 'not-started', summary: 'No policies configured' };
@@ -210,9 +275,18 @@ export const STEPS = [
         description: 'Registry of suppliers/customers/etc. used to tag GL lines.',
         icon: 'solar:users-group-rounded-broken',
         optional: true,
+        permissionFeature: 'subsidiary_entity',
+        permissionAction: 'view',
         Component: SubsidiaryEntityStep,
-        getStatus: async (cid) => {
-            const list = toArray(await subsidiaryEntityApi.getAll(cid));
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.sub_ledger_entities_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} entit${count === 1 ? 'y' : 'ies'}` }
+                    : { status: 'optional', summary: 'Auto-created with suppliers/customers' };
+            }
+            const res = await subsidiaryEntityApi.getAll(cid);
+            const list = toArray(res?.results ?? res);
             return list.length
                 ? { status: 'configured', summary: `${list.length} entit${list.length === 1 ? 'y' : 'ies'}` }
                 : { status: 'optional', summary: 'Auto-created with suppliers/customers' };
@@ -225,9 +299,18 @@ export const STEPS = [
         title: 'Tax Codes',
         description: 'Input VAT and withholding (AIT) rates mapped to GL accounts.',
         icon: 'solar:tag-price-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: TaxCodeStep,
-        getStatus: async (cid) => {
-            const list = toArray(await taxCodeApi.getAll(cid));
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.tax_codes_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} tax code${count === 1 ? '' : 's'}` }
+                    : { status: 'not-started', summary: 'No tax codes' };
+            }
+            const res = await taxCodeApi.getAll(cid);
+            const list = toArray(res?.results ?? res);
             return list.length
                 ? { status: 'configured', summary: `${list.length} tax code${list.length === 1 ? '' : 's'}` }
                 : { status: 'not-started', summary: 'No tax codes' };
@@ -242,12 +325,24 @@ export const STEPS = [
         title: 'Module GL Wiring',
         description: 'Default accounts/journals for Procurement, Treasury and Assets.',
         icon: 'solar:link-circle-broken',
+        permissionFeature: 'accounting-configuration',
+        permissionAction: 'view',
         Component: ModuleGLStep,
         getStatus: async (cid) => {
-            const [proc, treasury] = await Promise.all([
-                procurementConfigApi.get().then((r) => !!r?.data).catch(() => false),
-                treasuryConfigApi.get(cid).then(() => true).catch(() => false),
+            const results = await Promise.allSettled([
+                procurementConfigApi.get(),
+                treasuryConfigApi.get(cid)
             ]);
+            for (const res of results) {
+                if (res.status === 'rejected') {
+                    const err = res.reason;
+                    if (err?.status === 403) {
+                        throw err;
+                    }
+                }
+            }
+            const proc = results[0].status === 'fulfilled' && !!results[0].value?.data;
+            const treasury = results[1].status === 'fulfilled';
             const done = [proc, treasury].filter(Boolean).length;
             if (done === 0) return { status: 'not-started', summary: 'Procurement · Treasury · Assets' };
             if (done === 2) return { status: 'configured', summary: 'Procurement & Treasury wired' };

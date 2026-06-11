@@ -770,6 +770,12 @@ export const MENU_ITEMS = [
         parentKey: 'procurement-management',
       },
       {
+        key: 'supplier-quotation',
+        label: 'Supplier Quotation',
+        url: '/procurement-management/supplier-quotation',
+        parentKey: 'procurement-management',
+      },
+      {
         key: 'purchase-order',
         label: 'Purchase Order',
         url: '/procurement-management/purchase-order',

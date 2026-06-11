@@ -12,6 +12,7 @@ const STATUS_MAP = {
     optional: { bg: 'info', icon: 'solar:info-circle-broken', label: 'Optional' },
     pending: { bg: 'light', icon: 'solar:clock-circle-broken', label: 'Backend pending', text: 'dark' },
     error: { bg: 'danger', icon: 'solar:close-circle-bold', label: 'Error' },
+    'permission-denied': { bg: 'danger', icon: 'solar:lock-keyhole-bold', label: 'No Permission' },
     loading: { bg: 'light', icon: 'solar:refresh-broken', label: 'Checking…', text: 'dark' },
 };
 

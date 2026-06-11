@@ -19,6 +19,7 @@ export const useBoqDetailTableConfig = ({
         {
             key: 'work_breakdown_name',
             label: 'Work Breakdown',
+            underlineOnHover: true,
             render: (val, row) => (
                 <div style={{ maxWidth: 280, whiteSpace: 'normal' }}>
                     {row.work_breakdown_code && (
@@ -26,7 +27,7 @@ export const useBoqDetailTableConfig = ({
                             {row.work_breakdown_code}
                         </Badge>
                     )}
-                    <span className="fw-medium text-secondary cursor-pointer hover-underline">{val}</span>
+                    <span className="fw-medium text-secondary cursor-pointer">{val}</span>
                 </div>
             ),
         },

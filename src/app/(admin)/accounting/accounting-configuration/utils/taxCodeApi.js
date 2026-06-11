@@ -14,13 +14,15 @@ const getHeaders = () => {
 const handleApiError = async (response) => {
     if (!response.ok) {
         const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        throw new Error(error.error || error.detail || 'API request failed');
+        const err = new Error(error.error || error.detail || 'API request failed');
+        err.status = response.status;
+        throw err;
     }
     return response.json();
 };
 
 const withCompany = (companyId, extra = '') =>
-    `${companyId ? `?company_uuid=${companyId}` : ''}${extra ? `${companyId ? '&' : '?'}${extra}` : ''}`;
+    `${companyId ? `?company_id=${companyId}` : ''}${extra ? `${companyId ? '&' : '?'}${extra}` : ''}`;
 
 // Tax type enum (mirrors backend TaxType choices)
 export const TAX_TYPES = [
@@ -30,8 +32,8 @@ export const TAX_TYPES = [
 ];
 
 export const taxCodeApi = {
-    getAll: async (companyId = null) => {
-        const url = `${API_BASE_URL}/api/accounting/tax-codes/fetch/${withCompany(companyId)}`;
+    getAll: async (companyId = null, pageSize = 20, page = 1) => {
+        const url = `${API_BASE_URL}/api/accounting/tax-codes/fetch/${withCompany(companyId, `page_size=${pageSize}&page=${page}`)}`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },

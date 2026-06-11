@@ -26,16 +26,11 @@ export const useAssetFuelLogTableConfig = ({
       {
         key: 'asset',
         label: 'Asset Details',
+        underlineOnHover: true,
         render: (value, record) => {
-          const assetObj = assetMap.get(value)
           return (
             <div className="d-flex flex-column gap-1">
-              <span
-                className="entity-name-link fw-semibold cursor-pointer"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  router.push(`/asset-management/asset-fuel-log/${record.id}?company=${company}`)
-                }}>
+              <span className="fw-semibold text-dark">
                 {record.asset_name || '—'}
               </span>
               <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace align-self-start">
@@ -113,7 +108,7 @@ export const useAssetFuelLogTableConfig = ({
         key: 'view',
         label: 'View',
         icon: 'solar:eye-broken',
-        variant: 'soft-primary',
+        variant: 'soft-info',
         visible: true,
         onClick: (log) => {
           router.push(`/asset-management/asset-fuel-log/${log.id}?company=${company}`)

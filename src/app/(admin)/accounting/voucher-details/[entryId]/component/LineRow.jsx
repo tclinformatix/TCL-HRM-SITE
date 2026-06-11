@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { Button, Form, Spinner } from 'react-bootstrap'
+import { Form, Spinner } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmt, toOpt } from '../../../voucher-management/utils/helper'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import { journalLineApi } from '../../../voucher-management/utils/journalApi'
+import { voucherLineApi } from '../../../voucher-management/utils/voucherApi'
 
 /**
  * Single table row — three display modes:
@@ -65,7 +66,7 @@ const VoucherLineDropdown = ({
           params.cost_center_search = query
         }
 
-        const data = await journalLineApi.getUtils(compId, params)
+        const data = await voucherLineApi.getUtils(compId, params)
         if (type === 'account' && data?.accounts) {
           const fetchedOpts = toOpt(
             data.accounts,

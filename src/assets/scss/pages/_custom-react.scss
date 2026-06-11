@@ -24,3 +24,11 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
 }
+
+// Support generic utility class
+tr:hover .row-hover-underline,
+.row-hover-underline:hover {
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}

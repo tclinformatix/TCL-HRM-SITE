@@ -58,6 +58,20 @@ export const accountApi = {
     },
 
     /**
+     * Get expanded accounts: get all accounts recursively in a single call.
+     */
+    getExpandedAll: async (companyId = null, extraFilters = {}) => {
+        const params = new URLSearchParams({ expand_all: 'true' });
+        if (companyId) params.set('company_uuid', companyId);
+        Object.entries(extraFilters).forEach(([k, v]) => params.set(k, String(v)));
+        const response = await fetch(
+            `${API_BASE_URL}/api/accounting/account/get-accounts/?${params.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Lazy load: get the direct children of a node. Returns a flat array.
      */
     getChildren: async (companyId, parentId, extraFilters = {}) => {

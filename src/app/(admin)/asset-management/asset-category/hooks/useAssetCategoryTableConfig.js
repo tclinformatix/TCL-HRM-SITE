@@ -26,7 +26,8 @@ export const useAssetCategoryTableConfig = ({
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncateText(value, 25)}</span>,
+        underlineOnHover: true,
+        render: (value) => <span className="fw-medium text-dark">{truncateText(value, 25)}</span>,
       },
       {
         key: 'default_depreciation_method',

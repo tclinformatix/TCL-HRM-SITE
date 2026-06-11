@@ -28,7 +28,7 @@ const PurchaseOrdersPage = () => {
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions(
     'purchase-order',
-    ['view', 'create', 'update', 'audit-view','submit', 'cancel', 'resubmit']
+    ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'resubmit']
   )
 
   const can = useMemo(
@@ -36,6 +36,7 @@ const PurchaseOrdersPage = () => {
       create: hasPermission('create'),
       update: hasPermission('update'),
       auditView: hasPermission('audit-view'),
+      auditViewModel: hasPermission('audit-view-model'),
       submit: hasPermission('submit'),
       resubmit: hasPermission('resubmit'),
       cancel: hasPermission('cancel'),
@@ -332,7 +333,7 @@ const PurchaseOrdersPage = () => {
               canResetFilter={canResetFilter}
               canCreate={can.create}
               onCreateClick={createModal.show}
-              canAuditViewModel={can.auditView}
+              canAuditViewModel={can.auditViewModel}
               onOpenHistory={historyModal.show}
             />
 
@@ -384,12 +385,6 @@ const PurchaseOrdersPage = () => {
             }
           }}
         />
-
-        <style jsx global>{`
-          .po-no-link:hover {
-            text-decoration: underline !important;
-          }
-        `}</style>
       </>
     </PageAccessGuard>
   )

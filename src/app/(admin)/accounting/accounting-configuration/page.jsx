@@ -2,15 +2,20 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Card, CardBody, Col, Row, Alert, Spinner, Form } from 'react-bootstrap';
+import { Card, CardBody, Col, Row } from 'react-bootstrap';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import LoadingComponent from '@/components/LoadingComponent';
+import { showToast } from '@/utils/toast';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { usePagePermissions } from '@/hooks/usePermissions';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useOpt from '@/hooks/useOpt';
+import useUrlFilter from '@/hooks/useUrlFilter';
 import PageAccessGuard from '@/components/PageAccessGuard';
 
 import { accountingUtilityApi } from './utils/accountingConfigApi';
 import { useSetupStatus } from './hooks/useSetupStatus';
-import { getStepByKey } from './config/steps';
+import { getStepByKey, STEPS } from './config/steps';
 import SetupOverview from './components/SetupOverview';
 import ConfigPanel from './shared/ConfigPanel';
 
@@ -18,57 +23,93 @@ const AccountingConfigPage = () => {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
-
-    const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-        'accounting-configuration',
-        ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete']
-    );
-
-    const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canAuditViewModel: hasPermission('audit-view-model'),
-        canAuditView: hasPermission('audit-view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        isSuperUser,
-    }), [hasPermission, isSuperUser]);
-
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
-    const [companies, setCompanies] = useState([]);
-    const [selectedCompany, setSelectedCompany] = useState('');
-    const [loadingUtils, setLoadingUtils] = useState(true);
+    const patchUrl = useUrlFilter();
 
     const activeStepKey = searchParams.get('step');
     const activeStep = activeStepKey ? getStepByKey(activeStepKey) : null;
 
+    const featuresConfig = useMemo(() => {
+        const config = {
+            'accounting-configuration': ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete']
+        };
+        STEPS.forEach(step => {
+            const feat = step.permissionFeature;
+            if (feat) {
+                if (!config[feat]) {
+                    config[feat] = [];
+                }
+                ['view', 'audit-view-model', 'audit-view', 'create', 'update', 'delete'].forEach(act => {
+                    if (!config[feat].includes(act)) {
+                        config[feat].push(act);
+                    }
+                });
+            }
+        });
+        return config;
+    }, []);
+
+    const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions(featuresConfig);
+
+    const activeFeature = activeStep?.permissionFeature || 'accounting-configuration';
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission(activeFeature, 'view'),
+        canAuditViewModel: hasPermission(activeFeature, 'audit-view-model'),
+        canAuditView: hasPermission(activeFeature, 'audit-view'),
+        canCreate: hasPermission(activeFeature, 'create'),
+        canUpdate: hasPermission(activeFeature, 'update'),
+        canDelete: hasPermission(activeFeature, 'delete'),
+        isSuperUser,
+    }), [hasPermission, activeFeature, isSuperUser]);
+
+    const [companies, setCompanies] = useState([]);
+    const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || searchParams.get('company_id') || '');
+    const [loadingUtils, setLoadingUtils] = useState(true);
+
     const { statuses, loading: statusLoading, refresh, doneCount, totalRequired } =
         useSetupStatus(selectedCompany);
 
+    const companyOptions = useOpt(companies, 'id', 'company_name');
+
     const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        showToast(message, type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : 'success');
     };
 
-    const updateQuery = (mutate) => {
-        const params = new URLSearchParams(searchParams.toString());
-        mutate(params);
-        router.replace(`${pathname}?${params.toString()}`);
-    };
+    // Sync searchParams -> state (autofill)
+    useEffect(() => {
+        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+        if (urlCompanyId && urlCompanyId !== selectedCompany) {
+            setSelectedCompany(urlCompanyId);
+        }
+    }, [searchParams, selectedCompany]);
+
+    // Sync state -> searchParams
+    useEffect(() => {
+        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+        if (urlCompanyId !== selectedCompany) {
+            if (selectedCompany) {
+                patchUrl('company', selectedCompany);
+            } else {
+                patchUrl({}, ['company', 'company_id']);
+            }
+        }
+    }, [selectedCompany, searchParams, patchUrl]);
 
     const fetchUtilities = async () => {
         try {
             setLoadingUtils(true);
-            const data = await accountingUtilityApi.getUtils();
-            setCompanies(data.companies || []);
-
             const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-            if (urlCompanyId) {
+            const data = await accountingUtilityApi.getUtils(urlCompanyId);
+            const companyList = data.companies || [];
+            setCompanies(companyList);
+
+            const hasUrlCompany = companyList.some(c => c.id.toString() === urlCompanyId?.toString());
+
+            if (urlCompanyId && hasUrlCompany) {
                 setSelectedCompany(urlCompanyId);
-            } else if (data.companies && data.companies.length > 0) {
-                const firstCompanyId = data.companies[0].id.toString();
+            } else if (companyList.length > 0) {
+                const firstCompanyId = companyList[0].id.toString();
                 setSelectedCompany(firstCompanyId);
-                updateQuery((p) => p.set('company', firstCompanyId));
             }
         } catch (error) {
             showAlert(`Failed to load companies: ${error.message}`, 'danger');
@@ -94,10 +135,7 @@ const AccountingConfigPage = () => {
 
     const handleCompanyChange = (value) => {
         setSelectedCompany(value);
-        updateQuery((p) => {
-            if (value) p.set('company', value); else p.delete('company');
-            p.delete('step'); // reset to overview when switching company
-        });
+        patchUrl({ company: value }, ['step']);
     };
 
     const handleOpenStep = (step) => {
@@ -106,25 +144,21 @@ const AccountingConfigPage = () => {
             router.push(`${step.href}${q}`);
             return;
         }
-        updateQuery((p) => p.set('step', step.key));
+        patchUrl('step', step.key);
     };
 
     const handleBackToOverview = () => {
-        updateQuery((p) => p.delete('step'));
+        patchUrl({}, ['step']);
         refresh();
     };
 
     // ---------- loading / guards ----------
-    if (permissionsLoading || loadingUtils) {
-        return (
-            <>
-                <PageTitle subName="Accounting" title="Accounting Configuration" />
-                <Row><Col xl={12}><Card><CardBody className="text-center py-5">
-                    <Spinner animation="border" variant="primary" />
-                    <p className="mt-2">{permissionsLoading ? 'Checking permissions…' : 'Loading companies…'}</p>
-                </CardBody></Card></Col></Row>
-            </>
-        );
+    if (permissionsLoading) {
+        return <LoadingComponent pageTitle="Accounting Configuration" pageSubName="Accounting" message="Checking permissions..." />;
+    }
+
+    if (loadingUtils) {
+        return <LoadingComponent pageTitle="Accounting Configuration" pageSubName="Accounting" message="Loading companies..." />;
     }
 
     if (companies.length === 0) {
@@ -144,35 +178,31 @@ const AccountingConfigPage = () => {
         <PageAccessGuard featureName="accounting-configuration" requiredAction="view">
             <PageTitle subName="Accounting" title="Accounting Configuration" />
 
-            {alert.show && (
-                <Row><Col xl={12}>
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                        {alert.message}
-                    </Alert>
-                </Col></Row>
-            )}
-
             {/* Company selector */}
-            <Card className="mb-3 shadow-sm">
-                <CardBody className="py-3">
-                    <Row className="align-items-center g-2">
-                        <Col md="auto">
-                            <label className="form-label fw-semibold mb-0">
-                                <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                                Company
-                            </label>
-                        </Col>
-                        <Col md={5}>
-                            <Form.Select value={selectedCompany} onChange={(e) => handleCompanyChange(e.target.value)}>
-                                <option value="">-- Select a Company --</option>
-                                {companies.map((c) => (
-                                    <option key={c.id} value={c.id}>{c.company_name}</option>
-                                ))}
-                            </Form.Select>
-                        </Col>
-                    </Row>
-                </CardBody>
-            </Card>
+            {!activeStep && (
+                <Card className="mb-3 shadow-sm">
+                    <CardBody className="py-3">
+                        <Row className="align-items-center g-2">
+                            <Col md="auto">
+                                <label className="form-label fw-semibold mb-0">
+                                    <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
+                                    Company
+                                </label>
+                            </Col>
+                            <Col md={5}>
+                                <UniversalSearchableDropdown
+                                    name="company"
+                                    options={companyOptions}
+                                    value={selectedCompany}
+                                    onChange={(e) => handleCompanyChange(e.target.value)}
+                                    placeholder="Select a Company"
+                                    showIcon={false}
+                                />
+                            </Col>
+                        </Row>
+                    </CardBody>
+                </Card>
+            )}
 
             {!selectedCompany ? (
                 <Card><CardBody className="text-center py-5">
@@ -182,12 +212,26 @@ const AccountingConfigPage = () => {
                 </CardBody></Card>
             ) : activeStep && activeStep.Component ? (
                 <ConfigPanel step={activeStep} state={statuses[activeStep.key]} onBack={handleBackToOverview}>
-                    <activeStep.Component
-                        uiPermissions={uiPermissions}
-                        showAlert={showAlert}
-                        companyId={selectedCompany}
-                        onChanged={refresh}
-                    />
+                    {statuses[activeStep.key]?.status === 'permission-denied' ? (
+                        <Card className="border-danger-subtle bg-danger-subtle bg-opacity-10 mb-4 shadow-sm">
+                            <CardBody className="text-center py-5">
+                                <IconifyIcon icon="solar:lock-keyhole-bold" className="fs-48 text-danger mb-3" />
+                                <h5 className="text-danger fw-semibold">Access Denied</h5>
+                                <p className="text-muted mx-auto mb-0" style={{ maxWidth: '480px' }}>
+                                    {statuses[activeStep.key]?.summary || 'You do not have permission to view this section.'}
+                                </p>
+                            </CardBody>
+                        </Card>
+                    ) : (
+                        <activeStep.Component
+                            uiPermissions={uiPermissions}
+                            showAlert={showAlert}
+                            companyId={selectedCompany}
+                            companyOptions={companyOptions}
+                            onCompanyChange={handleCompanyChange}
+                            onChanged={refresh}
+                        />
+                    )}
                 </ConfigPanel>
             ) : (
                 <SetupOverview

@@ -469,7 +469,6 @@ const AssetCategoryPage = () => {
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <PageAccessGuard featureName="asset-category" requiredAction="view">
-      <>
         <PageTitle subName="Asset Management" title="Asset Categories" />
 
 
@@ -580,16 +579,7 @@ const AssetCategoryPage = () => {
           }}
           modelName="Asset Category"
         />
-
-        <style jsx global>{`
-          .entity-list-row:hover .entity-name-link {
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 2px;
-          }
-        `}</style>
-      </>
-    </PageAccessGuard>
+      </PageAccessGuard>
   )
 }
 

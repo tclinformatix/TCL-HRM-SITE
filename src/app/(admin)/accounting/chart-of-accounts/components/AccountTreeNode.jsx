@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { Button, Badge, Spinner } from 'react-bootstrap';
+import { Badge, Spinner } from 'react-bootstrap';
+import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 /**
@@ -10,7 +11,6 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 const AccountTreeNode = ({
     account,
     level = 0,
-    tree,
     uiPermissions,
     onAddChild,
     onEdit,
@@ -18,11 +18,15 @@ const AccountTreeNode = ({
     onViewHistory,
     onDelete,
     accountTypeColors,
+    isExpanded,
+    isLoading,
+    childNodes = [],
+    onToggle,
+    onIsExpanded,
+    onIsLoading,
+    onGetChildNodes,
 }) => {
     const hasChildren = !!account.has_children;
-    const isExpanded = tree.isExpanded(account.id);
-    const isLoading = tree.isLoading(account.id);
-    const childNodes = isExpanded ? tree.getChildNodes(account.id) : [];
     const indent = level * 30; // 30px per level
 
     const getAccountTypeBadge = (accountType) => {
@@ -49,30 +53,41 @@ const AccountTreeNode = ({
                                 variant="link"
                                 size="sm"
                                 className="p-0 me-2 text-decoration-none"
-                                onClick={() => tree.toggle(account)}
+                                onClick={() => onToggle(account)}
                                 style={{ width: '20px' }}
                                 disabled={isLoading}
                             >
-                                {isLoading ? (
-                                    <Spinner animation="border" size="sm" className="text-muted" />
-                                ) : (
-                                    <IconifyIcon
-                                        icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                                        className="text-muted"
-                                    />
-                                )}
+                                <IconifyIcon
+                                    icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
+                                    className="text-muted"
+                                    style={{ opacity: isLoading ? 0.5 : 1 }}
+                                />
                             </Button>
                         ) : (
                             <span style={{ width: '20px', display: 'inline-block', marginRight: '8px' }}></span>
                         )}
                         <div className="d-flex align-items-center">
-                            <IconifyIcon
-                                icon={hasChildren ? 'solar:folder-bold-duotone' : 'solar:document-bold-duotone'}
-                                className={`me-2 ${hasChildren ? 'text-warning' : 'text-primary'}`}
-                                style={{ fontSize: '1.2rem' }}
-                            />
+                            {isLoading ? (
+                                <Spinner
+                                    animation="border"
+                                    size="sm"
+                                    className="text-warning me-2"
+                                    style={{ width: '1.2rem', height: '1.2rem', borderWidth: '1.5px' }}
+                                />
+                            ) : (
+                                <IconifyIcon
+                                    icon={hasChildren ? 'solar:folder-bold-duotone' : 'solar:document-bold-duotone'}
+                                    className={`me-2 ${hasChildren ? 'text-warning' : 'text-primary'}`}
+                                    style={{ fontSize: '1.2rem' }}
+                                />
+                            )}
                             <div>
-                                <div className="fw-semibold">{account.name}</div>
+                                <span
+                                    className="fw-semibold text-primary text-hover-underline"
+                                    onClick={() => onView(account)}
+                                >
+                                    {account.name}
+                                </span>
                                 {!account.is_active && (
                                     <Badge bg="danger" className="ms-2">Inactive</Badge>
                                 )}
@@ -81,7 +96,12 @@ const AccountTreeNode = ({
                     </div>
                 </td>
                 <td>
-                    <code className="text-primary">{account.code}</code>
+                    <code
+                        className="text-primary text-hover-underline"
+                        onClick={() => onView(account)}
+                    >
+                        {account.code}
+                    </code>
                 </td>
                 <td>{getAccountTypeBadge(account.account_type)}</td>
                 <td>{getBalanceTypeBadge(account.normal_balance)}</td>
@@ -97,45 +117,60 @@ const AccountTreeNode = ({
                         {uiPermissions.canCreate && (
                             <Button
                                 variant="soft-success"
+                                size="sm"
+                                className="d-inline-flex align-items-center justify-content-center"
+                                style={{ width: '32px', height: '32px', padding: 0 }}
                                 onClick={() => onAddChild(account)}
                                 title="Add Child Account"
                             >
-                                <IconifyIcon icon="solar:add-folder-bold" />
+                                <IconifyIcon icon="solar:add-folder-bold" className="fs-18" />
                             </Button>
                         )}
                         <Button
                             variant="soft-info"
+                            size="sm"
+                            className="d-inline-flex align-items-center justify-content-center"
+                            style={{ width: '32px', height: '32px', padding: 0 }}
                             onClick={() => onView(account)}
                             title="View Details"
                         >
-                            <IconifyIcon icon="solar:eye-broken" />
+                            <IconifyIcon icon="solar:eye-broken" className="fs-18" />
                         </Button>
                         {uiPermissions.canUpdate && (
                             <Button
-                                variant="soft-primary"
+                                variant="soft-warning"
+                                size="sm"
+                                className="d-inline-flex align-items-center justify-content-center"
+                                style={{ width: '32px', height: '32px', padding: 0 }}
                                 onClick={() => onEdit(account)}
                                 title="Edit Account"
                             >
-                                <IconifyIcon icon="solar:pen-2-broken" />
+                                <IconifyIcon icon="solar:pen-2-broken" className="fs-18" />
                             </Button>
                         )}
                         {uiPermissions.canDelete && !hasChildren && (
                             <Button
                                 variant="soft-danger"
+                                size="sm"
+                                className="d-inline-flex align-items-center justify-content-center"
+                                style={{ width: '32px', height: '32px', padding: 0 }}
                                 onClick={() => onDelete(account)}
                                 title="Delete Account"
                             >
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-18" />
                             </Button>
                         )}
                         {uiPermissions.canAuditView && (
                             <Button
                                 variant='soft-secondary'
+                                size="sm"
+                                className="d-inline-flex align-items-center justify-content-center"
+                                style={{ width: '32px', height: '32px', padding: 0 }}
                                 onClick={() => onViewHistory(account)}
                                 disabled={false}
-                                title="View Edit Hostory"
+                                title="View Edit History"
                             >
-                                <IconifyIcon icon="solar:history-broken" />
+                                <IconifyIcon icon="solar:history-broken" className="fs-18" />
                             </Button>
                         )}
                     </div>
@@ -148,7 +183,6 @@ const AccountTreeNode = ({
                     key={child.id}
                     account={child}
                     level={level + 1}
-                    tree={tree}
                     uiPermissions={uiPermissions}
                     onAddChild={onAddChild}
                     onEdit={onEdit}
@@ -156,10 +190,28 @@ const AccountTreeNode = ({
                     onViewHistory={onViewHistory}
                     onDelete={onDelete}
                     accountTypeColors={accountTypeColors}
+                    isExpanded={onIsExpanded(child.id)}
+                    isLoading={onIsLoading(child.id)}
+                    childNodes={onGetChildNodes(child.id)}
+                    onToggle={onToggle}
+                    onIsExpanded={onIsExpanded}
+                    onIsLoading={onIsLoading}
+                    onGetChildNodes={onGetChildNodes}
                 />
             ))}
         </>
     );
 };
 
-export default memo(AccountTreeNode);
+export default memo(AccountTreeNode, (prevProps, nextProps) => {
+    return (
+        prevProps.account === nextProps.account &&
+        prevProps.level === nextProps.level &&
+        prevProps.uiPermissions === nextProps.uiPermissions &&
+        prevProps.isExpanded === nextProps.isExpanded &&
+        prevProps.isLoading === nextProps.isLoading &&
+        prevProps.accountTypeColors === nextProps.accountTypeColors &&
+        prevProps.childNodes.length === nextProps.childNodes.length &&
+        prevProps.childNodes.every((child, idx) => child === nextProps.childNodes[idx])
+    );
+});

@@ -31,8 +31,9 @@ export const useBoqTableConfig = ({
             {
                 key: 'title',
                 label: 'Title',
+                underlineOnHover: true,
                 render: (val) => (
-                    <span className="entity-name-link fw-medium text-dark">
+                    <span className="fw-medium text-dark">
                         {truncateText(val, 35)}
                     </span>
                 ),

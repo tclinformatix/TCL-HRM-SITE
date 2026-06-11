@@ -23,13 +23,7 @@ const BoqItemTableSection = ({
     onRowClick = null,
 }) => {
     return (
-        <>
-            <style>{`
-                tr:hover .hover-underline {
-                    text-decoration: underline !important;
-                }
-            `}</style>
-            <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
+        <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
                 {/* ── Header ───────────────────────────────────── */}
                 <CardHeader className="py-2 border-bottom bg-transparent">
                     <span className="fw-semibold d-flex align-items-center gap-2 text-dark">
@@ -99,7 +93,6 @@ const BoqItemTableSection = ({
                     )}
                 </CardBody>
             </Card>
-        </>
     );
 };
 

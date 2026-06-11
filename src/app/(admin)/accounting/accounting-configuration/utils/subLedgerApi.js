@@ -14,12 +14,19 @@ const getHeaders = () => {
 const handleApiError = async (response) => {
     if (!response.ok) {
         const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        throw new Error(error.error || error.detail || 'API request failed');
+        const err = new Error(error.error || error.detail || 'API request failed');
+        err.status = response.status;
+        throw err;
     }
     return response.json();
 };
 
-const companyQuery = (companyId) => (companyId ? `?company_uuid=${companyId}` : '');
+const companyQuery = (companyId, extra = '') => {
+    const params = [];
+    if (companyId) params.push(`company_id=${companyId}`);
+    if (extra) params.push(extra);
+    return params.length ? `?${params.join('&')}` : '';
+};
 
 // Entity types that a control account may be tagged with (drives allow_* flags)
 export const SUBLEDGER_ENTITY_FLAGS = [
@@ -37,8 +44,8 @@ export const STRICTNESS_OPTIONS = [
 ];
 
 export const subLedgerApi = {
-    getAll: async (companyId = null) => {
-        const url = `${API_BASE_URL}/api/accounting/subledger-policy/fetch-policies/${companyQuery(companyId)}`;
+    getAll: async (companyId = null, pageSize = 20, page = 1) => {
+        const url = `${API_BASE_URL}/api/accounting/subledger-policy/fetch-policies/${companyQuery(companyId, `page_size=${pageSize}&page=${page}`)}`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },

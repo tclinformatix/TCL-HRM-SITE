@@ -8,7 +8,8 @@ export const useRequisitionTableConfig = ({ can, onSubmit, onDelete, onHistory, 
       {
         key: 'requisition_no',
         label: 'Requisition No.',
-        render: (v) => <span className="fw-semibold requisition-no-link d-inline-block w-100">{v || '—'}</span>,
+        underlineOnHover: true,
+        render: (v) => <span className="fw-semibold font-monospace fs-14">{v || '—'}</span>,
       },
       {
         key: 'project_name',

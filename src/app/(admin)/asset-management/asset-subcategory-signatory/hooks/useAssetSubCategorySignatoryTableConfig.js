@@ -26,7 +26,8 @@ export const useAssetSubCategorySignatoryTableConfig = ({
       {
         key: 'name',
         label: 'Layer Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncateText(value, 25)}</span>,
+        underlineOnHover: true,
+        render: (value) => <span className="fw-medium text-dark">{truncateText(value, 25)}</span>,
       },
       {
         key: 'signatory_count',

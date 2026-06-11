@@ -22,13 +22,7 @@ const BudgetTableSection = ({
     onRowClick = null,
 }) => {
     return (
-        <>
-            <style>{`
-                tr:hover .hover-underline {
-                    text-decoration: underline !important;
-                }
-            `}</style>
-            <Card>
+        <Card>
             {/* ── Header containing Pagination info & Search ──────────────── */}
             <CardHeader className="py-2 border-bottom">
                 <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
@@ -92,7 +86,6 @@ const BudgetTableSection = ({
                 )}
             </CardBody>
         </Card>
-    </>
     );
 };
 
