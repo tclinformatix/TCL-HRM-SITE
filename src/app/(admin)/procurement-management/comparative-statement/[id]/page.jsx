@@ -18,6 +18,7 @@ import { useModal } from '@/hooks/useModalView'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { comparativeStatementApi } from '../utils/comparativeStatementApi'
+import SignatoryCard from '@/components/signatory/SignatoryCard'
 
 const ComparativeStatementDetailsPage = () => {
   const { id } = useParams()
@@ -454,6 +455,25 @@ const ComparativeStatementDetailsPage = () => {
                 </CardBody>
               </Card>
             </Col>
+
+            {record.signatory_details && Object.keys(record.signatory_details).length > 0 && (
+              <Col xs={12} className="mt-4">
+                <SignatoryCard
+                  signatory_details={record.signatory_details ?? {}}
+                  signatory_history={record.signatory_history ?? {}}
+                  objectId={record.id}
+                  modelName="comparativestatement"
+                  status={record.comparison_status}
+                  uiPermissions={{
+                    ...can,
+                    canApprove: true,
+                    canReject: true,
+                    canSubmit: true,
+                  }}
+                  onActionSuccess={() => fetchDetails(false)}
+                />
+              </Col>
+            )}
           </Row>
         )}
 
