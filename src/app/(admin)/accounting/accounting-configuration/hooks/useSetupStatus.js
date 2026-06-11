@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { STEPS } from '../config/steps';
+import { accountingUtilityApi } from '../utils/accountingConfigApi';
 
 /**
- * Fetches the completion status of every setup step for a company in parallel
- * and derives overall progress. Re-run via `refresh()` after any change.
+ * Fetches the completion status of every setup step for a company.
+ * Optimized to fetch shared utility data (stats, fiscal years) once
+ * and pass it down, significantly reducing the number of API calls.
+ * Re-run via `refresh()` after any change.
  */
 export const useSetupStatus = (companyId) => {
     const [statuses, setStatuses] = useState({});
@@ -12,17 +15,28 @@ export const useSetupStatus = (companyId) => {
     const refresh = useCallback(async () => {
         if (!companyId) return;
         setLoading(true);
+
+        let utilData = null;
+        let utilError = null;
+        try {
+            utilData = await accountingUtilityApi.getUtils(companyId);
+        } catch (e) {
+            utilError = e;
+        }
+
         const entries = await Promise.all(
             STEPS.map(async (step) => {
                 if (!step.getStatus) {
                     return [step.key, { status: step.pending ? 'pending' : 'not-started', summary: step.description }];
                 }
                 try {
-                    return [step.key, await step.getStatus(companyId)];
+                    if (utilError && step.key !== 'config' && step.key !== 'module-gl') {
+                        throw utilError;
+                    }
+                    return [step.key, await step.getStatus(companyId, utilData)];
                 } catch (e) {
                     const msg = e?.message || 'Failed to load';
-                    const isPermissionDenied =
-                        e?.status === 403
+                    const isPermissionDenied = e?.status === 403;
                     return [
                         step.key,
                         {

@@ -59,7 +59,13 @@ export const STEPS = [
         description: 'Define your functional (base) currency and any foreign currencies.',
         icon: 'solar:dollar-broken',
         Component: CurrencyTab,
-        getStatus: async (cid) => {
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.currency_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} ${count === 1 ? 'currency' : 'currencies'} defined` }
+                    : { status: 'not-started', summary: 'No currency defined yet' };
+            }
             const res = await currencyApi.getAll(cid);
             const list = toArray(res?.results ?? res);
             return list.length
@@ -93,7 +99,13 @@ export const STEPS = [
         icon: 'solar:card-transfer-broken',
         optional: true,
         Component: FxRateTab,
-        getStatus: async (cid) => {
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.fxrate_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} rate(s)` }
+                    : { status: 'optional', summary: 'Optional — for multi-currency postings' };
+            }
             const res = await fxRateApi.getAll(cid);
             const list = toArray(res?.results ?? res);
             return list.length
@@ -111,9 +123,14 @@ export const STEPS = [
         description: 'Define fiscal years; exactly one must be active for posting.',
         icon: 'solar:calendar-broken',
         Component: FiscalYearTab,
-        getStatus: async (cid) => {
-            const res = await fiscalYearApi.getAll(cid);
-            const list = toArray(res?.results ?? res);
+        getStatus: async (cid, utilData) => {
+            let list = null;
+            if (utilData && utilData.fiscal_years) {
+                list = toArray(utilData.fiscal_years.results ?? utilData.fiscal_years);
+            } else {
+                const res = await fiscalYearApi.getAll(cid);
+                list = toArray(res?.results ?? res);
+            }
             if (!list.length) return { status: 'not-started', summary: 'No fiscal year' };
             const active = list.find((y) => y.is_active);
             return active
@@ -129,9 +146,15 @@ export const STEPS = [
         description: 'Monthly/quarterly periods; only OPEN periods accept postings.',
         icon: 'solar:calendar-date-broken',
         Component: FiscalPeriodTab,
-        getStatus: async (cid) => {
-            const res = await fiscalPeriodApi.getAll(cid);
-            const list = toArray(res?.results ?? res);
+        getStatus: async (cid, utilData) => {
+            let list = null;
+            if (utilData && utilData.fiscal_years) {
+                const fyList = toArray(utilData.fiscal_years.results ?? utilData.fiscal_years);
+                list = fyList.flatMap((fy) => fy.fiscal_periods || []);
+            } else {
+                const res = await fiscalPeriodApi.getAll(cid);
+                list = toArray(res?.results ?? res);
+            }
             if (!list.length) return { status: 'not-started', summary: 'No periods' };
             const open = list.filter((p) => p.status === 'OPEN').length;
             return open > 0
@@ -150,7 +173,13 @@ export const STEPS = [
         icon: 'solar:document-text-broken',
         external: true,
         href: '/accounting/chart-of-accounts',
-        getStatus: async (cid) => {
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.account_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} account(s)` }
+                    : { status: 'not-started', summary: 'No accounts created' };
+            }
             const list = toArray(await accountApi.getAll(cid));
             return list.length
                 ? { status: 'configured', summary: `${list.length} account(s)` }
@@ -166,7 +195,13 @@ export const STEPS = [
         icon: 'solar:notebook-broken',
         external: true,
         href: '/accounting/voucher-type-management',
-        getStatus: async (cid) => {
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.journal_counts ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} journal(s)` }
+                    : { status: 'not-started', summary: 'No journals created' };
+            }
             const list = toArray(await voucherTypeApi.getAll(cid));
             return list.length
                 ? { status: 'configured', summary: `${list.length} journal(s)` }
@@ -200,7 +235,13 @@ export const STEPS = [
         description: 'Tagging rules for control accounts (AP→supplier, AR→customer).',
         icon: 'solar:shield-check-broken',
         Component: SubLedgerPolicyStep,
-        getStatus: async (cid) => {
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.sub_ledger_policies_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} active policy${count === 1 ? '' : 's'}` }
+                    : { status: 'not-started', summary: 'No policies configured' };
+            }
             const res = await subLedgerApi.getAll(cid);
             const list = toArray(res?.results ?? res).filter((p) => p.is_active !== false);
             return list.length
@@ -217,7 +258,13 @@ export const STEPS = [
         icon: 'solar:users-group-rounded-broken',
         optional: true,
         Component: SubsidiaryEntityStep,
-        getStatus: async (cid) => {
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.sub_ledger_entities_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} entit${count === 1 ? 'y' : 'ies'}` }
+                    : { status: 'optional', summary: 'Auto-created with suppliers/customers' };
+            }
             const res = await subsidiaryEntityApi.getAll(cid);
             const list = toArray(res?.results ?? res);
             return list.length
@@ -233,7 +280,13 @@ export const STEPS = [
         description: 'Input VAT and withholding (AIT) rates mapped to GL accounts.',
         icon: 'solar:tag-price-broken',
         Component: TaxCodeStep,
-        getStatus: async (cid) => {
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics) {
+                const count = utilData.statistics.tax_codes_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} tax code${count === 1 ? '' : 's'}` }
+                    : { status: 'not-started', summary: 'No tax codes' };
+            }
             const res = await taxCodeApi.getAll(cid);
             const list = toArray(res?.results ?? res);
             return list.length

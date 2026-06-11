@@ -56,7 +56,7 @@ export const useVoucherTypeTableConfig = ({
             key: 'view',
             label: 'View',
             icon: 'solar:eye-broken',
-            variant: 'soft-primary',
+            variant: 'soft-info',
             onClick: (record) => openJournalModal('view', record)
         },
         {
