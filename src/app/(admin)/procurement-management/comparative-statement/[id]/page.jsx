@@ -465,25 +465,31 @@ const ComparativeStatementDetailsPage = () => {
                     <div className="d-flex align-items-center gap-3 flex-wrap">
                       {/* View Mode Toggle */}
                       {record?.compared_quotations_info?.length > 0 && (
-                        <div className="btn-group border rounded-2 p-0.5 bg-light" style={{ padding: '2px' }}>
-                          <Button
-                            variant={viewMode === 'card' ? 'primary' : 'light'}
-                            size="sm"
-                            className={`py-1 px-2.5 fs-12 border-0 shadow-none rounded-1 ${viewMode === 'card' ? 'text-white' : 'text-secondary bg-transparent'}`}
+                        <div className="d-inline-flex p-1 bg-light rounded-pill border" style={{ gap: '2px' }}>
+                          <button
+                            type="button"
+                            className={`btn btn-sm d-inline-flex align-items-center px-3 py-1 rounded-pill border-0 shadow-none ${
+                              viewMode === 'card'
+                                ? 'bg-white text-primary shadow-sm fw-semibold'
+                                : 'bg-transparent text-secondary fw-medium'
+                            }`}
+                            style={{ fontSize: '13.5px', transition: 'all 0.2s ease-in-out' }}
                             onClick={() => setViewMode('card')}
                           >
-                            <IconifyIcon icon="solar:widget-broken" className="me-1 align-middle fs-14" />
                             Card View
-                          </Button>
-                          <Button
-                            variant={viewMode === 'table' ? 'primary' : 'light'}
-                            size="sm"
-                            className={`py-1 px-2.5 fs-12 border-0 shadow-none rounded-1 ${viewMode === 'table' ? 'text-white' : 'text-secondary bg-transparent'}`}
+                          </button>
+                          <button
+                            type="button"
+                            className={`btn btn-sm d-inline-flex align-items-center px-3 py-1 rounded-pill border-0 shadow-none ${
+                              viewMode === 'table'
+                                ? 'bg-white text-primary shadow-sm fw-semibold'
+                                : 'bg-transparent text-secondary fw-medium'
+                            }`}
+                            style={{ fontSize: '13.5px', transition: 'all 0.2s ease-in-out' }}
                             onClick={() => setViewMode('table')}
                           >
-                            <IconifyIcon icon="solar:list-arrow-down-broken" className="me-1 align-middle fs-14" />
                             Table View
-                          </Button>
+                          </button>
                         </div>
                       )}
 
