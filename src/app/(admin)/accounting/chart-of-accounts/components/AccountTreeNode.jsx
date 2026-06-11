@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { Button, Badge, Spinner } from 'react-bootstrap';
+import { Badge, Spinner } from 'react-bootstrap';
+import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 /**
@@ -72,7 +73,12 @@ const AccountTreeNode = ({
                                 style={{ fontSize: '1.2rem' }}
                             />
                             <div>
-                                <div className="fw-semibold">{account.name}</div>
+                                <span
+                                    className="fw-semibold text-primary text-hover-underline"
+                                    onClick={() => onView(account)}
+                                >
+                                    {account.name}
+                                </span>
                                 {!account.is_active && (
                                     <Badge bg="danger" className="ms-2">Inactive</Badge>
                                 )}
@@ -81,7 +87,12 @@ const AccountTreeNode = ({
                     </div>
                 </td>
                 <td>
-                    <code className="text-primary">{account.code}</code>
+                    <code
+                        className="text-primary text-hover-underline"
+                        onClick={() => onView(account)}
+                    >
+                        {account.code}
+                    </code>
                 </td>
                 <td>{getAccountTypeBadge(account.account_type)}</td>
                 <td>{getBalanceTypeBadge(account.normal_balance)}</td>

@@ -385,3 +385,10 @@
         font-size: 0.75rem;
     }
 }
+
+.text-hover-underline {
+    cursor: pointer;
+}
+.text-hover-underline:hover {
+    text-decoration: underline !important;
+}
