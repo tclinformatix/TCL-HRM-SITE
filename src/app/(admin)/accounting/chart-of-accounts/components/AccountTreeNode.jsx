@@ -108,45 +108,60 @@ const AccountTreeNode = ({
                         {uiPermissions.canCreate && (
                             <Button
                                 variant="soft-success"
+                                size="sm"
+                                className="d-inline-flex align-items-center justify-content-center"
+                                style={{ width: '32px', height: '32px', padding: 0 }}
                                 onClick={() => onAddChild(account)}
                                 title="Add Child Account"
                             >
-                                <IconifyIcon icon="solar:add-folder-bold" />
+                                <IconifyIcon icon="solar:add-folder-bold" className="fs-18" />
                             </Button>
                         )}
                         <Button
                             variant="soft-info"
+                            size="sm"
+                            className="d-inline-flex align-items-center justify-content-center"
+                            style={{ width: '32px', height: '32px', padding: 0 }}
                             onClick={() => onView(account)}
                             title="View Details"
                         >
-                            <IconifyIcon icon="solar:eye-broken" />
+                            <IconifyIcon icon="solar:eye-broken" className="fs-18" />
                         </Button>
                         {uiPermissions.canUpdate && (
                             <Button
-                                variant="soft-primary"
+                                variant="soft-warning"
+                                size="sm"
+                                className="d-inline-flex align-items-center justify-content-center"
+                                style={{ width: '32px', height: '32px', padding: 0 }}
                                 onClick={() => onEdit(account)}
                                 title="Edit Account"
                             >
-                                <IconifyIcon icon="solar:pen-2-broken" />
+                                <IconifyIcon icon="solar:pen-2-broken" className="fs-18" />
                             </Button>
                         )}
                         {uiPermissions.canDelete && !hasChildren && (
                             <Button
                                 variant="soft-danger"
+                                size="sm"
+                                className="d-inline-flex align-items-center justify-content-center"
+                                style={{ width: '32px', height: '32px', padding: 0 }}
                                 onClick={() => onDelete(account)}
                                 title="Delete Account"
                             >
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-18" />
                             </Button>
                         )}
                         {uiPermissions.canAuditView && (
                             <Button
                                 variant='soft-secondary'
+                                size="sm"
+                                className="d-inline-flex align-items-center justify-content-center"
+                                style={{ width: '32px', height: '32px', padding: 0 }}
                                 onClick={() => onViewHistory(account)}
                                 disabled={false}
-                                title="View Edit Hostory"
+                                title="View Edit History"
                             >
-                                <IconifyIcon icon="solar:history-broken" />
+                                <IconifyIcon icon="solar:history-broken" className="fs-18" />
                             </Button>
                         )}
                     </div>

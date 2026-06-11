@@ -101,7 +101,7 @@ const VoucherTypeTableSection = ({
                                     style={{ height: 38 }}
                                     className="d-inline-flex align-items-center"
                                 >
-                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
+                                    <IconifyIcon icon="solar:history-broken" className="me-1" /> History
                                 </Button>
                             )}
                         </Col>

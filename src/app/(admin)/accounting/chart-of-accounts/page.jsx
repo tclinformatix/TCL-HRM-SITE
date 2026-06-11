@@ -538,31 +538,7 @@ const ChartOfAccountsPage = () => {
                         {/* Actions and Mode toggles */}
                         {selectedCompany && (
                             <Row className="mt-3 pt-3 border-top g-2 align-items-center">
-                                <Col xs={12} md={6} className="d-flex flex-wrap gap-2">
-                                    {uiPermissions.canCreate && (
-                                        <Button
-                                            variant="primary"
-                                            onClick={() => handleShowModal('create')}
-                                            disabled={loading}
-                                            className="gap-1"
-                                        >
-                                            <IconifyIcon icon="solar:plus-broken" className="fs-16" />
-                                            Add Root Account
-                                        </Button>
-                                    )}
-                                    {uiPermissions.canAuditViewModel && (
-                                        <Button
-                                            variant="secondary"
-                                            onClick={handleShowHistoryModal}
-                                            disabled={loading}
-                                            className="gap-1"
-                                        >
-                                            <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" />
-                                            History
-                                        </Button>
-                                    )}
-                                </Col>
-                                <Col xs={12} md={6} className="d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+                                <Col xs={12} md={4} className="d-flex align-items-center gap-2 flex-wrap">
                                     <ButtonGroup size="sm">
                                         {!isMultipleCOA && (
                                             <>
@@ -583,6 +559,19 @@ const ChartOfAccountsPage = () => {
                                             </>
                                         )}
                                     </ButtonGroup>
+                                </Col>
+                                <Col xs={12} md={8} className="d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+                                    {uiPermissions.canCreate && (
+                                        <Button
+                                            variant="primary"
+                                            onClick={() => handleShowModal('create')}
+                                            disabled={loading}
+                                            className="gap-1"
+                                        >
+                                            <IconifyIcon icon="solar:plus-broken" className="fs-16" />
+                                            Add Root Account
+                                        </Button>
+                                    )}
                                     {(viewMode === 'tree' || isMultipleCOA) && (
                                         <Button
                                             variant="outline-secondary"
@@ -615,6 +604,17 @@ const ChartOfAccountsPage = () => {
                                     >
                                         <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
                                     </Button>
+                                    {uiPermissions.canAuditViewModel && (
+                                        <Button
+                                            variant="secondary"
+                                            onClick={handleShowHistoryModal}
+                                            disabled={loading}
+                                            className="gap-1"
+                                        >
+                                            <IconifyIcon icon="solar:history-broken" className="fs-16" />
+                                            History
+                                        </Button>
+                                    )}
                                 </Col>
                             </Row>
                         )}
@@ -975,37 +975,61 @@ const ChartOfAccountsPage = () => {
                                                                         {uiPermissions.canCreate && (
                                                                             <Button
                                                                                 variant="soft-success"
+                                                                                size="sm"
+                                                                                className="d-inline-flex align-items-center justify-content-center"
+                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
                                                                                 onClick={() => handleShowModal('create', null, account)}
                                                                                 title="Add Child"
                                                                             >
-                                                                                <IconifyIcon icon="solar:add-folder-bold" />
+                                                                                <IconifyIcon icon="solar:add-folder-bold" className="fs-18" />
                                                                             </Button>
                                                                         )}
                                                                         <Button
                                                                             variant="soft-info"
+                                                                            size="sm"
+                                                                            className="d-inline-flex align-items-center justify-content-center"
+                                                                            style={{ width: '32px', height: '32px', padding: 0 }}
                                                                             onClick={() => handleShowModal('view', account)}
                                                                             title="View"
                                                                         >
-                                                                            <IconifyIcon icon="solar:eye-broken" />
+                                                                            <IconifyIcon icon="solar:eye-broken" className="fs-18" />
                                                                         </Button>
                                                                         {uiPermissions.canUpdate && (
                                                                             <Button
-                                                                                variant="soft-primary"
+                                                                                variant="soft-warning"
+                                                                                size="sm"
+                                                                                className="d-inline-flex align-items-center justify-content-center"
+                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
                                                                                 onClick={() => handleShowModal('edit', account)}
                                                                                 disabled={submitting}
                                                                                 title="Edit"
                                                                             >
-                                                                                <IconifyIcon icon="solar:pen-2-broken" />
+                                                                                <IconifyIcon icon="solar:pen-2-broken" className="fs-18" />
                                                                             </Button>
                                                                         )}
                                                                         {uiPermissions.canDelete && (
                                                                             <Button
                                                                                 variant="soft-danger"
+                                                                                size="sm"
+                                                                                className="d-inline-flex align-items-center justify-content-center"
+                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
                                                                                 onClick={() => handleShowDeleteModal(account)}
                                                                                 disabled={submitting}
                                                                                 title="Delete"
                                                                             >
-                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-18" />
+                                                                            </Button>
+                                                                        )}
+                                                                        {uiPermissions.canAuditView && (
+                                                                            <Button
+                                                                                variant="soft-secondary"
+                                                                                size="sm"
+                                                                                className="d-inline-flex align-items-center justify-content-center"
+                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
+                                                                                onClick={() => handleShowRecordHistoryModal(account)}
+                                                                                title="View Edit History"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:history-broken" className="fs-18" />
                                                                             </Button>
                                                                         )}
                                                                     </div>
