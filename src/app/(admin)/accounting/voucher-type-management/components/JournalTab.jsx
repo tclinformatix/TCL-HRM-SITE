@@ -8,6 +8,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import LoadingComponent from '@/components/LoadingComponent';
 import { useVoucherTypeTableConfig } from '../hooks/useVoucherTypeTableConfig';
 import VoucherTypeTableSection from './VoucherTypeTableSection';
+import useUrlFilter from '@/hooks/useUrlFilter';
 
 // ─── Local hook: debounce value ───────────────────────────────────────────────
 const useDebounce = (value, delay = 500) => {
@@ -37,13 +38,23 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     const [journals,          setJournals]          = useState([]);
     const [companies,         setCompanies]         = useState([]);
     const [journalCategories, setJournalCategories] = useState([]);
-    const [selectedCompany,   setSelectedCompany]   = useState(() => searchParams.get('company') || searchParams.get('company_id') || '');
-    const [searchInput,       setSearchInput]       = useState(() => searchParams.get('search') || '');
+    
+    // URL search params as source of truth
+    const selectedCompany = searchParams.get('company') || searchParams.get('company_id') || '';
+    const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
     const debouncedSearch = useDebounce(searchInput);
 
-    // ── Pagination State ──────────────────────────────────────────────────────
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(20);
+    // ── Pagination ────────────────────────────────────────────────────────────
+    const page = useMemo(() => {
+        const p = parseInt(searchParams.get('page'), 10);
+        return isNaN(p) || p <= 0 ? 1 : p;
+    }, [searchParams]);
+
+    const pageSize = useMemo(() => {
+        const s = parseInt(searchParams.get('page_size'), 10);
+        return isNaN(s) || s <= 0 ? 20 : s;
+    }, [searchParams]);
+
     const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     // ── Loading ───────────────────────────────────────────────────────────────
@@ -66,41 +77,24 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
 
     // ── Sync debounced search to URL query parameters ────────────────────────
     useEffect(() => {
-        const params = new URLSearchParams(window.location.search);
-        if (debouncedSearch) {
-            params.set('search', debouncedSearch);
-        } else {
-            params.delete('search');
-        }
-
-        const currentParams = new URLSearchParams(window.location.search);
-        if (params.toString() !== currentParams.toString()) {
-            router.replace(`${pathname}?${params.toString()}`);
-        }
-    }, [debouncedSearch, pathname, router]);
-
-    // ── Sync searchParams to selectedCompany and searchInput on change ────────
-    useEffect(() => {
-        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id') || '';
         const urlSearch = searchParams.get('search') || '';
-
-        if (urlCompanyId) {
-            setSelectedCompany((prev) => (urlCompanyId !== prev ? urlCompanyId : prev));
+        if (debouncedSearch !== urlSearch) {
+            patchUrl({ search: debouncedSearch, page: '1' });
         }
+    }, [debouncedSearch, patchUrl, searchParams]);
+
+    // ── Sync URL search back to local input state ────────────────────────────
+    useEffect(() => {
+        const urlSearch = searchParams.get('search') || '';
         setSearchInput((prev) => (urlSearch !== prev ? urlSearch : prev));
     }, [searchParams]);
-
-    // ── Reset page when selectedCompany changes ───────────────────────────────
-    useEffect(() => {
-        setPage(1);
-    }, [selectedCompany]);
 
     // ── Fetch journals whenever selectedCompany, page, or pageSize changes ────
     useEffect(() => {
         if (selectedCompany) {
             fetchJournals(selectedCompany, page, pageSize);
         }
-    }, [selectedCompany, page, pageSize]);
+    }, [selectedCompany, page, pageSize, fetchJournals]);
 
     // ── Initial load ──────────────────────────────────────────────────────────
     useEffect(() => { fetchUtils(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -165,7 +159,6 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
     // ─── Handlers ─────────────────────────────────────────────────────────────
 
     const handleCompanySelection = useCallback((id) => {
-        setSelectedCompany(id);
         setJournals([]);
     }, []);
 
@@ -278,17 +271,12 @@ const JournalTab = ({ uiPermissions, showAlert }) => {
                     onCompanyChange={(value) => {
                         handleCompanySelection(value);
                         setSearchInput('');
-                        
-                        // Sync URL
-                        const params = new URLSearchParams(searchParams.toString());
-                        if (value) params.set('company', value);
-                        else params.delete('company');
-                        router.replace(`${pathname}?${params.toString()}`);
+                        patchUrl({ company: value, page: '1' }, ['search']);
                     }}
                     pagination={pagination}
                     pageSize={pageSize}
-                    onPageChange={setPage}
-                    onPageSizeChange={setPageSize}
+                    onPageChange={(p) => patchUrl('page', String(p))}
+                    onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
                     onRowClick={(record) => router.push(`/accounting/voucher-management?company=${selectedCompany}&journal_id=${record.id}`)}
                 />
             </div>
