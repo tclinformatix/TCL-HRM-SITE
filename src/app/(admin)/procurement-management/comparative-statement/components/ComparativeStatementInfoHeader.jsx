@@ -141,26 +141,22 @@ const ComparativeStatementInfoHeader = ({ record, can, onBack, onSubmit, onReDra
           </Col>
         </Row>
 
-        {(recommendation_notes || rejection_reason) && (
-          <Row className="gy-2 mt-1">
-            {recommendation_notes && (
-              <Col xs={12}>
-                <Field label="Recommendation Notes">
-                  <span className="text-dark" style={{ whiteSpace: 'pre-wrap' }}>
-                    {recommendation_notes}
-                  </span>
-                </Field>
-              </Col>
-            )}
-            {rejection_reason && (
-              <Col xs={12}>
-                <Field label="Rejection Reason">
-                  <span className="text-danger fw-medium">{rejection_reason}</span>
-                </Field>
-              </Col>
-            )}
-          </Row>
-        )}
+        <Row className="gy-2 mt-1">
+          <Col xs={12}>
+            <Field label="Recommendation Notes">
+              <span className="text-dark" style={{ whiteSpace: 'pre-wrap' }}>
+                {recommendation_notes || '—'}
+              </span>
+            </Field>
+          </Col>
+          {rejection_reason && (
+            <Col xs={12}>
+              <Field label="Rejection Reason">
+                <span className="text-danger fw-medium">{rejection_reason}</span>
+              </Field>
+            </Col>
+          )}
+        </Row>
 
         {/* ── Summary footer ────────────────────────────────────────── */}
         <hr className="my-3" />
