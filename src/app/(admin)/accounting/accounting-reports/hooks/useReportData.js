@@ -1,4 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
+import useUrlFilter from '@/hooks/useUrlFilter';
 import { reportApi } from '../utils/reportApi';
 import { showToast } from '@/utils/toast';
 
@@ -12,11 +14,34 @@ import { showToast } from '@/utils/toast';
  * Only parent accounts (has_children) ever enter the stack — leaf accounts are
  * routed to the General Ledger screen by the caller, never fetched here.
  */
-export const useReportData = ({ companyId, startDate, endDate }) => {
-    const [stack, setStack] = useState([]); // [{ id, code, name }]
+export const useReportData = ({ companyId, startDate, endDate, accountsById }) => {
+    const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
+
+    const accountId = searchParams.get('account') || '';
+    const pathParam = searchParams.get('path') || '';
+
     const [movement, setMovement] = useState(null);
     const [loading, setLoading] = useState(false);
     const reqId = useRef(0);
+
+    // Derive the stack from search parameters using accountsById.
+    const stack = useMemo(() => {
+        if (!pathParam) {
+            if (accountId) {
+                const acc = accountsById?.get(String(accountId));
+                if (acc) return [{ id: acc.id, code: acc.code, name: acc.name }];
+            }
+            return [];
+        }
+        return pathParam
+            .split(',')
+            .map((id) => {
+                const acc = accountsById?.get(String(id));
+                return acc ? { id: acc.id, code: acc.code, name: acc.name } : null;
+            })
+            .filter(Boolean);
+    }, [pathParam, accountId, accountsById]);
 
     const current = stack[stack.length - 1] || null;
 
@@ -53,23 +78,35 @@ export const useReportData = ({ companyId, startDate, endDate }) => {
 
     /** Pick a fresh root account from the picker — starts a new breadcrumb trail. */
     const selectRoot = useCallback((account) => {
-        setStack(account ? [account] : []);
-    }, []);
+        if (account) {
+            patchUrl({ account: String(account.id), path: String(account.id) });
+        } else {
+            patchUrl({}, ['account', 'path']);
+        }
+    }, [patchUrl]);
 
     /** Drill into a parent child row (pushes onto the trail). */
     const drillInto = useCallback((account) => {
-        setStack((s) => [...s, account]);
-    }, []);
+        const currentPathIds = stack.map((node) => String(node.id));
+        const newPathIds = [...currentPathIds, String(account.id)];
+        patchUrl({ account: String(account.id), path: newPathIds.join(',') });
+    }, [stack, patchUrl]);
 
     /** Jump to a breadcrumb level (truncates the trail). */
     const goTo = useCallback((index) => {
-        setStack((s) => s.slice(0, index + 1));
-    }, []);
+        const sliced = stack.slice(0, index + 1);
+        const slicedIds = sliced.map((node) => String(node.id));
+        const activeAccount = sliced[sliced.length - 1];
+        if (activeAccount) {
+            patchUrl({ account: String(activeAccount.id), path: slicedIds.join(',') });
+        } else {
+            patchUrl({}, ['account', 'path']);
+        }
+    }, [stack, patchUrl]);
 
     const reset = useCallback(() => {
-        setStack([]);
-        setMovement(null);
-    }, []);
+        patchUrl({}, ['account', 'path']);
+    }, [patchUrl]);
 
     return { stack, current, movement, loading, selectRoot, drillInto, goTo, reset };
 };

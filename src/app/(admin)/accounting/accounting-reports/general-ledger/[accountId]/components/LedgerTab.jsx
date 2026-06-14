@@ -22,6 +22,8 @@ const LedgerTab = () => {
   const endDate = searchParams.get('end_date') || ''
   const code = searchParams.get('code') || ''
   const name = searchParams.get('name') || ''
+  const path = searchParams.get('path') || ''
+  const parentAccount = searchParams.get('account') || ''
 
   const [ledger, setLedger] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -54,8 +56,10 @@ const LedgerTab = () => {
 
   const goBack = useCallback(() => {
     const qs = new URLSearchParams({ company, start_date: startDate, end_date: endDate })
+    if (path) qs.set('path', path)
+    if (parentAccount) qs.set('account', parentAccount)
     router.push(`/accounting/accounting-reports?${qs.toString()}`)
-  }, [router, company, startDate, endDate])
+  }, [router, company, startDate, endDate, path, parentAccount])
 
   const info = ledger?.main_account_information || {}
   const bal = ledger?.main_account_balance_information || {}

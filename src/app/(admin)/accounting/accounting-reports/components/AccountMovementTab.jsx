@@ -34,17 +34,18 @@ const AccountMovementTab = ({ uiPermissions }) => {
   const startDate = searchParams.get('start_date') || fallbackDates.start_date
   const endDate = searchParams.get('end_date') || fallbackDates.end_date
 
-  const { stack, current, movement, loading, selectRoot, drillInto, goTo, reset } = useReportData({
-    companyId: company,
-    startDate,
-    endDate,
-  })
-
   const accountsById = useMemo(() => {
     const map = new Map()
     accounts.forEach((a) => map.set(String(a.id), a))
     return map
   }, [accounts])
+
+  const { stack, current, movement, loading, drillInto, goTo } = useReportData({
+    companyId: company,
+    startDate,
+    endDate,
+    accountsById,
+  })
 
   // ── Initial load: companies + account roots ───────────────────────────────
   useEffect(() => {
@@ -69,29 +70,23 @@ const AccountMovementTab = ({ uiPermissions }) => {
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Restore / sync the active root account from the URL ───────────────────
-  useEffect(() => {
-    if (!accountId) {
-      if (stack.length) reset()
-      return
-    }
-    if (current?.id && String(current.id) === String(accountId)) return
-    const acct = accountsById.get(String(accountId))
-    if (acct) selectRoot({ id: acct.id, code: acct.code, name: acct.name })
-  }, [accountId, accountsById]) // eslint-disable-line react-hooks/exhaustive-deps
+
 
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleCompanyChange = useCallback(
     (id) => {
-      reset()
-      patchUrl({ company: id }, ['account'])
+      patchUrl({ company: id }, ['account', 'path'])
     },
-    [patchUrl, reset],
+    [patchUrl],
   )
 
   const handleAccountChange = useCallback(
     (id) => {
-      patchUrl({ account: id })
+      if (id) {
+        patchUrl({ account: id, path: id })
+      } else {
+        patchUrl({}, ['account', 'path'])
+      }
     },
     [patchUrl],
   )
@@ -123,9 +118,13 @@ const AccountMovementTab = ({ uiPermissions }) => {
         code: row.code ?? '',
         name: row.name ?? '',
       })
+      if (accountId) qs.set('account', accountId)
+      const pathParam = searchParams.get('path') || ''
+      if (pathParam) qs.set('path', pathParam)
+
       router.push(`/accounting/accounting-reports/general-ledger/${row.id}?${qs.toString()}`)
     },
-    [router, company, startDate, endDate],
+    [router, company, startDate, endDate, accountId, searchParams],
   )
 
   const handleExport = useCallback(async () => {
