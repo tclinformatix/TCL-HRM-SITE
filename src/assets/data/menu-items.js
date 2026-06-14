@@ -688,6 +688,30 @@ export const MENU_ITEMS = [
         url: '/accounting/bank-management',
         parentKey: 'accounting',
       },
+      {
+        key: 'cheque-management',
+        label: 'Cheque Management',
+        url: '/accounting/cheque-management',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'bank-reconciliation',
+        label: 'Bank Reconciliation',
+        url: '/accounting/bank-reconciliation',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'electronic-banking',
+        label: 'Electronic Banking',
+        url: '/accounting/electronic-banking',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'cash-management',
+        label: 'Cash Management',
+        url: '/accounting/cash-management',
+        parentKey: 'accounting',
+      },
     ],
   },
   {
