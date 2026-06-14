@@ -45,6 +45,7 @@ export const useSupplierQuotationTableConfig = ({
       {
         key: 'grand_total',
         label: 'Grand Total',
+        align: 'end',
         render: (value) => {
           const formatted = typeof value === 'number' || !isNaN(Number(value)) 
             ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 })

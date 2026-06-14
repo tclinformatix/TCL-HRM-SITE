@@ -86,6 +86,9 @@ const SupplierQuotationDetailsPage = () => {
   // Inline line item inputs state
   const [editLineUnitPrice, setEditLineUnitPrice] = useState('')
   const [editLineNotes, setEditLineNotes] = useState('')
+  const [editLineDiscountAmount, setEditLineDiscountAmount] = useState('')
+  const [editLineVatPercentage, setEditLineVatPercentage] = useState('')
+  const [editLineAitPercentage, setEditLineAitPercentage] = useState('')
 
   // Fetch Available RFQ Line Items for Supplier Quotation Dropdown
   const fetchAvailableRfqLineItems = useCallback(
@@ -171,12 +174,18 @@ const SupplierQuotationDetailsPage = () => {
     setEditingLineId(item.id)
     setEditLineUnitPrice(String(item.unit_price || ''))
     setEditLineNotes(item.notes || '')
+    setEditLineDiscountAmount(String(item.discount_amount || ''))
+    setEditLineVatPercentage(String(item.value_added_tax_percentage || ''))
+    setEditLineAitPercentage(String(item.advance_income_tax_percentage || ''))
   }
 
   const handleCancelEditLine = () => {
     setEditingLineId(null)
     setEditLineUnitPrice('')
     setEditLineNotes('')
+    setEditLineDiscountAmount('')
+    setEditLineVatPercentage('')
+    setEditLineAitPercentage('')
   }
 
   const handleSaveLine = async (lineId) => {
@@ -184,11 +193,26 @@ const SupplierQuotationDetailsPage = () => {
       showToast('Unit price must be zero or positive.', 'danger')
       return
     }
+    if (Number(editLineVatPercentage) < 0 || Number(editLineVatPercentage) > 100) {
+      showToast('VAT percentage must be between 0 and 100.', 'danger')
+      return
+    }
+    if (Number(editLineAitPercentage) < 0 || Number(editLineAitPercentage) > 100) {
+      showToast('AIT percentage must be between 0 and 100.', 'danger')
+      return
+    }
+    if (Number(editLineDiscountAmount) < 0) {
+      showToast('Discount amount must be zero or positive.', 'danger')
+      return
+    }
     setSubmitting(true)
     try {
       const payload = {
         unit_price: Number(editLineUnitPrice).toFixed(3),
         notes: editLineNotes.trim() || '',
+        discount_amount: Number(editLineDiscountAmount).toFixed(3),
+        value_added_tax_percentage: Number(editLineVatPercentage).toFixed(3),
+        advance_income_tax_percentage: Number(editLineAitPercentage).toFixed(3),
       }
       await supplierQuotationApi.updateLineItem(lineId, payload)
       showToast('Line item updated successfully.', 'success')
@@ -276,6 +300,12 @@ const SupplierQuotationDetailsPage = () => {
     setEditLineUnitPrice,
     editLineNotes,
     setEditLineNotes,
+    editLineDiscountAmount,
+    setEditLineDiscountAmount,
+    editLineVatPercentage,
+    setEditLineVatPercentage,
+    editLineAitPercentage,
+    setEditLineAitPercentage,
     submitting,
     canEdit: canEditLineItem,
     canDelete: canDeleteLineItem,
@@ -552,7 +582,7 @@ const SupplierQuotationDetailsPage = () => {
                             className="d-inline-flex align-items-center text-nowrap"
                             onClick={lineItemModelHistoryModal.show}>
                             <IconifyIcon icon="solar:history-broken" className="me-1" />
-                            Model History
+                             History
                           </Button>
                         )}
                       </div>

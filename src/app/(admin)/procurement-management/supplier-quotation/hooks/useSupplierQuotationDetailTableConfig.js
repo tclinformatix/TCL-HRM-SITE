@@ -7,6 +7,12 @@ export const useSupplierQuotationDetailTableConfig = ({
   setEditLineUnitPrice,
   editLineNotes,
   setEditLineNotes,
+  editLineDiscountAmount,
+  setEditLineDiscountAmount,
+  editLineVatPercentage,
+  setEditLineVatPercentage,
+  editLineAitPercentage,
+  setEditLineAitPercentage,
   submitting,
   canEdit,
   canDelete,
@@ -21,28 +27,50 @@ export const useSupplierQuotationDetailTableConfig = ({
   const columns = useMemo(() => [
     {
       key: 'line_no',
-      label: 'Line No',
-      width: '80px',
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '35px', lineHeight: '1.2' }}>
+          Line<br />No
+        </div>
+      ),
+      width: '40px',
       render: (val, record) => <span className="fw-semibold text-dark">{record.line_no}</span>
     },
     {
-      key: 'item_sku',
-      label: 'SKU',
-      render: (val, record) => <span className="font-monospace text-muted">{record.item_sku || '—'}</span>
-    },
-    {
       key: 'item_name',
-      label: 'Item Name',
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '100px', lineHeight: '1.2' }}>
+          Item<br />Name
+        </div>
+      ),
       render: (val, record) => <span className="fw-medium text-dark">{record.item_name || '—'}</span>
     },
     {
       key: 'quoted_quantity',
-      label: 'Quoted Qty',
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '60px', lineHeight: '1.2' }}>
+          Quoted<br />Qty
+        </div>
+      ),
+      align: 'end',
       render: (val, record) => <span className="fw-bold text-dark">{Number(record.quoted_quantity || 0).toFixed(3)}</span>
     },
     {
+      key: 'quoted_unit',
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '40px', lineHeight: '1.2' }}>
+          UOM
+        </div>
+      ),
+      render: (val, record) => <span className="text-muted">{record.quoted_unit || '—'}</span>
+    },
+    {
       key: 'unit_price',
-      label: 'Unit Price',
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '60px', lineHeight: '1.2' }}>
+          Unit<br />Price
+        </div>
+      ),
+      align: 'end',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         return isEditing ? (
@@ -53,7 +81,7 @@ export const useSupplierQuotationDetailTableConfig = ({
             value={editLineUnitPrice}
             onChange={(e) => setEditLineUnitPrice(e.target.value)}
             disabled={submitting}
-            style={{ width: '100px' }}
+            style={{ width: '70px', textAlign: 'right' }}
             required
           />
         ) : (
@@ -62,59 +90,205 @@ export const useSupplierQuotationDetailTableConfig = ({
       }
     },
     {
+      key: 'line_sub_total',
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
+          Subtotal
+        </div>
+      ),
+      align: 'end',
+      render: (val, record) => {
+        const isEditing = editingLineId === record.id
+        if (isEditing) {
+          const qty = Number(record.quoted_quantity || 0)
+          const price = Number(editLineUnitPrice || 0)
+          return <span className="text-muted">{Number(qty * price).toFixed(3)}</span>
+        }
+        return <span className="text-dark">{Number(record.line_sub_total || 0).toFixed(3)}</span>
+      }
+    },
+    {
       key: 'value_added_tax_percentage',
-      label: 'VAT (%)',
-      render: (val, record) => <span className="text-muted">{Number(record.value_added_tax_percentage || 0).toFixed(2)}</span>
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '45px', lineHeight: '1.2' }}>
+          VAT<br />(%)
+        </div>
+      ),
+      align: 'end',
+      render: (val, record) => {
+        const isEditing = editingLineId === record.id
+        return isEditing ? (
+          <Form.Control
+            type="number"
+            step="0.001"
+            size="sm"
+            value={editLineVatPercentage}
+            onChange={(e) => setEditLineVatPercentage(e.target.value)}
+            disabled={submitting}
+            style={{ width: '55px', textAlign: 'right' }}
+          />
+        ) : (
+          <span className="text-muted">{Number(record.value_added_tax_percentage || 0).toFixed(2)}</span>
+        )
+      }
     },
     {
       key: 'value_added_tax_amount',
-      label: 'VAT Amt',
-      render: (val, record) => <span className="text-muted">{Number(record.value_added_tax_amount || 0).toFixed(3)}</span>
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
+          VAT<br />Amount
+        </div>
+      ),
+      align: 'end',
+      render: (val, record) => {
+        const isEditing = editingLineId === record.id
+        if (isEditing) {
+          const qty = Number(record.quoted_quantity || 0)
+          const price = Number(editLineUnitPrice || 0)
+          const vatPercent = Number(editLineVatPercentage || 0)
+          const vatAmount = (qty * price * vatPercent) / 100
+          return <span className="text-muted">{Number(vatAmount).toFixed(3)}</span>
+        }
+        return <span className="text-muted">{Number(record.value_added_tax_amount || 0).toFixed(3)}</span>
+      }
     },
     {
       key: 'advance_income_tax_percentage',
-      label: 'AIT (%)',
-      render: (val, record) => <span className="text-muted">{Number(record.advance_income_tax_percentage || 0).toFixed(2)}</span>
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '45px', lineHeight: '1.2' }}>
+          AIT<br />(%)
+        </div>
+      ),
+      align: 'end',
+      render: (val, record) => {
+        const isEditing = editingLineId === record.id
+        return isEditing ? (
+          <Form.Control
+            type="number"
+            step="0.001"
+            size="sm"
+            value={editLineAitPercentage}
+            onChange={(e) => setEditLineAitPercentage(e.target.value)}
+            disabled={submitting}
+            style={{ width: '55px', textAlign: 'right' }}
+          />
+        ) : (
+          <span className="text-muted">{Number(record.advance_income_tax_percentage || 0).toFixed(2)}</span>
+        )
+      }
     },
     {
       key: 'advance_income_tax_amount',
-      label: 'AIT Amt',
-      render: (val, record) => <span className="text-muted">{Number(record.advance_income_tax_amount || 0).toFixed(3)}</span>
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
+          AIT<br />Amount
+        </div>
+      ),
+      align: 'end',
+      render: (val, record) => {
+        const isEditing = editingLineId === record.id
+        if (isEditing) {
+          const qty = Number(record.quoted_quantity || 0)
+          const price = Number(editLineUnitPrice || 0)
+          const aitPercent = Number(editLineAitPercentage || 0)
+          const aitAmount = (qty * price * aitPercent) / 100
+          return <span className="text-muted">{Number(aitAmount).toFixed(3)}</span>
+        }
+        return <span className="text-muted">{Number(record.advance_income_tax_amount || 0).toFixed(3)}</span>
+      }
     },
     {
       key: 'discount_amount',
-      label: 'Discount',
-      render: (val, record) => <span className="text-muted">{Number(record.discount_amount || 0).toFixed(3)}</span>
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
+          Discount
+        </div>
+      ),
+      align: 'end',
+      render: (val, record) => {
+        const isEditing = editingLineId === record.id
+        return isEditing ? (
+          <Form.Control
+            type="number"
+            step="0.001"
+            size="sm"
+            value={editLineDiscountAmount}
+            onChange={(e) => setEditLineDiscountAmount(e.target.value)}
+            disabled={submitting}
+            style={{ width: '70px', textAlign: 'right' }}
+          />
+        ) : (
+          <span className="text-muted">{Number(record.discount_amount || 0).toFixed(3)}</span>
+        )
+      }
     },
     {
       key: 'line_total',
-      label: 'Line Total',
-      render: (val, record) => <span className="fw-bold text-dark">{Number(record.line_total || 0).toFixed(3)}</span>
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
+          Line<br />Total
+        </div>
+      ),
+      align: 'end',
+      render: (val, record) => {
+        const isEditing = editingLineId === record.id
+        if (isEditing) {
+          const qty = Number(record.quoted_quantity || 0)
+          const price = Number(editLineUnitPrice || 0)
+          const subtotal = qty * price
+          const vatPercent = Number(editLineVatPercentage || 0)
+          const aitPercent = Number(editLineAitPercentage || 0)
+          const vatAmount = (subtotal * vatPercent) / 100
+          const aitAmount = (subtotal * aitPercent) / 100
+          const discount = Number(editLineDiscountAmount || 0)
+          const total = subtotal + vatAmount + aitAmount - discount
+          return <span className="fw-bold text-dark">{Number(total).toFixed(3)}</span>
+        }
+        return <span className="fw-bold text-dark">{Number(record.line_total || 0).toFixed(3)}</span>
+      }
     },
     {
       key: 'notes',
-      label: 'Notes',
-      width: '300px',
+      label: (
+        <div style={{ whiteSpace: 'normal', minWidth: '100px', lineHeight: '1.2' }}>
+          Notes
+        </div>
+      ),
+      width: '150px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         return isEditing ? (
           <Form.Control
             as="textarea"
-            rows={2}
+            rows={1}
             size="sm"
             value={editLineNotes}
             onChange={(e) => setEditLineNotes(e.target.value)}
             disabled={submitting}
             placeholder="Notes..."
+            style={{ width: '100%', minWidth: '100px', height: '31px', resize: 'none' }}
           />
         ) : (
-          <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '200px' }} className="text-muted">
+          <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '100px' }} className="text-muted">
             {record.notes || '—'}
           </div>
         )
       }
     }
-  ], [editingLineId, editLineUnitPrice, editLineNotes, submitting, setEditLineUnitPrice, setEditLineNotes])
+  ], [
+    editingLineId,
+    editLineUnitPrice,
+    editLineNotes,
+    editLineDiscountAmount,
+    editLineVatPercentage,
+    editLineAitPercentage,
+    submitting,
+    setEditLineUnitPrice,
+    setEditLineNotes,
+    setEditLineDiscountAmount,
+    setEditLineVatPercentage,
+    setEditLineAitPercentage,
+  ])
 
   const actions = useMemo(() => [
     {
