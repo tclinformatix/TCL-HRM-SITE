@@ -57,8 +57,8 @@ export const bankApi = {
 
     // ---- Bank master ----------------------------------------------------------
     banks: {
-        fetch: async ({ company, status, page, pageSize } = {}) => {
-            const query = buildQuery({ company, status, page, page_size: pageSize });
+        fetch: async ({ company, status, page, pageSize, search } = {}) => {
+            const query = buildQuery({ company_id: company, status, page, page_size: pageSize, search });
             const response = await fetch(`${API_BASE_URL}/api/accounting/bank/fetch/?${query}`, { headers: getHeaders() });
             return handleApiError(response);
         },
@@ -98,8 +98,8 @@ export const bankApi = {
 
     // ---- Bank accounts --------------------------------------------------------
     accounts: {
-        fetch: async ({ company, bank, status, page, pageSize } = {}) => {
-            const query = buildQuery({ company, bank, status, page, page_size: pageSize });
+        fetch: async ({ company, bank, status, page, pageSize, search } = {}) => {
+            const query = buildQuery({ company_id: company, bank, status, page, page_size: pageSize, search });
             const response = await fetch(`${API_BASE_URL}/api/accounting/bank-account/fetch/?${query}`, { headers: getHeaders() });
             return handleApiError(response);
         },

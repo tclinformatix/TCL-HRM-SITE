@@ -21,10 +21,13 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   const company = searchParams.get('company') || ''
   const pageNo = Number(searchParams.get('page') || '1')
   const pageSize = Number(searchParams.get('page_size') || '10')
+  const searchParam = searchParams.get('search') || ''
+
   const [status, setStatus] = useState('')
   const [banks, setBanks] = useState([])
   const [page, setPage] = useState(EMPTY_PAGINATION)
   const [loading, setLoading] = useState(false)
+  const [searchText, setSearchText] = useState(searchParam)
   const [selected, setSelected] = useState(null)
   const [mode, setMode] = useState('create')
   const [submitting, setSubmitting] = useState(false)
@@ -43,7 +46,7 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
       }
       setLoading(true)
       try {
-        const data = await bankApi.banks.fetch({ company, status, page: pNum, pageSize: pSize })
+        const data = await bankApi.banks.fetch({ company, status, page: pNum, pageSize: pSize, search: searchParam })
         setBanks(toArray(data))
         setPage(parsePagination(data))
       } catch (err) {
@@ -52,12 +55,21 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
         setLoading(false)
       }
     },
-    [company, status, showAlert],
+    [company, status, searchParam, showAlert],
   )
 
   useEffect(() => {
     fetchBanks(pageNo, pageSize)
   }, [fetchBanks, pageNo, pageSize])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
 
   const openCreate = useCallback(() => {
     setSelected(null)
@@ -115,7 +127,7 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
       <BankFilters
         companyOptions={companyOptions}
         company={company}
-        onCompanyChange={(id) => { setStatus(''); patchUrl({ company: id }, ['page', 'page_size']) }}
+        onCompanyChange={(id) => { setStatus(''); setSearchText(''); patchUrl({ company: id }, ['page', 'page_size', 'search']) }}
         statusOptions={statusOptions}
         status={status}
         onStatusChange={(val) => { setStatus(val); patchUrl({ page: '1' }) }}
@@ -137,6 +149,9 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
         actions={actions}
         pagination={page}
         tableLoading={loading}
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        onClearSearch={() => setSearchText('')}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         pageSize={pageSize}
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}

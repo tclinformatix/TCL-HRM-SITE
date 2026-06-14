@@ -22,6 +22,8 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   const company = searchParams.get('company') || ''
   const pageNo = Number(searchParams.get('page') || '1')
   const pageSize = Number(searchParams.get('page_size') || '10')
+  const searchParam = searchParams.get('search') || ''
+
   const [bank, setBank] = useState('')
   const [status, setStatus] = useState('')
   const [banks, setBanks] = useState([])
@@ -29,6 +31,7 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   const [accounts, setAccounts] = useState([])
   const [page, setPage] = useState(EMPTY_PAGINATION)
   const [loading, setLoading] = useState(false)
+  const [searchText, setSearchText] = useState(searchParam)
   const [selected, setSelected] = useState(null)
   const [mode, setMode] = useState('create')
   const [submitting, setSubmitting] = useState(false)
@@ -63,7 +66,7 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
       }
       setLoading(true)
       try {
-        const data = await bankApi.accounts.fetch({ company, bank, status, page: pNum, pageSize: pSize })
+        const data = await bankApi.accounts.fetch({ company, bank, status, page: pNum, pageSize: pSize, search: searchParam })
         setAccounts(toArray(data))
         setPage(parsePagination(data))
       } catch (err) {
@@ -72,12 +75,21 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
         setLoading(false)
       }
     },
-    [company, bank, status, showAlert],
+    [company, bank, status, searchParam, showAlert],
   )
 
   useEffect(() => {
     fetchAccounts(pageNo, pageSize)
   }, [fetchAccounts, pageNo, pageSize])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
 
   const openCreate = useCallback(() => {
     setSelected(null)
@@ -165,7 +177,7 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
       <BankFilters
         companyOptions={companyOptions}
         company={company}
-        onCompanyChange={(id) => { setBank(''); setStatus(''); patchUrl({ company: id }, ['page', 'page_size']) }}
+        onCompanyChange={(id) => { setBank(''); setStatus(''); setSearchText(''); patchUrl({ company: id }, ['page', 'page_size', 'search']) }}
         bankOptions={bankOptions}
         bank={bank}
         onBankChange={(val) => { setBank(val); patchUrl({ page: '1' }) }}
@@ -190,6 +202,9 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
         actions={actions}
         pagination={page}
         tableLoading={loading}
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        onClearSearch={() => setSearchText('')}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         pageSize={pageSize}
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
