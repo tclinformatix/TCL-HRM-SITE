@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Card, Row, Col, Form, Button, Tabs, Tab, Alert, Spinner } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTabState from '@/hooks/useTabState'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -50,9 +51,7 @@ const RequisitionSummarizerPage = () => {
   }, [searchParams])
 
   // --- UI state ---
-  const activeTab = useMemo(() => {
-    return searchParams.get('tab') || 'top-sheet'
-  }, [searchParams])
+  const [activeTab, setActiveTab] = useTabState('tab', 'top-sheet')
 
   const [loadingLookups, setLoadingLookups] = useState(false)
   const [alertState, setAlertState] = useState({ show: false, message: '', type: 'success' })
@@ -221,7 +220,7 @@ const RequisitionSummarizerPage = () => {
 
         {/* --- DUAL TABBED INTERFACE --- */}
         <div className="summarizer-tabs">
-          <Tabs activeKey={activeTab} onSelect={(k) => patchUrl({ tab: k })} className="mb-4 custom-nav-tabs border-0 gap-2 rs-tabs">
+          <Tabs activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'top-sheet')} className="mb-4 custom-nav-tabs border-0 gap-2 rs-tabs">
             {/* Top Sheet Tab */}
             {tsPermissions.canView && (
               <Tab
