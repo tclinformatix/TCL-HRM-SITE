@@ -179,7 +179,7 @@ const ChequeTemplateModal = ({ show, template, companyId, banks = [], onHide, on
             </Col>
             <Col lg={7}>
               <div className="text-muted small mb-1">Drag a field to position it. Selected field is editable below.</div>
-              <div className="d-flex justify-content-center bg-light-subtle p-2 rounded" style={{ overflow: 'auto' }}>
+              <div className="d-flex justify-content-start bg-light-subtle p-2 rounded" style={{ overflow: 'auto', maxHeight: 360 }}>
                 <ChequePreview
                   page={{ page_width_mm: Number(form.page_width_mm), page_height_mm: Number(form.page_height_mm) }}
                   fields={previewFields}

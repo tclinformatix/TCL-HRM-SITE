@@ -32,7 +32,7 @@ const ChequePreview = ({ page, fields = [], scale = SCALE, onDrag, selectedKey, 
   return (
     <div
       style={{
-        position: 'relative', width: w, height: h, maxWidth: '100%',
+        position: 'relative', width: w, height: h, flex: '0 0 auto',
         border: '1px solid #cfd4da', borderRadius: 6,
         background: 'repeating-linear-gradient(0deg,#fff,#fff 33px,#f6f8fa 33px,#f6f8fa 34px), repeating-linear-gradient(90deg,#fff,#fff 33px,#f8f9fa 33px,#f8f9fa 34px)',
         overflow: 'hidden',

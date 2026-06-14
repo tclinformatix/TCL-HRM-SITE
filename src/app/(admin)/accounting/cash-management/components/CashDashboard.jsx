@@ -125,7 +125,7 @@ const CashDashboard = ({ uiPermissions, showAlert }) => {
                     <tr><td colSpan={5} className="text-center text-muted py-4">No active bank accounts.</td></tr>
                   ) : accounts.map((a) => (
                     <tr key={a.bank_account}>
-                      <td>{a.account_number}</td>
+                      <td>{a.bank_name}-{a.account_number}</td>
                       <td className="text-end">{formatAmount(a.gl_balance)}</td>
                       <td className="text-end">{formatAmount(a.restricted)}</td>
                       <td className="text-end">{formatAmount(a.outstanding_cheques)}</td>

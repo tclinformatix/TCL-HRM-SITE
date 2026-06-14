@@ -65,7 +65,7 @@ const EFTGenerateModal = ({ show, companyId, onHide, onSaved, showAlert }) => {
                 <Form.Label>Bank Account <span className="text-danger">*</span></Form.Label>
                 <Form.Select value={bankAccount} onChange={(e) => setBankAccount(e.target.value)}>
                   <option value="">-- Select --</option>
-                  {bankAccounts.map((a) => <option key={a.id} value={a.id}>{a.account_number || a.account_name || a.id}</option>)}
+                  {bankAccounts.map((a) => <option key={a.id} value={a.id}>{a.bank_name} - {a.account_number || a.account_name || a.id}</option>)}
                 </Form.Select>
               </Form.Group>
             </Col>

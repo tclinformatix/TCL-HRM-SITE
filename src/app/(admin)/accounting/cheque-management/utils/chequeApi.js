@@ -53,6 +53,7 @@ export const chequeApi = {
         get: (id) => get(`${ACC}/cheque-book/${id}/get/`),
         leaves: (id) => get(`${ACC}/cheque-book/${id}/leaves/`),
         create: (data) => post(`${ACC}/cheque-book/create/`, data),
+        update: (id, data) => patch(`${ACC}/cheque-book/${id}/update/`, data),
         close: (id) => post(`${ACC}/cheque-book/${id}/close/`),
     },
 
@@ -65,6 +66,7 @@ export const chequeApi = {
             get(`${ACC}/cheque/pdc-register/?${buildQuery({ company, direction })}`),
         createIssued: (data) => post(`${ACC}/cheque/create-issued/`, data),
         createReceived: (data) => post(`${ACC}/cheque/create-received/`, data),
+        update: (id, data) => patch(`${ACC}/cheque/${id}/update/`, data),
 
         // outgoing transitions
         issue: (id) => post(`${ACC}/cheque/${id}/issue/`),
@@ -94,8 +96,9 @@ export const chequeApi = {
     // ---- Lookups (dropdown sources) -----------------------------------
     lookups: {
         companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
-        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, status: 'ACTIVE', page_size: 200 })}`),
-        banks: (company) => get(`${ACC}/bank/fetch/?${buildQuery({ company, status: 'ACTIVE', page_size: 200 })}`),
+        // bank endpoints require company_id; send both keys to be safe across the inconsistent bank viewsets
+        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
+        banks: (company) => get(`${ACC}/bank/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
         accounts: (company) => get(`${ACC}/account/get-accounts/?${buildQuery({ company_uuid: company })}`),
         journals: (company) => get(`${ACC}/journal/fetch-journals/?${buildQuery({ company_id: company, page_size: 200 })}`),
         costCenters: (company) => get(`${ACC}/cost-center/fetch/?${buildQuery({ company, is_active: true })}`),

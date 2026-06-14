@@ -30,6 +30,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
   const [showModal, setShowModal] = useState(false)
   const [createDirection, setCreateDirection] = useState('ISSUED')
+  const [editCheque, setEditCheque] = useState(null)
 
   const [action, setAction] = useState(null) // { cheque, key, needs, label }
   const [detailId, setDetailId] = useState(null)
@@ -72,6 +73,22 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const openPrint = (cheque) => {
     if ((cheque.print_count || 0) > 0) setReprintCheque(cheque)
     else setPrintCheque(cheque)
+  }
+
+  // Unposted cheques (DRAFT issued / RECEIVED incoming) can be edited.
+  const isEditable = (r) => (r.direction === 'ISSUED' && r.status === 'DRAFT') || (r.direction === 'RECEIVED' && r.status === 'RECEIVED')
+
+  const openEdit = async (r) => {
+    if (!uiPermissions.canUpdate) return showAlert('You do not have permission to edit cheques', 'warning')
+    try {
+      setBusy(true)
+      const detail = await chequeApi.cheques.get(r.id)
+      setEditCheque(detail?.data ?? detail)
+    } catch (e) {
+      showAlert(e.message, 'danger')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const filtered = useMemo(() => {
@@ -135,6 +152,11 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
             {r.direction === 'ISSUED' && r.status !== 'CANCELLED' && (
               <Button variant="soft-info" size="sm" title={(r.print_count || 0) > 0 ? 'Reprint' : 'Print'} onClick={() => openPrint(r)}>
                 <IconifyIcon icon="solar:printer-broken" />
+              </Button>
+            )}
+            {uiPermissions.canUpdate && isEditable(r) && (
+              <Button variant="soft-primary" size="sm" title="Edit" disabled={busy} onClick={() => openEdit(r)}>
+                <IconifyIcon icon="solar:pen-2-broken" />
               </Button>
             )}
             {acts.slice(0, 3).map((a) => (
@@ -212,13 +234,14 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
       />
 
       <ChequeModal
-        show={showModal}
-        direction={createDirection}
+        show={showModal || !!editCheque}
+        direction={editCheque ? editCheque.direction : createDirection}
+        cheque={editCheque}
         companyId={companyId}
         bankAccounts={bankAccounts}
         defaultBankAccount={bankAccount}
-        onHide={() => setShowModal(false)}
-        onSaved={() => { setShowModal(false); fetchData() }}
+        onHide={() => { setShowModal(false); setEditCheque(null) }}
+        onSaved={() => { setShowModal(false); setEditCheque(null); fetchData() }}
         showAlert={showAlert}
       />
 

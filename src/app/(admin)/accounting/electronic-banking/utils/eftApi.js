@@ -30,7 +30,7 @@ const post = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), 
 export const eftApi = {
     lookups: {
         companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
-        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, status: 'ACTIVE', page_size: 200 })}`),
+        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
         payments: (company, status) => get(`${ACC}/payment/fetch/?${buildQuery({ company, status, page_size: 200 })}`),
     },
     fetch: ({ company, status, page, pageSize } = {}) =>

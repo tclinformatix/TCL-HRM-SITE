@@ -74,7 +74,7 @@ const ChequePrintModal = ({ cheque, templates = [], onHide, onPrinted, showAlert
           </Col>
         </Row>
 
-        <div className="d-flex justify-content-center bg-light-subtle p-2 rounded" style={{ overflow: 'auto' }}>
+        <div className="d-flex justify-content-start bg-light-subtle p-2 rounded" style={{ overflow: 'auto' }}>
           {loading ? (
             <div className="py-5"><Spinner animation="border" variant="primary" /></div>
           ) : preview ? (

@@ -23,9 +23,11 @@ const emptyForm = (bankAccount = '') => ({
   remarks: '',
 })
 
-/** Create an issued (outgoing) or received (incoming) cheque. */
-const ChequeModal = ({ show, direction, companyId, bankAccounts = [], defaultBankAccount = '', onHide, onSaved, showAlert }) => {
-  const issued = direction === 'ISSUED'
+/** Create or edit an issued (outgoing) / received (incoming) cheque. Pass `cheque`
+ *  (full detail) to edit; editing is only allowed for unposted cheques. */
+const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts = [], defaultBankAccount = '', onHide, onSaved, showAlert }) => {
+  const isEdit = !!cheque
+  const issued = (cheque?.direction ?? direction) === 'ISSUED'
   const [form, setForm] = useState(emptyForm(defaultBankAccount))
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
@@ -37,7 +39,29 @@ const ChequeModal = ({ show, direction, companyId, bankAccounts = [], defaultBan
 
   useEffect(() => {
     if (!show) return
-    setForm(emptyForm(defaultBankAccount)); setErrors({}); setError('')
+    if (isEdit && cheque) {
+      setForm({
+        bank_account: cheque.bank_account || '',
+        cheque_book: cheque.cheque_book || '',
+        cheque_number: cheque.cheque_number || '',
+        account: cheque.account || '',
+        journal_type: cheque.journal_type || '',
+        cost_center: cheque.cost_center || '',
+        project: cheque.project || '',
+        subsidiary_entity: cheque.subsidiary_entity || '',
+        amount: cheque.amount ?? '',
+        cheque_date: cheque.cheque_date || '',
+        received_or_issued_date: cheque.received_or_issued_date || '',
+        clearing_date: cheque.clearing_date || '',
+        payee_name: cheque.payee_name || '',
+        drawer_name: cheque.drawer_name || '',
+        is_post_dated: cheque.is_post_dated ?? false,
+        remarks: cheque.remarks || '',
+      })
+    } else {
+      setForm(emptyForm(defaultBankAccount))
+    }
+    setErrors({}); setError('')
     if (!companyId) return
     ;(async () => {
       try {
@@ -62,7 +86,7 @@ const ChequeModal = ({ show, direction, companyId, bankAccounts = [], defaultBan
         setLoadingLookups(false)
       }
     })()
-  }, [show, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, companyId, cheque]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load cheque books for the chosen bank account (issued cheques can draw a leaf).
   useEffect(() => {
@@ -118,9 +142,16 @@ const ChequeModal = ({ show, direction, companyId, bankAccounts = [], defaultBan
     }
     try {
       setSubmitting(true); setError('')
-      if (issued) await chequeApi.cheques.createIssued(payload)
-      else await chequeApi.cheques.createReceived(payload)
-      showAlert?.(`${issued ? 'Issued' : 'Received'} cheque created`, 'success')
+      if (isEdit) {
+        await chequeApi.cheques.update(cheque.id, payload)
+        showAlert?.('Cheque updated', 'success')
+      } else if (issued) {
+        await chequeApi.cheques.createIssued(payload)
+        showAlert?.('Issued cheque created', 'success')
+      } else {
+        await chequeApi.cheques.createReceived(payload)
+        showAlert?.('Received cheque created', 'success')
+      }
       onSaved?.()
     } catch (e) {
       setError(e.message)
@@ -136,7 +167,7 @@ const ChequeModal = ({ show, direction, companyId, bankAccounts = [], defaultBan
       <Modal.Header closeButton>
         <Modal.Title>
           <IconifyIcon icon={issued ? 'solar:arrow-right-up-broken' : 'solar:arrow-left-down-broken'} className="me-2" />
-          New {issued ? 'Issued' : 'Received'} Cheque
+          {isEdit ? 'Edit' : 'New'} {issued ? 'Issued' : 'Received'} Cheque
         </Modal.Title>
       </Modal.Header>
       <Form onSubmit={submit}>
@@ -289,7 +320,7 @@ const ChequeModal = ({ show, direction, companyId, bankAccounts = [], defaultBan
         <Modal.Footer>
           <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
           <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />Create</>}
+            {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />{isEdit ? 'Update' : 'Create'}</>}
           </Button>
         </Modal.Footer>
       </Form>

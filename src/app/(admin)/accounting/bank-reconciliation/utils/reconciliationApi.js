@@ -28,7 +28,7 @@ const post = (url, body) => fetch(url, { method: 'POST', headers: jsonHeaders(),
 export const reconciliationApi = {
     lookups: {
         companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
-        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, status: 'ACTIVE', page_size: 200 })}`),
+        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
     },
 
     statements: {
