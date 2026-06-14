@@ -89,10 +89,11 @@ const RaiseForPoModal = ({
     if (!requisition?.id) return
     if (selectedLineIds.length === 0) return
 
+    const isAllSelected = lineItems.length > 0 && selectedLineIds.length === lineItems.length
     onSave({
       requisition_id: requisition.id,
-      raise_entire: false,
-      line_item_ids: selectedLineIds,
+      raise_entire: isAllSelected,
+      line_item_ids: isAllSelected ? [] : selectedLineIds,
       remarks,
     })
   }
