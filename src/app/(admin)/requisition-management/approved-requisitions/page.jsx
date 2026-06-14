@@ -463,6 +463,7 @@ const ApprovedRequisitionsPage = () => {
           }}
           onSave={handleRaiseForPo}
           requisition={selected}
+          companyId={company}
           submitting={raisingForPo}
           error={raiseForPoError}
         />

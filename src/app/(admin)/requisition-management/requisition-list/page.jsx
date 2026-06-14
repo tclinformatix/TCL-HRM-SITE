@@ -554,6 +554,7 @@ const RequisitionListPage = () => {
           }}
           onSave={handleRaiseForPoSubmit}
           requisition={selectedRecord}
+          companyId={company}
           submitting={raisingForPo}
           error={raiseForPoError}
         />
