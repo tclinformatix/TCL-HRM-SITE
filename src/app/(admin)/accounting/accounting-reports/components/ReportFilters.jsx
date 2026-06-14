@@ -60,7 +60,7 @@ const ReportFilters = ({
           </Col>
 
           {/* Account (trial-balance root) */}
-          <Col xs={12} sm={6} md={4} lg={4} className="d-flex">
+          <Col xs={12} sm={6} md={4} lg={5} className="d-flex">
             <UniversalSearchableDropdown
               className="h-100 d-flex flex-column"
               options={accountOptions}

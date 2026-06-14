@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Breadcrumb, Card, CardBody } from 'react-bootstrap'
+import { Card, CardBody, Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -197,14 +197,48 @@ const AccountMovementTab = ({ uiPermissions }) => {
         </Card>
       ) : (
         <>
-          {/* ── Breadcrumb trail ─────────────────────────────── */}
-          <Breadcrumb listProps={{ className: 'mb-2' }}>
-            {stack.map((node, i) => (
-              <Breadcrumb.Item key={node.id} active={i === stack.length - 1} onClick={i === stack.length - 1 ? undefined : () => goTo(i)}>
-                {node.code ? `${node.code} · ${node.name}` : node.name}
-              </Breadcrumb.Item>
-            ))}
-          </Breadcrumb>
+          {/* ── Folder Path / Breadcrumb with Back button ─────────────────── */}
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div className="d-flex align-items-center gap-2 flex-wrap">
+              {stack.length > 1 && (
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
+                  onClick={() => goTo(stack.length - 2)}
+                  className="d-inline-flex align-items-center gap-1 py-1 px-2 border"
+                  style={{ borderRadius: 6, minHeight: 33 }}
+                >
+                  <IconifyIcon icon="solar:alt-arrow-left-broken" className="fs-16" />
+                  Back
+                </Button>
+              )}
+              <div className="d-flex align-items-center gap-1 text-muted fs-14 bg-light px-2 py-1 rounded border flex-wrap">
+                <IconifyIcon icon="solar:folder-with-files-broken" className="text-primary fs-16 flex-shrink-0" />
+                {stack.map((node, i) => {
+                  const isLast = i === stack.length - 1
+                  return (
+                    <span key={node.id} className="d-inline-flex align-items-center gap-1 flex-wrap">
+                      {i > 0 && <IconifyIcon icon="solar:alt-arrow-right-broken" className="text-muted mx-1 fs-12 flex-shrink-0" />}
+                      {isLast ? (
+                        <span className="fw-semibold text-dark">
+                          {node.code ? `${node.code} · ${node.name}` : node.name}
+                        </span>
+                      ) : (
+                        <span
+                          role="button"
+                          onClick={() => goTo(i)}
+                          className="text-primary fw-medium text-decoration-none"
+                          style={{ cursor: 'pointer' }}
+                        >
+                          {node.code ? `${node.code} · ${node.name}` : node.name}
+                        </span>
+                      )}
+                    </span>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
 
           {/* ── Selected-account summary ─────────────────────── */}
           <Card className="border mb-2">
