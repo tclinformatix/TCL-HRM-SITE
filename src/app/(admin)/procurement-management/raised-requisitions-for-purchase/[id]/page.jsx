@@ -31,6 +31,7 @@ const RaisedRequisitionDetailsPage = () => {
   } = useBulkPagePermissions({
     'raised-requisitions-for-purchase': ['view', 'create', 'update', 'delete', 'audit-view'],
     'request-for-quotation': ['create'],
+    'purchase-order': ['create'],
   }, companyId)
 
   const can = useMemo(
@@ -39,6 +40,7 @@ const RaisedRequisitionDetailsPage = () => {
       update: bulkPermissions['raised-requisitions-for-purchase']?.['update'] || false,
       delete: bulkPermissions['raised-requisitions-for-purchase']?.['delete'] || false,
       auditView: bulkPermissions['raised-requisitions-for-purchase']?.['audit-view'] || false,
+      createPo: bulkPermissions['purchase-order']?.['create'] || false,
     }),
     [bulkPermissions]
   )
@@ -232,6 +234,22 @@ const RaisedRequisitionDetailsPage = () => {
                       >
                         <IconifyIcon icon="solar:document-add-broken" className="me-1" />
                         Raise RFQ
+                      </Button>
+                    )}
+                    {can.createPo && (
+                      <Button
+                        variant="success"
+                        size="sm"
+                        className="d-inline-flex align-items-center text-nowrap"
+                        onClick={() => {
+                          const reqLabel = record?.requisition_no_display || record?.requisition_no || ''
+                          router.push(
+                            `/procurement-management/purchase-order?company_id=${companyId}&create=true&mode=from_raised_po&source_id=${id}&source_label=${encodeURIComponent(reqLabel)}`
+                          )
+                        }}
+                      >
+                        <IconifyIcon icon="solar:document-add-broken" className="me-1" />
+                        Create Purchase Order
                       </Button>
                     )}
                     {canEdit && (

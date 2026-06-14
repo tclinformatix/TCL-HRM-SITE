@@ -77,6 +77,10 @@ const PurchaseOrdersPage = () => {
   const historyModal = useModal()
   const createModal = useModal()
 
+  const [initialMode, setInitialMode] = useState('')
+  const [initialSourceId, setInitialSourceId] = useState('')
+  const [initialSourceLabel, setInitialSourceLabel] = useState('')
+
   const companyName = useMemo(
     () => companies.find((item) => String(item.id) === String(company))?.company_name ?? '',
     [companies, company]
@@ -90,6 +94,19 @@ const PurchaseOrdersPage = () => {
       document.title = 'NEXORA'
     }
   }, [companyName])
+
+  useEffect(() => {
+    if (searchParams.get('create') === 'true' && can.create) {
+      const mode = searchParams.get('mode') || ''
+      const sourceId = searchParams.get('source_id') || ''
+      const sourceLabel = searchParams.get('source_label') || ''
+      setInitialMode(mode)
+      setInitialSourceId(sourceId)
+      setInitialSourceLabel(sourceLabel)
+      createModal.show()
+      patchUrl({}, ['create', 'mode', 'source_id', 'source_label'])
+    }
+  }, [searchParams, can.create, patchUrl, createModal])
 
   // Fetch PO List
   const fetchPurchaseOrders = useCallback(
@@ -375,9 +392,20 @@ const PurchaseOrdersPage = () => {
 
         <CreatePurchaseOrderModal
           show={createModal.open}
-          onHide={createModal.hide}
+          onHide={() => {
+            createModal.hide()
+            setInitialMode('')
+            setInitialSourceId('')
+            setInitialSourceLabel('')
+          }}
           companyId={company}
+          initialCreationType={initialMode}
+          initialRaisedForPoId={initialSourceId}
+          initialRaisedForPoLabel={initialSourceLabel}
           onSuccess={(newPo) => {
+            setInitialMode('')
+            setInitialSourceId('')
+            setInitialSourceLabel('')
             if (newPo?.id) {
               router.push(`/procurement-management/purchase-order/${newPo.id}?company_id=${company}`)
             } else {

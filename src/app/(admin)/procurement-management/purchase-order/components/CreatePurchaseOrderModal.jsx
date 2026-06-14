@@ -13,6 +13,9 @@ const CreatePurchaseOrderModal = ({
   onHide = () => {},
   companyId = '',
   onSuccess = () => {},
+  initialCreationType = '',
+  initialRaisedForPoId = '',
+  initialRaisedForPoLabel = '',
 }) => {
   const [submitting, setSubmitting] = useState(false)
   const setError = (msg) => {
@@ -105,44 +108,7 @@ const CreatePurchaseOrderModal = ({
     }
   }, [])
 
-  // Reset form when modal opens/closes
-  useEffect(() => {
-    if (show) {
-      setCreationType('')
-      setRaisedForPoId('')
-      setRaisedForPoOptions([])
-      setSupplierId('')
-      setPurchaseCurrencyId('')
-      setExchangeCurrencyId('')
-      setExchangeRate('1.000000')
-      setDefaultVatPercent('15.000')
-      setDefaultAitPercent('5.000')
-      setDiscountAmount('0.000')
-      setOthersParticulars('')
-      setOthersAmount('0.000')
-      setExpectedDeliveryDate('')
-      setDeliveryAddress('')
-      setDeliveryContactPerson('')
-      setDeliveryContactPhone('')
-      setRemarks('')
-      setTermsAndConditionsList([])
-      setTermsAndConditionsId('')
-      setTermsAndConditionsText('')
-      setLineItems([
-        {
-          item_id: '',
-          order_unit_id: '',
-          ordered_quantity: '1',
-          unit_price: '0.00',
-          description: '',
-          value_added_tax_percentage: '15.000',
-          advance_income_tax_percentage: '5.000',
-          discount_amount: '0.000',
-        },
-      ])
-      setError('')
-    }
-  }, [show])
+
 
   // Memoized options for Terms and Conditions dropdown
   const termsOptions = useMemo(() => {
@@ -240,20 +206,21 @@ const CreatePurchaseOrderModal = ({
   }, [companyId])
 
   // Fetch requisition lines when a Requisition No is selected
-  const handleRaisedForPoChange = async (val) => {
+  const handleRaisedForPoChange = useCallback(async (val, overrideMode) => {
     setRaisedForPoId(val)
     if (!val) {
       setLineItems([])
       return
     }
+    const mode = overrideMode || creationType
     setLoadingOptions(true)
     setError('')
     try {
       const data = await purchaseOrderApi.getUtils({
         company_id: companyId,
-        po_creation_type: creationType,
-        raised_for_po_id: creationType === 'from_requisition' ? undefined : val,
-        requisition_pk: creationType === 'from_requisition' ? val : undefined,
+        po_creation_type: mode,
+        raised_for_po_id: mode === 'from_requisition' ? undefined : val,
+        requisition_pk: mode === 'from_requisition' ? val : undefined,
       })
       
       // Attempt to load and pre-fill additional entity, employee, and supplier data from the selected source
@@ -317,7 +284,71 @@ const CreatePurchaseOrderModal = ({
     } finally {
       setLoadingOptions(false)
     }
-  }
+  }, [companyId, creationType, defaultVatPercent, defaultAitPercent])
+
+  // Reset form when modal opens/closes
+  useEffect(() => {
+    if (show) {
+      const mode = initialCreationType || ''
+      const sourceId = initialRaisedForPoId || ''
+      const sourceLabel = initialRaisedForPoLabel || ''
+
+      setCreationType(mode)
+      setRaisedForPoId(sourceId)
+
+      if (sourceId && sourceLabel) {
+        setRaisedForPoOptions([
+          { value: String(sourceId), label: sourceLabel }
+        ])
+      } else {
+        setRaisedForPoOptions([])
+      }
+
+      setSupplierId('')
+      setPurchaseCurrencyId('')
+      setExchangeCurrencyId('')
+      setExchangeRate('1.000000')
+      setDefaultVatPercent('15.000')
+      setDefaultAitPercent('5.000')
+      setDiscountAmount('0.000')
+      setOthersParticulars('')
+      setOthersAmount('0.000')
+      setExpectedDeliveryDate('')
+      setDeliveryAddress('')
+      setDeliveryContactPerson('')
+      setDeliveryContactPhone('')
+      setRemarks('')
+      setTermsAndConditionsList([])
+      setTermsAndConditionsId('')
+      setTermsAndConditionsText('')
+
+      if (mode === 'direct') {
+        setLineItems([
+          {
+            item_id: '',
+            order_unit_id: '',
+            ordered_quantity: '1',
+            unit_price: '0.00',
+            description: '',
+            value_added_tax_percentage: '15.000',
+            advance_income_tax_percentage: '5.000',
+            discount_amount: '0.000',
+          },
+        ])
+      } else {
+        setLineItems([])
+      }
+
+      setError('')
+
+      if (mode) {
+        loadOptions(mode)
+        if (sourceId) {
+          handleRaisedForPoChange(sourceId, mode)
+        }
+      }
+    }
+  }, [show, initialCreationType, initialRaisedForPoId, initialRaisedForPoLabel, loadOptions, handleRaisedForPoChange])
 
   // Manage direct mode line items
   const addLineItem = () => {
