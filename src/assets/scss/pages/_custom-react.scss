@@ -38,3 +38,11 @@ tr:hover .row-hover-underline *,
 .row-hover-underline:hover * {
   text-decoration: inherit;
 }
+
+// Global placeholder ellipsis for input fields
+input::placeholder {
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+}
+

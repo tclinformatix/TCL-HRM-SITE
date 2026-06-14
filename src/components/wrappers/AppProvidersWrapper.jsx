@@ -50,6 +50,26 @@ const AppProvidersWrapper = ({ children }) => {
 
   }, []);
 
+  useEffect(() => {
+    const handleMouseOver = (e) => {
+      const target = e.target;
+      if (target && target.tagName === 'INPUT') {
+        const placeholder = target.getAttribute('placeholder');
+        if (placeholder) {
+          if (!target.title || target.dataset.isPlaceholderTitle === 'true' || target.title === placeholder) {
+            target.title = placeholder;
+            target.dataset.isPlaceholderTitle = 'true';
+          }
+        }
+      }
+    };
+
+    document.addEventListener('mouseover', handleMouseOver);
+    return () => {
+      document.removeEventListener('mouseover', handleMouseOver);
+    };
+  }, []);
+
   return (
     <SessionProvider>
       <BrandingProvider>
