@@ -194,6 +194,8 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
         pageSize={pageSize}
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
         company={company}
+        onRowClick={onViewDetails}
+        rowClassName={() => 'entity-list-row cursor-pointer'}
       />
 
       <BankAccountModal

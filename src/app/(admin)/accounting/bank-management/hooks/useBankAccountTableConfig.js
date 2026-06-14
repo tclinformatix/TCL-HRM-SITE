@@ -10,7 +10,7 @@ export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeSta
         label: 'Account',
         underlineOnHover: true,
         render: (v, r) => (
-          <span role="button" onClick={() => openEdit(r)} className="fw-semibold">
+          <span className="fw-semibold">
             {v || r.account_number}
           </span>
         ),
@@ -31,14 +31,14 @@ export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeSta
           key: 'details',
           label: 'GL Balance & History',
           icon: 'solar:eye-broken',
-          variant: 'soft-secondary',
+          variant: 'soft-info',
           onClick: onViewDetails,
         },
         {
           key: 'status',
           label: 'Change Status',
           icon: 'solar:shield-keyhole-broken',
-          variant: 'soft-info',
+          variant: 'soft-primary',
           visible: uiPermissions.canUpdate,
           onClick: onChangeStatus,
         },

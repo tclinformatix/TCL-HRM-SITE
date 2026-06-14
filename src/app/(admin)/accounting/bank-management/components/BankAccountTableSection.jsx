@@ -14,6 +14,8 @@ const BankAccountTableSection = ({
   pageSize = 10,
   onPageSizeChange = () => {},
   company = '',
+  onRowClick = () => {},
+  rowClassName = null,
 }) => {
   return (
     <Card className="border mb-2">
@@ -41,6 +43,8 @@ const BankAccountTableSection = ({
           bordered
           srStartsFrom={Number((pagination.currentPage - 1) * pageSize)}
           emptyText={company ? 'No bank accounts found for the selected filters.' : 'Select a company to load bank accounts.'}
+          onRowClick={onRowClick}
+          rowClassName={rowClassName}
         />
 
         {company && !tableLoading && (
