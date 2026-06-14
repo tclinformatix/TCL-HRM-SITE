@@ -123,9 +123,11 @@ const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
       </Row>
 
       <div className="d-flex justify-content-end gap-2 mt-3">
-        <Button variant="light" size="sm" type="button" onClick={onCancel} disabled={submitting}>Cancel</Button>
-        <Button variant="primary" size="sm" type="button" onClick={handleCreate} disabled={!canSubmit}>
-          {submitting ? 'Creating…' : 'Create & Select'}
+        <Button variant="light" size="sm" type="button" onClick={onCancel} disabled={submitting} className="d-inline-flex align-items-center gap-1">
+          <IconifyIcon icon="solar:close-circle-broken" className="fs-14" /> Cancel
+        </Button>
+        <Button variant="primary" size="sm" type="button" onClick={handleCreate} disabled={!canSubmit} className="d-inline-flex align-items-center gap-1">
+          <IconifyIcon icon="solar:diskette-broken" className="fs-14" /> {submitting ? 'Creating…' : 'Create & Select'}
         </Button>
       </div>
     </div>

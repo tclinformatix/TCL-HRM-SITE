@@ -47,9 +47,11 @@ const ChangeStatusModal = ({ show, account, onHide, onConfirm, submitting, error
           <Form.Control as="textarea" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Reason for the status change (optional)" />
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={submitting || !status || status === account?.status}>
-            {submitting ? 'Updating…' : 'Update Status'}
+          <Button variant="light" onClick={onHide} disabled={submitting} className="d-inline-flex align-items-center gap-1">
+            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={submitting || !status || status === account?.status} className="d-inline-flex align-items-center gap-1">
+            <IconifyIcon icon="solar:diskette-broken" className="fs-16" /> {submitting ? 'Updating…' : 'Update Status'}
           </Button>
         </Modal.Footer>
       </Form>

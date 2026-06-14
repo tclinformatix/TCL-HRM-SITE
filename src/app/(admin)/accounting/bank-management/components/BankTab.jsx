@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Badge, Card, CardBody } from 'react-bootstrap'
+import { Card, CardBody } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
@@ -12,7 +12,9 @@ import BankFilters from './BankFilters'
 import BankModal from '../modals/BankModal'
 import BranchesModal from '../modals/BranchesModal'
 import { bankApi } from '../utils/bankApi'
-import { toArray, parsePagination, EMPTY_PAGINATION, toOpt, BANK_STATUS_OPTIONS, STATUS_COLORS } from '../utils/helper'
+import { toArray, parsePagination, EMPTY_PAGINATION, BANK_STATUS_OPTIONS } from '../utils/helper'
+import useOpt from '@/hooks/useOpt'
+import { useBankTableConfig } from '../hooks/useBankTableConfig'
 
 const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   const searchParams = useSearchParams()
@@ -27,6 +29,8 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   const [mode, setMode] = useState('create')
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
+
+  const statusOptions = useOpt(BANK_STATUS_OPTIONS, 'value', 'label')
 
   const bankModal = useModal()
   const branchesModal = useModal()
@@ -55,18 +59,22 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
     fetchBanks(1)
   }, [fetchBanks])
 
-  const openCreate = () => {
+  const openCreate = useCallback(() => {
     setSelected(null)
     setMode('create')
     setModalError('')
     bankModal.show()
-  }
-  const openEdit = (row) => {
-    setSelected(row)
-    setMode('edit')
-    setModalError('')
-    bankModal.show()
-  }
+  }, [bankModal])
+
+  const openEdit = useCallback(
+    (row) => {
+      setSelected(row)
+      setMode('edit')
+      setModalError('')
+      bankModal.show()
+    },
+    [bankModal],
+  )
 
   const handleSave = async (payload) => {
     setSubmitting(true)
@@ -88,41 +96,19 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
     }
   }
 
-  const columns = useMemo(
-    () => [
-      { key: 'name', label: 'Bank', render: (v) => <span className="fw-semibold">{v || '—'}</span> },
-      { key: 'short_name', label: 'Short Name', render: (v) => v || '—' },
-      { key: 'swift_code', label: 'SWIFT', render: (v) => <small className="text-muted">{v || '—'}</small> },
-      { key: 'country', label: 'Country', render: (v) => v || '—' },
-      { key: 'status', label: 'Status', render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v}</Badge> },
-    ],
-    [],
+  const onManageBranches = useCallback(
+    (row) => {
+      setSelected(row)
+      branchesModal.show()
+    },
+    [branchesModal],
   )
 
-  const actions = useMemo(
-    () =>
-      [
-        {
-          key: 'edit',
-          label: 'Edit Bank',
-          icon: 'solar:pen-2-broken',
-          variant: 'soft-warning',
-          visible: uiPermissions.canUpdate,
-          onClick: openEdit,
-        },
-        {
-          key: 'branches',
-          label: 'Manage Branches',
-          icon: 'solar:map-point-broken',
-          variant: 'soft-secondary',
-          onClick: (r) => {
-            setSelected(r)
-            branchesModal.show()
-          },
-        },
-      ].filter((a) => a.visible !== false),
-    [uiPermissions], // eslint-disable-line react-hooks/exhaustive-deps
-  )
+  const { columns, actions } = useBankTableConfig({
+    openEdit,
+    onManageBranches,
+    uiPermissions,
+  })
 
   return (
     <div className="p-3">
@@ -130,7 +116,7 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
         companyOptions={companyOptions}
         company={company}
         onCompanyChange={(id) => { setStatus(''); patchUrl({ company: id }) }}
-        statusOptions={toOpt(BANK_STATUS_OPTIONS, (o) => o.value, (o) => o.label)}
+        statusOptions={statusOptions}
         status={status}
         onStatusChange={setStatus}
         createLabel="Add Bank"

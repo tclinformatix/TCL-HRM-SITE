@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Badge, Card, CardBody } from 'react-bootstrap'
+import { Card, CardBody } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
@@ -13,7 +13,9 @@ import BankAccountModal from '../modals/BankAccountModal'
 import ChangeStatusModal from '../modals/ChangeStatusModal'
 import AccountDetailsModal from '../modals/AccountDetailsModal'
 import { bankApi } from '../utils/bankApi'
-import { toArray, parsePagination, EMPTY_PAGINATION, toOpt, ACCOUNT_STATUS_OPTIONS, STATUS_COLORS } from '../utils/helper'
+import { toArray, parsePagination, EMPTY_PAGINATION, ACCOUNT_STATUS_OPTIONS } from '../utils/helper'
+import useOpt from '@/hooks/useOpt'
+import { useBankAccountTableConfig } from '../hooks/useBankAccountTableConfig'
 
 const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   const searchParams = useSearchParams()
@@ -22,7 +24,8 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   const company = searchParams.get('company') || ''
   const [bank, setBank] = useState('')
   const [status, setStatus] = useState('')
-  const [bankOptions, setBankOptions] = useState([])
+  const [banks, setBanks] = useState([])
+  const bankOptions = useOpt(banks, 'id', 'name')
   const [accounts, setAccounts] = useState([])
   const [page, setPage] = useState(EMPTY_PAGINATION)
   const [loading, setLoading] = useState(false)
@@ -35,18 +38,19 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   const statusModal = useModal()
   const detailsModal = useModal()
 
-  // Load banks (for the Bank filter + create modal) when company changes.
+  const statusOptions = useOpt(ACCOUNT_STATUS_OPTIONS, 'value', 'label')
+
   useEffect(() => {
     if (!company) {
-      setBankOptions([])
+      setBanks([])
       return
     }
     ;(async () => {
       try {
         const data = await bankApi.banks.fetch({ company, pageSize: 100 })
-        setBankOptions(toOpt(toArray(data), (b) => b.id, (b) => b.name))
+        setBanks(toArray(data))
       } catch {
-        setBankOptions([])
+        setBanks([])
       }
     })()
   }, [company])
@@ -75,12 +79,12 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
     fetchAccounts(1)
   }, [fetchAccounts])
 
-  const openCreate = () => {
+  const openCreate = useCallback(() => {
     setSelected(null)
     setMode('create')
     setModalError('')
     accountModal.show()
-  }
+  }, [accountModal])
 
   const openEdit = useCallback(
     async (row) => {
@@ -132,54 +136,29 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
     }
   }
 
-  const columns = useMemo(
-    () => [
-      { key: 'account_name', label: 'Account', render: (v, r) => <span className="fw-semibold">{v || r.account_number}</span> },
-      { key: 'account_number', label: 'Number', render: (v) => <small className="text-muted">{v}</small> },
-      { key: 'bank_name', label: 'Bank', render: (v) => v || '—' },
-      { key: 'account_type_display', label: 'Type', render: (v) => <small>{v || '—'}</small> },
-      { key: 'currency_code', label: 'Currency', render: (v) => v || '—' },
-      { key: 'status', label: 'Status', render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v}</Badge> },
-    ],
-    [],
+  const onViewDetails = useCallback(
+    (row) => {
+      setSelected(row)
+      detailsModal.show()
+    },
+    [detailsModal],
   )
 
-  const actions = useMemo(
-    () =>
-      [
-        {
-          key: 'details',
-          label: 'GL Balance & History',
-          icon: 'solar:eye-broken',
-          variant: 'soft-secondary',
-          onClick: (r) => {
-            setSelected(r)
-            detailsModal.show()
-          },
-        },
-        {
-          key: 'status',
-          label: 'Change Status',
-          icon: 'solar:shield-keyhole-broken',
-          variant: 'soft-info',
-          visible: uiPermissions.canUpdate,
-          onClick: (r) => {
-            setSelected(r)
-            setModalError('')
-            statusModal.show()
-          },
-        },
-        {
-          key: 'edit',
-          label: 'Edit Account',
-          icon: 'solar:pen-2-broken',
-          variant: 'soft-warning',
-          visible: uiPermissions.canUpdate,
-          onClick: openEdit,
-        },
-      ].filter((a) => a.visible !== false),
-    [uiPermissions, openEdit], // eslint-disable-line react-hooks/exhaustive-deps
+  const onChangeStatus = useCallback(
+    (row) => {
+      setSelected(row)
+      setModalError('')
+      statusModal.show()
+    },
+    [statusModal],
   )
+
+  const { columns, actions } = useBankAccountTableConfig({
+    openEdit,
+    onViewDetails,
+    onChangeStatus,
+    uiPermissions,
+  })
 
   return (
     <div className="p-3">
@@ -190,7 +169,7 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
         bankOptions={bankOptions}
         bank={bank}
         onBankChange={setBank}
-        statusOptions={toOpt(ACCOUNT_STATUS_OPTIONS, (o) => o.value, (o) => o.label)}
+        statusOptions={statusOptions}
         status={status}
         onStatusChange={setStatus}
         createLabel="Add Bank Account"

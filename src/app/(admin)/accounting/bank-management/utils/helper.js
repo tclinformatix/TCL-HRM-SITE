@@ -5,8 +5,6 @@ export { toArray } from '../../accounting-configuration/shared/normalize';
 
 export const fmt = (v) => formatAmount(v);
 
-export const toOpt = (arr, getValue, getLabel) => arr.map((i) => ({ value: getValue(i), label: getLabel(i) }));
-
 // ── Enums (mirrored from accounting/bank_management/models.py) ────────────────
 // Bank.status
 export const BANK_STATUS_OPTIONS = [

@@ -6,16 +6,10 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import { bankApi } from '../utils/bankApi'
 import { toArray } from '../utils/helper'
+import { useBranchesTableConfig } from '../hooks/useBranchesTableConfig'
 
 const EMPTY = { branch_code: '', branch_name: '', bank_routing: '', address: '', contact_information: '' }
 
-const COLUMNS = [
-  { key: 'branch_code', label: 'Code', render: (v) => v || '—' },
-  { key: 'branch_name', label: 'Branch Name', render: (v) => <span className="fw-semibold">{v || '—'}</span> },
-  { key: 'bank_routing', label: 'Routing No.', render: (v) => v || '—' },
-  { key: 'address', label: 'Address', render: (v) => <small className="text-muted">{v || '—'}</small> },
-  { key: 'contact_information', label: 'Contact', render: (v) => <small className="text-muted">{v || '—'}</small> },
-]
 
 /**
  * Manage branches for a single bank — list + add (the backend exposes no
@@ -27,6 +21,8 @@ const BranchesModal = ({ show, bank, onHide, showAlert }) => {
   const [form, setForm] = useState(EMPTY)
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
+
+  const { columns } = useBranchesTableConfig()
 
   const load = useCallback(async () => {
     if (!bank?.id) return
@@ -104,10 +100,12 @@ const BranchesModal = ({ show, bank, onHide, showAlert }) => {
           </Row>
         </Form>
 
-        <TableView data={branches} columns={COLUMNS} loading={loading} bordered showSerial emptyText="No branches yet for this bank." />
+        <TableView data={branches} columns={columns} loading={loading} bordered showSerial emptyText="No branches yet for this bank." />
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="light" onClick={onHide}>Close</Button>
+        <Button variant="light" onClick={onHide} className="d-inline-flex align-items-center gap-1">
+          <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Close
+        </Button>
       </Modal.Footer>
     </Modal>
   )

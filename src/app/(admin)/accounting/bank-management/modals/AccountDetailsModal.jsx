@@ -6,16 +6,12 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import { bankApi } from '../utils/bankApi'
 import { fmt, toArray } from '../utils/helper'
+import { useAccountHistoryTableConfig } from '../hooks/useAccountHistoryTableConfig'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const yearStart = (d) => `${(d || today()).slice(0, 4)}-01-01`
 
-const HISTORY_COLUMNS = [
-  { key: 'from_status', label: 'From', render: (v) => v || '—' },
-  { key: 'to_status', label: 'To', render: (v) => <span className="fw-semibold">{v || '—'}</span> },
-  { key: 'action_note', label: 'Note', render: (v) => <small className="text-muted">{v || '—'}</small> },
-  { key: 'acted_at', label: 'When', render: (v) => (v ? new Date(v).toLocaleString() : '—') },
-]
+
 
 const Stat = ({ label, value, strong }) => (
   <div className="text-center px-2">
@@ -37,6 +33,8 @@ const AccountDetailsModal = ({ show, account, onHide, showAlert }) => {
   const [history, setHistory] = useState([])
   const [histLoading, setHistLoading] = useState(false)
   const reqId = useRef(0)
+
+  const { columns } = useAccountHistoryTableConfig()
 
   // On open: reset the date and load status history once.
   useEffect(() => {
@@ -138,10 +136,12 @@ const AccountDetailsModal = ({ show, account, onHide, showAlert }) => {
 
         <hr />
         <h6 className="text-muted mb-2">Status History</h6>
-        <TableView data={history} columns={HISTORY_COLUMNS} loading={histLoading} bordered showSerial={false} emptyText="No status changes recorded." />
+        <TableView data={history} columns={columns} loading={histLoading} bordered showSerial={false} emptyText="No status changes recorded." />
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="light" onClick={onHide}>Close</Button>
+        <Button variant="light" onClick={onHide} className="d-inline-flex align-items-center gap-1">
+          <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Close
+        </Button>
       </Modal.Footer>
     </Modal>
   )

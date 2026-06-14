@@ -201,9 +201,11 @@ const BankAccountModal = ({ show, mode = 'create', account, companyId, onHide, o
           </Row>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={submitting || !isValid}>
-            {submitting ? 'Saving…' : mode === 'edit' ? 'Save Changes' : 'Create Account'}
+          <Button variant="light" onClick={onHide} disabled={submitting} className="d-inline-flex align-items-center gap-1">
+            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={submitting || !isValid} className="d-inline-flex align-items-center gap-1">
+            <IconifyIcon icon="solar:diskette-broken" className="fs-16" /> {submitting ? 'Saving…' : mode === 'edit' ? 'Save Changes' : 'Create Account'}
           </Button>
         </Modal.Footer>
       </Form>

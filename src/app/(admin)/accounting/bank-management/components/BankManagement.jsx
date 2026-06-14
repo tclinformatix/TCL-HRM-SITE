@@ -1,15 +1,16 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Tab, Nav } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useOpt from '@/hooks/useOpt'
 import BankTab from './BankTab'
 import BankAccountTab from './BankAccountTab'
 import { bankApi } from '../utils/bankApi'
-import { toArray, toOpt } from '../utils/helper'
+import { toArray } from '../utils/helper'
 
 /**
  * Bank Management shell — two tabs (Banks | Bank Accounts) sharing the selected
@@ -41,7 +42,7 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const companyOptions = useMemo(() => toOpt(companies, (c) => String(c.id), (c) => c.company_name), [companies])
+  const companyOptions = useOpt(companies, 'id', 'company_name')
 
   if (initLoading) {
     return <LoadingComponent subName="Accounting" title="Bank Management" message="Loading companies…" />

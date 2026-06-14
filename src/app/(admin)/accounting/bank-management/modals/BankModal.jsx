@@ -74,9 +74,11 @@ const BankModal = ({ show, mode = 'create', bank, companyId, onHide, onSave, sub
           </Row>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={submitting || !form.name || !form.short_name}>
-            {submitting ? 'Saving…' : mode === 'edit' ? 'Save Changes' : 'Create Bank'}
+          <Button variant="light" onClick={onHide} disabled={submitting} className="d-inline-flex align-items-center gap-1">
+            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={submitting || !form.name || !form.short_name} className="d-inline-flex align-items-center gap-1">
+            <IconifyIcon icon="solar:diskette-broken" className="fs-16" /> {submitting ? 'Saving…' : mode === 'edit' ? 'Save Changes' : 'Create Bank'}
           </Button>
         </Modal.Footer>
       </Form>
