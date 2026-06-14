@@ -2,10 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Card, CardBody } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/TableView'
-import PaginationBar from '@/components/PaginationBar'
+import BankTableSection from './BankTableSection'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { useModal } from '@/hooks/useModalView'
 import BankFilters from './BankFilters'
@@ -21,6 +19,8 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   const patchUrl = useUrlFilter()
 
   const company = searchParams.get('company') || ''
+  const pageNo = Number(searchParams.get('page') || '1')
+  const pageSize = Number(searchParams.get('page_size') || '10')
   const [status, setStatus] = useState('')
   const [banks, setBanks] = useState([])
   const [page, setPage] = useState(EMPTY_PAGINATION)
@@ -36,14 +36,14 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   const branchesModal = useModal()
 
   const fetchBanks = useCallback(
-    async (pageNo = 1) => {
+    async (pNum = 1, pSize = 10) => {
       if (!company) {
         setBanks([])
         return
       }
       setLoading(true)
       try {
-        const data = await bankApi.banks.fetch({ company, status, page: pageNo })
+        const data = await bankApi.banks.fetch({ company, status, page: pNum, pageSize: pSize })
         setBanks(toArray(data))
         setPage(parsePagination(data))
       } catch (err) {
@@ -56,8 +56,8 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   )
 
   useEffect(() => {
-    fetchBanks(1)
-  }, [fetchBanks])
+    fetchBanks(pageNo, pageSize)
+  }, [fetchBanks, pageNo, pageSize])
 
   const openCreate = useCallback(() => {
     setSelected(null)
@@ -115,10 +115,10 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
       <BankFilters
         companyOptions={companyOptions}
         company={company}
-        onCompanyChange={(id) => { setStatus(''); patchUrl({ company: id }) }}
+        onCompanyChange={(id) => { setStatus(''); patchUrl({ company: id }, ['page', 'page_size']) }}
         statusOptions={statusOptions}
         status={status}
-        onStatusChange={setStatus}
+        onStatusChange={(val) => { setStatus(val); patchUrl({ page: '1' }) }}
         createLabel="Add Bank"
         onCreate={openCreate}
         canCreate={uiPermissions.canCreate}
@@ -131,21 +131,17 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
         </div>
       )}
 
-      <Card className="border mb-2">
-        <CardBody className="p-0">
-          <TableView
-            data={banks}
-            columns={columns}
-            actions={actions}
-            loading={loading}
-            bordered
-            srStartsFrom={Number((page.currentPage - 1) * 10)}
-            emptyText={company ? 'No banks found for the selected filters.' : 'Select a company to load banks.'}
-          />
-        </CardBody>
-      </Card>
-
-      <PaginationBar info={page} onPage={(p) => fetchBanks(p)} />
+      <BankTableSection
+        data={banks}
+        columns={columns}
+        actions={actions}
+        pagination={page}
+        tableLoading={loading}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        company={company}
+      />
 
       <BankModal
         show={bankModal.open}
