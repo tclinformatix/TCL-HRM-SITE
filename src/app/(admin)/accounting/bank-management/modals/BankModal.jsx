@@ -6,7 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { BANK_STATUS_OPTIONS } from '../utils/helper'
 
 const EMPTY = {
-  name: '', short_name: '', swift_code: '', routing_number: '',
+  name: '', short_name: '', swift_code: '',
   country: '', address: '', contact_information: '', status: 'ACTIVE',
 }
 
@@ -49,15 +49,11 @@ const BankModal = ({ show, mode = 'create', bank, companyId, onHide, onSave, sub
               <Form.Label>Short Name <span className="text-danger">*</span></Form.Label>
               <Form.Control value={form.short_name} onChange={(e) => set('short_name', e.target.value)} required maxLength={100} />
             </Col>
-            <Col md={4}>
+            <Col md={6}>
               <Form.Label>SWIFT Code</Form.Label>
               <Form.Control value={form.swift_code} onChange={(e) => set('swift_code', e.target.value)} maxLength={20} />
             </Col>
-            <Col md={4}>
-              <Form.Label>Routing Number</Form.Label>
-              <Form.Control value={form.routing_number} onChange={(e) => set('routing_number', e.target.value)} maxLength={30} />
-            </Col>
-            <Col md={4}>
+            <Col md={6}>
               <Form.Label>Country</Form.Label>
               <Form.Control value={form.country} onChange={(e) => set('country', e.target.value)} maxLength={80} />
             </Col>

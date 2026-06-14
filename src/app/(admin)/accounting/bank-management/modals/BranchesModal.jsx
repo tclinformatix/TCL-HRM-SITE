@@ -7,11 +7,12 @@ import TableView from '@/components/TableView'
 import { bankApi } from '../utils/bankApi'
 import { toArray } from '../utils/helper'
 
-const EMPTY = { branch_code: '', branch_name: '', address: '', contact_information: '' }
+const EMPTY = { branch_code: '', branch_name: '', bank_routing: '', address: '', contact_information: '' }
 
 const COLUMNS = [
   { key: 'branch_code', label: 'Code', render: (v) => v || '—' },
   { key: 'branch_name', label: 'Branch Name', render: (v) => <span className="fw-semibold">{v || '—'}</span> },
+  { key: 'bank_routing', label: 'Routing No.', render: (v) => v || '—' },
   { key: 'address', label: 'Address', render: (v) => <small className="text-muted">{v || '—'}</small> },
   { key: 'contact_information', label: 'Contact', render: (v) => <small className="text-muted">{v || '—'}</small> },
 ]
@@ -80,21 +81,25 @@ const BranchesModal = ({ show, bank, onHide, showAlert }) => {
               <Form.Label className="mb-1 small">Branch Code</Form.Label>
               <Form.Control size="sm" value={form.branch_code} onChange={(e) => set('branch_code', e.target.value)} />
             </Col>
-            <Col md={4}>
+            <Col md={3}>
               <Form.Label className="mb-1 small">Branch Name <span className="text-danger">*</span></Form.Label>
               <Form.Control size="sm" value={form.branch_name} onChange={(e) => set('branch_name', e.target.value)} required />
+            </Col>
+            <Col md={3}>
+              <Form.Label className="mb-1 small">Routing Number</Form.Label>
+              <Form.Control size="sm" value={form.bank_routing} onChange={(e) => set('bank_routing', e.target.value)} maxLength={30} />
             </Col>
             <Col md={3}>
               <Form.Label className="mb-1 small">Contact</Form.Label>
               <Form.Control size="sm" value={form.contact_information} onChange={(e) => set('contact_information', e.target.value)} />
             </Col>
+            <Col md={10}>
+              <Form.Control size="sm" placeholder="Address (optional)" value={form.address} onChange={(e) => set('address', e.target.value)} />
+            </Col>
             <Col md={2}>
               <Button type="submit" size="sm" variant="primary" className="w-100" disabled={adding || !form.branch_name}>
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> {adding ? '…' : 'Add'}
               </Button>
-            </Col>
-            <Col md={12}>
-              <Form.Control size="sm" placeholder="Address (optional)" value={form.address} onChange={(e) => set('address', e.target.value)} />
             </Col>
           </Row>
         </Form>

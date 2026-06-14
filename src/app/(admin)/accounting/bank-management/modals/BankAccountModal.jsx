@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Modal, Button, Form, Row, Col, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AssetAccountPicker from '../components/AssetAccountPicker'
+import QuickAccountForm from '../components/QuickAccountForm'
 import { bankApi } from '../utils/bankApi'
 import { toArray, ACCOUNT_TYPE_OPTIONS } from '../utils/helper'
 
@@ -25,6 +26,7 @@ const BankAccountModal = ({ show, mode = 'create', account, companyId, onHide, o
   const [banks, setBanks] = useState([])
   const [branches, setBranches] = useState([])
   const [currencies, setCurrencies] = useState([])
+  const [creating, setCreating] = useState(false) // inline "new ledger account" form
 
   // Load banks + currencies for the company when the modal opens.
   useEffect(() => {
@@ -46,6 +48,7 @@ const BankAccountModal = ({ show, mode = 'create', account, companyId, onHide, o
   // Prefill on open.
   useEffect(() => {
     if (!show) return
+    setCreating(false)
     if (mode === 'edit' && account) {
       setForm({
         bank: account.bank || '', branch: account.branch || '', branch_name: account.branch_name || '',
@@ -79,6 +82,13 @@ const BankAccountModal = ({ show, mode = 'create', account, companyId, onHide, o
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
+  // Picking a registered branch derives (and locks) the branch name from it;
+  // clearing it lets the user type a free-text branch name again.
+  const handleBranchSelect = (branchId) => {
+    const br = branches.find((b) => String(b.id) === String(branchId))
+    setForm((f) => ({ ...f, branch: branchId, branch_name: branchId ? (br?.branch_name || '') : f.branch_name }))
+  }
+
   const submit = (e) => {
     e.preventDefault()
     const payload = { ...form, tagged_ledger_account: tagged?.id || null }
@@ -88,7 +98,8 @@ const BankAccountModal = ({ show, mode = 'create', account, companyId, onHide, o
     onSave(payload)
   }
 
-  const isValid = form.bank && form.branch_name && form.account_number && form.account_type && tagged?.id && form.address && form.city && form.zip_code
+  // Branch name is required only when no registered branch is picked.
+  const isValid = form.bank && (form.branch || form.branch_name) && form.account_number && form.account_type && tagged?.id && form.address && form.city && form.zip_code
 
   return (
     <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
@@ -110,14 +121,23 @@ const BankAccountModal = ({ show, mode = 'create', account, companyId, onHide, o
             </Col>
             <Col md={6}>
               <Form.Label>Branch (registered)</Form.Label>
-              <Form.Select value={form.branch} onChange={(e) => set('branch', e.target.value)} disabled={!form.bank}>
+              <Form.Select value={form.branch} onChange={(e) => handleBranchSelect(e.target.value)} disabled={!form.bank}>
                 <option value="">— None —</option>
-                {branches.map((br) => <option key={br.id} value={br.id}>{br.branch_name}{br.branch_code ? ` (${br.branch_code})` : ''}</option>)}
+                {branches.map((br) => <option key={br.id} value={br.id}>{br.branch_name}{br.branch_code ? ` (${br.branch_code})` : ''}{br.bank_routing ? ` · Routing ${br.bank_routing}` : ''}</option>)}
               </Form.Select>
             </Col>
             <Col md={6}>
-              <Form.Label>Branch Name <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.branch_name} onChange={(e) => set('branch_name', e.target.value)} required maxLength={100} />
+              <Form.Label>
+                Branch Name {!form.branch && <span className="text-danger">*</span>}
+              </Form.Label>
+              <Form.Control
+                value={form.branch_name}
+                onChange={(e) => set('branch_name', e.target.value)}
+                required={!form.branch}
+                readOnly={!!form.branch}
+                maxLength={100}
+                placeholder={form.branch ? 'Auto-filled from the selected branch' : 'Enter branch name'}
+              />
             </Col>
             <Col md={6}>
               <Form.Label>Account Number <span className="text-danger">*</span></Form.Label>
@@ -145,7 +165,22 @@ const BankAccountModal = ({ show, mode = 'create', account, companyId, onHide, o
               </Form.Select>
             </Col>
             <Col md={12}>
-              <AssetAccountPicker companyId={companyId} value={tagged} required onChange={setTagged} />
+              <AssetAccountPicker
+                companyId={companyId}
+                value={tagged}
+                required
+                onChange={setTagged}
+                allowCreate={!creating}
+                onRequestCreate={() => setCreating(true)}
+              />
+              {creating && (
+                <QuickAccountForm
+                  companyId={companyId}
+                  showAlert={showAlert}
+                  onCancel={() => setCreating(false)}
+                  onCreated={(acc) => { setTagged(acc); setCreating(false) }}
+                />
+              )}
             </Col>
             <Col md={4}>
               <Form.Label>City <span className="text-danger">*</span></Form.Label>
