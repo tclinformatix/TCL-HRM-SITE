@@ -44,7 +44,7 @@ const BankTableSection = ({
               </InputGroup.Text>
               <Form.Control
                 className="border-start-0 bg-light"
-                placeholder="short name, name, country, status"
+                placeholder="Search by Bank Name, Country, Status"
                 value={searchText}
                 onChange={(e) => onSearchChange(e.target.value)}
                 disabled={!company}
