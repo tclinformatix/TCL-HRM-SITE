@@ -1,39 +1,53 @@
 'use client'
 
-import { Suspense } from 'react'
+import { Suspense, useMemo, useCallback } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/PageTitle'
-// import PageAccessGuard from '@/components/PageAccessGuard' // re-enable for production
+import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
 import BankManagement from './components/BankManagement'
-import { usePageSetup } from './utils/usePageSetup'
+import { usePagePermissions } from '@/hooks/usePermissions'
+import { showToast } from '@/utils/toast'
 
 const BankManagementPage = () => {
-  const { uiPermissions, permissionsLoading, showAlert } = usePageSetup()
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions(
+    'bank-management',
+    ['view', 'create', 'update', 'delete']
+  )
+
+  const uiPermissions = useMemo(() => ({
+    canView: hasPermission('view'),
+    canCreate: hasPermission('create'),
+    canUpdate: hasPermission('update'),
+    canDelete: hasPermission('delete'),
+  }), [hasPermission])
+
+  const showAlert = useCallback((message, type = 'success') => {
+    showToast(message, type)
+  }, [])
 
   if (permissionsLoading) {
     return <LoadingComponent subName="Accounting" title="Bank Management" message="Checking permissions..." />
   }
 
   return (
-    // Permission gating disabled for development — re-enable for production:
-    // <PageAccessGuard featureName="bank-management" requiredAction="view">
-    <>
-      <PageTitle subName="Accounting" title="Bank Management" />
+    <PageAccessGuard featureName="bank-management" requiredAction="view">
+      <>
+        <PageTitle subName="Accounting" title="Bank Management" />
 
-      <Row>
-        <Col xl={12}>
-          <Card>
-            <CardBody className="p-0">
-              <Suspense fallback={<LoadingComponent subName="Accounting" title="Bank Management" message="Loading…" />}>
-                <BankManagement uiPermissions={uiPermissions} showAlert={showAlert} />
-              </Suspense>
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
-    </>
-    // </PageAccessGuard>
+        <Row>
+          <Col xl={12}>
+            <Card>
+              <CardBody className="p-0">
+                <Suspense fallback={<LoadingComponent subName="Accounting" title="Bank Management" message="Loading…" />}>
+                  <BankManagement uiPermissions={uiPermissions} showAlert={showAlert} />
+                </Suspense>
+              </CardBody>
+            </Card>
+          </Col>
+        </Row>
+      </>
+    </PageAccessGuard>
   )
 }
 
