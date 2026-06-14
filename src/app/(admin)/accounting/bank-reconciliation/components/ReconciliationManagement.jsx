@@ -6,6 +6,7 @@ import { Tab, Nav, Row, Col, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import ManualReconcileSection from './ManualReconcileSection'
 import StatementTableSection from './StatementTableSection'
 import ReconciliationTableSection from './ReconciliationTableSection'
 import { reconciliationApi } from '../utils/reconciliationApi'
@@ -21,7 +22,7 @@ const ReconciliationManagement = ({ uiPermissions, showAlert }) => {
   const [companies, setCompanies] = useState([])
   const [bankAccounts, setBankAccounts] = useState([])
   const [initLoading, setInitLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('statements')
+  const [activeTab, setActiveTab] = useState('manual')
 
   useEffect(() => {
     ;(async () => {
@@ -76,8 +77,13 @@ const ReconciliationManagement = ({ uiPermissions, showAlert }) => {
         </Row>
       </div>
 
-      <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'statements')}>
+      <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'manual')}>
         <Nav variant="tabs" className="px-3 pt-2">
+          <Nav.Item>
+            <Nav.Link eventKey="manual" className="d-inline-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:checklist-broken" /> Reconcile Entry
+            </Nav.Link>
+          </Nav.Item>
           <Nav.Item>
             <Nav.Link eventKey="statements" className="d-inline-flex align-items-center gap-1">
               <IconifyIcon icon="solar:document-text-broken" /> Bank Statements
@@ -90,6 +96,9 @@ const ReconciliationManagement = ({ uiPermissions, showAlert }) => {
           </Nav.Item>
         </Nav>
         <Tab.Content>
+          <Tab.Pane eventKey="manual" mountOnEnter unmountOnExit>
+            <ManualReconcileSection {...shared} />
+          </Tab.Pane>
           <Tab.Pane eventKey="statements" mountOnEnter unmountOnExit>
             <StatementTableSection {...shared} />
           </Tab.Pane>

@@ -57,7 +57,22 @@ export const reconciliationApi = {
             get(`${ACC}/reconciliation/fetch/?${buildQuery({ bank_account: bankAccount, status, page, page_size: pageSize })}`),
         close: (id) => post(`${ACC}/reconciliation/${id}/close/`),
     },
+
+    // file-less manual reconciliation — tick GL vouchers straight from the cash book
+    manual: {
+        loadVouchers: ({ bankAccount, fromDate, toDate, pendingOnly } = {}) =>
+            get(`${ACC}/reconciliation/load-vouchers/?${buildQuery({
+                bank_account: bankAccount, from_date: fromDate, to_date: toDate,
+                pending_only: pendingOnly ? '1' : '',
+            })}`),
+        reconcile: (bankAccount, items) =>
+            post(`${ACC}/reconciliation/reconcile-vouchers/`, { bank_account: bankAccount, items }),
+        unreconcile: (bankAccount, journalLines) =>
+            post(`${ACC}/reconciliation/unreconcile-vouchers/`, { bank_account: bankAccount, journal_lines: journalLines }),
+    },
 };
+
+export const VOUCHER_STATUS_COLORS = { NEW: 'info', PENDING: 'warning', RECONCILED: 'success' };
 
 export const STATEMENT_STATUSES = [
     { value: 'IMPORTED', label: 'Imported' },
