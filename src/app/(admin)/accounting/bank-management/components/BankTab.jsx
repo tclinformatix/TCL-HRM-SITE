@@ -32,11 +32,32 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
   const [mode, setMode] = useState('create')
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
-
-  const statusOptions = useOpt(BANK_STATUS_OPTIONS, 'value', 'label')
+  const [statusOptions, setStatusOptions] = useState([])
 
   const bankModal = useModal()
   const branchesModal = useModal()
+
+  useEffect(() => {
+    if (!company) {
+      setStatusOptions([])
+      return
+    }
+    ;(async () => {
+      try {
+        const data = await bankApi.getBankUtils(company)
+        if (data?.status) {
+          setStatusOptions(
+            Object.entries(data.status).map(([value, label]) => ({
+              value,
+              label: String(label),
+            }))
+          )
+        }
+      } catch {
+        setStatusOptions([])
+      }
+    })()
+  }, [company])
 
   const fetchBanks = useCallback(
     async (pNum = 1, pSize = 10) => {

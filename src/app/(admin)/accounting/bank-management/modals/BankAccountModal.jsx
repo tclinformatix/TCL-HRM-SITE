@@ -33,11 +33,11 @@ const BankAccountModal = ({ show, mode = 'create', account, companyId, onHide, o
     if (!show || !companyId) return
     ;(async () => {
       try {
-        const [bankRes, curRes] = await Promise.all([
-          bankApi.banks.fetch({ company: companyId, pageSize: 100 }),
+        const [utilsRes, curRes] = await Promise.all([
+          bankApi.getBankAccountUtils(companyId),
           bankApi.getCompanyCurrencies(companyId),
         ])
-        setBanks(toArray(bankRes))
+        setBanks(toArray(utilsRes?.banks))
         setCurrencies(toArray(curRes?.company_currency))
       } catch (err) {
         showAlert?.(err.message || 'Failed to load form data', 'danger')

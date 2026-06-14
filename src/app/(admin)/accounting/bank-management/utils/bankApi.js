@@ -37,8 +37,26 @@ const buildQuery = (params = {}) => {
 // (NOT its reference_id). The companies list below returns that `id`.
 
 export const bankApi = {
-    // ---- Lookups (reuse the shared accounting-utils endpoint) -----------------
-    /** Companies the user can act on → [{ id (UUID PK), reference_id, company_name }]. */
+    // ---- Lookups (custom utils endpoints) -----------------
+    /** Get utility dropdown options for the bank page. */
+    getBankUtils: async (companyId = '') => {
+        const query = buildQuery({ company_id: companyId });
+        const response = await fetch(`${API_BASE_URL}/api/accounting/bank/utils/?${query}`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    /** Get utility dropdown options for the bank accounts page. */
+    getBankAccountUtils: async (companyId = '') => {
+        const query = buildQuery({ company_id: companyId });
+        const response = await fetch(`${API_BASE_URL}/api/accounting/bank-account/utils/?${query}`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    /** Companies the user can act on (fallback lookup). */
     getCompanies: async () => {
         const response = await fetch(`${API_BASE_URL}/api/accounting/accounting-utils/journal-entries/utils/`, {
             headers: getHeaders(),

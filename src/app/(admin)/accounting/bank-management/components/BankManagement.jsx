@@ -49,7 +49,7 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
   useEffect(() => {
     ;(async () => {
       try {
-        const data = await bankApi.getCompanies()
+        const data = await bankApi.getBankUtils()
         const list = toArray(data?.companies ?? data)
         setCompanies(list)
         
