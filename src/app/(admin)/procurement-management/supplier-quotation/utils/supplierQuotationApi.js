@@ -137,17 +137,6 @@ export const supplierQuotationApi = {
   },
 
   /**
-   * Mark supplier quotation as viewed
-   */
-  markAsViewed: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/mark-viewed/`, {
-      method: 'POST',
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
-
-  /**
    * Submit supplier quotation
    */
   submit: async (id) => {

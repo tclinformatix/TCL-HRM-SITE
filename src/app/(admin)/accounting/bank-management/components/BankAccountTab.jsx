@@ -2,10 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Card, CardBody } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/TableView'
-import PaginationBar from '@/components/PaginationBar'
+import BankAccountTableSection from './BankAccountTableSection'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { useModal } from '@/hooks/useModalView'
 import BankFilters from './BankFilters'
@@ -17,11 +15,15 @@ import { toArray, parsePagination, EMPTY_PAGINATION, ACCOUNT_STATUS_OPTIONS } fr
 import useOpt from '@/hooks/useOpt'
 import { useBankAccountTableConfig } from '../hooks/useBankAccountTableConfig'
 
-const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
+const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
-  const company = searchParams.get('company') || ''
+  const company = companyId
+  const pageNo = Number(searchParams.get('page') || '1')
+  const pageSize = Number(searchParams.get('page_size') || '10')
+  const searchParam = searchParams.get('search') || ''
+
   const [bank, setBank] = useState('')
   const [status, setStatus] = useState('')
   const [banks, setBanks] = useState([])
@@ -29,41 +31,51 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
   const [accounts, setAccounts] = useState([])
   const [page, setPage] = useState(EMPTY_PAGINATION)
   const [loading, setLoading] = useState(false)
+  const [searchText, setSearchText] = useState(searchParam)
   const [selected, setSelected] = useState(null)
   const [mode, setMode] = useState('create')
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
+  const [statusOptions, setStatusOptions] = useState([])
 
   const accountModal = useModal()
   const statusModal = useModal()
   const detailsModal = useModal()
 
-  const statusOptions = useOpt(ACCOUNT_STATUS_OPTIONS, 'value', 'label')
-
   useEffect(() => {
     if (!company) {
       setBanks([])
+      setStatusOptions([])
       return
     }
     ;(async () => {
       try {
-        const data = await bankApi.banks.fetch({ company, pageSize: 100 })
-        setBanks(toArray(data))
+        const data = await bankApi.getBankAccountUtils(company)
+        setBanks(toArray(data?.banks))
+        if (data?.status) {
+          setStatusOptions(
+            Object.entries(data.status).map(([value, label]) => ({
+              value,
+              label: String(label),
+            }))
+          )
+        }
       } catch {
         setBanks([])
+        setStatusOptions([])
       }
     })()
   }, [company])
 
   const fetchAccounts = useCallback(
-    async (pageNo = 1) => {
+    async (pNum = 1, pSize = 10) => {
       if (!company) {
         setAccounts([])
         return
       }
       setLoading(true)
       try {
-        const data = await bankApi.accounts.fetch({ company, bank, status, page: pageNo })
+        const data = await bankApi.accounts.fetch({ company, bank, status, page: pNum, pageSize: pSize, search: searchParam })
         setAccounts(toArray(data))
         setPage(parsePagination(data))
       } catch (err) {
@@ -72,12 +84,21 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
         setLoading(false)
       }
     },
-    [company, bank, status, showAlert],
+    [company, bank, status, searchParam, showAlert],
   )
 
   useEffect(() => {
-    fetchAccounts(1)
-  }, [fetchAccounts])
+    fetchAccounts(pageNo, pageSize)
+  }, [fetchAccounts, pageNo, pageSize])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
 
   const openCreate = useCallback(() => {
     setSelected(null)
@@ -165,13 +186,13 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
       <BankFilters
         companyOptions={companyOptions}
         company={company}
-        onCompanyChange={(id) => { setBank(''); setStatus(''); patchUrl({ company: id }) }}
+        onCompanyChange={(id) => { setBank(''); setStatus(''); setSearchText(''); onCompanyChange(id) }}
         bankOptions={bankOptions}
         bank={bank}
-        onBankChange={setBank}
+        onBankChange={(val) => { setBank(val); patchUrl({ page: '1' }) }}
         statusOptions={statusOptions}
         status={status}
-        onStatusChange={setStatus}
+        onStatusChange={(val) => { setStatus(val); patchUrl({ page: '1' }) }}
         createLabel="Add Bank Account"
         onCreate={openCreate}
         canCreate={uiPermissions.canCreate}
@@ -184,21 +205,22 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
         </div>
       )}
 
-      <Card className="border mb-2">
-        <CardBody className="p-0">
-          <TableView
-            data={accounts}
-            columns={columns}
-            actions={actions}
-            loading={loading}
-            bordered
-            srStartsFrom={Number((page.currentPage - 1) * 10)}
-            emptyText={company ? 'No bank accounts found for the selected filters.' : 'Select a company to load bank accounts.'}
-          />
-        </CardBody>
-      </Card>
-
-      <PaginationBar info={page} onPage={(p) => fetchAccounts(p)} />
+      <BankAccountTableSection
+        data={accounts}
+        columns={columns}
+        actions={actions}
+        pagination={page}
+        tableLoading={loading}
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        onClearSearch={() => setSearchText('')}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        company={company}
+        onRowClick={onViewDetails}
+        rowClassName={() => 'entity-list-row cursor-pointer'}
+      />
 
       <BankAccountModal
         show={accountModal.open}

@@ -69,7 +69,6 @@ const SupplierQuotationDetailsPage = () => {
   const [actionLoading, setActionLoading] = useState(false)
 
   // Actions Confirm modals
-  const markViewedModal = useModal()
   const submitModal = useModal()
   const cancelModal = useModal()
 
@@ -136,20 +135,6 @@ const SupplierQuotationDetailsPage = () => {
     fetchDetails()
   }, [fetchDetails])
 
-  // Mark as Viewed action handler
-  const handleMarkViewedConfirm = useCallback(async () => {
-    setActionLoading(true)
-    try {
-      await supplierQuotationApi.markAsViewed(id)
-      markViewedModal.hide()
-      showToast('Supplier quotation marked as viewed.', 'success')
-      fetchDetails(false)
-    } catch (err) {
-      showToast(err.message || 'Failed to mark as viewed.', 'danger')
-    } finally {
-      setActionLoading(false)
-    }
-  }, [id, markViewedModal, fetchDetails])
 
   // Submit action handler
   const handleSubmitConfirm = useCallback(async () => {
@@ -277,6 +262,8 @@ const SupplierQuotationDetailsPage = () => {
   const isViewed = record?.quotation_status === 'VIEWED'
   const canEditLineItem = lineItemCan.update && (isPending || isViewed)
   const canDeleteLineItem = lineItemCan.delete && (isPending || isViewed)
+  const canSubmit = record?.can_submit && can.submit
+  const canCancel = record?.can_cancel && can.cancel
 
   const items = useMemo(() => {
     if (!record) return []
@@ -342,19 +329,13 @@ const SupplierQuotationDetailsPage = () => {
               </div>
 
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {record?.can_mark_viewed && (
-                  <Button variant="info" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={markViewedModal.show}>
-                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                    Mark as Viewed
-                  </Button>
-                )}
-                {record?.can_submit && (
+                {canSubmit && (
                   <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={submitModal.show}>
                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                     Submit
                   </Button>
                 )}
-                {record?.can_cancel && (
+                {canCancel && (
                   <Button variant="soft-danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={cancelModal.show}>
                     <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                     Cancel
@@ -591,17 +572,6 @@ const SupplierQuotationDetailsPage = () => {
           </Row>
         )}
 
-        {/* Mark Viewed Confirm Modal */}
-        <ActionConfirmModal
-          show={markViewedModal.open}
-          onHide={markViewedModal.hide}
-          onConfirm={handleMarkViewedConfirm}
-          actionName="Mark Viewed"
-          variant="info"
-          icon="solar:eye-broken"
-          message="Are you sure you want to mark this quotation as Viewed? This updates the status to Viewed."
-          submitting={actionLoading}
-        />
 
         {/* Submit Confirm Modal */}
         <ActionConfirmModal

@@ -29,10 +29,18 @@ const AccountMovementTab = ({ uiPermissions }) => {
   // Accounts load as part of initLoading, so the picker is ready once filters render.
   const accountsLoading = false
 
-  const company = searchParams.get('company') || ''
+  const companyFromUrl = searchParams.get('company') || ''
+  const [company, setCompany] = useState(companyFromUrl)
   const accountId = searchParams.get('account') || ''
   const startDate = searchParams.get('start_date') || fallbackDates.start_date
   const endDate = searchParams.get('end_date') || fallbackDates.end_date
+
+  // Sync searchParams -> state (handling browser back/forward or initial load param)
+  useEffect(() => {
+    if (companyFromUrl && companyFromUrl !== company) {
+      setCompany(companyFromUrl)
+    }
+  }, [companyFromUrl, company])
 
   const accountsById = useMemo(() => {
     const map = new Map()
@@ -60,7 +68,11 @@ const AccountMovementTab = ({ uiPermissions }) => {
         let targetCompany = searchParams.get('company')
         if (!targetCompany || !companyList.some((c) => String(c.id) === String(targetCompany))) {
           targetCompany = companyList[0]?.id != null ? String(companyList[0].id) : ''
-          if (targetCompany) patchUrl({ company: targetCompany })
+        }
+
+        if (targetCompany) {
+          setCompany(targetCompany)
+          patchUrl({ company: targetCompany })
         }
       } catch (err) {
         showToast(err.message || 'Failed to load report filters', 'danger')
@@ -70,11 +82,10 @@ const AccountMovementTab = ({ uiPermissions }) => {
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-
-
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleCompanyChange = useCallback(
     (id) => {
+      setCompany(id)
       patchUrl({ company: id }, ['account', 'path'])
     },
     [patchUrl],

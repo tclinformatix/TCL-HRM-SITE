@@ -31,7 +31,7 @@ const ReportFilters = ({
           </span>
           {canExport && (
             <Button
-              variant="soft-success"
+              variant="success"
               size="sm"
               onClick={onExport}
               disabled={!company || !account || exporting}

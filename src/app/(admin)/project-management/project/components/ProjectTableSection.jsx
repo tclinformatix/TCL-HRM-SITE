@@ -49,7 +49,7 @@ const ProjectTableSection = ({
                             </InputGroup.Text>
                             <Form.Control
                                 className="border-start-0 bg-light"
-                                placeholder="Name, code, short name..."
+                                placeholder="Search By Name, code, short name..."
                                 value={searchText}
                                 onChange={(e) => onSearchChange(e.target.value)}
                                 disabled={!company}
