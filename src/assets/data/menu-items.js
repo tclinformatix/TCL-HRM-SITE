@@ -770,6 +770,12 @@ export const MENU_ITEMS = [
         parentKey: 'procurement-management',
       },
       {
+        key: 'comparative-statement',
+        label: 'Comparative Statement',
+        url: '/procurement-management/comparative-statement',
+        parentKey: 'procurement-management',
+      },
+      {
         key: 'purchase-order',
         label: 'Purchase Order',
         url: '/procurement-management/purchase-order',

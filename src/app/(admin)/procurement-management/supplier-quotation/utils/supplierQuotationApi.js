@@ -62,8 +62,28 @@ export const supplierQuotationApi = {
       `${API_BASE_URL}/api/procurement/utils/supplier-quotation/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
       {
         headers: getHeaders(),
-      }
+      },
     )
+    return handleApiError(response)
+  },
+
+  /**
+   * Fetch line item utilities (dropdown options)
+   * Supports: company_id, rfq_id, supplier_quotation_id
+   */
+  getLineItemUtils: async (params = {}) => {
+    const queryParams = new URLSearchParams()
+    const companyId = params.companyId || params.company_id
+    const rfqId = params.rfqId || params.rfq_id
+    const supplierQuotationId = params.supplierQuotationId || params.supplier_quotation_id
+
+    if (companyId) queryParams.set('company_id', companyId)
+    if (rfqId) queryParams.set('rfq_id', rfqId)
+    if (supplierQuotationId) queryParams.set('supplier_quotation_id', supplierQuotationId)
+
+    const response = await fetch(`${API_BASE_URL}/api/procurement/utils/supplier-quotation-line-item/utils/?${queryParams.toString()}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -88,12 +108,9 @@ export const supplierQuotationApi = {
       params.set(queryKey, String(value))
     })
 
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/supplier-quotations/fetch/?${params.toString()}`,
-      {
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotations/fetch/?${params.toString()}`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -101,12 +118,9 @@ export const supplierQuotationApi = {
    * Fetch details of a specific supplier quotation by ID
    */
   getDetails: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/detail/`,
-      {
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/detail/`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -114,14 +128,11 @@ export const supplierQuotationApi = {
    * Update supplier quotation details (PATCH)
    */
   update: async (id, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/update/`,
-      {
-        method: 'PATCH',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/update/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
     return handleApiError(response)
   },
 
@@ -129,13 +140,10 @@ export const supplierQuotationApi = {
    * Mark supplier quotation as viewed
    */
   markAsViewed: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/mark-viewed/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/mark-viewed/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -143,13 +151,10 @@ export const supplierQuotationApi = {
    * Submit supplier quotation
    */
   submit: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/submit/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/submit/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -157,13 +162,10 @@ export const supplierQuotationApi = {
    * Cancel supplier quotation
    */
   cancel: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/cancel/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/cancel/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -171,12 +173,9 @@ export const supplierQuotationApi = {
    * Fetch audit history for a specific supplier quotation
    */
   getHistory: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/get-supplier-quotation-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotations/${id}/get-supplier-quotation-history/`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -184,12 +183,9 @@ export const supplierQuotationApi = {
    * Fetch audit model history for all supplier quotations
    */
   getModelHistory: async () => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/supplier-quotations/get-supplier-quotation-model-history/`,
-      {
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotations/get-supplier-quotation-model-history/`, {
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -197,14 +193,11 @@ export const supplierQuotationApi = {
    * Create a new line item for supplier quotation
    */
   createLineItem: async (data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/supplier-quotation-line-items/create/`,
-      {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotation-line-items/create/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
     return handleApiError(response)
   },
 
@@ -212,14 +205,11 @@ export const supplierQuotationApi = {
    * Update a specific supplier quotation line item (PATCH)
    */
   updateLineItem: async (id, data) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/supplier-quotation-line-items/${id}/update/`,
-      {
-        method: 'PATCH',
-        headers: getHeaders(),
-        body: JSON.stringify(data),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotation-line-items/${id}/update/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
     return handleApiError(response)
   },
 
@@ -227,13 +217,10 @@ export const supplierQuotationApi = {
    * Delete a specific supplier quotation line item
    */
   deleteLineItem: async (id) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/procurement/rfq/supplier-quotation-line-items/${id}/delete/`,
-      {
-        method: 'DELETE',
-        headers: getHeaders(),
-      }
-    )
+    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/supplier-quotation-line-items/${id}/delete/`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    })
     return handleApiError(response)
   },
 
@@ -245,7 +232,7 @@ export const supplierQuotationApi = {
       `${API_BASE_URL}/api/procurement/rfq/supplier-quotation-line-items/${id}/get-supplier-quotation-line-item-history/`,
       {
         headers: getHeaders(),
-      }
+      },
     )
     return handleApiError(response)
   },
@@ -258,7 +245,7 @@ export const supplierQuotationApi = {
       `${API_BASE_URL}/api/procurement/rfq/supplier-quotation-line-items/get-supplier-quotation-line-item-model-history/`,
       {
         headers: getHeaders(),
-      }
+      },
     )
     return handleApiError(response)
   },

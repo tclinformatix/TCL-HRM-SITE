@@ -211,19 +211,6 @@ const SearchableCheckboxList = ({
                   <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-14 me-2" />
                   Selected ({selectedIds.length})
                 </span>
-                {selectedIds.length > 0 && !disabled && (
-                  <button
-                    type="button"
-                    className="btn-link-action"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      // Clear all selected items safely
-                      selectedIds.forEach((id) => onToggle(id))
-                    }}
-                  >
-                    Deselect All
-                  </button>
-                )}
               </div>
               {selectedList.map((item) => renderItem(item, true))}
 

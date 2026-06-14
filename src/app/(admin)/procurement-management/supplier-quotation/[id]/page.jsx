@@ -17,8 +17,8 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 
 import { supplierQuotationApi } from '../utils/supplierQuotationApi'
-import { rfqApi } from '../../request-for-quotation/utils/rfqApi'
 import { useSupplierQuotationDetailTableConfig } from '../hooks/useSupplierQuotationDetailTableConfig'
+import AddSupplierQuotationLineItemModal from '../components/AddSupplierQuotationLineItemModal'
 
 const SupplierQuotationDetailsPage = () => {
   const { id } = useParams()
@@ -27,13 +27,13 @@ const SupplierQuotationDetailsPage = () => {
   const companyId = searchParams.get('company_id') || ''
 
   // Permissions setup
-  const {
-    permissions: bulkPermissions,
-    loading: permissionsLoading,
-  } = useBulkPagePermissions({
-    'supplier-quotation': ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel'],
-    'supplier-quotation-line-items': ['view', 'update', 'audit-view', 'audit-view-model'],
-  }, companyId)
+  const { permissions: bulkPermissions, loading: permissionsLoading } = useBulkPagePermissions(
+    {
+      'supplier-quotation': ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel'],
+      'supplier-quotation-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+    },
+    companyId,
+  )
 
   const can = useMemo(
     () => ({
@@ -44,7 +44,7 @@ const SupplierQuotationDetailsPage = () => {
       submit: bulkPermissions['supplier-quotation']?.['submit'] || false,
       cancel: bulkPermissions['supplier-quotation']?.['cancel'] || false,
     }),
-    [bulkPermissions]
+    [bulkPermissions],
   )
 
   const lineItemCan = useMemo(
@@ -56,13 +56,13 @@ const SupplierQuotationDetailsPage = () => {
       auditView: bulkPermissions['supplier-quotation-line-items']?.['audit-view'] || false,
       auditViewModel: bulkPermissions['supplier-quotation-line-items']?.['audit-view-model'] || false,
     }),
-    [bulkPermissions]
+    [bulkPermissions],
   )
 
   // State Management
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [rfqLineItems, setRfqLineItems] = useState([])
+  const [availableRfqLineItems, setAvailableRfqLineItems] = useState([])
 
   // Modal loaders
   const [submitting, setSubmitting] = useState(false)
@@ -78,47 +78,59 @@ const SupplierQuotationDetailsPage = () => {
   const lineItemHistoryModal = useModal()
   const lineItemModelHistoryModal = useModal()
   const addLineItemModal = useModal()
+  const deleteLineItemModal = useModal()
 
   const [historyLineItemId, setHistoryLineItemId] = useState(null)
   const [editingLineId, setEditingLineId] = useState(null)
+  const [lineItemToDeleteId, setLineItemToDeleteId] = useState(null)
 
   // Inline line item inputs state
   const [editLineUnitPrice, setEditLineUnitPrice] = useState('')
   const [editLineNotes, setEditLineNotes] = useState('')
 
-  // Fetch RFQ Line Items
-  const fetchRfqLineItems = useCallback(async (rfqId) => {
-    if (!rfqId) return
-    try {
-      const res = await rfqApi.getDetails(rfqId)
-      const rfqData = res?.data || res
-      setRfqLineItems(rfqData?.line_items || [])
-    } catch (err) {
-      console.error('Failed to load RFQ line items:', err)
-    }
-  }, [])
+  // Fetch Available RFQ Line Items for Supplier Quotation Dropdown
+  const fetchAvailableRfqLineItems = useCallback(
+    async (rfqId) => {
+      if (!rfqId || !companyId || !id) return
+      try {
+        const res = await supplierQuotationApi.getLineItemUtils({
+          company_id: companyId,
+          rfq_id: rfqId,
+          supplier_quotation_id: id,
+        })
+        const items = Array.isArray(res) ? res : res?.rfq_lines || []
+        setAvailableRfqLineItems(items)
+      } catch (err) {
+        console.error('Failed to load RFQ line items:', err)
+      }
+    },
+    [companyId, id],
+  )
 
   // Fetch Supplier Quotation details
-  const fetchDetails = useCallback(async (showPageLoader = true) => {
-    if (!id) return
-    if (showPageLoader) {
-      setLoading(true)
-    }
-    try {
-      const res = await supplierQuotationApi.getDetails(id)
-      const data = res?.data || res
-      setRecord(data)
-      if (data?.rfq) {
-        fetchRfqLineItems(data.rfq)
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to load supplier quotation details.', 'danger')
-    } finally {
+  const fetchDetails = useCallback(
+    async (showPageLoader = true) => {
+      if (!id) return
       if (showPageLoader) {
-        setLoading(false)
+        setLoading(true)
       }
-    }
-  }, [id, fetchRfqLineItems])
+      try {
+        const res = await supplierQuotationApi.getDetails(id)
+        const data = res?.data || res
+        setRecord(data)
+        if (data?.rfq) {
+          fetchAvailableRfqLineItems(data.rfq)
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to load supplier quotation details.', 'danger')
+      } finally {
+        if (showPageLoader) {
+          setLoading(false)
+        }
+      }
+    },
+    [id, fetchAvailableRfqLineItems],
+  )
 
   useEffect(() => {
     fetchDetails()
@@ -204,19 +216,26 @@ const SupplierQuotationDetailsPage = () => {
     }
   }
 
-  const handleDeleteLine = async (lineId) => {
-    if (!confirm('Are you sure you want to delete this line item?')) return
-    setSubmitting(true)
+  const handleDeleteLine = (lineId) => {
+    setLineItemToDeleteId(lineId)
+    deleteLineItemModal.show()
+  }
+
+  const handleDeleteLineConfirm = useCallback(async () => {
+    if (!lineItemToDeleteId) return
+    setActionLoading(true)
     try {
-      await supplierQuotationApi.deleteLineItem(lineId)
+      await supplierQuotationApi.deleteLineItem(lineItemToDeleteId)
+      deleteLineItemModal.hide()
+      setLineItemToDeleteId(null)
       showToast('Line item deleted successfully.', 'success')
       fetchDetails(false)
     } catch (err) {
       showToast(err.message || 'Failed to delete line item.', 'danger')
     } finally {
-      setSubmitting(false)
+      setActionLoading(false)
     }
-  }
+  }, [lineItemToDeleteId, deleteLineItemModal, fetchDetails])
 
   // Create new line item
   const handleCreateLineItem = async (payload) => {
@@ -257,16 +276,12 @@ const SupplierQuotationDetailsPage = () => {
   const isPending = record?.quotation_status === 'PENDING'
   const isViewed = record?.quotation_status === 'VIEWED'
   const canEditLineItem = lineItemCan.update && (isPending || isViewed)
-  const canDeleteLineItem = lineItemCan.delete && isPending
+  const canDeleteLineItem = lineItemCan.delete && (isPending || isViewed)
 
   const items = useMemo(() => {
     if (!record) return []
     return record.line_items || []
   }, [record])
-
-  const quotedRfqLineItemIds = useMemo(() => {
-    return items.map((item) => String(item.rfq_line_item))
-  }, [items])
 
   const { columns, actions: tableActions } = useSupplierQuotationDetailTableConfig({
     editingLineId,
@@ -321,54 +336,32 @@ const SupplierQuotationDetailsPage = () => {
                   }}
                 />
                 <div>
-                  <h5 className="mb-0 font-monospace">
-                    {record?.quotation_no || 'Supplier Quotation'}
-                  </h5>
+                  <h5 className="mb-0 font-monospace">{record?.quotation_no || 'Supplier Quotation'}</h5>
                   <div className="mt-1">{getStatusBadge(record?.quotation_status)}</div>
                 </div>
               </div>
 
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {record?.can_mark_viewed && (
-                  <Button
-                    variant="info"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={markViewedModal.show}
-                  >
+                  <Button variant="info" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={markViewedModal.show}>
                     <IconifyIcon icon="solar:eye-broken" className="me-1" />
                     Mark as Viewed
                   </Button>
                 )}
                 {record?.can_submit && (
-                  <Button
-                    variant="success"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={submitModal.show}
-                  >
+                  <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={submitModal.show}>
                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                     Submit
                   </Button>
                 )}
                 {record?.can_cancel && (
-                  <Button
-                    variant="soft-danger"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={cancelModal.show}
-                  >
+                  <Button variant="soft-danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={cancelModal.show}>
                     <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                     Cancel
                   </Button>
                 )}
                 {can.auditView && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={historyModal.show}
-                  >
+                  <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={historyModal.show}>
                     <IconifyIcon icon="solar:history-broken" className="me-1" />
                     History
                   </Button>
@@ -421,27 +414,21 @@ const SupplierQuotationDetailsPage = () => {
                     {record.quotation_date && (
                       <Col sm={4}>
                         <span className="text-muted d-block small">Quotation Date</span>
-                        <span className="text-dark fw-medium">
-                          {new Date(record.quotation_date).toLocaleDateString('en-GB')}
-                        </span>
+                        <span className="text-dark fw-medium">{new Date(record.quotation_date).toLocaleDateString('en-GB')}</span>
                       </Col>
                     )}
 
                     {record.validity_date && (
                       <Col sm={4}>
                         <span className="text-muted d-block small">Validity Date</span>
-                        <span className="text-dark fw-medium">
-                          {new Date(record.validity_date).toLocaleDateString('en-GB')}
-                        </span>
+                        <span className="text-dark fw-medium">{new Date(record.validity_date).toLocaleDateString('en-GB')}</span>
                       </Col>
                     )}
 
                     {record.proposed_delivery_date && (
                       <Col sm={4}>
                         <span className="text-muted d-block small">Proposed Delivery Date</span>
-                        <span className="text-dark fw-medium">
-                          {new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')}
-                        </span>
+                        <span className="text-dark fw-medium">{new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')}</span>
                       </Col>
                     )}
 
@@ -468,9 +455,7 @@ const SupplierQuotationDetailsPage = () => {
 
                     <Col sm={6}>
                       <span className="text-muted d-block small">Created At</span>
-                      <span className="text-dark fw-medium">
-                        {record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}
-                      </span>
+                      <span className="text-dark fw-medium">{record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}</span>
                     </Col>
 
                     {record.submitted_by && (
@@ -523,14 +508,19 @@ const SupplierQuotationDetailsPage = () => {
                       <div className="d-flex justify-content-between align-items-center">
                         <span className="text-muted small">VAT Amount ({Number(record.value_added_tax_percentage || 0).toFixed(2)}%)</span>
                         <span className="text-dark fw-semibold">
-                          + {Number(record.value_added_tax_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}
+                          +{' '}
+                          {Number(record.value_added_tax_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}
                         </span>
                       </div>
 
                       <div className="d-flex justify-content-between align-items-center">
                         <span className="text-muted small">AIT Amount ({Number(record.advance_income_tax_percentage || 0).toFixed(2)}%)</span>
                         <span className="text-dark fw-semibold">
-                          + {Number(record.advance_income_tax_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}
+                          +{' '}
+                          {Number(record.advance_income_tax_amount || 0).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 3,
+                          })}
                         </span>
                       </div>
 
@@ -564,13 +554,22 @@ const SupplierQuotationDetailsPage = () => {
                         Line Items ({items.length})
                       </h5>
                       <div className="d-flex gap-2">
+                        {lineItemCan.create && (isPending || isViewed) && (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            className="d-inline-flex align-items-center text-nowrap"
+                            onClick={addLineItemModal.show}>
+                            <IconifyIcon icon="solar:plus-circle-broken" className="me-1" />
+                            Add Line Item
+                          </Button>
+                        )}
                         {lineItemCan.auditViewModel && (
                           <Button
                             variant="soft-secondary"
                             size="sm"
                             className="d-inline-flex align-items-center text-nowrap"
-                            onClick={lineItemModelHistoryModal.show}
-                          >
+                            onClick={lineItemModelHistoryModal.show}>
                             <IconifyIcon icon="solar:history-broken" className="me-1" />
                             Model History
                           </Button>
@@ -628,6 +627,21 @@ const SupplierQuotationDetailsPage = () => {
           submitting={actionLoading}
         />
 
+        {/* Delete Line Item Confirm Modal */}
+        <ActionConfirmModal
+          show={deleteLineItemModal.open}
+          onHide={() => {
+            deleteLineItemModal.hide()
+            setLineItemToDeleteId(null)
+          }}
+          onConfirm={handleDeleteLineConfirm}
+          actionName="Delete Line Item"
+          variant="danger"
+          icon="solar:trash-bin-minimalistic-broken"
+          message="Are you sure you want to delete this line item? This action cannot be undone."
+          submitting={actionLoading}
+        />
+
         {/* History Modal */}
         <RecordHistoryModal
           show={historyModal.open}
@@ -653,6 +667,15 @@ const SupplierQuotationDetailsPage = () => {
           fetchData={() => supplierQuotationApi.getLineItemModelHistory()}
           onHide={lineItemModelHistoryModal.hide}
           modelName="Supplier Quotation Line Item Model Audit Logs"
+        />
+
+        {/* Add Line Item Modal */}
+        <AddSupplierQuotationLineItemModal
+          show={addLineItemModal.open}
+          onHide={addLineItemModal.hide}
+          availableRfqLineItems={availableRfqLineItems}
+          onSubmit={handleCreateLineItem}
+          submitting={submitting}
         />
       </>
     </PageAccessGuard>
