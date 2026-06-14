@@ -6,6 +6,7 @@ import { Tab, Nav } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTabState from '@/hooks/useTabState'
 import useOpt from '@/hooks/useOpt'
 import BankTab from './BankTab'
 import BankAccountTab from './BankAccountTab'
@@ -24,7 +25,7 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
   const [companies, setCompanies] = useState([])
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
   const [initLoading, setInitLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('banks')
+  const [activeTab, setActiveTab] = useTabState('tab', 'banks')
 
   // Sync searchParams -> state (autofill)
   useEffect(() => {
