@@ -28,30 +28,36 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'line_no',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '35px', lineHeight: '1.2' }}>
+        <div style={{ whiteSpace: 'normal', minWidth: '25px', lineHeight: '1.2' }}>
           Line<br />No
         </div>
       ),
-      width: '40px',
+      width: editingLineId ? '25px' : '45px',
       render: (val, record) => <span className="fw-semibold text-dark">{record.line_no}</span>
     },
     {
       key: 'item_name',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '100px', lineHeight: '1.2' }}>
+        <div style={{ whiteSpace: 'normal', minWidth: '80px', lineHeight: '1.2' }}>
           Item<br />Name
         </div>
       ),
-      render: (val, record) => <span className="fw-medium text-dark">{record.item_name || '—'}</span>
+      width: editingLineId ? '100px' : '150px',
+      render: (val, record) => (
+        <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '80px' }} className="fw-medium text-dark">
+          {record.item_name || '—'}
+        </div>
+      )
     },
     {
       key: 'quoted_quantity',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '60px', lineHeight: '1.2' }}>
+        <div style={{ whiteSpace: 'normal', minWidth: '50px', lineHeight: '1.2' }}>
           Quoted<br />Qty
         </div>
       ),
       align: 'end',
+      width: '65px',
       render: (val, record) => <span className="fw-bold text-dark">{Number(record.quoted_quantity || 0).toFixed(3)}</span>
     },
     {
@@ -61,6 +67,7 @@ export const useSupplierQuotationDetailTableConfig = ({
           UOM
         </div>
       ),
+      width: '40px',
       render: (val, record) => <span className="text-muted">{record.quoted_unit || '—'}</span>
     },
     {
@@ -71,6 +78,7 @@ export const useSupplierQuotationDetailTableConfig = ({
         </div>
       ),
       align: 'end',
+      width: '90px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         return isEditing ? (
@@ -97,6 +105,7 @@ export const useSupplierQuotationDetailTableConfig = ({
         </div>
       ),
       align: 'end',
+      width: '85px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         if (isEditing) {
@@ -115,6 +124,7 @@ export const useSupplierQuotationDetailTableConfig = ({
         </div>
       ),
       align: 'end',
+      width: '70px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         return isEditing ? (
@@ -140,6 +150,7 @@ export const useSupplierQuotationDetailTableConfig = ({
         </div>
       ),
       align: 'end',
+      width: '85px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         if (isEditing) {
@@ -160,6 +171,7 @@ export const useSupplierQuotationDetailTableConfig = ({
         </div>
       ),
       align: 'end',
+      width: editingLineId ? '85px' : '70px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         return isEditing ? (
@@ -170,7 +182,7 @@ export const useSupplierQuotationDetailTableConfig = ({
             value={editLineAitPercentage}
             onChange={(e) => setEditLineAitPercentage(e.target.value)}
             disabled={submitting}
-            style={{ width: '55px', textAlign: 'right' }}
+            style={{ width: '70px', textAlign: 'right' }}
           />
         ) : (
           <span className="text-muted">{Number(record.advance_income_tax_percentage || 0).toFixed(2)}</span>
@@ -185,6 +197,7 @@ export const useSupplierQuotationDetailTableConfig = ({
         </div>
       ),
       align: 'end',
+      width: '85px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         if (isEditing) {
@@ -205,6 +218,7 @@ export const useSupplierQuotationDetailTableConfig = ({
         </div>
       ),
       align: 'end',
+      width: '90px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         return isEditing ? (
@@ -230,6 +244,7 @@ export const useSupplierQuotationDetailTableConfig = ({
         </div>
       ),
       align: 'end',
+      width: '90px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         if (isEditing) {
@@ -254,13 +269,12 @@ export const useSupplierQuotationDetailTableConfig = ({
           Notes
         </div>
       ),
-      width: '150px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         return isEditing ? (
           <Form.Control
             as="textarea"
-            rows={1}
+            rows={2}
             size="sm"
             value={editLineNotes}
             onChange={(e) => setEditLineNotes(e.target.value)}
