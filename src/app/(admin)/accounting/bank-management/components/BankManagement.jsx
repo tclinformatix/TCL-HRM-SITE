@@ -22,8 +22,29 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
   const [companies, setCompanies] = useState([])
+  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
   const [initLoading, setInitLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('banks')
+
+  // Sync searchParams -> state (autofill)
+  useEffect(() => {
+    const urlCompanyId = searchParams.get('company')
+    if (urlCompanyId && urlCompanyId !== selectedCompany) {
+      setSelectedCompany(urlCompanyId)
+    }
+  }, [searchParams, selectedCompany])
+
+  // Sync state -> searchParams
+  useEffect(() => {
+    const urlCompanyId = searchParams.get('company')
+    if (urlCompanyId !== selectedCompany) {
+      if (selectedCompany) {
+        patchUrl('company', selectedCompany)
+      } else {
+        patchUrl({}, ['company'])
+      }
+    }
+  }, [selectedCompany, searchParams, patchUrl])
 
   useEffect(() => {
     ;(async () => {
@@ -31,10 +52,13 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
         const data = await bankApi.getCompanies()
         const list = toArray(data?.companies ?? data)
         setCompanies(list)
-        // Default the company (UUID id) if the URL doesn't already name a valid one.
+        
+        // Auto select first company if no company is selected
         const current = searchParams.get('company')
-        if (!current || !list.some((c) => String(c.id) === String(current))) {
-          if (list[0]?.id) patchUrl({ company: String(list[0].id) })
+        if (current && list.some((c) => String(c.id) === String(current))) {
+          setSelectedCompany(current)
+        } else if (list.length > 0) {
+          setSelectedCompany(String(list[0].id))
         }
       } catch (err) {
         showAlert(err.message || 'Failed to load companies', 'danger')
@@ -45,6 +69,11 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
+
+  const handleCompanyChange = (value) => {
+    setSelectedCompany(value)
+    patchUrl({ company: value }, ['page', 'page_size', 'search', 'bank'])
+  }
 
   if (initLoading) {
     return <LoadingComponent subName="Accounting" title="Bank Management" message="Loading companies…" />
@@ -73,10 +102,22 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
       </div>
       <Tab.Content>
         <Tab.Pane eventKey="banks" mountOnEnter unmountOnExit>
-          <BankTab companyOptions={companyOptions} uiPermissions={uiPermissions} showAlert={showAlert} />
+          <BankTab
+            companyId={selectedCompany}
+            companyOptions={companyOptions}
+            onCompanyChange={handleCompanyChange}
+            uiPermissions={uiPermissions}
+            showAlert={showAlert}
+          />
         </Tab.Pane>
         <Tab.Pane eventKey="accounts" mountOnEnter unmountOnExit>
-          <BankAccountTab companyOptions={companyOptions} uiPermissions={uiPermissions} showAlert={showAlert} />
+          <BankAccountTab
+            companyId={selectedCompany}
+            companyOptions={companyOptions}
+            onCompanyChange={handleCompanyChange}
+            uiPermissions={uiPermissions}
+            showAlert={showAlert}
+          />
         </Tab.Pane>
       </Tab.Content>
     </Tab.Container>

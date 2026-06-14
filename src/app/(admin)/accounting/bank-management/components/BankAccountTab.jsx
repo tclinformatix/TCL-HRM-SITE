@@ -15,11 +15,11 @@ import { toArray, parsePagination, EMPTY_PAGINATION, ACCOUNT_STATUS_OPTIONS } fr
 import useOpt from '@/hooks/useOpt'
 import { useBankAccountTableConfig } from '../hooks/useBankAccountTableConfig'
 
-const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
+const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
-  const company = searchParams.get('company') || ''
+  const company = companyId
   const pageNo = Number(searchParams.get('page') || '1')
   const pageSize = Number(searchParams.get('page_size') || '10')
   const searchParam = searchParams.get('search') || ''
@@ -177,7 +177,7 @@ const BankAccountTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
       <BankFilters
         companyOptions={companyOptions}
         company={company}
-        onCompanyChange={(id) => { setBank(''); setStatus(''); setSearchText(''); patchUrl({ company: id }, ['page', 'page_size', 'search']) }}
+        onCompanyChange={(id) => { setBank(''); setStatus(''); setSearchText(''); onCompanyChange(id) }}
         bankOptions={bankOptions}
         bank={bank}
         onBankChange={(val) => { setBank(val); patchUrl({ page: '1' }) }}
