@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { reportApi } from '../utils/reportApi';
+import { showToast } from '@/utils/toast';
 
 /**
  * Drives the Trial Balance / Account Movement screen.
@@ -11,7 +12,7 @@ import { reportApi } from '../utils/reportApi';
  * Only parent accounts (has_children) ever enter the stack — leaf accounts are
  * routed to the General Ledger screen by the caller, never fetched here.
  */
-export const useReportData = ({ companyId, startDate, endDate, showAlert }) => {
+export const useReportData = ({ companyId, startDate, endDate }) => {
     const [stack, setStack] = useState([]); // [{ id, code, name }]
     const [movement, setMovement] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -37,12 +38,12 @@ export const useReportData = ({ companyId, startDate, endDate, showAlert }) => {
         } catch (err) {
             if (id === reqId.current) {
                 setMovement(null);
-                showAlert?.(err.message || 'Failed to load account movement', 'danger');
+                showToast(err.message || 'Failed to load account movement', 'danger');
             }
         } finally {
             if (id === reqId.current) setLoading(false);
         }
-    }, [companyId, startDate, endDate, showAlert]);
+    }, [companyId, startDate, endDate]);
 
     // Re-fetch when the active account or the report window changes.
     useEffect(() => {

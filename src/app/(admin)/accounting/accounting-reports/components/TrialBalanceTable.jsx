@@ -3,6 +3,7 @@ import { Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import { fmt } from '../utils/helper'
+import { useTrialBalanceTableConfig } from '../hooks/useTrialBalanceTableConfig'
 
 /**
  * Renders one level of the account-movement drill-down: the selected parent
@@ -14,6 +15,8 @@ import { fmt } from '../utils/helper'
  *   - leaf   → onOpenLedger(row)   (navigate to the General Ledger)
  */
 const TrialBalanceTable = ({ movement, loading, onDrill, onOpenLedger }) => {
+  const { columns } = useTrialBalanceTableConfig()
+
   const rows = useMemo(() => {
     const children = movement?.child_account_informations || {}
     return Object.values(children).map((c) => {
@@ -33,34 +36,6 @@ const TrialBalanceTable = ({ movement, loading, onDrill, onOpenLedger }) => {
   }, [movement])
 
   const totals = movement?.total_balances || {}
-
-  const columns = useMemo(
-    () => [
-      { key: 'code', label: 'Account Code', render: (v) => <span className="fw-semibold">{v || '—'}</span> },
-      {
-        key: 'name',
-        label: 'Account Name',
-        render: (v, r) => (
-          <span className="d-inline-flex align-items-center gap-2 account-link">
-            <IconifyIcon
-              icon={r.has_children ? 'solar:folder-with-files-broken' : 'solar:document-text-broken'}
-              className={r.has_children ? 'text-primary' : 'text-muted'}
-            />
-            {v || '—'}
-            <IconifyIcon
-              icon={r.has_children ? 'solar:alt-arrow-right-broken' : 'solar:eye-broken'}
-              className="text-muted fs-14"
-            />
-          </span>
-        ),
-      },
-      { key: 'opening', label: 'Opening', align: 'end', render: (v) => fmt(v) },
-      { key: 'debit', label: 'Debit', align: 'end', render: (v) => fmt(v) },
-      { key: 'credit', label: 'Credit', align: 'end', render: (v) => fmt(v) },
-      { key: 'closing', label: 'Closing', align: 'end', render: (v) => <span className="fw-semibold">{fmt(v)}</span> },
-    ],
-    [],
-  )
 
   const footerCells = rows.length
     ? [
@@ -96,11 +71,7 @@ const TrialBalanceTable = ({ movement, loading, onDrill, onOpenLedger }) => {
         footerCells={footerCells}
       />
 
-      <style jsx global>{`
-        .table-hover tbody tr:hover .account-link {
-          text-decoration: underline;
-        }
-      `}</style>
+
     </>
   )
 }

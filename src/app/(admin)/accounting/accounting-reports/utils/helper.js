@@ -6,9 +6,6 @@ export { toArray } from '../../accounting-configuration/shared/normalize';
 /** Format a money value (2dp). Mirrors voucher-management/helper.fmt. */
 export const fmt = (v) => formatAmount(v);
 
-/** Build a {value,label} option list. Mirrors voucher-management/helper.toOpt. */
-export const toOpt = (arr, getValue, getLabel) => arr.map((i) => ({ value: getValue(i), label: getLabel(i) }));
-
 /** Account picker label: "1100 - Cash & Bank". */
 export const accountLabel = (a) =>
     [a?.code, a?.name].filter(Boolean).join(' - ') || a?.full_path || String(a?.id ?? '');
@@ -27,10 +24,3 @@ export const defaultDateRange = () => {
         end_date: today,
     };
 };
-
-/** A child-row's balances are considered "empty" when nothing moved and no opening/closing. */
-export const isZeroRow = (b) =>
-    Number(b?.opening_balance) === 0 &&
-    Number(b?.total_debit) === 0 &&
-    Number(b?.total_credit) === 0 &&
-    Number(b?.closing_balance) === 0;

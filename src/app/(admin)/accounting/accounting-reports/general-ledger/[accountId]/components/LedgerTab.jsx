@@ -2,15 +2,17 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
-import { Button, Card, CardBody } from 'react-bootstrap'
+import { Card, CardBody } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import EmptyState from '../../../../accounting-configuration/shared/EmptyState'
 import LedgerTable from './LedgerTable'
 import { reportApi } from '../../../utils/reportApi'
 import { fmt } from '../../../utils/helper'
+import { showToast } from '@/utils/toast'
+import BackButton from '@/components/BackButton'
 
-const LedgerTab = ({ showAlert }) => {
+const LedgerTab = () => {
   const router = useRouter()
   const { accountId } = useParams()
   const searchParams = useSearchParams()
@@ -35,7 +37,7 @@ const LedgerTab = ({ showAlert }) => {
         const data = await reportApi.fetchJournalLines({ companyId: company, accountId, startDate, endDate })
         setLedger(data)
       } catch (err) {
-        showAlert?.(err.message || 'Failed to load ledger', 'danger')
+        showToast(err.message || 'Failed to load ledger', 'danger')
         setLedger(null)
       } finally {
         setLoading(false)
@@ -66,9 +68,7 @@ const LedgerTab = ({ showAlert }) => {
   return (
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <Button variant="outline-secondary" size="sm" onClick={goBack} className="d-inline-flex align-items-center gap-1">
-          <IconifyIcon icon="solar:alt-arrow-left-broken" /> Back to Reports
-        </Button>
+        <BackButton onClick={goBack} />
       </div>
 
       {missingContext ? (

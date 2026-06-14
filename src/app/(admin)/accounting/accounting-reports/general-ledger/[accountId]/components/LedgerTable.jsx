@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import { fmt } from '../../../utils/helper'
+import { useLedgerTableConfig } from '../../../hooks/useLedgerTableConfig'
 
 /**
  * Running-balance ledger for a single leaf account.
@@ -11,6 +11,7 @@ import { fmt } from '../../../utils/helper'
  * Clicking a line row opens the source voucher (reuses the voucher-details page).
  */
 const LedgerTable = ({ ledger, loading, onOpenVoucher }) => {
+  const { columns } = useLedgerTableConfig()
   const info = ledger?.main_account_balance_information || {}
 
   const rows = useMemo(() => {
@@ -33,30 +34,6 @@ const LedgerTable = ({ ledger, loading, onOpenVoucher }) => {
     }))
     return [opening, ...lines]
   }, [ledger, info.opening_balance, info.opening_date])
-
-  const columns = useMemo(
-    () => [
-      { key: 'date', label: 'Date', render: (v) => v || '—' },
-      {
-        key: 'doc',
-        label: 'Voucher No',
-        render: (v, r) =>
-          r.isOpening ? (
-            <span className="text-muted fst-italic">{v}</span>
-          ) : (
-            <span className="fw-semibold voucher-link d-inline-flex align-items-center gap-1">
-              {v || '—'}
-              <IconifyIcon icon="solar:arrow-right-up-broken" className="fs-12 text-muted" />
-            </span>
-          ),
-      },
-      { key: 'narration', label: 'Narration', render: (v, r) => (r.isOpening ? '' : <small className="text-muted">{v || '—'}</small>) },
-      { key: 'debit', label: 'Debit', align: 'end', render: (v, r) => (r.isOpening ? '' : fmt(v)) },
-      { key: 'credit', label: 'Credit', align: 'end', render: (v, r) => (r.isOpening ? '' : fmt(v)) },
-      { key: 'balance', label: 'Balance', align: 'end', render: (v) => <span className="fw-semibold">{fmt(v)}</span> },
-    ],
-    [],
-  )
 
   const hasLines = rows.length > 1
   const footerCells = hasLines
@@ -81,11 +58,7 @@ const LedgerTable = ({ ledger, loading, onOpenVoucher }) => {
         rowClassName={(r) => (r.isOpening ? 'table-light' : '')}
         footerCells={footerCells}
       />
-      <style jsx global>{`
-        .table-hover tbody tr:hover .voucher-link {
-          text-decoration: underline;
-        }
-      `}</style>
+
     </>
   )
 }

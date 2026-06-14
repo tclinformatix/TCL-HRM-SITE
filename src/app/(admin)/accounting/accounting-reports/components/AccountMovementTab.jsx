@@ -11,9 +11,11 @@ import ReportFilters from './ReportFilters'
 import TrialBalanceTable from './TrialBalanceTable'
 import { reportApi } from '../utils/reportApi'
 import { useReportData } from '../hooks/useReportData'
-import { accountLabel, defaultDateRange, fmt, toArray, toOpt } from '../utils/helper'
+import { accountLabel, defaultDateRange, fmt, toArray } from '../utils/helper'
+import { showToast } from '@/utils/toast'
+import useOpt from '@/hooks/useOpt'
 
-const AccountMovementTab = ({ uiPermissions, showAlert }) => {
+const AccountMovementTab = ({ uiPermissions }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -36,7 +38,6 @@ const AccountMovementTab = ({ uiPermissions, showAlert }) => {
     companyId: company,
     startDate,
     endDate,
-    showAlert,
   })
 
   const accountsById = useMemo(() => {
@@ -61,7 +62,7 @@ const AccountMovementTab = ({ uiPermissions, showAlert }) => {
           if (targetCompany) patchUrl({ company: targetCompany })
         }
       } catch (err) {
-        showAlert(err.message || 'Failed to load report filters', 'danger')
+        showToast(err.message || 'Failed to load report filters', 'danger')
       } finally {
         setInitLoading(false)
       }
@@ -105,12 +106,12 @@ const AccountMovementTab = ({ uiPermissions, showAlert }) => {
       const prospectiveStart = key === 'start_date' ? next : startDate
       const prospectiveEnd = key === 'end_date' ? next : endDate
       if (prospectiveStart && prospectiveEnd && prospectiveStart > prospectiveEnd) {
-        showAlert('“Date From” cannot be after “Date To”.', 'warning')
+        showToast('“Date From” cannot be after “Date To”.', 'warning')
         return
       }
       patchUrl({ [key]: next })
     },
-    [patchUrl, fallbackDates, startDate, endDate, showAlert],
+    [patchUrl, fallbackDates, startDate, endDate],
   )
 
   const openLedger = useCallback(
@@ -138,17 +139,17 @@ const AccountMovementTab = ({ uiPermissions, showAlert }) => {
         endDate,
       })
       window.open(window.URL.createObjectURL(blob), '_blank')
-      showAlert('Movement report opened in a new tab', 'success')
+      showToast('Movement report opened in a new tab', 'success')
     } catch (err) {
-      showAlert(err.message || 'Failed to export report', 'danger')
+      showToast(err.message || 'Failed to export report', 'danger')
     } finally {
       setExporting(false)
     }
-  }, [company, current, startDate, endDate, showAlert])
+  }, [company, current, startDate, endDate])
 
   // ── Derived ───────────────────────────────────────────────────────────────
-  const companyOptions = useMemo(() => toOpt(companies, (c) => String(c.id), (c) => c.company_name), [companies])
-  const accountOptions = useMemo(() => toOpt(accounts, (a) => String(a.id), (a) => accountLabel(a)), [accounts])
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const accountOptions = useOpt(accounts, 'id', accountLabel)
   const mainBal = movement?.main_account_balances_total || {}
   const mainInfo = movement?.main_account_information || {}
 

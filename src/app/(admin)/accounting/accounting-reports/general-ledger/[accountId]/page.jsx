@@ -3,37 +3,39 @@
 import { Suspense } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/PageTitle'
-// import PageAccessGuard from '@/components/PageAccessGuard' // re-enable for production
+import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
 import LedgerTab from './components/LedgerTab'
-import { usePageSetup } from '../../utils/usePageSetup'
+import { usePagePermissions } from '@/hooks/usePermissions'
 
 const GeneralLedgerPage = () => {
-  const { permissionsLoading, showAlert } = usePageSetup()
+  const { loading: permissionsLoading } = usePagePermissions(
+    'accounting-reports',
+    ['view']
+  )
 
   if (permissionsLoading) {
     return <LoadingComponent subName="Accounting" title="General Ledger" message="Checking permissions..." />
   }
 
   return (
-    // Permission gating disabled for development — re-enable for production:
-    // <PageAccessGuard featureName="accounting-reports" requiredAction="view">
-    <>
-      <PageTitle subName="Accounting" title="General Ledger" />
+    <PageAccessGuard featureName="accounting-reports" requiredAction="view">
+      <>
+        <PageTitle subName="Accounting" title="General Ledger" />
 
-      <Row>
-        <Col xl={12}>
-          <Card>
-            <CardBody className="p-0">
-              <Suspense fallback={<LoadingComponent subName="Accounting" title="General Ledger" message="Loading…" />}>
-                <LedgerTab showAlert={showAlert} />
-              </Suspense>
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
-    </>
-    // </PageAccessGuard>
+        <Row>
+          <Col xl={12}>
+            <Card>
+              <CardBody className="p-0">
+                <Suspense fallback={<LoadingComponent subName="Accounting" title="General Ledger" message="Loading…" />}>
+                  <LedgerTab />
+                </Suspense>
+              </CardBody>
+            </Card>
+          </Col>
+        </Row>
+      </>
+    </PageAccessGuard>
   )
 }
 
