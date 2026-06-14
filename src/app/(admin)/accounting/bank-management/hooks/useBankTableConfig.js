@@ -9,8 +9,8 @@ export const useBankTableConfig = ({ openEdit, onManageBranches, uiPermissions }
         key: 'name',
         label: 'Bank',
         underlineOnHover: true,
-        render: (v, r) => (
-          <span role="button" onClick={() => openEdit(r)} className="fw-semibold">
+        render: (v) => (
+          <span className="fw-semibold">
             {v || '—'}
           </span>
         ),
@@ -20,12 +20,19 @@ export const useBankTableConfig = ({ openEdit, onManageBranches, uiPermissions }
       { key: 'country', label: 'Country', render: (v) => v || '—' },
       { key: 'status', label: 'Status', render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v}</Badge> },
     ],
-    [openEdit],
+    [],
   )
 
   const actions = useMemo(
     () =>
       [
+        {
+          key: 'view',
+          label: 'View Branches',
+          icon: 'solar:eye-broken',
+          variant: 'soft-info',
+          onClick: onManageBranches,
+        },
         {
           key: 'edit',
           label: 'Edit Bank',
@@ -33,13 +40,6 @@ export const useBankTableConfig = ({ openEdit, onManageBranches, uiPermissions }
           variant: 'soft-warning',
           visible: uiPermissions.canUpdate,
           onClick: openEdit,
-        },
-        {
-          key: 'branches',
-          label: 'Manage Branches',
-          icon: 'solar:map-point-broken',
-          variant: 'soft-secondary',
-          onClick: onManageBranches,
         },
       ].filter((a) => a.visible !== false),
     [uiPermissions, openEdit, onManageBranches],

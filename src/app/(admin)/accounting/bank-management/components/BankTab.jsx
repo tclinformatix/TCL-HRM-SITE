@@ -156,6 +156,8 @@ const BankTab = ({ companyOptions = [], uiPermissions, showAlert }) => {
         pageSize={pageSize}
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
         company={company}
+        onRowClick={onManageBranches}
+        rowClassName={() => 'entity-list-row cursor-pointer'}
       />
 
       <BankModal

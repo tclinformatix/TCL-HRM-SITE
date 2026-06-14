@@ -52,11 +52,13 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
 
   return (
     <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'banks')}>
-      <div className="d-flex align-items-center gap-3 border-bottom px-3 pt-2">
-        {activeTab !== 'banks' && (
-          <BackButton onClick={() => setActiveTab('banks')} text="Back to Banks" className="mb-2" />
-        )}
-        <Nav variant="tabs" className="border-bottom-0 flex-grow-1">
+      {activeTab !== 'banks' && (
+        <div className="px-3 pt-3">
+          <BackButton onClick={() => setActiveTab('banks')} text="Back to Banks" />
+        </div>
+      )}
+      <div className="border-bottom px-3 pt-2">
+        <Nav variant="tabs" className="border-bottom-0">
           <Nav.Item>
             <Nav.Link eventKey="banks" className="d-inline-flex align-items-center gap-1">
               <IconifyIcon icon="solar:buildings-2-broken" /> Banks
