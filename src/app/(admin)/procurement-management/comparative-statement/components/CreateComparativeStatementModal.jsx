@@ -89,7 +89,9 @@ const CreateComparativeStatementModal = ({ show = false, onHide = () => {}, comp
     return supplierQuotations.map((sq) => ({
       id: String(sq.id),
       name: sq.quotation_no,
-      subtitle: 'Supplier Quotation',
+      subtitle: '',
+      badgeText: sq.supplier_name || '—',
+      badgeTitle: sq.supplier_name || '—',
     }))
   }, [supplierQuotations])
 

@@ -107,9 +107,9 @@ const SearchableCheckboxList = ({
             <div className="text-muted d-flex align-items-center gap-2 flex-wrap fs-11">
               <span
                 className="item-id-badge"
-                title={String(item.id)}
+                title={item.badgeTitle || String(item.id)}
               >
-                ID: {formattedId}
+                {item.badgeText || `ID: ${formattedId}`}
               </span>
               {item.subtitle && (
                 <>
@@ -402,19 +402,19 @@ const SearchableCheckboxList = ({
         }
 
         .item-id-badge {
-          font-size: 9.5px;
+          font-size: 11px;
           font-weight: 600;
-          padding: 1.5px 5px;
+          padding: 3px 8px;
           background-color: #f1f5f9;
-          color: #64748b;
+          color: #334155;
           border-radius: 4px;
-          border: 1px solid #e2e8f0;
+          border: 1px solid #cbd5e1;
           transition: all 0.15s ease;
         }
         .list-item-interactive.item-selected .item-id-badge {
-          background-color: rgba(var(--bs-primary-rgb), 0.08);
+          background-color: rgba(var(--bs-primary-rgb), 0.1);
           color: var(--bs-primary);
-          border-color: rgba(var(--bs-primary-rgb), 0.15);
+          border-color: rgba(var(--bs-primary-rgb), 0.25);
         }
 
         .text-muted-60 {
