@@ -88,10 +88,10 @@ const CreateComparativeStatementModal = ({ show = false, onHide = () => {}, comp
   const quotationItems = useMemo(() => {
     return supplierQuotations.map((sq) => ({
       id: String(sq.id),
-      name: sq.quotation_no,
+      name: sq.supplier_name || '—',
       subtitle: '',
-      badgeText: sq.supplier_name || '—',
-      badgeTitle: sq.supplier_name || '—',
+      badgeText: sq.quotation_no,
+      badgeTitle: sq.quotation_no,
     }))
   }, [supplierQuotations])
 

@@ -31,6 +31,7 @@ const SearchableCheckboxList = ({
       (item) =>
         String(item.name || '').toLowerCase().includes(q) ||
         String(item.subtitle || '').toLowerCase().includes(q) ||
+        String(item.badgeText || '').toLowerCase().includes(q) ||
         String(item.id || '').toLowerCase().includes(q)
     )
   }, [items, search])
