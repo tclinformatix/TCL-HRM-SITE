@@ -32,3 +32,9 @@ tr:hover .row-hover-underline,
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
 }
+
+// Propagate underline to nested elements (such as flexbox/inline-flex containers)
+tr:hover .row-hover-underline *,
+.row-hover-underline:hover * {
+  text-decoration: inherit;
+}
