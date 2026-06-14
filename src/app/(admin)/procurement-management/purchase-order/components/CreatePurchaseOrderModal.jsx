@@ -69,6 +69,7 @@ const CreatePurchaseOrderModal = ({
       const response = await purchaseOrderApi.getRequisitionList({
         company_id: companyId,
         search: searchKeyword,
+        po_creation_type: creationType,
       })
 
       const list = Array.isArray(response)
@@ -78,13 +79,13 @@ const CreatePurchaseOrderModal = ({
       setRaisedForPoOptions(
         list.map((item) => ({
           value: String(item.id),
-          label: item.requisition_no || item.requisition_number || '—',
+          label: item.po_no || item.purchase_order_no || item.requisition_no || item.requisition_number || '—',
         }))
       )
     } catch (err) {
-      console.error('Failed to search requisitions:', err)
+      console.error('Failed to search options:', err)
     }
-  }, [companyId])
+  }, [companyId, creationType])
 
   const handleRequisitionSearchDebounced = useCallback((searchKeyword) => {
     if (searchTimeoutRef.current) {
@@ -254,27 +255,65 @@ const CreatePurchaseOrderModal = ({
         raised_for_po_id: creationType === 'from_requisition' ? undefined : val,
         requisition_pk: creationType === 'from_requisition' ? val : undefined,
       })
-      const rawLines = data?.requisition_lines || []
+      
+      // Attempt to load and pre-fill additional entity, employee, and supplier data from the selected source
+      const raisedEntity = data?.purchase_order || data?.requisition || data?.raised_for_po || data?.po || data || {}
+      
+      if (raisedEntity.supplier_id || raisedEntity.supplier) {
+        setSupplierId(String(raisedEntity.supplier_id || raisedEntity.supplier?.id || raisedEntity.supplier || ''))
+      }
+      if (raisedEntity.purchase_currency_id || raisedEntity.purchase_currency) {
+        setPurchaseCurrencyId(String(raisedEntity.purchase_currency_id || raisedEntity.purchase_currency?.id || raisedEntity.purchase_currency || ''))
+      }
+      if (raisedEntity.exchange_currency_id || raisedEntity.exchange_currency) {
+        setExchangeCurrencyId(String(raisedEntity.exchange_currency_id || raisedEntity.exchange_currency?.id || raisedEntity.exchange_currency || ''))
+      }
+      if (raisedEntity.exchange_rate) {
+        setExchangeRate(String(raisedEntity.exchange_rate))
+      }
+      if (raisedEntity.expected_delivery_date) {
+        setExpectedDeliveryDate(raisedEntity.expected_delivery_date.split('T')[0])
+      }
+      if (raisedEntity.delivery_address) {
+        setDeliveryAddress(raisedEntity.delivery_address)
+      }
+      if (raisedEntity.delivery_contact_person) {
+        setDeliveryContactPerson(raisedEntity.delivery_contact_person)
+      }
+      if (raisedEntity.delivery_contact_person_contact_no || raisedEntity.delivery_contact_phone) {
+        setDeliveryContactPhone(raisedEntity.delivery_contact_person_contact_no || raisedEntity.delivery_contact_phone)
+      }
+      if (raisedEntity.terms_and_conditions_id) {
+        setTermsAndConditionsId(String(raisedEntity.terms_and_conditions_id))
+      }
+      if (raisedEntity.terms_and_conditions_text || raisedEntity.terms_and_conditions) {
+        setTermsAndConditionsText(raisedEntity.terms_and_conditions_text || raisedEntity.terms_and_conditions || '')
+      }
+      if (raisedEntity.remarks) {
+        setRemarks(raisedEntity.remarks)
+      }
+
+      const rawLines = data?.requisition_lines || data?.po_lines || data?.purchase_order_lines || data?.line_items || []
       setLineItems(
         rawLines.map((line) => ({
           checked: true,
-          item_id: line.requisition_item,
-          item_name: line.item_name,
-          item_sku: line.item_sku,
-          order_unit_id: line.unit,
-          unit_name: line.unit_name,
-          unit_symbol: line.unit_symbol,
-          ordered_quantity: line.requisition_quantity || '1',
-          unit_price: line.unit_price || '0.00',
-          description: line.specification || '',
-          value_added_tax_percentage: defaultVatPercent,
-          advance_income_tax_percentage: defaultAitPercent,
-          discount_amount: '0.000',
+          item_id: line.requisition_item?.id || line.requisition_item || line.item_id || line.item?.id || line.item || '',
+          item_name: line.item_name || line.item?.name || line.requisition_item?.name || line.name || 'Unnamed Item',
+          item_sku: line.item_sku || line.item?.sku || line.requisition_item?.sku || line.sku || '',
+          order_unit_id: line.unit?.id || line.unit || line.order_unit_id || line.order_unit?.id || line.order_unit || '',
+          unit_name: line.unit_name || line.unit?.name || line.order_unit_name || line.order_unit?.name || '',
+          unit_symbol: line.unit_symbol || line.unit?.symbol || line.order_unit_symbol || line.order_unit?.symbol || '',
+          ordered_quantity: line.requisition_quantity || line.quantity || line.ordered_quantity || '1',
+          unit_price: line.unit_price || line.price || '0.00',
+          description: line.specification || line.description || '',
+          value_added_tax_percentage: line.value_added_tax_percentage || defaultVatPercent,
+          advance_income_tax_percentage: line.advance_income_tax_percentage || defaultAitPercent,
+          discount_amount: line.discount_amount || '0.000',
           tagged_requisition_line_id: line.id,
         }))
       )
     } catch (err) {
-      showToast(err.message || 'Failed to load requisition lines.', 'danger')
+      showToast(err.message || 'Failed to load lines from selected source.', 'danger')
     } finally {
       setLoadingOptions(false)
     }
@@ -379,10 +418,10 @@ const CreatePurchaseOrderModal = ({
       return
     }
     if (['from_raised_po', 'from_requisition'].includes(creationType) && !raisedForPoId) {
-      setError('Requisition No is required.')
+      setError(`${creationType === 'from_raised_po' ? 'Purchase Order' : 'Requisition'} No is required.`)
       return
     }
-    if (!supplierId) {
+    if (creationType === 'direct' && !supplierId) {
       setError('Supplier is required.')
       return
     }
@@ -484,6 +523,8 @@ const CreatePurchaseOrderModal = ({
         company_id: companyId,
         po_creation_type: creationType,
         raised_for_po_id: creationType === 'from_raised_po' ? Number(raisedForPoId) : null,
+        requisition_id: creationType === 'from_requisition' ? raisedForPoId : null,
+        requisition_pk: creationType === 'from_requisition' ? raisedForPoId : null,
         supplier_id: supplierId || null,
         purchase_currency_id: Number(purchaseCurrencyId),
         exchange_currency_id: Number(exchangeCurrencyId),
@@ -599,10 +640,18 @@ const CreatePurchaseOrderModal = ({
                     <UniversalSearchableDropdown
                       options={raisedForPoOptions}
                       value={raisedForPoId}
-                      label="Requisition No"
+                      label={creationType === 'from_raised_po' ? 'Purchase Order No' : 'Requisition No'}
                       onChange={(e) => handleRaisedForPoChange(e.target.value)}
-                      placeholder="Type search term to load Requisitions..."
-                      emptyPlaceholder="Type search term to load Requisitions..."
+                      placeholder={
+                        creationType === 'from_raised_po'
+                          ? 'Type search term to load Purchase Orders...'
+                          : 'Type search term to load Requisitions...'
+                      }
+                      emptyPlaceholder={
+                        creationType === 'from_raised_po'
+                          ? 'Type search term to load Purchase Orders...'
+                          : 'Type search term to load Requisitions...'
+                      }
                       onSearchChange={handleRequisitionSearchDebounced}
                       showIcon={false}
                       required
@@ -646,7 +695,7 @@ const CreatePurchaseOrderModal = ({
                       onChange={(e) => setSupplierId(e.target.value)}
                       placeholder="Select Supplier..."
                       showIcon={false}
-                      required
+                      required={creationType === 'direct'}
                       disabled={submitting}
                       truncateLength={28}
                     />
@@ -924,7 +973,9 @@ const CreatePurchaseOrderModal = ({
             {['from_raised_po', 'from_requisition'].includes(creationType) && !raisedForPoId ? (
               <div className="text-center py-5 border border-dashed rounded bg-light">
                 <IconifyIcon icon="solar:document-add-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
-                <div className="text-muted fw-semibold fs-14">Please select a Requisition No above to load line items</div>
+                <div className="text-muted fw-semibold fs-14">
+                  Please select a {creationType === 'from_raised_po' ? 'Purchase Order' : 'Requisition'} No above to load line items
+                </div>
               </div>
             ) : lineItems.length === 0 ? (
               <div className="text-center py-5 border border-dashed rounded bg-light">

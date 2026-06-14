@@ -81,9 +81,11 @@ export const purchaseOrderApi = {
     const queryParams = new URLSearchParams()
     const companyId = params.companyId || params.company_id
     const search = params.search
+    const poCreationType = params.poCreationType || params.po_creation_type
 
     if (companyId) queryParams.set('company_id', companyId)
     if (search) queryParams.set('search', search)
+    if (poCreationType) queryParams.set('po_creation_type', poCreationType)
 
     const response = await fetch(
       `${API_BASE_URL}/api/procurement/utils/po-requisition-list/utils/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`,
