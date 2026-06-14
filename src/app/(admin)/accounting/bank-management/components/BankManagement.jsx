@@ -12,6 +12,8 @@ import BankAccountTab from './BankAccountTab'
 import { bankApi } from '../utils/bankApi'
 import { toArray } from '../utils/helper'
 
+import BackButton from '@/components/BackButton'
+
 /**
  * Bank Management shell — two tabs (Banks | Bank Accounts) sharing the selected
  * company via the `?company=` URL param (the company's UUID `id`).
@@ -50,18 +52,23 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
 
   return (
     <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'banks')}>
-      <Nav variant="tabs" className="px-3 pt-2">
-        <Nav.Item>
-          <Nav.Link eventKey="banks" className="d-inline-flex align-items-center gap-1">
-            <IconifyIcon icon="solar:buildings-2-broken" /> Banks
-          </Nav.Link>
-        </Nav.Item>
-        <Nav.Item>
-          <Nav.Link eventKey="accounts" className="d-inline-flex align-items-center gap-1">
-            <IconifyIcon icon="solar:card-2-broken" /> Bank Accounts
-          </Nav.Link>
-        </Nav.Item>
-      </Nav>
+      <div className="d-flex align-items-center gap-3 border-bottom px-3 pt-2">
+        {activeTab !== 'banks' && (
+          <BackButton onClick={() => setActiveTab('banks')} text="Back to Banks" className="mb-2" />
+        )}
+        <Nav variant="tabs" className="border-bottom-0 flex-grow-1">
+          <Nav.Item>
+            <Nav.Link eventKey="banks" className="d-inline-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:buildings-2-broken" /> Banks
+            </Nav.Link>
+          </Nav.Item>
+          <Nav.Item>
+            <Nav.Link eventKey="accounts" className="d-inline-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:card-2-broken" /> Bank Accounts
+            </Nav.Link>
+          </Nav.Item>
+        </Nav>
+      </div>
       <Tab.Content>
         <Tab.Pane eventKey="banks" mountOnEnter unmountOnExit>
           <BankTab companyOptions={companyOptions} uiPermissions={uiPermissions} showAlert={showAlert} />

@@ -36,7 +36,7 @@ const BankFilters = ({
     </CardHeader>
     <CardBody className="py-2">
       <Row className="g-2 align-items-stretch">
-        <Col xs={12} sm={bankOptions ? 6 : 8} md={bankOptions ? 5 : 8} lg={bankOptions ? 5 : 8} className="d-flex">
+        <Col xs={12} sm={bankOptions ? 4 : 6} md={bankOptions ? 4 : 4} lg={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 d-flex flex-column"
             options={companyOptions}
@@ -50,7 +50,7 @@ const BankFilters = ({
         </Col>
 
         {bankOptions && (
-          <Col xs={12} sm={6} md={4} lg={4} className="d-flex">
+          <Col xs={12} sm={4} md={4} lg={3} className="d-flex">
             <UniversalSearchableDropdown
               className="h-100 d-flex flex-column"
               options={bankOptions}
@@ -64,7 +64,7 @@ const BankFilters = ({
           </Col>
         )}
 
-        <Col xs={12} sm={bankOptions ? 6 : 4} md={bankOptions ? 3 : 4} lg={bankOptions ? 3 : 4} className="d-flex">
+        <Col xs={12} sm={bankOptions ? 4 : 6} md={bankOptions ? 4 : 4} lg={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 d-flex flex-column"
             options={statusOptions}
