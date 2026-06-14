@@ -29,7 +29,7 @@ const SupplierQuotationDetailsPage = () => {
   // Permissions setup
   const { permissions: bulkPermissions, loading: permissionsLoading } = useBulkPagePermissions(
     {
-      'supplier-quotation': ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel'],
+      'supplier-quotation': ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'mark-as-viewed'],
       'supplier-quotation-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
     },
     companyId,
@@ -43,6 +43,7 @@ const SupplierQuotationDetailsPage = () => {
       auditViewModel: bulkPermissions['supplier-quotation']?.['audit-view-model'] || false,
       submit: bulkPermissions['supplier-quotation']?.['submit'] || false,
       cancel: bulkPermissions['supplier-quotation']?.['cancel'] || false,
+      markViewed: bulkPermissions['supplier-quotation']?.['mark-as-viewed'] || false,
     }),
     [bulkPermissions],
   )
@@ -277,6 +278,9 @@ const SupplierQuotationDetailsPage = () => {
   const isViewed = record?.quotation_status === 'VIEWED'
   const canEditLineItem = lineItemCan.update && (isPending || isViewed)
   const canDeleteLineItem = lineItemCan.delete && (isPending || isViewed)
+  const canMarkViewed = record?.can_mark_viewed && can.markViewed
+  const canSubmit = record?.can_submit && can.submit
+  const canCancel = record?.can_cancel && can.cancel
 
   const items = useMemo(() => {
     if (!record) return []
@@ -342,19 +346,19 @@ const SupplierQuotationDetailsPage = () => {
               </div>
 
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {record?.can_mark_viewed && (
+                {canMarkViewed && (
                   <Button variant="info" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={markViewedModal.show}>
                     <IconifyIcon icon="solar:eye-broken" className="me-1" />
                     Mark as Viewed
                   </Button>
                 )}
-                {record?.can_submit && (
+                {canSubmit && (
                   <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={submitModal.show}>
                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                     Submit
                   </Button>
                 )}
-                {record?.can_cancel && (
+                {canCancel && (
                   <Button variant="soft-danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={cancelModal.show}>
                     <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                     Cancel
