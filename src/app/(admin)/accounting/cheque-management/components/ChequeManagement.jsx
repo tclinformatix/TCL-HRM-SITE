@@ -30,17 +30,40 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
   const [bankAccounts, setBankAccounts] = useState([])
   const [initLoading, setInitLoading] = useState(true)
 
-  const activeTab = searchParams.get('tab') || 'register'
+  const activeTab = useMemo(() => {
+    const tabParam = searchParams.get('tab') || 'register'
+    if (tabParam === 'register' && uiPermissions.register.canView) return 'register'
+    if (tabParam === 'pdc' && uiPermissions.pdc.canView) return 'pdc'
+    if (tabParam === 'books' && uiPermissions.books.canView) return 'books'
+    if (tabParam === 'slips' && uiPermissions.slips.canView) return 'slips'
+    if (tabParam === 'templates' && uiPermissions.templates.canView) return 'templates'
+
+    // Fallbacks to first authorized tab
+    if (uiPermissions.register.canView) return 'register'
+    if (uiPermissions.pdc.canView) return 'pdc'
+    if (uiPermissions.books.canView) return 'books'
+    if (uiPermissions.slips.canView) return 'slips'
+    if (uiPermissions.templates.canView) return 'templates'
+
+    return 'register'
+  }, [searchParams, uiPermissions])
 
   const handleTabSelect = useCallback((tabName) => {
     const updates = { direction: '', status: '' }
-    if (tabName && tabName !== 'register') {
-      updates.tab = tabName
+    let targetTab = tabName
+    if (targetTab === 'register' && !uiPermissions.register.canView) targetTab = ''
+    if (targetTab === 'pdc' && !uiPermissions.pdc.canView) targetTab = ''
+    if (targetTab === 'books' && !uiPermissions.books.canView) targetTab = ''
+    if (targetTab === 'slips' && !uiPermissions.slips.canView) targetTab = ''
+    if (targetTab === 'templates' && !uiPermissions.templates.canView) targetTab = ''
+
+    if (targetTab && targetTab !== 'register') {
+      updates.tab = targetTab
     } else {
       updates.tab = ''
     }
     patchUrl(updates)
-  }, [patchUrl])
+  }, [patchUrl, uiPermissions])
 
   const companyId = searchParams.get('company') || ''
   const bankAccount = searchParams.get('bank') || ''
@@ -91,7 +114,7 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
     return <LoadingComponent subName="Accounting" title="Cheque Management" message="Loading companies…" />
   }
 
-  const shared = { companyId, bankAccount, bankAccounts, bankAccountOptions, uiPermissions, showAlert }
+  const shared = { companyId, bankAccount, bankAccounts, bankAccountOptions, showAlert }
 
   return (
     <div>
@@ -126,48 +149,68 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
 
       <Tab.Container activeKey={activeTab} onSelect={(k) => handleTabSelect(k || 'register')}>
         <Nav variant="tabs" className="px-3 pt-2">
-          <Nav.Item>
-            <Nav.Link eventKey="register" className="d-inline-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:bill-list-broken" /> Cheque Register
-            </Nav.Link>
-          </Nav.Item>
-          <Nav.Item>
-            <Nav.Link eventKey="pdc" className="d-inline-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:calendar-mark-broken" /> PDC Register
-            </Nav.Link>
-          </Nav.Item>
-          <Nav.Item>
-            <Nav.Link eventKey="books" className="d-inline-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:notebook-broken" /> Cheque Books
-            </Nav.Link>
-          </Nav.Item>
-          <Nav.Item>
-            <Nav.Link eventKey="slips" className="d-inline-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:bill-check-broken" /> Deposit Slips
-            </Nav.Link>
-          </Nav.Item>
-          <Nav.Item>
-            <Nav.Link eventKey="templates" className="d-inline-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:ruler-pen-broken" /> Print Templates
-            </Nav.Link>
-          </Nav.Item>
+          {uiPermissions.register.canView && (
+            <Nav.Item>
+              <Nav.Link eventKey="register" className="d-inline-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:bill-list-broken" /> Cheque Register
+              </Nav.Link>
+            </Nav.Item>
+          )}
+          {uiPermissions.pdc.canView && (
+            <Nav.Item>
+              <Nav.Link eventKey="pdc" className="d-inline-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:calendar-mark-broken" /> PDC Register
+              </Nav.Link>
+            </Nav.Item>
+          )}
+          {uiPermissions.books.canView && (
+            <Nav.Item>
+              <Nav.Link eventKey="books" className="d-inline-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:notebook-broken" /> Cheque Books
+              </Nav.Link>
+            </Nav.Item>
+          )}
+          {uiPermissions.slips.canView && (
+            <Nav.Item>
+              <Nav.Link eventKey="slips" className="d-inline-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:bill-check-broken" /> Deposit Slips
+              </Nav.Link>
+            </Nav.Item>
+          )}
+          {uiPermissions.templates.canView && (
+            <Nav.Item>
+              <Nav.Link eventKey="templates" className="d-inline-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:ruler-pen-broken" /> Print Templates
+              </Nav.Link>
+            </Nav.Item>
+          )}
         </Nav>
         <Tab.Content>
-          <Tab.Pane eventKey="register" mountOnEnter unmountOnExit>
-            <ChequeTableSection mode="register" {...shared} />
-          </Tab.Pane>
-          <Tab.Pane eventKey="pdc" mountOnEnter unmountOnExit>
-            <ChequeTableSection mode="pdc" {...shared} />
-          </Tab.Pane>
-          <Tab.Pane eventKey="books" mountOnEnter unmountOnExit>
-            <ChequeBookTableSection {...shared} />
-          </Tab.Pane>
-          <Tab.Pane eventKey="slips" mountOnEnter unmountOnExit>
-            <DepositSlipTableSection {...shared} />
-          </Tab.Pane>
-          <Tab.Pane eventKey="templates" mountOnEnter unmountOnExit>
-            <PrintTemplatesTab companyId={companyId} uiPermissions={uiPermissions} showAlert={showAlert} />
-          </Tab.Pane>
+          {uiPermissions.register.canView && (
+            <Tab.Pane eventKey="register" mountOnEnter unmountOnExit>
+              <ChequeTableSection mode="register" {...shared} uiPermissions={uiPermissions.register} />
+            </Tab.Pane>
+          )}
+          {uiPermissions.pdc.canView && (
+            <Tab.Pane eventKey="pdc" mountOnEnter unmountOnExit>
+              <ChequeTableSection mode="pdc" {...shared} uiPermissions={uiPermissions.pdc} />
+            </Tab.Pane>
+          )}
+          {uiPermissions.books.canView && (
+            <Tab.Pane eventKey="books" mountOnEnter unmountOnExit>
+              <ChequeBookTableSection {...shared} uiPermissions={uiPermissions.books} />
+            </Tab.Pane>
+          )}
+          {uiPermissions.slips.canView && (
+            <Tab.Pane eventKey="slips" mountOnEnter unmountOnExit>
+              <DepositSlipTableSection {...shared} uiPermissions={uiPermissions.slips} />
+            </Tab.Pane>
+          )}
+          {uiPermissions.templates.canView && (
+            <Tab.Pane eventKey="templates" mountOnEnter unmountOnExit>
+              <PrintTemplatesTab companyId={companyId} uiPermissions={uiPermissions.templates} showAlert={showAlert} />
+            </Tab.Pane>
+          )}
         </Tab.Content>
       </Tab.Container>
     </div>
