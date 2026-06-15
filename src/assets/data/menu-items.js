@@ -736,7 +736,7 @@ export const MENU_ITEMS = [
   {
     key: 'requisition-management',
     label: 'Requisition Management',
-    icon: 'ri:lock-line',
+    icon: 'ri:file-add-line',
     // forceTwoLines: true,
     children: [
       {

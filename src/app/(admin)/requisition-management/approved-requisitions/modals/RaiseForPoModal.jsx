@@ -218,7 +218,7 @@ const RaiseForPoModal = ({
               rows={3}
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
-              placeholder="Enter remarks (e.g. API test / raise entire req)..."
+              placeholder="Enter remarks..."
               className="fs-13"
             />
           </Form.Group>
