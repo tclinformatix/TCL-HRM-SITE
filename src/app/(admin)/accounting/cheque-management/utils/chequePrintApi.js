@@ -56,13 +56,13 @@ export const openPdfBlob = (blob) => {
 
 export const chequePrintApi = {
     templates: {
-        fetch: (company, bank) => fetch(`${ACC}/cheque-print-template/fetch/?${buildQuery({ company, bank })}`, { headers: getHeaders() }).then(handleApiError),
-        get: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/get/?${buildQuery({ company })}`, { headers: getHeaders() }).then(handleApiError),
-        create: (data, company) => fetch(`${ACC}/cheque-print-template/create/?${buildQuery({ company })}`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }).then(handleApiError),
-        update: (id, data, company) => fetch(`${ACC}/cheque-print-template/${id}/update/?${buildQuery({ company })}`, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(data) }).then(handleApiError),
-        delete: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/delete/?${buildQuery({ company })}`, { method: 'DELETE', headers: getHeaders() }).then(handleApiError),
-        setDefault: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/set-default/?${buildQuery({ company })}`, { method: 'POST', headers: getHeaders() }).then(handleApiError),
-        testPrint: (id, company) => fetchPdf(`${ACC}/cheque-print-template/${id}/test-print/?${buildQuery({ company })}`),
+        fetch: (company, bank) => fetch(`${ACC}/cheque-print-template/fetch/?${buildQuery({ company, company_id: company, bank })}`, { headers: getHeaders() }).then(handleApiError),
+        get: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/get/?${buildQuery({ company, company_id: company })}`, { headers: getHeaders() }).then(handleApiError),
+        create: (data, company) => fetch(`${ACC}/cheque-print-template/create/?${buildQuery({ company, company_id: company })}`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }).then(handleApiError),
+        update: (id, data, company) => fetch(`${ACC}/cheque-print-template/${id}/update/?${buildQuery({ company, company_id: company })}`, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(data) }).then(handleApiError),
+        delete: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/delete/?${buildQuery({ company, company_id: company })}`, { method: 'DELETE', headers: getHeaders() }).then(handleApiError),
+        setDefault: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/set-default/?${buildQuery({ company, company_id: company })}`, { method: 'POST', headers: getHeaders() }).then(handleApiError),
+        testPrint: (id, company) => fetchPdf(`${ACC}/cheque-print-template/${id}/test-print/?${buildQuery({ company, company_id: company })}`),
     },
     cheque: {
         preview: (chequeId, template) => fetch(`${ACC}/cheque/${chequeId}/print-preview/?${buildQuery({ template })}`, { headers: getHeaders() }).then(handleApiError),
