@@ -62,6 +62,7 @@ export const useRfqTableConfig = ({
       {
         key: 'status',
         label: 'Status',
+        align: 'center',
         render: (value, row) => {
           const statusText = row.status_display || value || '—'
           let bgVariant = 'secondary'

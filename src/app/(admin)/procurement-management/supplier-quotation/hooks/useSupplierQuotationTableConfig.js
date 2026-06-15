@@ -79,6 +79,7 @@ export const useSupplierQuotationTableConfig = ({
        {
         key: 'quotation_status',
         label: 'Status',
+        align: 'center',
         render: (value, row) => {
           const statusText = row.status_display || value || '—'
           let bgVariant = 'secondary'
