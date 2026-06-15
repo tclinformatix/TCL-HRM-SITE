@@ -45,19 +45,31 @@ export const useRfqTableConfig = ({
         key: 'supplier_count',
         label: 'Suppliers',
         align: 'center',
-        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
+        render: (value) => (
+          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+            {value ?? 0}
+          </Badge>
+        ),
       },
       {
         key: 'line_items_count',
         label: 'Line Items',
         align: 'center',
-        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
+        render: (value) => (
+          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+            {value ?? 0}
+          </Badge>
+        ),
       },
       {
         key: 'quotation_count',
         label: 'Quotations',
         align: 'center',
-        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
+        render: (value) => (
+          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+            {value ?? 0}
+          </Badge>
+        ),
       },
 
       {

@@ -30,19 +30,31 @@ export const useComparativeStatementTableConfig = ({ can, setSelectedRecord, rec
         key: 'compared_quotations_count',
         label: 'Compared Quotations',
         align: 'center',
-        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
+        render: (value) => (
+          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+            {value ?? 0}
+          </Badge>
+        ),
       },
       {
         key: 'awards_count',
         label: 'Awards Count',
         align: 'center',
-        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
+        render: (value) => (
+          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+            {value ?? 0}
+          </Badge>
+        ),
       },
       {
         key: 'unawarded_count',
         label: 'Unawarded Count',
         align: 'center',
-        render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
+        render: (value) => (
+          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
+            {value ?? 0}
+          </Badge>
+        ),
       },
       {
         key: 'created_by_name',
