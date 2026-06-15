@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -29,7 +30,11 @@ const emptyForm = (bankAccount = '') => ({
 const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts = [], defaultBankAccount = '', onHide, onSaved, showAlert }) => {
   const isEdit = !!cheque
   const issued = (cheque?.direction ?? direction) === 'ISSUED'
-  const [form, setForm] = useState(emptyForm(defaultBankAccount))
+
+  const searchParams = useSearchParams()
+  const searchBankParam = searchParams.get('bank') || searchParams.get('bank_account') || ''
+
+  const [form, setForm] = useState(() => emptyForm(defaultBankAccount || searchBankParam))
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -60,39 +65,16 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         remarks: cheque.remarks || '',
       })
     } else {
-      setForm(emptyForm(defaultBankAccount))
+      setForm(emptyForm(defaultBankAccount || searchBankParam || ''))
     }
     setErrors({}); setError('')
-    if (!companyId) return
-    ;(async () => {
-      try {
-        setLoadingLookups(true)
-        const [jr, cc, pr, sub] = await Promise.all([
-          chequeApi.lookups.journals(companyId).catch(() => []),
-          chequeApi.lookups.costCenters(companyId).catch(() => ({ data: [] })),
-          chequeApi.lookups.projects().catch(() => []),
-          chequeApi.lookups.subsidiaryEntities(companyId).catch(() => ({ results: [] })),
-        ])
-        setLookups((p) => ({
-          ...p,
-          journals: toArray(jr?.results ?? jr?.data ?? jr),
-          costCenters: toArray(cc?.data ?? cc?.results ?? cc),
-          projects: toArray(pr?.results ?? pr?.data ?? pr),
-          subsidiaries: toArray(sub?.results ?? sub?.data ?? sub),
-        }))
-      } catch (e) {
-        showAlert?.(e.message || 'Failed to load form data', 'danger')
-      } finally {
-        setLoadingLookups(false)
-      }
-    })()
-  }, [show, companyId, cheque]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, cheque, isEdit, defaultBankAccount, searchBankParam])
 
-  // Load bank-account-specific data (accounts & cheque books) from the utils endpoint
+  // Load all lookup data from cheque utils endpoint
   useEffect(() => {
-    if (!show || !form.bank_account) {
+    if (!show || !companyId || !form.bank_account) {
       setBooks([])
-      setLookups((p) => ({ ...p, accounts: [] }))
+      setLookups({ accounts: [], journals: [], costCenters: [], projects: [], subsidiaries: [] })
       return
     }
     ;(async () => {
@@ -100,21 +82,24 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         setLoadingLookups(true)
         const res = await chequeApi.lookups.chequeUtils({
           company_id: companyId,
-          create: true,
+          create: !isEdit,
           bank_account_pk: form.bank_account,
         })
         setBooks(toArray(res?.cheque_books).filter((b) => b.status === 'ACTIVE'))
-        setLookups((p) => ({
-          ...p,
+        setLookups({
           accounts: flattenAccounts(res?.accounts).filter((a) => a.is_active !== false && !a.is_header),
-        }))
+          journals: toArray(res?.journals ?? res?.journal_types ?? res?.journal),
+          costCenters: toArray(res?.cost_centers ?? res?.cost_center ?? res?.costCenters),
+          projects: toArray(res?.projects ?? res?.project),
+          subsidiaries: toArray(res?.subsidiary_entities ?? res?.subsidiary_entity ?? res?.subsidiaries),
+        })
       } catch (e) {
-        showAlert?.(e.message || 'Failed to load bank account details', 'danger')
+        showAlert?.(e.message || 'Failed to load lookup options', 'danger')
       } finally {
         setLoadingLookups(false)
       }
     })()
-  }, [show, companyId, form.bank_account])
+  }, [show, companyId, form.bank_account, isEdit])
 
   const change = (field, value) => {
     setForm((p) => ({ ...p, [field]: value }))

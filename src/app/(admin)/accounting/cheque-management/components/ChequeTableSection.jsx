@@ -31,10 +31,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [direction, setDirection] = useState('')
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
-  const [subsidiaryEntity, setSubsidiaryEntity] = useState('')
-  const [payeeName, setPayeeName] = useState('')
-  const [drawerName, setDrawerName] = useState('')
-  const [subsidiaryEntities, setSubsidiaryEntities] = useState([])
 
   const [showModal, setShowModal] = useState(false)
   const [createDirection, setCreateDirection] = useState('ISSUED')
@@ -46,32 +42,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [reprintCheque, setReprintCheque] = useState(null)
   const [templates, setTemplates] = useState([])
   const [busy, setBusy] = useState(false)
-
-  // Load subsidiary entities whenever the company changes.
-  useEffect(() => {
-    if (!companyId) {
-      setSubsidiaryEntities([])
-      return
-    }
-    ;(async () => {
-      try {
-        const res = await chequeApi.lookups.subsidiaryEntities(companyId)
-        setSubsidiaryEntities(toArray(res?.results ?? res?.data ?? res))
-      } catch (err) {
-        setSubsidiaryEntities([])
-      }
-    })()
-  }, [companyId])
-
-  const subsidiaryOptions = useMemo(() => {
-    return [
-      { value: '', label: 'All entities' },
-      ...subsidiaryEntities.map((e) => ({
-        value: String(e.id),
-        label: e.name || e.entity_name || e.id
-      }))
-    ]
-  }, [subsidiaryEntities])
 
   const fetchData = useCallback(async () => {
     if (!companyId) return
@@ -88,9 +58,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
           status,
           bank_account: bankAccount,
           search,
-          subsidiary_entity: subsidiaryEntity,
-          payee_name: payeeName,
-          drawer_name: drawerName,
           page,
           pageSize
         })
@@ -102,9 +69,9 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     } finally {
       setLoading(false)
     }
-  }, [companyId, bankAccount, direction, status, search, subsidiaryEntity, payeeName, drawerName, page, pageSize, isPdc]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [companyId, bankAccount, direction, status, search, page, pageSize, isPdc]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { setPage(1) }, [companyId, bankAccount, direction, status, search, subsidiaryEntity, payeeName, drawerName])
+  useEffect(() => { setPage(1) }, [companyId, bankAccount, direction, status, search])
   useEffect(() => { if (uiPermissions.canView) fetchData() }, [fetchData, uiPermissions.canView])
 
   // Templates power the print/reprint dialogs (loaded once per company).
@@ -171,14 +138,14 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     handleAction,
   })
 
-  const activeFilters = (direction ? 1 : 0) + (status ? 1 : 0) + (subsidiaryEntity ? 1 : 0) + (payeeName ? 1 : 0) + (drawerName ? 1 : 0)
+  const activeFilters = (direction ? 1 : 0) + (status ? 1 : 0)
 
   return (
     <>
       <div className="px-3 pt-3">
         <FilterContainer activeFilterCount={activeFilters}>
           <Row className="g-2 align-items-end">
-            <Col md={2}>
+            <Col md={3}>
               <UniversalSearchableDropdown
                 label="Direction"
                 options={DIRECTIONS}
@@ -189,7 +156,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
               />
             </Col>
             {!isPdc && (
-              <Col md={2}>
+              <Col md={3}>
                 <UniversalSearchableDropdown
                   label="Status"
                   options={CHEQUE_STATUSES}
@@ -200,42 +167,8 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                 />
               </Col>
             )}
-            <Col md={isPdc ? 3 : 4}>
-              <UniversalSearchableDropdown
-                label="Subsidiary Entity"
-                options={subsidiaryOptions}
-                value={subsidiaryEntity}
-                onChange={(e) => setSubsidiaryEntity(e.target.value)}
-                placeholder="All entities"
-                showIcon={false}
-              />
-            </Col>
-            <Col md={2}>
-              <Form.Group>
-                <Form.Label className="small fw-semibold text-muted">Payee Name</Form.Label>
-                <Form.Control
-                  size="sm"
-                  type="text"
-                  placeholder="Payee name..."
-                  value={payeeName}
-                  onChange={(e) => setPayeeName(e.target.value)}
-                />
-              </Form.Group>
-            </Col>
-            <Col md={2}>
-              <Form.Group>
-                <Form.Label className="small fw-semibold text-muted">Drawer Name</Form.Label>
-                <Form.Control
-                  size="sm"
-                  type="text"
-                  placeholder="Drawer name..."
-                  value={drawerName}
-                  onChange={(e) => setDrawerName(e.target.value)}
-                />
-              </Form.Group>
-            </Col>
             {isPdc && (
-              <Col md={3}>
+              <Col md={4}>
                 <Badge bg="info" className="p-2 w-100 text-start">
                   <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
                   Showing un-cleared post-dated cheques
