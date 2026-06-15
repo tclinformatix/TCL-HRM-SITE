@@ -56,7 +56,7 @@ export const openPdfBlob = (blob) => {
 
 export const chequePrintApi = {
     templates: {
-        fetch: (company, bank) => fetch(`${ACC}/cheque-print-template/fetch/?${buildQuery({ company, company_id: company, bank })}`, { headers: getHeaders() }).then(handleApiError),
+        fetch: ({ company, bank, page, page_size, search } = {}) => fetch(`${ACC}/cheque-print-template/fetch/?${buildQuery({ company, company_id: company, bank, page, page_size, search })}`, { headers: getHeaders() }).then(handleApiError),
         get: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/get/?${buildQuery({ company, company_id: company })}`, { headers: getHeaders() }).then(handleApiError),
         create: (data, company) => fetch(`${ACC}/cheque-print-template/create/?${buildQuery({ company, company_id: company })}`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }).then(handleApiError),
         update: (id, data, company) => fetch(`${ACC}/cheque-print-template/${id}/update/?${buildQuery({ company, company_id: company })}`, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(data) }).then(handleApiError),

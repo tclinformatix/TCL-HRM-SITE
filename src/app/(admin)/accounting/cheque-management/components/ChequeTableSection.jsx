@@ -260,7 +260,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
               srStartsFrom={Number((pagination.currentPage - 1) * pageSize)}
             />
 
-            {!isPdc && !loading && pagination.totalPage > 0 && (
+            {!loading && pagination.totalPage > 0 && (
               <div className="p-3 border-top">
                 <PaginationBar
                   info={pagination}
