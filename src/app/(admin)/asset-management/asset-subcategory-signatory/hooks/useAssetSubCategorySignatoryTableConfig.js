@@ -60,7 +60,7 @@ export const useAssetSubCategorySignatoryTableConfig = ({
         key: 'view',
         label: 'View Details',
         icon: 'solar:eye-broken',
-        variant: 'soft-primary',
+        variant: 'soft-info',
         visible: true,
         onClick: (row) => {
           const id = getRecordId(row)

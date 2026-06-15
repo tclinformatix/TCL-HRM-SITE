@@ -72,6 +72,16 @@ export const useAssetSubCategoryTableConfig = ({
   const actions = useMemo(
     () => [
       {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        visible: true,
+        onClick: (item) => {
+          router.push(`/asset-management/asset-sub-category/${item.id}?company=${company}`)
+        },
+      },
+      {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',

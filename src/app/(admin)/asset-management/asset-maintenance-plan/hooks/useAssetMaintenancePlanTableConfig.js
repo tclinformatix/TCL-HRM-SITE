@@ -122,7 +122,7 @@ export const useAssetMaintenancePlanTableConfig = ({
         key: 'view',
         label: 'View Details',
         icon: 'solar:eye-broken',
-        variant: 'soft-primary',
+        variant: 'soft-info',
         visible: true,
         onClick: (plan) => {
           router.push(`/asset-management/asset-maintenance-plan/${plan.id}?company=${company}`)

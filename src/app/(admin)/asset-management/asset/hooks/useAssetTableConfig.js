@@ -1,6 +1,8 @@
+'use client'
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
+import { useRouter } from 'next/navigation'
 
 export const useAssetTableConfig = ({
   can,
@@ -9,6 +11,7 @@ export const useAssetTableConfig = ({
   setShowDeleteModal,
   recordHistory,
 }) => {
+  const router = useRouter()
   const columns = useMemo(
     () => [
       {
@@ -95,6 +98,14 @@ export const useAssetTableConfig = ({
 
   const actions = useMemo(
     () => [
+      {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        visible: true,
+        onClick: (asset) => router.push(`/asset-management/asset/${asset.id}`)
+      },
       {
         key: 'delete',
         label: 'Delete',

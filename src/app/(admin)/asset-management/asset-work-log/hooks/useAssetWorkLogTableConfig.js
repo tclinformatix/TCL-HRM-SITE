@@ -96,7 +96,7 @@ export const useAssetWorkLogTableConfig = ({
         key: 'view',
         label: 'View',
         icon: 'solar:eye-broken',
-        variant: 'soft-primary',
+        variant: 'soft-info',
         visible: true,
         onClick: (log) => {
           router.push(`/asset-management/asset-work-log/${log.id}?company=${company}`)

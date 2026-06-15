@@ -87,7 +87,7 @@ export const useAssetMeterReadingTableConfig = ({
         key: 'view',
         label: 'View',
         icon: 'solar:eye-broken',
-        variant: 'soft-primary',
+        variant: 'soft-info',
         visible: true, // visible to everyone who can view the module
         onClick: (reading) => {
           router.push(`/asset-management/asset-meter-reading/${reading.id}?company=${company}`)
