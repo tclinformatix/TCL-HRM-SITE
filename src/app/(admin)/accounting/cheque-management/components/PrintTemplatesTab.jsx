@@ -9,7 +9,6 @@ import TableSearch from '@/components/TableSearch'
 import { usePrintTemplateTableConfig } from '../hooks/usePrintTemplateTableConfig'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import ChequeTemplateModal from '../modals/ChequeTemplateModal'
-import { chequeApi } from '../utils/chequeApi'
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
 import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
 
@@ -24,7 +23,6 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
 
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
-  const [banks, setBanks] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [searchText, setSearchText] = useState(searchParam)
   const [showModal, setShowModal] = useState(false)
@@ -46,18 +44,14 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
     if (!companyId || companyId === 'undefined' || companyId === 'null') return
     try {
       setLoading(true)
-      const [res, bankRes] = await Promise.all([
-        chequePrintApi.templates.fetch({
-          company: companyId,
-          page,
-          page_size: pageSize,
-          search: searchParam || undefined,
-        }),
-        chequeApi.lookups.banks(companyId).catch(() => ({ results: [] })),
-      ])
+      const res = await chequePrintApi.templates.fetch({
+        company: companyId,
+        page,
+        page_size: pageSize,
+        search: searchParam || undefined,
+      })
       setItems(toArray(res?.data ?? res?.results ?? res))
       setPagination(parsePagination(res))
-      setBanks(toArray(bankRes?.results ?? bankRes?.data ?? bankRes))
     } catch (e) {
       showAlert(`Failed to load templates: ${e.message}`, 'danger')
     } finally {
@@ -200,7 +194,6 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
         show={showModal}
         template={editing}
         companyId={companyId}
-        banks={banks}
         onHide={() => setShowModal(false)}
         onSaved={() => {
           setShowModal(false)

@@ -5,6 +5,8 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import useOpt from '@/hooks/useOpt'
 import ChequePreview from '../components/ChequePreview'
 import { chequePrintApi, openPdfBlob, PRINT_FIELD_LABELS } from '../utils/chequePrintApi'
+import { chequeApi } from '../utils/chequeApi'
+import { toArray } from '../utils/helper'
 
 const FIELD_KEYS = Object.keys(PRINT_FIELD_LABELS)
 
@@ -38,8 +40,9 @@ const emptyForm = () => ({
 })
 
 /** Drag-and-drop designer for cheque templates. */
-const ChequeTemplateModal = ({ show, template, companyId, banks = [], onHide, onSaved, showAlert }) => {
+const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showAlert }) => {
   const [form, setForm] = useState(emptyForm())
+  const [banks, setBanks] = useState([])
   const [selectedKey, setSelectedKey] = useState('date')
   const [submitting, setSubmitting] = useState(false)
   const [testing, setTesting] = useState(false)
@@ -59,6 +62,20 @@ const ChequeTemplateModal = ({ show, template, companyId, banks = [], onHide, on
     { value: 'center', label: 'Center' },
     { value: 'right', label: 'Right' },
   ]
+
+  useEffect(() => {
+    if (!show || !companyId) {
+      setBanks([])
+      return
+    }
+    chequeApi.lookups.banks(companyId)
+      .then((res) => {
+        setBanks(toArray(res?.results ?? res?.data ?? res))
+      })
+      .catch(() => {
+        setBanks([])
+      })
+  }, [show, companyId])
 
   useEffect(() => {
     if (!show) return
