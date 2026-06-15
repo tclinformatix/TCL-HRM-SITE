@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import useOpt from '@/hooks/useOpt'
 import { chequeApi } from '../utils/chequeApi'
 
 const empty = (bankAccount = '') => ({
@@ -15,6 +17,12 @@ const DepositSlipModal = ({ show, companyId, bankAccounts = [], defaultBankAccou
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  const bankAccountOptions = useOpt(
+    bankAccounts,
+    'id',
+    (a) => `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`
+  )
 
   useEffect(() => {
     if (show) { setForm(empty(defaultBankAccount)); setErrors({}); setError('') }
@@ -58,12 +66,19 @@ const DepositSlipModal = ({ show, companyId, bankAccounts = [], defaultBankAccou
         <Modal.Body>
           {error && <Alert variant="danger">{error}</Alert>}
           <Form.Group className="mb-3">
-            <Form.Label>Bank Account <span className="text-danger">*</span></Form.Label>
-            <Form.Select value={form.bank_account} onChange={(e) => change('bank_account', e.target.value)} isInvalid={!!errors.bank_account}>
-              <option value="">-- Select --</option>
-              {bankAccounts.map((a) => <option key={a.id} value={a.id}>{a.account_number || a.account_name || a.id}{a.bank_name ? ` — ${a.bank_name}` : ''}</option>)}
-            </Form.Select>
-            <Form.Control.Feedback type="invalid">{errors.bank_account}</Form.Control.Feedback>
+            <UniversalSearchableDropdown
+              label="Bank Account"
+              required
+              options={bankAccountOptions}
+              value={form.bank_account}
+              onChange={(e) => change('bank_account', e.target.value)}
+              isInvalid={!!errors.bank_account}
+              placeholder="Select bank account..."
+              showIcon={false}
+            />
+            {errors.bank_account && (
+              <div className="text-danger small mt-1">{errors.bank_account}</div>
+            )}
           </Form.Group>
           <Row>
             <Col md={6}>

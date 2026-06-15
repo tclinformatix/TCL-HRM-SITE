@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import useOpt from '@/hooks/useOpt'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, flattenAccounts } from '../utils/helper'
 
@@ -158,15 +159,41 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
     }
   }
 
-  const accountOptions = useMemo(() => lookups.accounts, [lookups.accounts])
-
-  const bankAccountOpts = useMemo(() => bankAccounts.map((a) => ({ value: a.id, label: `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}` })), [bankAccounts])
-  const bookOpts = useMemo(() => books.map((b) => ({ value: b.id, label: `${b.cheque_book_no} (${b.available_count} left)` })), [books])
-  const accountOpts = useMemo(() => accountOptions.map((a) => ({ value: a.id, label: `${a.code ? `${a.code} — ` : ''}${a.name}` })), [accountOptions])
-  const journalOpts = useMemo(() => lookups.journals.map((j) => ({ value: j.id, label: `${j.code ? `${j.code} — ` : ''}${j.name}` })), [lookups.journals])
-  const costCenterOpts = useMemo(() => lookups.costCenters.map((c) => ({ value: c.id, label: c.cost_center_name })), [lookups.costCenters])
-  const projectOpts = useMemo(() => lookups.projects.map((p) => ({ value: p.project_code || p.id, label: p.project_name || p.name || p.project_code || p.id })), [lookups.projects])
-  const subsidiaryOpts = useMemo(() => lookups.subsidiaries.map((s) => ({ value: s.id, label: s.display_name || s.code || s.id })), [lookups.subsidiaries])
+  const bankAccountOpts = useOpt(
+    bankAccounts,
+    'id',
+    (a) => `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`
+  )
+  const bookOpts = useOpt(
+    books,
+    'id',
+    (b) => `${b.cheque_book_no} (${b.available_count} left)`
+  )
+  const accountOpts = useOpt(
+    lookups.accounts,
+    'id',
+    (a) => `${a.code ? `${a.code} — ` : ''}${a.name}`
+  )
+  const journalOpts = useOpt(
+    lookups.journals,
+    'id',
+    (j) => `${j.code ? `${j.code} — ` : ''}${j.name}`
+  )
+  const costCenterOpts = useOpt(
+    lookups.costCenters,
+    'id',
+    'cost_center_name'
+  )
+  const projectOpts = useOpt(
+    lookups.projects,
+    (p) => p.project_code || p.id,
+    (p) => p.project_name || p.name || p.project_code || p.id
+  )
+  const subsidiaryOpts = useOpt(
+    lookups.subsidiaries,
+    'id',
+    (s) => s.display_name || s.code || s.id
+  )
 
   return (
     <Modal show={show} onHide={onHide} size="lg" centered>

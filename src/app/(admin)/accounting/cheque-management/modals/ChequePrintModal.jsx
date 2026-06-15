@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Modal, Button, Form, Spinner, Alert, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import useOpt from '@/hooks/useOpt'
 import ChequePreview from '../components/ChequePreview'
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
 import { toArray } from '../utils/helper'
@@ -16,6 +18,19 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
   const [loading, setLoading] = useState(false)
   const [printing, setPrinting] = useState(false)
   const [error, setError] = useState('')
+
+  const baseOptions = useOpt(
+    templates,
+    'id',
+    (t) => `${t.name}${t.is_default ? ' (default)' : ''}${t.bank_name ? ` — ${t.bank_name}` : ''}`
+  )
+
+  const templateOptions = useMemo(() => {
+    return [
+      { value: '', label: 'Auto (bank / company default)' },
+      ...baseOptions
+    ]
+  }, [baseOptions])
 
   useEffect(() => {
     if (!cheque) {
@@ -86,11 +101,14 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
         )}
         <Row className="g-2 align-items-end mb-3">
           <Col md={8}>
-            <Form.Label className="small text-muted mb-1">Template</Form.Label>
-            <Form.Select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-              <option value="">Auto (bank / company default)</option>
-              {templates.map((t) => <option key={t.id} value={t.id}>{t.name}{t.is_default ? ' (default)' : ''}{t.bank_name ? ` — ${t.bank_name}` : ''}</option>)}
-            </Form.Select>
+            <UniversalSearchableDropdown
+              label="Template"
+              options={templateOptions}
+              value={templateId}
+              onChange={(e) => setTemplateId(e.target.value)}
+              placeholder="Select Template..."
+              showIcon={false}
+            />
           </Col>
         </Row>
 

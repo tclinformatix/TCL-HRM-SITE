@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Modal, Button, Form, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { chequeApi } from '../utils/chequeApi'
 import { BOUNCE_REASONS, fmt } from '../utils/helper'
 
@@ -73,10 +74,14 @@ const ChequeActionModal = ({ action, onHide, onDone, showAlert }) => {
           {needs === 'bounce' && (
             <>
               <Form.Group className="mb-2">
-                <Form.Label>Reason</Form.Label>
-                <Form.Select value={bounceReason} onChange={(e) => setBounceReason(e.target.value)}>
-                  {BOUNCE_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-                </Form.Select>
+                <UniversalSearchableDropdown
+                  label="Reason"
+                  options={BOUNCE_REASONS}
+                  value={bounceReason}
+                  onChange={(e) => setBounceReason(e.target.value)}
+                  placeholder="Select Reason..."
+                  showIcon={false}
+                />
               </Form.Group>
               <Form.Group className="mb-2">
                 <Form.Label>Bank charge / fee (optional)</Form.Label>

@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Modal, Button, Form, Row, Col, Spinner, Alert, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import useOpt from '@/hooks/useOpt'
 import ChequePreview from '../components/ChequePreview'
 import { chequePrintApi, openPdfBlob, PRINT_FIELD_LABELS } from '../utils/chequePrintApi'
 
@@ -35,13 +37,28 @@ const emptyForm = () => ({
   is_default: false, is_active: true, fields: structuredClone(DEFAULT_FIELDS),
 })
 
-/** Visual designer for a cheque print template: drag fields, set calibration, test print. */
+/** Drag-and-drop designer for cheque templates. */
 const ChequeTemplateModal = ({ show, template, companyId, banks = [], onHide, onSaved, showAlert }) => {
   const [form, setForm] = useState(emptyForm())
   const [selectedKey, setSelectedKey] = useState('date')
   const [submitting, setSubmitting] = useState(false)
   const [testing, setTesting] = useState(false)
   const [error, setError] = useState('')
+
+  const baseOptions = useOpt(banks, 'id', 'name')
+
+  const bankOptions = useMemo(() => {
+    return [
+      { value: '', label: 'Company-wide' },
+      ...baseOptions
+    ]
+  }, [baseOptions])
+
+  const alignOptions = [
+    { value: 'left', label: 'Left' },
+    { value: 'center', label: 'Center' },
+    { value: 'right', label: 'Right' },
+  ]
 
   useEffect(() => {
     if (!show) return
@@ -157,13 +174,14 @@ const ChequeTemplateModal = ({ show, template, companyId, banks = [], onHide, on
               </Form.Group>
             </Col>
             <Col md={4}>
-              <Form.Group className="mb-2">
-                <Form.Label>Bank (optional)</Form.Label>
-                <Form.Select value={form.bank} onChange={(e) => set('bank', e.target.value)}>
-                  <option value="">Company-wide</option>
-                  {banks.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="Bank (optional)"
+                options={bankOptions}
+                value={form.bank}
+                onChange={(e) => set('bank', e.target.value)}
+                placeholder="Company-wide"
+                showIcon={false}
+              />
             </Col>
             <Col md={3} className="d-flex align-items-end gap-3">
               <Form.Check type="switch" id="tmpl-default" label="Default" checked={form.is_default} onChange={(e) => set('is_default', e.target.checked)} />
@@ -236,12 +254,15 @@ const ChequeTemplateModal = ({ show, template, companyId, banks = [], onHide, on
                     <td style={{ width: 90 }}><Form.Control size="sm" type="number" step="0.5" value={f.x_mm ?? 0} onChange={(e) => setField(k, 'x_mm', Number(e.target.value))} /></td>
                     <td style={{ width: 90 }}><Form.Control size="sm" type="number" step="0.5" value={f.y_mm ?? 0} onChange={(e) => setField(k, 'y_mm', Number(e.target.value))} /></td>
                     <td style={{ width: 80 }}><Form.Control size="sm" type="number" value={f.font_size ?? 10} onChange={(e) => setField(k, 'font_size', Number(e.target.value))} /></td>
-                    <td style={{ width: 110 }}>
-                      <Form.Select size="sm" value={f.align || 'left'} onChange={(e) => setField(k, 'align', e.target.value)}>
-                        <option value="left">Left</option>
-                        <option value="center">Center</option>
-                        <option value="right">Right</option>
-                      </Form.Select>
+                    <td style={{ width: 140 }}>
+                      <UniversalSearchableDropdown
+                        options={alignOptions}
+                        value={f.align || 'left'}
+                        onChange={(e) => setField(k, 'align', e.target.value)}
+                        placeholder="Select..."
+                        showIcon={false}
+                        compact
+                      />
                     </td>
                   </tr>
                 )

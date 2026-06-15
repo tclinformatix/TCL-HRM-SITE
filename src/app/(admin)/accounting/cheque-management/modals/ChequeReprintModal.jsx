@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Modal, Button, Form, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import useOpt from '@/hooks/useOpt'
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
 import { toArray } from '../utils/helper'
 
@@ -11,6 +13,19 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
   const [templateId, setTemplateId] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+
+  const baseOptions = useOpt(
+    templates,
+    'id',
+    (t) => `${t.name}${t.is_default ? ' (default)' : ''}`
+  )
+
+  const templateOptions = useMemo(() => {
+    return [
+      { value: '', label: 'Auto (bank / company default)' },
+      ...baseOptions
+    ]
+  }, [baseOptions])
 
   useEffect(() => {
     if (cheque) {
@@ -62,11 +77,14 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
             This cheque has been printed <strong>{cheque?.print_count || 0}×</strong>. A reprint is audit-logged.
           </Alert>
           <Form.Group className="mb-3">
-            <Form.Label>Template</Form.Label>
-            <Form.Select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-              <option value="">Auto (bank / company default)</option>
-              {templates.map((t) => <option key={t.id} value={t.id}>{t.name}{t.is_default ? ' (default)' : ''}</option>)}
-            </Form.Select>
+            <UniversalSearchableDropdown
+              label="Template"
+              options={templateOptions}
+              value={templateId}
+              onChange={(e) => setTemplateId(e.target.value)}
+              placeholder="Select Template..."
+              showIcon={false}
+            />
           </Form.Group>
           <Form.Group>
             <Form.Label>Reason <span className="text-danger">*</span></Form.Label>

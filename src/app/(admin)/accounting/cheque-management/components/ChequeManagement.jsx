@@ -8,12 +8,13 @@ import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import FilterContainer from '@/components/FilterContainer'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import useOpt from '@/hooks/useOpt'
 import ChequeTableSection from './ChequeTableSection'
 import ChequeBookTableSection from './ChequeBookTableSection'
 import DepositSlipTableSection from './DepositSlipTableSection'
 import PrintTemplatesTab from './PrintTemplatesTab'
 import { chequeApi } from '../utils/chequeApi'
-import { toArray, toOpt } from '../utils/helper'
+import { toArray } from '../utils/helper'
 
 /**
  * Cheque Management shell — a complete, self-contained treasury module.
@@ -76,10 +77,11 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
     })()
   }, [companyId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const companyOptions = useMemo(() => toOpt(companies, (c) => String(c.id), (c) => c.company_name), [companies])
-  const bankAccountOptions = useMemo(
-    () => toOpt(bankAccounts, (a) => String(a.id), (a) => `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`),
-    [bankAccounts],
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const bankAccountOptions = useOpt(
+    bankAccounts,
+    'id',
+    (a) => `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`,
   )
 
   const onCompany = useCallback((value) => patchUrl({ company: value, bank: '' }), [patchUrl])
