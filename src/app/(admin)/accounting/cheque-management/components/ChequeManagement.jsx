@@ -6,6 +6,8 @@ import { Tab, Nav, Row, Col, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import FilterContainer from '@/components/FilterContainer'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ChequeTableSection from './ChequeTableSection'
 import ChequeBookTableSection from './ChequeBookTableSection'
 import DepositSlipTableSection from './DepositSlipTableSection'
@@ -81,22 +83,32 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
   return (
     <div>
       {/* Shared scope bar */}
-      <div className="p-3 border-bottom bg-light-subtle">
-        <Row className="g-2 align-items-end">
-          <Col md={4}>
-            <Form.Label className="small text-muted mb-1">Company</Form.Label>
-            <Form.Select value={companyId} onChange={(e) => onCompany(e.target.value)}>
-              {companyOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </Form.Select>
-          </Col>
-          <Col md={4}>
-            <Form.Label className="small text-muted mb-1">Bank Account</Form.Label>
-            <Form.Select value={bankAccount} onChange={(e) => onBank(e.target.value)}>
-              <option value="">All bank accounts</option>
-              {bankAccountOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </Form.Select>
-          </Col>
-        </Row>
+      <div className="px-3 pt-3">
+        <FilterContainer activeFilterCount={bankAccount ? 1 : 0}>
+          <Row className="g-2 align-items-end">
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="Company"
+                required
+                options={companyOptions}
+                value={companyId}
+                onChange={(e) => onCompany(e.target.value)}
+                placeholder="Select company..."
+                showIcon={false}
+              />
+            </Col>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="Bank Account"
+                options={bankAccountOptions}
+                value={bankAccount}
+                onChange={(e) => onBank(e.target.value)}
+                placeholder="All bank accounts"
+                showIcon={false}
+              />
+            </Col>
+          </Row>
+        </FilterContainer>
       </div>
 
       <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'register')}>

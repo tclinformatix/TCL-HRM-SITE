@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Badge, Button } from 'react-bootstrap'
+import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import DataTablePanel from '../../accounting-configuration/shared/DataTablePanel'
+import TableView from '@/components/TableView'
+import { useDepositSlipTableConfig } from '../hooks/useDepositSlipTableConfig'
 import DepositSlipModal from '../modals/DepositSlipModal'
 import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
 import { chequeApi } from '../utils/chequeApi'
@@ -34,40 +35,62 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
     ? items.filter((s) => [s.slip_number, s.remarks].some((v) => v?.toLowerCase?.().includes(search.trim().toLowerCase())))
     : items
 
-  const columns = [
-    { key: 'slip_number', header: 'Slip No', render: (r) => <strong>{r.slip_number}</strong> },
-    { key: 'deposit_date', header: 'Deposit Date' },
-    { key: 'cheques', header: 'Cheques', render: (r) => <Badge bg="info">{(r.cheques || []).length}</Badge> },
-    { key: 'remarks', header: 'Remarks', render: (r) => r.remarks || '—' },
-    {
-      key: 'actions', header: 'Actions', style: { width: 130 },
-      render: (r) => (
-        uiPermissions.canUpdate ? (
-          <Button variant="soft-primary" size="sm" onClick={() => setChequesSlip(r)}>
-            <IconifyIcon icon="solar:add-square-broken" className="me-1" />Cheques
-          </Button>
-        ) : null
-      ),
-    },
-  ]
+  const columns = useDepositSlipTableConfig({
+    uiPermissions,
+    setChequesSlip,
+  })
 
   return (
     <>
-      <DataTablePanel
-        loading={loading}
-        items={filtered}
-        columns={columns}
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Search by slip number…"
-        canCreate={uiPermissions.canCreate}
-        onCreate={() => setShowModal(true)}
-        createLabel="New Deposit Slip"
-        emptyIcon="solar:bill-check-broken"
-        emptyTitle="No deposit slips"
-        emptySubtitle="Bundle received cheques onto a deposit slip for the bank."
-        footerNote={`Showing ${filtered.length} deposit slip(s)`}
-      />
+      <div className="p-3">
+        <Card className="border mb-2">
+          <CardHeader className="py-2 border-bottom">
+            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+              <small className="text-muted">
+                Showing {filtered.length} deposit slip(s)
+              </small>
+
+              <div className="d-flex gap-2 align-items-center">
+                <div style={{ maxWidth: 350, width: '100%' }}>
+                  <InputGroup size="sm">
+                    <InputGroup.Text className="bg-light border-end-0">
+                      <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                    </InputGroup.Text>
+                    <Form.Control
+                      className="border-start-0 bg-light"
+                      placeholder="Search by slip number…"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                    {search && (
+                      <Button variant="outline-secondary" size="sm" onClick={() => setSearch('')}>
+                        <IconifyIcon icon="solar:close-circle-broken" />
+                      </Button>
+                    )}
+                  </InputGroup>
+                </div>
+
+                {uiPermissions.canCreate && (
+                  <Button variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center" onClick={() => setShowModal(true)}>
+                    <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Deposit Slip
+                  </Button>
+                )}
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardBody className="p-0">
+            <TableView
+              data={filtered}
+              columns={columns}
+              loading={loading}
+              emptyText="No deposit slips found."
+              onRowClick={(r) => uiPermissions.canUpdate && setChequesSlip(r)}
+              rowClassName={() => uiPermissions.canUpdate ? 'cursor-pointer' : ''}
+            />
+          </CardBody>
+        </Card>
+      </div>
 
       <DepositSlipModal
         show={showModal}

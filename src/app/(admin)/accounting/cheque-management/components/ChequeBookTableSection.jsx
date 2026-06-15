@@ -1,7 +1,10 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Badge, Button, Modal, Spinner } from 'react-bootstrap'
+import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup, Modal, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import DataTablePanel from '../../accounting-configuration/shared/DataTablePanel'
+import TableView from '@/components/TableView'
+import FilterContainer from '@/components/FilterContainer'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { useChequeBookTableConfig } from '../hooks/useChequeBookTableConfig'
 import ChequeBookModal from '../modals/ChequeBookModal'
 import ChequeLeavesModal from '../modals/ChequeLeavesModal'
 import { chequeApi } from '../utils/chequeApi'
@@ -60,58 +63,81 @@ const ChequeBookTableSection = ({ bankAccount, bankAccounts, uiPermissions, show
     }
   }
 
-  const columns = [
-    { key: 'cheque_book_no', header: 'Book No', render: (r) => <strong>{r.cheque_book_no}</strong> },
-    { key: 'prefix', header: 'Prefix', render: (r) => r.prefix || '—' },
-    { key: 'range', header: 'Page Range', render: (r) => `${r.first_page_number} – ${r.last_page_number}` },
-    { key: 'available_count', header: 'Available', render: (r) => <Badge bg={r.available_count > 0 ? 'success' : 'secondary'}>{r.available_count}/{r.leaf_count}</Badge> },
-    { key: 'status', header: 'Status', render: (r) => <Badge bg={r.status === 'ACTIVE' ? 'success' : 'secondary'}>{r.status}</Badge> },
-    {
-      key: 'actions', header: 'Actions', style: { width: 170 },
-      render: (r) => (
-        <div className="d-flex gap-1">
-          <Button variant="soft-secondary" size="sm" title="Leaves" onClick={() => setLeavesBook(r)}>
-            <IconifyIcon icon="solar:list-broken" />
-          </Button>
-          {uiPermissions.canUpdate && (
-            <Button variant="soft-primary" size="sm" title="Edit" onClick={() => setEditBook(r)}>
-              <IconifyIcon icon="solar:pen-2-broken" />
-            </Button>
-          )}
-          {uiPermissions.canUpdate && r.status === 'ACTIVE' && (
-            <Button variant="soft-danger" size="sm" title="Close book" onClick={() => setBookToClose(r)}>
-              <IconifyIcon icon="solar:lock-keyhole-broken" />
-            </Button>
-          )}
-        </div>
-      ),
-    },
-  ]
+  const columns = useChequeBookTableConfig({
+    uiPermissions,
+    setLeavesBook,
+    setEditBook,
+    setBookToClose,
+  })
 
   return (
     <>
       <div className="px-3 pt-3">
-        <select className="form-select form-select-sm w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="">All statuses</option>
-          {BOOK_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </select>
+        <FilterContainer activeFilterCount={statusFilter ? 1 : 0}>
+          <Row className="g-2 align-items-end">
+            <Col md={3}>
+              <UniversalSearchableDropdown
+                label="Status"
+                options={BOOK_STATUSES}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                placeholder="All statuses"
+                showIcon={false}
+              />
+            </Col>
+          </Row>
+        </FilterContainer>
       </div>
 
-      <DataTablePanel
-        loading={loading}
-        items={filtered}
-        columns={columns}
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Search by book no, name or prefix…"
-        canCreate={uiPermissions.canCreate}
-        onCreate={() => { setEditBook(null); setShowModal(true) }}
-        createLabel="Add Cheque Book"
-        emptyIcon="solar:notebook-broken"
-        emptyTitle="No cheque books"
-        emptySubtitle={bankAccount ? 'Register a cheque book to issue cheques from it.' : 'Pick a bank account above, or add a book for any account.'}
-        footerNote={`Showing ${filtered.length} cheque book(s)`}
-      />
+      <div className="px-3 pb-3">
+        <Card className="border mb-2">
+          <CardHeader className="py-2 border-bottom">
+            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+              <small className="text-muted">
+                Showing {filtered.length} cheque book(s)
+              </small>
+
+              <div className="d-flex gap-2 align-items-center">
+                <div style={{ maxWidth: 350, width: '100%' }}>
+                  <InputGroup size="sm">
+                    <InputGroup.Text className="bg-light border-end-0">
+                      <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                    </InputGroup.Text>
+                    <Form.Control
+                      className="border-start-0 bg-light"
+                      placeholder="Search by book no, name or prefix…"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                    {search && (
+                      <Button variant="outline-secondary" size="sm" onClick={() => setSearch('')}>
+                        <IconifyIcon icon="solar:close-circle-broken" />
+                      </Button>
+                    )}
+                  </InputGroup>
+                </div>
+
+                {uiPermissions.canCreate && (
+                  <Button variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center" onClick={() => { setEditBook(null); setShowModal(true) }}>
+                    <IconifyIcon icon="solar:plus-broken" className="me-1" /> Add Cheque Book
+                  </Button>
+                )}
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardBody className="p-0">
+            <TableView
+              data={filtered}
+              columns={columns}
+              loading={loading}
+              emptyText={bankAccount ? 'No cheque books found.' : 'Pick a bank account above to view cheque books.'}
+              onRowClick={(r) => setLeavesBook(r)}
+              rowClassName={() => 'cursor-pointer'}
+            />
+          </CardBody>
+        </Card>
+      </div>
 
       <ChequeBookModal
         show={showModal || !!editBook}

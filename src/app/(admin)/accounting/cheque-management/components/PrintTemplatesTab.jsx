@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Badge, Button } from 'react-bootstrap'
+import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import DataTablePanel from '../../accounting-configuration/shared/DataTablePanel'
+import TableView from '@/components/TableView'
+import { usePrintTemplateTableConfig } from '../hooks/usePrintTemplateTableConfig'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import ChequeTemplateModal from '../modals/ChequeTemplateModal'
 import { chequeApi } from '../utils/chequeApi'
@@ -58,43 +59,73 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
     catch (e) { setDeleteError(e.message) } finally { setBusy(false) }
   }
 
-  const columns = [
-    { key: 'name', header: 'Template', render: (r) => <strong>{r.name}</strong> },
-    { key: 'bank_name', header: 'Bank', render: (r) => r.bank_name || <span className="text-muted">Company-wide</span> },
-    { key: 'size', header: 'Size (mm)', render: (r) => `${r.page_width_mm} × ${r.page_height_mm}` },
-    { key: 'cal', header: 'Calibration', render: (r) => `${r.calibration_offset_x}, ${r.calibration_offset_y}` },
-    { key: 'is_default', header: 'Default', render: (r) => r.is_default ? <Badge bg="success">Default</Badge> : '—' },
-    { key: 'is_active', header: 'Status', render: (r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge> },
-    {
-      key: 'actions', header: 'Actions', style: { width: 180 },
-      render: (r) => (
-        <div className="d-flex gap-1">
-          <Button variant="soft-secondary" size="sm" title="Test print" onClick={() => testPrint(r)}><IconifyIcon icon="solar:printer-2-broken" /></Button>
-          {uiPermissions.canUpdate && <Button variant="soft-primary" size="sm" title="Edit" onClick={() => { setEditing(r); setShowModal(true) }}><IconifyIcon icon="solar:pen-2-broken" /></Button>}
-          {uiPermissions.canUpdate && !r.is_default && <Button variant="soft-success" size="sm" title="Set default" disabled={busy} onClick={() => setDefault(r)}><IconifyIcon icon="solar:star-broken" /></Button>}
-          {uiPermissions.canDelete && <Button variant="soft-danger" size="sm" title="Delete" onClick={() => { setToDelete(r); setDeleteError('') }}><IconifyIcon icon="solar:trash-bin-minimalistic-broken" /></Button>}
-        </div>
-      ),
-    },
-  ]
+  const columns = usePrintTemplateTableConfig({
+    uiPermissions,
+    busy,
+    testPrint,
+    setEditing,
+    setShowModal,
+    setDefault,
+    setToDelete,
+    setDeleteError,
+  })
 
   return (
     <>
-      <DataTablePanel
-        loading={loading}
-        items={filtered}
-        columns={columns}
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Search templates…"
-        canCreate={uiPermissions.canCreate}
-        onCreate={() => { setEditing(null); setShowModal(true) }}
-        createLabel="New Template"
-        emptyIcon="solar:ruler-pen-broken"
-        emptyTitle="No print templates"
-        emptySubtitle="Create a coordinate template per bank to overlay-print cheques on pre-printed stock."
-        footerNote={`Showing ${filtered.length} template(s)`}
-      />
+      <div className="p-3">
+        <Card className="border mb-2">
+          <CardHeader className="py-2 border-bottom">
+            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+              <small className="text-muted">
+                Showing {filtered.length} template(s)
+              </small>
+
+              <div className="d-flex gap-2 align-items-center">
+                <div style={{ maxWidth: 350, width: '100%' }}>
+                  <InputGroup size="sm">
+                    <InputGroup.Text className="bg-light border-end-0">
+                      <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                    </InputGroup.Text>
+                    <Form.Control
+                      className="border-start-0 bg-light"
+                      placeholder="Search templates…"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                    {search && (
+                      <Button variant="outline-secondary" size="sm" onClick={() => setSearch('')}>
+                        <IconifyIcon icon="solar:close-circle-broken" />
+                      </Button>
+                    )}
+                  </InputGroup>
+                </div>
+
+                {uiPermissions.canCreate && (
+                  <Button variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center" onClick={() => { setEditing(null); setShowModal(true) }}>
+                    <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Template
+                  </Button>
+                )}
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardBody className="p-0">
+            <TableView
+              data={filtered}
+              columns={columns}
+              loading={loading}
+              emptyText="No print templates found."
+              onRowClick={(r) => {
+                if (uiPermissions.canUpdate) {
+                  setEditing(r)
+                  setShowModal(true)
+                }
+              }}
+              rowClassName={() => uiPermissions.canUpdate ? 'cursor-pointer' : ''}
+            />
+          </CardBody>
+        </Card>
+      </div>
 
       <ChequeTemplateModal
         show={showModal}

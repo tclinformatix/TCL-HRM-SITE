@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, flattenAccounts } from '../utils/helper'
 
@@ -178,6 +179,14 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
 
   const accountOptions = useMemo(() => lookups.accounts, [lookups.accounts])
 
+  const bankAccountOpts = useMemo(() => bankAccounts.map((a) => ({ value: a.id, label: `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}` })), [bankAccounts])
+  const bookOpts = useMemo(() => books.map((b) => ({ value: b.id, label: `${b.cheque_book_no} (${b.available_count} left)` })), [books])
+  const accountOpts = useMemo(() => accountOptions.map((a) => ({ value: a.id, label: `${a.code ? `${a.code} — ` : ''}${a.name}` })), [accountOptions])
+  const journalOpts = useMemo(() => lookups.journals.map((j) => ({ value: j.id, label: `${j.code ? `${j.code} — ` : ''}${j.name}` })), [lookups.journals])
+  const costCenterOpts = useMemo(() => lookups.costCenters.map((c) => ({ value: c.id, label: c.cost_center_name })), [lookups.costCenters])
+  const projectOpts = useMemo(() => lookups.projects.map((p) => ({ value: p.id, label: p.project_name || p.name || p.id })), [lookups.projects])
+  const subsidiaryOpts = useMemo(() => lookups.subsidiaries.map((s) => ({ value: s.id, label: s.display_name || s.code || s.id })), [lookups.subsidiaries])
+
   return (
     <Modal show={show} onHide={onHide} size="lg" centered>
       <Modal.Header closeButton>
@@ -194,22 +203,30 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
           <Row>
             <Col md={6}>
               <Form.Group className="mb-3">
-                <Form.Label>Bank Account <span className="text-danger">*</span></Form.Label>
-                <Form.Select value={form.bank_account} onChange={(e) => change('bank_account', e.target.value)} isInvalid={!!errors.bank_account}>
-                  <option value="">-- Select --</option>
-                  {bankAccounts.map((a) => <option key={a.id} value={a.id}>{a.account_number || a.account_name || a.id}{a.bank_name ? ` — ${a.bank_name}` : ''}</option>)}
-                </Form.Select>
-                <Form.Control.Feedback type="invalid">{errors.bank_account}</Form.Control.Feedback>
+                <UniversalSearchableDropdown
+                  label="Bank Account"
+                  required
+                  options={bankAccountOpts}
+                  value={form.bank_account}
+                  onChange={(e) => change('bank_account', e.target.value)}
+                  placeholder="Select bank account..."
+                  showIcon={false}
+                  isInvalid={!!errors.bank_account}
+                />
+                {errors.bank_account && <div className="text-danger small mt-1">{errors.bank_account}</div>}
               </Form.Group>
             </Col>
             {issued && (
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Cheque Book</Form.Label>
-                  <Form.Select value={form.cheque_book} onChange={(e) => change('cheque_book', e.target.value)}>
-                    <option value="">-- Manual number --</option>
-                    {books.map((b) => <option key={b.id} value={b.id}>{b.cheque_book_no} ({b.available_count} left)</option>)}
-                  </Form.Select>
+                  <UniversalSearchableDropdown
+                    label="Cheque Book"
+                    options={bookOpts}
+                    value={form.cheque_book}
+                    onChange={(e) => change('cheque_book', e.target.value)}
+                    placeholder="-- Manual number --"
+                    showIcon={false}
+                  />
                   <Form.Text className="text-muted">Picking a book auto-draws the next available leaf.</Form.Text>
                 </Form.Group>
               </Col>
@@ -268,22 +285,32 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
           <Row>
             <Col md={6}>
               <Form.Group className="mb-3">
-                <Form.Label>Account Head <span className="text-danger">*</span></Form.Label>
-                <Form.Select value={form.account} onChange={(e) => change('account', e.target.value)} isInvalid={!!errors.account}>
-                  <option value="">-- Select GL account --</option>
-                  {accountOptions.map((a) => <option key={a.id} value={a.id}>{a.code ? `${a.code} — ` : ''}{a.name}</option>)}
-                </Form.Select>
-                <Form.Control.Feedback type="invalid">{errors.account}</Form.Control.Feedback>
+                <UniversalSearchableDropdown
+                  label="Account Head"
+                  required
+                  options={accountOpts}
+                  value={form.account}
+                  onChange={(e) => change('account', e.target.value)}
+                  placeholder="Select GL account..."
+                  showIcon={false}
+                  isInvalid={!!errors.account}
+                />
+                {errors.account && <div className="text-danger small mt-1">{errors.account}</div>}
               </Form.Group>
             </Col>
             <Col md={6}>
               <Form.Group className="mb-3">
-                <Form.Label>Journal <span className="text-danger">*</span></Form.Label>
-                <Form.Select value={form.journal_type} onChange={(e) => change('journal_type', e.target.value)} isInvalid={!!errors.journal_type}>
-                  <option value="">-- Select journal --</option>
-                  {lookups.journals.map((j) => <option key={j.id} value={j.id}>{j.code ? `${j.code} — ` : ''}{j.name}</option>)}
-                </Form.Select>
-                <Form.Control.Feedback type="invalid">{errors.journal_type}</Form.Control.Feedback>
+                <UniversalSearchableDropdown
+                  label="Journal"
+                  required
+                  options={journalOpts}
+                  value={form.journal_type}
+                  onChange={(e) => change('journal_type', e.target.value)}
+                  placeholder="Select journal..."
+                  showIcon={false}
+                  isInvalid={!!errors.journal_type}
+                />
+                {errors.journal_type && <div className="text-danger small mt-1">{errors.journal_type}</div>}
               </Form.Group>
             </Col>
           </Row>
@@ -291,31 +318,44 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
           <Row>
             <Col md={4}>
               <Form.Group className="mb-3">
-                <Form.Label>Cost Center <span className="text-danger">*</span></Form.Label>
-                <Form.Select value={form.cost_center} onChange={(e) => change('cost_center', e.target.value)} isInvalid={!!errors.cost_center}>
-                  <option value="">-- Select --</option>
-                  {lookups.costCenters.map((c) => <option key={c.id} value={c.id}>{c.cost_center_name}</option>)}
-                </Form.Select>
-                <Form.Control.Feedback type="invalid">{errors.cost_center}</Form.Control.Feedback>
+                <UniversalSearchableDropdown
+                  label="Cost Center"
+                  required
+                  options={costCenterOpts}
+                  value={form.cost_center}
+                  onChange={(e) => change('cost_center', e.target.value)}
+                  placeholder="Select cost center..."
+                  showIcon={false}
+                  isInvalid={!!errors.cost_center}
+                />
+                {errors.cost_center && <div className="text-danger small mt-1">{errors.cost_center}</div>}
               </Form.Group>
             </Col>
             <Col md={4}>
               <Form.Group className="mb-3">
-                <Form.Label>Project <span className="text-danger">*</span></Form.Label>
-                <Form.Select value={form.project} onChange={(e) => change('project', e.target.value)} isInvalid={!!errors.project}>
-                  <option value="">-- Select --</option>
-                  {lookups.projects.map((p) => <option key={p.id} value={p.id}>{p.project_name || p.name || p.id}</option>)}
-                </Form.Select>
-                <Form.Control.Feedback type="invalid">{errors.project}</Form.Control.Feedback>
+                <UniversalSearchableDropdown
+                  label="Project"
+                  required
+                  options={projectOpts}
+                  value={form.project}
+                  onChange={(e) => change('project', e.target.value)}
+                  placeholder="Select project..."
+                  showIcon={false}
+                  isInvalid={!!errors.project}
+                />
+                {errors.project && <div className="text-danger small mt-1">{errors.project}</div>}
               </Form.Group>
             </Col>
             <Col md={4}>
               <Form.Group className="mb-3">
-                <Form.Label>Subsidiary (subledger)</Form.Label>
-                <Form.Select value={form.subsidiary_entity} onChange={(e) => change('subsidiary_entity', e.target.value)}>
-                  <option value="">-- None --</option>
-                  {lookups.subsidiaries.map((s) => <option key={s.id} value={s.id}>{s.display_name || s.code || s.id}</option>)}
-                </Form.Select>
+                <UniversalSearchableDropdown
+                  label="Subsidiary (subledger)"
+                  options={subsidiaryOpts}
+                  value={form.subsidiary_entity}
+                  onChange={(e) => change('subsidiary_entity', e.target.value)}
+                  placeholder="-- None --"
+                  showIcon={false}
+                />
               </Form.Group>
             </Col>
           </Row>

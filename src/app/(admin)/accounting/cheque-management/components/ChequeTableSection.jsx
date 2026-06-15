@@ -1,7 +1,11 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Badge, Button, Dropdown } from 'react-bootstrap'
+import { Badge, Button, Card, CardHeader, CardBody, Dropdown, Form, InputGroup, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import DataTablePanel from '../../accounting-configuration/shared/DataTablePanel'
+import TableView from '@/components/TableView'
+import PaginationBar from '@/components/PaginationBar'
+import FilterContainer from '@/components/FilterContainer'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { useChequeTableConfig } from '../hooks/useChequeTableConfig'
 import ChequeModal from '../modals/ChequeModal'
 import ChequeActionModal from '../modals/ChequeActionModal'
 import ChequeDetailModal from '../modals/ChequeDetailModal'
@@ -122,116 +126,141 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     else runSimpleAction(cheque, act.key)
   }
 
-  const columns = [
-    { key: 'cheque_number', header: 'Cheque No', render: (r) => <strong>{r.cheque_number}</strong> },
-    {
-      key: 'direction', header: 'Direction',
-      render: (r) => <Badge bg={r.direction === 'ISSUED' ? 'primary' : 'info'}>{r.direction_display || r.direction}</Badge>,
-    },
-    { key: 'bank_account_number', header: 'Bank A/C', render: (r) => r.bank_account_number || '—' },
-    { key: 'party', header: 'Payee / Drawer', render: (r) => r.payee_name || r.drawer_name || '—' },
-    { key: 'amount', header: 'Amount', render: (r) => <span className="fw-semibold">{fmt(r.amount)}</span> },
-    { key: 'cheque_date', header: 'Cheque Date' },
-    {
-      key: 'status', header: 'Status',
-      render: (r) => (
-        <Badge bg={STATUS_COLORS[r.status] || 'secondary'}>
-          {r.status_display || r.status}{r.is_post_dated ? ' · PDC' : ''}
-        </Badge>
-      ),
-    },
-    {
-      key: 'actions', header: 'Actions', style: { width: 220 },
-      render: (r) => {
-        const acts = uiPermissions.canUpdate ? allowedActions(r) : []
-        return (
-          <div className="d-flex gap-1 flex-wrap">
-            <Button variant="soft-secondary" size="sm" title="View" onClick={() => setDetailId(r.id)}>
-              <IconifyIcon icon="solar:eye-broken" />
-            </Button>
-            {r.direction === 'ISSUED' && r.status !== 'CANCELLED' && (
-              <Button variant="soft-info" size="sm" title={(r.print_count || 0) > 0 ? 'Reprint' : 'Print'} onClick={() => openPrint(r)}>
-                <IconifyIcon icon="solar:printer-broken" />
-              </Button>
-            )}
-            {uiPermissions.canUpdate && isEditable(r) && (
-              <Button variant="soft-primary" size="sm" title="Edit" disabled={busy} onClick={() => openEdit(r)}>
-                <IconifyIcon icon="solar:pen-2-broken" />
-              </Button>
-            )}
-            {acts.slice(0, 3).map((a) => (
-              <Button key={a.key} variant={a.variant} size="sm" title={a.label} disabled={busy}
-                onClick={() => handleAction(r, a)}>
-                <IconifyIcon icon={a.icon} />
-              </Button>
-            ))}
-            {acts.length > 3 && (
-              <Dropdown>
-                <Dropdown.Toggle variant="soft-secondary" size="sm" className="btn-icon" />
-                <Dropdown.Menu align="end">
-                  {acts.slice(3).map((a) => (
-                    <Dropdown.Item key={a.key} disabled={busy} onClick={() => handleAction(r, a)}>
-                      <IconifyIcon icon={a.icon} className="me-2" />{a.label}
-                    </Dropdown.Item>
-                  ))}
-                </Dropdown.Menu>
-              </Dropdown>
-            )}
-          </div>
-        )
-      },
-    },
-  ]
+  const columns = useChequeTableConfig({
+    uiPermissions,
+    busy,
+    setDetailId,
+    openPrint,
+    openEdit,
+    isEditable,
+    handleAction,
+  })
+
+  const activeFilters = (direction ? 1 : 0) + (status ? 1 : 0)
 
   return (
     <>
-      {/* secondary filter row */}
-      <div className="px-3 pt-3 d-flex gap-2 flex-wrap align-items-center">
-        <select className="form-select form-select-sm w-auto" value={direction} onChange={(e) => setDirection(e.target.value)}>
-          <option value="">All directions</option>
-          {DIRECTIONS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-        </select>
-        {!isPdc && (
-          <select className="form-select form-select-sm w-auto" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">All statuses</option>
-            {CHEQUE_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
-        )}
-        {isPdc && <Badge bg="info" className="ms-1">Showing un-cleared post-dated cheques</Badge>}
+      <div className="px-3 pt-3">
+        <FilterContainer activeFilterCount={activeFilters}>
+          <Row className="g-2 align-items-end">
+            <Col md={3}>
+              <UniversalSearchableDropdown
+                label="Direction"
+                options={DIRECTIONS}
+                value={direction}
+                onChange={(e) => setDirection(e.target.value)}
+                placeholder="All directions"
+                showIcon={false}
+              />
+            </Col>
+            {!isPdc && (
+              <Col md={3}>
+                <UniversalSearchableDropdown
+                  label="Status"
+                  options={CHEQUE_STATUSES}
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  placeholder="All statuses"
+                  showIcon={false}
+                />
+              </Col>
+            )}
+            {isPdc && (
+              <Col md={6}>
+                <Badge bg="info" className="p-2 w-100 text-start">
+                  <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                  Showing un-cleared post-dated cheques
+                </Badge>
+              </Col>
+            )}
+          </Row>
+        </FilterContainer>
       </div>
 
-      <DataTablePanel
-        loading={loading}
-        items={filtered}
-        columns={columns}
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Search by cheque no, party or bank A/C…"
-        canCreate={uiPermissions.canCreate && !isPdc}
-        emptyIcon="solar:bill-list-broken"
-        emptyTitle={isPdc ? 'No post-dated cheques' : 'No cheques'}
-        emptySubtitle={isPdc ? 'Post-dated cheques awaiting their due date appear here.' : 'Record issued or received cheques to track them through clearing.'}
-        footerNote={`Showing ${filtered.length}${isPdc ? '' : ` of ${pagination.totalRecords}`} cheque(s)`}
-        pagination={isPdc ? null : pagination}
-        pageSize={pageSize}
-        onPageChange={setPage}
-        onPageSizeChange={setPageSize}
-        rightActions={!isPdc && uiPermissions.canCreate ? (
-          <Dropdown>
-            <Dropdown.Toggle variant="primary">
-              <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Cheque
-            </Dropdown.Toggle>
-            <Dropdown.Menu align="end">
-              <Dropdown.Item onClick={() => openCreate('ISSUED')}>
-                <IconifyIcon icon="solar:arrow-right-up-broken" className="me-2" />Issued (outgoing)
-              </Dropdown.Item>
-              <Dropdown.Item onClick={() => openCreate('RECEIVED')}>
-                <IconifyIcon icon="solar:arrow-left-down-broken" className="me-2" />Received (incoming)
-              </Dropdown.Item>
-            </Dropdown.Menu>
-          </Dropdown>
-        ) : null}
-      />
+      <div className="px-3 pb-3">
+        <Card className="border mb-2">
+          <CardHeader className="py-2 border-bottom">
+            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+              <small className="text-muted">
+                {companyId && !loading && (
+                  <>
+                    Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                    <span className="fw-semibold text-dark">{pagination.totalPage}</span>
+                    {pagination.totalRecords > 0 && (
+                      <>
+                        {' '}-{' '}
+                        <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
+                        {pagination.totalRecords !== 1 ? 's' : ''}
+                      </>
+                    )}
+                  </>
+                )}
+              </small>
+
+              <div className="d-flex gap-2 align-items-center">
+                <div style={{ maxWidth: 350, width: '100%' }}>
+                  <InputGroup size="sm">
+                    <InputGroup.Text className="bg-light border-end-0">
+                      <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                    </InputGroup.Text>
+                    <Form.Control
+                      className="border-start-0 bg-light"
+                      placeholder="Search by cheque no, party or bank A/C…"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                    {search && (
+                      <Button variant="outline-secondary" size="sm" onClick={() => setSearch('')}>
+                        <IconifyIcon icon="solar:close-circle-broken" />
+                      </Button>
+                    )}
+                  </InputGroup>
+                </div>
+
+                {!isPdc && uiPermissions.canCreate && (
+                  <Dropdown>
+                    <Dropdown.Toggle variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center">
+                      <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Cheque
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu align="end">
+                      <Dropdown.Item onClick={() => openCreate('ISSUED')}>
+                        <IconifyIcon icon="solar:arrow-right-up-broken" className="me-2" />Issued (outgoing)
+                      </Dropdown.Item>
+                      <Dropdown.Item onClick={() => openCreate('RECEIVED')}>
+                        <IconifyIcon icon="solar:arrow-left-down-broken" className="me-2" />Received (incoming)
+                      </Dropdown.Item>
+                    </Dropdown.Menu>
+                  </Dropdown>
+                )}
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardBody className="p-0">
+            <TableView
+              data={filtered}
+              columns={columns}
+              loading={loading}
+              emptyText={isPdc ? 'No post-dated cheques' : 'No cheques'}
+              onRowClick={(r) => setDetailId(r.id)}
+              rowClassName={() => 'cursor-pointer'}
+              srStartsFrom={Number((pagination.currentPage - 1) * pageSize)}
+            />
+
+            {!isPdc && !loading && pagination.totalPage > 0 && (
+              <div className="p-3 border-top">
+                <PaginationBar
+                  info={pagination}
+                  onPage={setPage}
+                  pageSize={pageSize}
+                  onPageSizeChange={(sz) => { setPageSize(sz); setPage(1) }}
+                  disabled={loading}
+                />
+              </div>
+            )}
+          </CardBody>
+        </Card>
+      </div>
 
       <ChequeModal
         show={showModal || !!editCheque}
