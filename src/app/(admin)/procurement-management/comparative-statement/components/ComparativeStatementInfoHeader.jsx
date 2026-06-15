@@ -183,18 +183,25 @@ const ComparativeStatementInfoHeader = ({ record, can, onBack, onSubmit, onReDra
             </small>
             <div className="d-flex flex-wrap gap-2">
               {supplier_summary.map((summary) => (
-                <div key={summary.supplier_id} className="d-flex align-items-center bg-light border rounded px-2.5 py-1.5 fs-13">
-                  <IconifyIcon icon="solar:cup-first-bold" className="text-success me-1.5 fs-16" />
-                  <span className="fw-semibold text-dark me-1">{summary.supplier_name}</span>
-                  <span className="text-muted mx-1">
-                    ({summary.total_awarded_lines} {summary.total_awarded_lines === 1 ? 'item' : 'items'})
+                <div
+                  key={summary.supplier_id}
+                  className="d-flex align-items-center bg-white border border-light-subtle rounded-pill p-1 ps-2 pe-1 shadow-sm gap-2"
+                >
+                  <span className="d-flex align-items-center justify-content-center bg-success-subtle text-success rounded-circle" style={{ width: '24px', height: '24px', minWidth: '24px' }}>
+                    <IconifyIcon icon="solar:cup-first-bold-duotone" className="fs-14" />
                   </span>
+                  <span className="fw-semibold text-dark fs-13 text-truncate" style={{ maxWidth: '180px' }} title={summary.supplier_name}>
+                    {summary.supplier_name}
+                  </span>
+                  <Badge bg="light" text="dark" className="border font-monospace fs-10 px-2 py-1 rounded-pill">
+                    {summary.total_awarded_lines} {summary.total_awarded_lines === 1 ? 'item' : 'items'}
+                  </Badge>
                   {(summary.purchase_order_no || summary.po_no || summary.purchase_order) && (
-                    <Badge bg="info-subtle" className="text-info border border-info-subtle ms-2 font-monospace fs-11 px-2 py-1">
+                    <Badge bg="info-subtle" className="text-info border border-info-subtle font-monospace fs-10 px-2 py-1 rounded-pill">
                       PO: {summary.purchase_order_no || summary.po_no || summary.purchase_order}
                     </Badge>
                   )}
-                  <Badge bg="success-subtle" className="text-success ms-1.5 font-monospace fs-12 px-2 py-1 border border-success-subtle">
+                  <Badge bg="success-subtle" className="text-success font-monospace fs-12 px-3 py-1.5 border border-success-subtle rounded-pill fw-bold">
                     {Number(summary.awarded_grand_total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </Badge>
                 </div>
