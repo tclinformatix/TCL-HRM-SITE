@@ -71,6 +71,7 @@ export const usePurchaseOrderTableConfig = ({
       {
         key: 'expected_delivery_date',
         label: 'Expected Delivery',
+        align: 'center',
         render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
       },
       {

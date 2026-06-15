@@ -33,6 +33,7 @@ export const useRfqTableConfig = ({
       {
         key: 'deadline',
         label: 'Deadline',
+        align: 'center',
         render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
       },
       {

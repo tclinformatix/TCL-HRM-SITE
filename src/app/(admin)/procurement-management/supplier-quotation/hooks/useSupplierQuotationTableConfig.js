@@ -74,6 +74,7 @@ export const useSupplierQuotationTableConfig = ({
       {
         key: 'created_at',
         label: 'Created At',
+        align: 'center',
         render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
       },
        {
