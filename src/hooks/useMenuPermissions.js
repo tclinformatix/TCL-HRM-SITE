@@ -17,7 +17,11 @@ const PUBLIC_MENU_ITEMS = [
     'accounting-reports', //Remove 'accounting-reports' from PUBLIC_MENU_ITEMS in useMenuPermissions.js. in production
     // TEMP (dev): expose Bank Management without a role grant. Remove for production
     // once the `bank-management` feature permission is assigned to the appropriate roles.
-    'bank-management'
+    'bank-management',
+    'cheque-management',
+    'electronic-banking',
+    'cash-management',
+    'bank-reconciliation',
 ];
 
 export const useMenuPermissions = () => {

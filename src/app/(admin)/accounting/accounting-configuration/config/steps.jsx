@@ -32,11 +32,10 @@ import FiscalPeriodTab from '../components/FiscalPeriodTab';
 import TaxCodeStep from '../steps/tax-code/TaxCodeStep';
 import SubLedgerPolicyStep from '../steps/subledger/SubLedgerPolicyStep';
 import SubsidiaryEntityStep from '../steps/subsidiary/SubsidiaryEntityStep';
+import CostCenterStep from '../steps/cost-center/CostCenterStep';
 import ModuleGLStep from '../steps/module-gl/ModuleGLStep';
 import { procurementConfigApi, treasuryConfigApi } from '../utils/moduleGLApi';
-
-// Placeholder body for steps wired in later phases
-import ComingSoon from '../shared/ComingSoon';
+import { costCenterApi } from '../utils/costCenterApi';
 
 export { toArray } from '../shared/normalize';
 import { toArray } from '../shared/normalize';
@@ -231,17 +230,22 @@ export const STEPS = [
         title: 'Cost Centers',
         description: 'Required on every journal line for profitability analysis.',
         icon: 'solar:pie-chart-2-broken',
-        pending: true,
         permissionFeature: 'accounting-configuration',
         permissionAction: 'view',
-        Component: () => (
-            <ComingSoon
-                title="Cost Centers"
-                backendPending
-                note="A cost center API needs to be added to the ERP backend before this can be configured."
-            />
-        ),
-        getStatus: async () => ({ status: 'pending', summary: 'Backend not implemented yet' }),
+        Component: CostCenterStep,
+        getStatus: async (cid, utilData) => {
+            if (utilData && utilData.statistics && utilData.statistics.cost_centers_count != null) {
+                const count = utilData.statistics.cost_centers_count ?? 0;
+                return count > 0
+                    ? { status: 'configured', summary: `${count} cost center${count === 1 ? '' : 's'}` }
+                    : { status: 'not-started', summary: 'No cost centers' };
+            }
+            const res = await costCenterApi.getAll(cid);
+            const list = toArray(res?.data ?? res?.results ?? res);
+            return list.length
+                ? { status: 'configured', summary: `${list.length} cost center${list.length === 1 ? '' : 's'}` }
+                : { status: 'not-started', summary: 'No cost centers' };
+        },
     },
     {
         key: 'subledger-policy',

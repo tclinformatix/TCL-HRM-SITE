@@ -1,0 +1,100 @@
+import { useState, useEffect } from 'react'
+import { Modal, Button, Form, Spinner, Alert, Row, Col } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import ChequePreview from '../components/ChequePreview'
+import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
+
+/**
+ * Preview + first print of a cheque. Shows the overlay fields positioned on a
+ * scaled cheque outline, then prints the real overlay PDF.
+ */
+const ChequePrintModal = ({ cheque, templates = [], onHide, onPrinted, showAlert }) => {
+  const [templateId, setTemplateId] = useState('')
+  const [preview, setPreview] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [printing, setPrinting] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!cheque) { setPreview(null); setError(''); return }
+    const def = templates.find((t) => t.is_default) || templates[0]
+    setTemplateId(def?.id || '')
+  }, [cheque]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!cheque) return
+    ;(async () => {
+      try {
+        setLoading(true); setError('')
+        const data = await chequePrintApi.cheque.preview(cheque.id, templateId || undefined)
+        setPreview(data)
+      } catch (e) {
+        setError(e.message); setPreview(null)
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [cheque, templateId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const doPrint = async () => {
+    try {
+      setPrinting(true); setError('')
+      const blob = await chequePrintApi.cheque.print(cheque.id, templateId || undefined)
+      openPdfBlob(blob)
+      showAlert?.('Cheque sent to printer', 'success')
+      onPrinted?.()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setPrinting(false)
+    }
+  }
+
+  const alreadyPrinted = (cheque?.print_count || 0) > 0
+
+  return (
+    <Modal show={!!cheque} onHide={onHide} size="lg" centered>
+      <Modal.Header closeButton>
+        <Modal.Title><IconifyIcon icon="solar:printer-broken" className="me-2" />Print Cheque {cheque ? `#${cheque.cheque_number}` : ''}</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        {error && <Alert variant="danger">{error}</Alert>}
+        {alreadyPrinted && (
+          <Alert variant="warning" className="py-2">
+            This cheque was already printed ({cheque.print_count}×). Use <strong>Reprint</strong> from the row actions (a reason is required).
+          </Alert>
+        )}
+        <Row className="g-2 align-items-end mb-3">
+          <Col md={8}>
+            <Form.Label className="small text-muted mb-1">Template</Form.Label>
+            <Form.Select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+              <option value="">Auto (bank / company default)</option>
+              {templates.map((t) => <option key={t.id} value={t.id}>{t.name}{t.is_default ? ' (default)' : ''}{t.bank_name ? ` — ${t.bank_name}` : ''}</option>)}
+            </Form.Select>
+          </Col>
+        </Row>
+
+        <div className="d-flex justify-content-start bg-light-subtle p-2 rounded" style={{ overflow: 'auto' }}>
+          {loading ? (
+            <div className="py-5"><Spinner animation="border" variant="primary" /></div>
+          ) : preview ? (
+            <ChequePreview page={preview} fields={preview.fields} />
+          ) : (
+            <p className="text-muted py-4 mb-0">No preview available. Configure a print template first.</p>
+          )}
+        </div>
+        <p className="text-muted small mt-2 mb-0">
+          The preview shows where the variable fields land on your pre-printed cheque. Use a template’s calibration / test-print to align with your printer.
+        </p>
+      </Modal.Body>
+      <Modal.Footer>
+        <Button variant="secondary" onClick={onHide} disabled={printing}>Close</Button>
+        <Button variant="primary" onClick={doPrint} disabled={printing || alreadyPrinted || !preview}>
+          {printing ? <><Spinner animation="border" size="sm" className="me-1" />Printing…</> : <><IconifyIcon icon="solar:printer-broken" className="me-1" />Print</>}
+        </Button>
+      </Modal.Footer>
+    </Modal>
+  )
+}
+
+export default ChequePrintModal

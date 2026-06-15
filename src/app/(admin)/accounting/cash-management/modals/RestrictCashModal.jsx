@@ -1,0 +1,84 @@
+import { useState, useEffect } from 'react'
+import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { cashApi } from '../utils/cashApi'
+
+const empty = { bank_account: '', amount: '', reason: '', release_date: '' }
+
+/** Tag part of a bank account's balance as restricted (reduces available cash). */
+const RestrictCashModal = ({ show, bankAccounts = [], onHide, onSaved, showAlert }) => {
+  const [form, setForm] = useState(empty)
+  const [errors, setErrors] = useState({})
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => { if (show) { setForm(empty); setErrors({}); setError('') } }, [show])
+
+  const change = (f, v) => {
+    setForm((p) => ({ ...p, [f]: v }))
+    if (errors[f]) setErrors((p) => { const n = { ...p }; delete n[f]; return n })
+  }
+
+  const submit = async (e) => {
+    e.preventDefault()
+    const er = {}
+    if (!form.bank_account) er.bank_account = 'Required'
+    if (form.amount === '' || Number(form.amount) <= 0) er.amount = 'Enter a positive amount'
+    setErrors(er)
+    if (Object.keys(er).length) return
+    try {
+      setSubmitting(true); setError('')
+      await cashApi.restrict({ ...form, amount: Number(form.amount), release_date: form.release_date || null })
+      showAlert?.('Restricted cash tag created', 'success')
+      onSaved?.()
+    } catch (err) { setError(err.message) } finally { setSubmitting(false) }
+  }
+
+  return (
+    <Modal show={show} onHide={onHide} centered>
+      <Modal.Header closeButton>
+        <Modal.Title><IconifyIcon icon="solar:lock-keyhole-broken" className="me-2" />Restrict Cash</Modal.Title>
+      </Modal.Header>
+      <Form onSubmit={submit}>
+        <Modal.Body>
+          {error && <Alert variant="danger">{error}</Alert>}
+          <Form.Group className="mb-3">
+            <Form.Label>Bank Account <span className="text-danger">*</span></Form.Label>
+            <Form.Select value={form.bank_account} onChange={(e) => change('bank_account', e.target.value)} isInvalid={!!errors.bank_account}>
+              <option value="">-- Select --</option>
+              {bankAccounts.map((a) => <option key={a.id} value={a.id}>{a.account_number || a.account_name || a.id}</option>)}
+            </Form.Select>
+            <Form.Control.Feedback type="invalid">{errors.bank_account}</Form.Control.Feedback>
+          </Form.Group>
+          <Row>
+            <Col md={6}>
+              <Form.Group className="mb-3">
+                <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
+                <Form.Control type="number" step="0.01" min="0" value={form.amount} onChange={(e) => change('amount', e.target.value)} isInvalid={!!errors.amount} />
+                <Form.Control.Feedback type="invalid">{errors.amount}</Form.Control.Feedback>
+              </Form.Group>
+            </Col>
+            <Col md={6}>
+              <Form.Group className="mb-3">
+                <Form.Label>Release date</Form.Label>
+                <Form.Control type="date" value={form.release_date} onChange={(e) => change('release_date', e.target.value)} />
+              </Form.Group>
+            </Col>
+          </Row>
+          <Form.Group>
+            <Form.Label>Reason</Form.Label>
+            <Form.Control as="textarea" rows={2} value={form.reason} onChange={(e) => change('reason', e.target.value)} placeholder="e.g., lien / escrow / fixed deposit hold" />
+          </Form.Group>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={submitting}>
+            {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : 'Restrict'}
+          </Button>
+        </Modal.Footer>
+      </Form>
+    </Modal>
+  )
+}
+
+export default RestrictCashModal
