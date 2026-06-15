@@ -394,17 +394,17 @@ const SupplierQuotationDetailsPage = () => {
                   </h5>
 
                   <Row className="gy-3">
-                    <Col sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Quotation Number</span>
                       <span className="fw-semibold font-monospace">{record.quotation_no || '—'}</span>
                     </Col>
 
-                    <Col sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">RFQ Number</span>
                       <span className="text-dark fw-semibold font-monospace">{record.rfq_no || '—'}</span>
                     </Col>
 
-                    <Col sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Supplier</span>
                       <span className="text-dark fw-medium">
                         {record.supplier_name || '—'}
@@ -413,7 +413,7 @@ const SupplierQuotationDetailsPage = () => {
                     </Col>
 
                     {record.quotation_currency_code && (
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Currency</span>
                         <span className="text-dark fw-medium">
                           {record.quotation_currency_code}
@@ -423,62 +423,62 @@ const SupplierQuotationDetailsPage = () => {
                     )}
 
                     {record.quotation_date && (
-                      <Col sm={4}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Quotation Date</span>
                         <span className="text-dark fw-medium">{new Date(record.quotation_date).toLocaleDateString('en-GB')}</span>
                       </Col>
                     )}
 
                     {record.validity_date && (
-                      <Col sm={4}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Validity Date</span>
                         <span className="text-dark fw-medium">{new Date(record.validity_date).toLocaleDateString('en-GB')}</span>
                       </Col>
                     )}
 
                     {record.proposed_delivery_date && (
-                      <Col sm={4}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Proposed Delivery Date</span>
                         <span className="text-dark fw-medium">{new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')}</span>
                       </Col>
                     )}
 
                     {record.delivery_terms && (
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Delivery Terms</span>
                         <span className="text-dark fw-medium">{record.delivery_terms}</span>
                       </Col>
                     )}
 
                     {record.payment_terms && (
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Payment Terms</span>
                         <span className="text-dark fw-medium">{record.payment_terms}</span>
                       </Col>
                     )}
 
-                    <Col sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Created By</span>
                       <span className="text-dark fw-medium">
                         {record.created_by_name || '—'} ({record.created_by || '—'})
                       </span>
                     </Col>
 
-                    <Col sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Created At</span>
                       <span className="text-dark fw-medium">{record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}</span>
                     </Col>
 
                     {record.submitted_by && (
                       <>
-                        <Col sm={6}>
+                        <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Submitted By</span>
                           <span className="text-dark fw-medium">
                             {record.submitted_by_name || '—'} ({record.submitted_by || '—'})
                           </span>
                         </Col>
 
-                        <Col sm={6}>
+                        <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Submitted At</span>
                           <span className="text-dark fw-medium">
                             {record.submitted_at ? new Date(record.submitted_at).toLocaleString('en-GB') : '—'}
