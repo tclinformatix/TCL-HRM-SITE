@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { Badge, Button } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { Badge } from 'react-bootstrap'
 
 export const useChequeBookTableConfig = ({
   uiPermissions,
@@ -8,34 +7,83 @@ export const useChequeBookTableConfig = ({
   setEditBook,
   setBookToClose,
 }) => {
-  return useMemo(
+  const columns = useMemo(
     () => [
-      { key: 'cheque_book_no', label: 'Book No', underlineOnHover: true, render: (v, r) => <strong>{r.cheque_book_no}</strong> },
-      { key: 'prefix', label: 'Prefix', render: (v, r) => r.prefix || '—' },
-      { key: 'range', label: 'Page Range', render: (v, r) => `${r.first_page_number} – ${r.last_page_number}` },
-      { key: 'available_count', label: 'Available', align: 'center', render: (v, r) => <Badge bg={r.available_count > 0 ? 'success' : 'secondary'}>{r.available_count}/{r.leaf_count}</Badge> },
-      { key: 'status', label: 'Status', align: 'center', render: (v, r) => <Badge bg={r.status === 'ACTIVE' ? 'success' : 'secondary'}>{r.status}</Badge> },
       {
-        key: 'actions', label: 'Actions', align: 'end',
+        key: 'cheque_book_no',
+        label: 'Book No',
+        underlineOnHover: true,
+        render: (v, r) => <strong>{r.cheque_book_no}</strong>,
+      },
+      {
+        key: 'prefix',
+        label: 'Prefix',
+        render: (v, r) => r.prefix || '—',
+      },
+      {
+        key: 'range',
+        label: 'Page Range',
+        render: (v, r) => `${r.first_page_number} – ${r.last_page_number}`,
+      },
+      {
+        key: 'available_count',
+        label: 'Available',
+        align: 'end',
         render: (v, r) => (
-          <div className="d-flex gap-1 justify-content-end" onClick={(e) => e.stopPropagation()}>
-            <Button variant="soft-secondary" size="sm" title="Leaves" onClick={() => setLeavesBook(r)}>
-              <IconifyIcon icon="solar:list-broken" />
-            </Button>
-            {uiPermissions.canUpdate && (
-              <Button variant="soft-primary" size="sm" title="Edit" onClick={() => setEditBook(r)}>
-                <IconifyIcon icon="solar:pen-2-broken" />
-              </Button>
-            )}
-            {uiPermissions.canUpdate && r.status === 'ACTIVE' && (
-              <Button variant="soft-danger" size="sm" title="Close book" onClick={() => setBookToClose(r)}>
-                <IconifyIcon icon="solar:lock-keyhole-broken" />
-              </Button>
-            )}
-          </div>
+          <span className="fw-semibold">
+            {r.available_count}/{r.leaf_count}
+          </span>
         ),
       },
+      {
+        key: 'status',
+        label: 'Status',
+        align: 'center',
+        render: (v, r) => {
+          const statusVal = r.status || ''
+          const formatted = statusVal.charAt(0).toUpperCase() + statusVal.slice(1).toLowerCase()
+          return (
+            <Badge bg={r.status === 'ACTIVE' ? 'success' : 'secondary'} className="fw-semibold">
+              {formatted}
+            </Badge>
+          )
+        },
+      },
     ],
-    [uiPermissions, setLeavesBook, setEditBook, setBookToClose]
+    [],
   )
+
+  const actions = useMemo(
+    () => [
+      {
+        key: 'leaves',
+        label: 'Leaves',
+        icon: 'solar:list-broken',
+        variant: 'soft-secondary',
+        visible: true,
+        onClick: (r) => setLeavesBook(r),
+      },
+      {
+        key: 'edit',
+        label: 'Edit',
+        icon: 'solar:pen-2-broken',
+        variant: 'soft-primary',
+        visible: uiPermissions.canUpdate,
+        onClick: (r) => setEditBook(r),
+      },
+      {
+        key: 'close',
+        label: 'Close book',
+        icon: 'solar:lock-keyhole-broken',
+        variant: 'soft-danger',
+        visible: uiPermissions.canUpdate,
+        visibleWhen: (r) => r.status === 'ACTIVE',
+        onClick: (r) => setBookToClose(r),
+      },
+    ],
+    [uiPermissions, setLeavesBook, setEditBook, setBookToClose],
+  )
+
+  return { columns, actions }
 }
+

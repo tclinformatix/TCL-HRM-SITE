@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup, Modal, Spinner, Row, Col } from 'react-bootstrap'
+import { Badge, Card, CardHeader, CardBody, Form, InputGroup, Modal, Spinner, Row, Col } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import FilterContainer from '@/components/FilterContainer'
@@ -70,7 +71,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
     }
   }
 
-  const columns = useChequeBookTableConfig({
+  const { columns, actions } = useChequeBookTableConfig({
     uiPermissions,
     setLeavesBook,
     setEditBook,
@@ -93,6 +94,22 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
               />
             </Col>
           </Row>
+          {uiPermissions.canCreate && (
+            <Row className="mt-2">
+              <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    setEditBook(null)
+                    setShowModal(true)
+                  }}
+                >
+                  <IconifyIcon icon="solar:plus-broken" className="me-1" /> Add Cheque Book
+                </Button>
+              </Col>
+            </Row>
+          )}
         </FilterContainer>
       </div>
 
@@ -101,24 +118,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
           <CardHeader className="py-2 border-bottom">
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <small className="text-muted">Showing {filtered.length} cheque book(s)</small>
-
-              <div className="d-flex gap-2 align-items-center">
-                <TableSearch value={search} onChange={setSearch} placeholder="Search by Book No, Name or Prefix…" />
-
-                {uiPermissions.canCreate && (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    style={{ height: 32 }}
-                    className="d-inline-flex align-items-center justify-content-center"
-                    onClick={() => {
-                      setEditBook(null)
-                      setShowModal(true)
-                    }}>
-                    <IconifyIcon icon="solar:plus-broken" className="me-1" /> Add Cheque Book
-                  </Button>
-                )}
-              </div>
+              <TableSearch value={search} onChange={setSearch} placeholder="Search by Book Number, Book Name, Prefix" />
             </div>
           </CardHeader>
 
@@ -126,6 +126,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
             <TableView
               data={filtered}
               columns={columns}
+              actions={actions}
               loading={loading}
               emptyText={bankAccount ? 'No cheque books found.' : 'Pick a bank account above to view cheque books.'}
               onRowClick={(r) => setLeavesBook(r)}
