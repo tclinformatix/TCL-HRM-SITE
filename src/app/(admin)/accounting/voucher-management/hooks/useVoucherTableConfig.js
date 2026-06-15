@@ -23,34 +23,42 @@ export const useVoucherTableConfig = ({
       {
         key: 'date',
         label: 'Date',
-        render: (v) => (v ? new Date(v).toLocaleDateString() : '—'),
+        align: 'center',
+        render: (v) => (v ? new Date(v).toLocaleDateString('en-GB') : '—'),
       },
       {
         key: 'journal_name',
         label: 'Voucher Type',
+        align: 'center',
         render: (v, r) => <small className="text-muted">{v || r.journal_code || '—'}</small>,
       },
       {
         key: 'period_name',
         label: 'Period',
+        align: 'center',
         render: (v) => <small className="text-muted">{v || '—'}</small>,
-      },
-      {
-        key: 'status',
-        label: 'Status',
-        render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v}</Badge>,
       },
       {
         key: 'total_debit',
         label: 'Debit',
         align: 'end',
-        render: (v) => fmt(v),
+        render: (v) => <span className="font-monospace">{fmt(v)}</span>,
       },
       {
         key: 'total_credit',
         label: 'Credit',
         align: 'end',
-        render: (v) => fmt(v),
+        render: (v) => <span className="font-monospace">{fmt(v)}</span>,
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        align: 'center',
+        render: (v) => (
+          <Badge bg={STATUS_COLORS[v] ?? 'secondary'} className="text-capitalize fw-semibold">
+            {String(v || '').toLowerCase()}
+          </Badge>
+        ),
       },
     ],
     [],

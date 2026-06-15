@@ -16,21 +16,25 @@ export const useFxRateTableConfig = ({
         {
             key: 'from_currency_code',
             label: 'From Currency',
-            render: (value) => <Badge bg="primary">{value}</Badge>
+            align: 'center',
+            render: (value) => <Badge bg="primary" className="fw-semibold">{value}</Badge>
         },
         {
             key: 'to_currency_code',
             label: 'To Currency',
-            render: (value) => <Badge bg="info">{value}</Badge>
+            align: 'center',
+            render: (value) => <Badge bg="info" className="fw-semibold">{value}</Badge>
         },
         {
             key: 'rate',
             label: 'Exchange Rate',
-            render: (value) => <span className="fw-bold">{formatFxRate(value)}</span>
+            align: 'end',
+            render: (value) => <span className="fw-bold font-monospace">{formatFxRate(value)}</span>
         },
         {
             key: 'date',
             label: 'Date',
+            align: 'center',
             render: (value) => <span>{formatDate(value)}</span>
         }
     ], []);

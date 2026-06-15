@@ -12,6 +12,8 @@ export const useVoucherTypeTableConfig = ({
         {
             key: 'code',
             label: 'Code',
+            align: 'center',
+            render: (value) => <span className="font-monospace">{value || '—'}</span>
         },
         {
             key: 'name',
@@ -26,10 +28,11 @@ export const useVoucherTypeTableConfig = ({
         {
             key: 'category',
             label: 'Type',
+            align: 'center',
             render: (value, record) => (
                 <Badge
                     bg="primary"
-                    className="bg-opacity-10 text-primary fw-normal"
+                    className="bg-opacity-10 text-primary fw-semibold text-decoration-underline"
                     style={{ cursor: 'pointer' }}
                     onClick={(e) => {
                         e.stopPropagation();
@@ -48,6 +51,7 @@ export const useVoucherTypeTableConfig = ({
         {
             key: 'default_currency_name',
             label: 'Currency',
+            align: 'center',
         }
     ], [selectedCompany]);
 

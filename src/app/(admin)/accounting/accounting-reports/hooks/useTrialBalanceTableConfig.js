@@ -5,7 +5,7 @@ import { formatAmount } from '@/utils/numberFormatter'
 export const useTrialBalanceTableConfig = () => {
   const columns = useMemo(
     () => [
-      { key: 'code', label: 'Account Code', render: (v) => <span className="fw-semibold">{v || '—'}</span> },
+      { key: 'code', label: 'Account Code', render: (v) => <span className="fw-semibold font-monospace">{v || '—'}</span> },
       {
         key: 'name',
         label: 'Account Name',
@@ -24,10 +24,10 @@ export const useTrialBalanceTableConfig = () => {
           </span>
         ),
       },
-      { key: 'opening', label: 'Opening', align: 'end', render: (v) => formatAmount(v) },
-      { key: 'debit', label: 'Debit', align: 'end', render: (v) => formatAmount(v) },
-      { key: 'credit', label: 'Credit', align: 'end', render: (v) => formatAmount(v) },
-      { key: 'closing', label: 'Closing', align: 'end', render: (v) => <span className="fw-semibold">{formatAmount(v)}</span> },
+      { key: 'opening', label: 'Opening', align: 'end', render: (v) => <span className="font-monospace">{formatAmount(v)}</span> },
+      { key: 'debit', label: 'Debit', align: 'end', render: (v) => <span className="font-monospace">{formatAmount(v)}</span> },
+      { key: 'credit', label: 'Credit', align: 'end', render: (v) => <span className="font-monospace">{formatAmount(v)}</span> },
+      { key: 'closing', label: 'Closing', align: 'end', render: (v) => <span className="fw-semibold font-monospace">{formatAmount(v)}</span> },
     ],
     [],
   )

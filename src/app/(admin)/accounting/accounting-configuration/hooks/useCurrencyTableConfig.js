@@ -12,7 +12,8 @@ export const useCurrencyTableConfig = ({
         {
             key: 'code',
             label: 'Code',
-            render: (value) => <Badge bg="primary">{value}</Badge>
+            align: 'center',
+            render: (value) => <Badge bg="primary" className="fw-semibold">{value}</Badge>
         },
         {
             key: 'name',
@@ -22,12 +23,14 @@ export const useCurrencyTableConfig = ({
         {
             key: 'symbol',
             label: 'Symbol',
+            align: 'center',
             render: (value) => <span className="fw-bold">{value}</span>
         },
         {
             key: 'precision',
             label: 'Precision',
-            render: (value) => <span>{value} decimals</span>
+            align: 'center',
+            render: (value) => <span><strong className="font-monospace">{value}</strong> decimals</span>
         }
     ], []);
 

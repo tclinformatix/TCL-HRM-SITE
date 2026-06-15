@@ -13,21 +13,21 @@ export const useFiscalPeriodTableConfig = ({
     const getStatusBadge = (fiscalPeriod) => {
         if (fiscalPeriod.status) {
             if (fiscalPeriod.status === 'CLOSED') {
-                return <Badge bg="secondary">Closed</Badge>;
+                return <Badge bg="secondary" className="fw-semibold">Closed</Badge>;
             }
             if (fiscalPeriod.status === 'OPEN') {
-                return <Badge bg="success">Open</Badge>;
+                return <Badge bg="success" className="fw-semibold">Open</Badge>;
             }
-            return <Badge bg="info">{fiscalPeriod.status}</Badge>;
+            return <Badge bg="info" className="fw-semibold">{fiscalPeriod.status}</Badge>;
         }
 
         if (fiscalPeriod.is_closed) {
-            return <Badge bg="secondary">Closed</Badge>;
+            return <Badge bg="secondary" className="fw-semibold">Closed</Badge>;
         }
         if (fiscalPeriod.is_active) {
-            return <Badge bg="success">Active</Badge>;
+            return <Badge bg="success" className="fw-semibold">Active</Badge>;
         }
-        return <Badge bg="info">Inactive</Badge>;
+        return <Badge bg="info" className="fw-semibold">Inactive</Badge>;
     };
 
     const columns = useMemo(() => [
@@ -51,16 +51,19 @@ export const useFiscalPeriodTableConfig = ({
         {
             key: 'start_date',
             label: 'Start Date',
+            align: 'center',
             render: (value) => <span>{formatDate(value)}</span>
         },
         {
             key: 'end_date',
             label: 'End Date',
+            align: 'center',
             render: (value) => <span>{formatDate(value)}</span>
         },
         {
             key: 'duration',
             label: 'Duration',
+            align: 'center',
             render: (value, row) => {
                 const startDate = new Date(row.start_date);
                 const endDate = new Date(row.end_date);
@@ -71,6 +74,7 @@ export const useFiscalPeriodTableConfig = ({
         {
             key: 'status',
             label: 'Status',
+            align: 'center',
             render: (value, row) => getStatusBadge(row)
         }
     ], [utilityData]);

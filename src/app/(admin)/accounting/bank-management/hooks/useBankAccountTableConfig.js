@@ -15,11 +15,34 @@ export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeSta
           </span>
         ),
       },
-      { key: 'account_number', label: 'Number', render: (v) => <small className="text-muted">{v}</small> },
+      {
+        key: 'account_number',
+        label: 'Number',
+        render: (v) => <small className="text-muted font-monospace">{v}</small>,
+      },
       { key: 'bank_name', label: 'Bank', render: (v) => v || '—' },
-      { key: 'account_type_display', label: 'Type', render: (v) => <small>{v || '—'}</small> },
-      { key: 'currency_code', label: 'Currency', render: (v) => v || '—' },
-      { key: 'status', label: 'Status', render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v}</Badge> },
+      {
+        key: 'account_type_display',
+        label: 'Type',
+        align: 'center',
+        render: (v) => <small>{v || '—'}</small>,
+      },
+      {
+        key: 'currency_code',
+        label: 'Currency',
+        align: 'center',
+        render: (v) => v || '—',
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        align: 'center',
+        render: (v) => (
+          <Badge bg={STATUS_COLORS[v] ?? 'secondary'} className="text-capitalize fw-semibold">
+            {String(v || '').toLowerCase()}
+          </Badge>
+        ),
+      },
     ],
     [openEdit],
   )

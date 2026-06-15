@@ -18,7 +18,16 @@ export const useBankTableConfig = ({ openEdit, onManageBranches, uiPermissions }
       { key: 'short_name', label: 'Short Name', render: (v) => v || '—' },
       { key: 'swift_code', label: 'SWIFT', render: (v) => <small className="text-muted">{v || '—'}</small> },
       { key: 'country', label: 'Country', render: (v) => v || '—' },
-      { key: 'status', label: 'Status', render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v}</Badge> },
+      {
+        key: 'status',
+        label: 'Status',
+        align: 'center',
+        render: (v) => (
+          <Badge bg={STATUS_COLORS[v] ?? 'secondary'} className="text-capitalize fw-semibold">
+            {String(v || '').toLowerCase()}
+          </Badge>
+        ),
+      },
     ],
     [],
   )
