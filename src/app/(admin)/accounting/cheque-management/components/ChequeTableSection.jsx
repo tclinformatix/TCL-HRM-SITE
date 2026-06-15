@@ -58,7 +58,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   }, [search])
 
   const fetchData = useCallback(async () => {
-    if (!companyId) return
+    if (!companyId || companyId === 'undefined' || companyId === 'null') return
     try {
       setLoading(true)
       if (isPdc) {

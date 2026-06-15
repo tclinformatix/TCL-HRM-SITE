@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup } from 'react-bootstrap'
+import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import TableSearch from '@/components/TableSearch'
@@ -23,7 +23,7 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
   const [busy, setBusy] = useState(false)
 
   const fetchData = useCallback(async () => {
-    if (!companyId) return
+    if (!companyId || companyId === 'undefined' || companyId === 'null') return
     try {
       setLoading(true)
       const [res, bankRes] = await Promise.all([
@@ -74,6 +74,15 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
   return (
     <>
       <div className="p-3">
+        {uiPermissions.canCreate && (
+          <Row className="mb-2">
+            <Col className="d-flex justify-content-end">
+              <Button variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center" onClick={() => { setEditing(null); setShowModal(true) }}>
+                <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Template
+              </Button>
+            </Col>
+          </Row>
+        )}
         <Card className="border mb-2">
           <CardHeader className="py-2 border-bottom">
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
@@ -87,12 +96,6 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
                   onChange={setSearch}
                   placeholder="Search Templates…"
                 />
-
-                {uiPermissions.canCreate && (
-                  <Button variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center" onClick={() => { setEditing(null); setShowModal(true) }}>
-                    <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Template
-                  </Button>
-                )}
               </div>
             </div>
           </CardHeader>

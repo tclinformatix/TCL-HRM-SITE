@@ -53,7 +53,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
   }, [searchText, patchUrl, searchParams])
 
   const fetchData = useCallback(async () => {
-    if (!companyId) return
+    if (!companyId || companyId === 'undefined' || companyId === 'null') return
     try {
       setLoading(true)
       const res = await chequeApi.books.fetch({

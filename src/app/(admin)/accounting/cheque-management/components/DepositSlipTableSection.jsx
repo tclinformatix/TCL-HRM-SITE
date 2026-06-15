@@ -38,7 +38,7 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
   }, [searchText, patchUrl, searchParams])
 
   const fetchData = useCallback(async () => {
-    if (!companyId) return
+    if (!companyId || companyId === 'undefined' || companyId === 'null') return
     try {
       setLoading(true)
       const res = await chequeApi.slips.fetch({
