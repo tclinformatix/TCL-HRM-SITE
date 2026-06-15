@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react'
 import { Modal, Button, Form, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
+import { toArray } from '../utils/helper'
 
 /** Reprint a previously-printed cheque. A reason is mandatory and audit-logged. */
-const ChequeReprintModal = ({ cheque, templates = [], onHide, onReprinted, showAlert }) => {
+const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
+  const [templates, setTemplates] = useState([])
   const [reason, setReason] = useState('')
   const [templateId, setTemplateId] = useState('')
   const [busy, setBusy] = useState(false)
@@ -13,8 +15,22 @@ const ChequeReprintModal = ({ cheque, templates = [], onHide, onReprinted, showA
   useEffect(() => {
     if (cheque) {
       setReason(''); setError('')
-      const def = templates.find((t) => t.is_default) || templates[0]
-      setTemplateId(def?.id || '')
+      const companyId = cheque.company_id || cheque.company
+      if (companyId) {
+        chequePrintApi.templates.fetch(companyId)
+          .then((res) => {
+            const fetched = toArray(res?.data ?? res?.results ?? res)
+            setTemplates(fetched)
+            const def = fetched.find((t) => t.is_default) || fetched[0]
+            setTemplateId(def?.id || '')
+          })
+          .catch((e) => {
+            setTemplates([])
+            setError(e.message)
+          })
+      }
+    } else {
+      setTemplates([])
     }
   }, [cheque]) // eslint-disable-line react-hooks/exhaustive-deps
 

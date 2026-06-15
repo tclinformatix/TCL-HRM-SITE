@@ -3,12 +3,14 @@ import { Modal, Button, Form, Spinner, Alert, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import ChequePreview from '../components/ChequePreview'
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
+import { toArray } from '../utils/helper'
 
 /**
  * Preview + first print of a cheque. Shows the overlay fields positioned on a
  * scaled cheque outline, then prints the real overlay PDF.
  */
-const ChequePrintModal = ({ cheque, templates = [], onHide, onPrinted, showAlert }) => {
+const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
+  const [templates, setTemplates] = useState([])
   const [templateId, setTemplateId] = useState('')
   const [preview, setPreview] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -16,9 +18,27 @@ const ChequePrintModal = ({ cheque, templates = [], onHide, onPrinted, showAlert
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!cheque) { setPreview(null); setError(''); return }
-    const def = templates.find((t) => t.is_default) || templates[0]
-    setTemplateId(def?.id || '')
+    if (!cheque) {
+      setPreview(null)
+      setError('')
+      setTemplates([])
+      return
+    }
+
+    const companyId = cheque.company_id || cheque.company
+    if (companyId) {
+      chequePrintApi.templates.fetch(companyId)
+        .then((res) => {
+          const fetched = toArray(res?.data ?? res?.results ?? res)
+          setTemplates(fetched)
+          const def = fetched.find((t) => t.is_default) || fetched[0]
+          setTemplateId(def?.id || '')
+        })
+        .catch((e) => {
+          setTemplates([])
+          setError(e.message)
+        })
+    }
   }, [cheque]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

@@ -13,7 +13,6 @@ import ChequeDetailModal from '../modals/ChequeDetailModal'
 import ChequePrintModal from '../modals/ChequePrintModal'
 import ChequeReprintModal from '../modals/ChequeReprintModal'
 import { chequeApi } from '../utils/chequeApi'
-import { chequePrintApi } from '../utils/chequePrintApi'
 import { toArray, parsePagination, fmt, STATUS_COLORS, DIRECTIONS, CHEQUE_STATUSES } from '../utils/helper'
 
 /**
@@ -42,7 +41,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [detailId, setDetailId] = useState(null)
   const [printCheque, setPrintCheque] = useState(null)
   const [reprintCheque, setReprintCheque] = useState(null)
-  const [templates, setTemplates] = useState([])
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -83,13 +81,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   useEffect(() => { setPage(1) }, [companyId, bankAccount, direction, status, debouncedSearch])
   useEffect(() => { if (uiPermissions.canView) fetchData() }, [fetchData, uiPermissions.canView])
 
-  // Templates power the print/reprint dialogs (loaded once per company).
-  useEffect(() => {
-    if (!companyId) return
-    chequePrintApi.templates.fetch(companyId)
-      .then((res) => setTemplates(toArray(res?.data ?? res?.results ?? res)))
-      .catch(() => setTemplates([]))
-  }, [companyId])
+
 
   const openPrint = (cheque) => {
     if ((cheque.print_count || 0) > 0) setReprintCheque(cheque)
@@ -298,7 +290,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
       <ChequePrintModal
         cheque={printCheque}
-        templates={templates}
         onHide={() => setPrintCheque(null)}
         onPrinted={() => { setPrintCheque(null); fetchData() }}
         showAlert={showAlert}
@@ -306,7 +297,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
       <ChequeReprintModal
         cheque={reprintCheque}
-        templates={templates}
         onHide={() => setReprintCheque(null)}
         onReprinted={() => { setReprintCheque(null); fetchData() }}
         showAlert={showAlert}
