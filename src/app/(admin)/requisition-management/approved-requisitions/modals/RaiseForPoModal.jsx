@@ -172,8 +172,8 @@ const RaiseForPoModal = ({
                       </th>
                       <th className="text-muted ps-2" style={{ width: 40 }}>#</th>
                       <th>Item Name</th>
-                      <th className="text-end" style={{ width: 100 }}>Qty</th>
-                      <th className="text-end" style={{ width: 110 }}>Est. Price</th>
+                      <th className="text-end" style={{ width: 100 }}>Requisition Quantity</th>
+                      <th className="text-end" style={{ width: 110 }}>Unit Price</th>
                       <th className="text-end pe-2" style={{ width: 120 }}>Total</th>
                     </tr>
                   </thead>
@@ -196,7 +196,7 @@ const RaiseForPoModal = ({
                         </td>
                         <td className="text-muted ps-2">{idx + 1}</td>
                         <td className="fw-medium text-dark text-wrap">{item.item_name || '—'}</td>
-                        <td className="text-end text-nowrap">{item.requisition_quantity ?? '0'} {item.unit_name || ''}</td>
+                        <td className="text-end text-nowrap">{item.requisition_quantity ?? '0'} </td>
                         <td className="text-end text-nowrap">৳{item.unit_price ? Number(item.unit_price).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}</td>
                         <td className="text-end pe-2 fw-semibold text-nowrap">৳{item.line_total ? Number(item.line_total).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}</td>
                       </tr>
