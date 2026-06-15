@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -31,10 +30,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
   const isEdit = !!cheque
   const issued = (cheque?.direction ?? direction) === 'ISSUED'
 
-  const searchParams = useSearchParams()
-  const searchBankParam = searchParams.get('bank') || searchParams.get('bank_account') || ''
-
-  const [form, setForm] = useState(() => emptyForm(defaultBankAccount || searchBankParam))
+  const [form, setForm] = useState(() => emptyForm(defaultBankAccount))
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -65,10 +61,10 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         remarks: cheque.remarks || '',
       })
     } else {
-      setForm(emptyForm(defaultBankAccount || searchBankParam || ''))
+      setForm(emptyForm(defaultBankAccount || ''))
     }
     setErrors({}); setError('')
-  }, [show, cheque, isEdit, defaultBankAccount, searchBankParam])
+  }, [show, cheque, isEdit, defaultBankAccount])
 
   // Load all lookup data from cheque utils endpoint
   useEffect(() => {

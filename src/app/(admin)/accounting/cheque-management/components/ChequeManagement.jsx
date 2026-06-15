@@ -1,11 +1,9 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { Tab, Nav, Row, Col, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
-import useUrlFilter from '@/hooks/useUrlFilter'
 import useTabState from '@/hooks/useTabState'
 import FilterContainer from '@/components/FilterContainer'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -19,20 +17,17 @@ import { toArray, toOpt } from '../utils/helper'
 /**
  * Cheque Management shell — a complete, self-contained treasury module.
  * Tabs: Cheque Register · PDC Register · Cheque Books · Deposit Slips.
- * The selected company (`?company=` UUID id) and bank account are shared by all
- * tabs so a user can pivot between related records without losing context.
+ * The selected company and bank account are shared by all tabs so a user can
+ * pivot between related records without losing context.
  */
 const ChequeManagement = ({ uiPermissions, showAlert }) => {
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
-
   const [companies, setCompanies] = useState([])
   const [bankAccounts, setBankAccounts] = useState([])
   const [initLoading, setInitLoading] = useState(true)
   const [activeTab, setActiveTab] = useTabState('tab', 'register')
 
-  const companyId = searchParams.get('company') || ''
-  const bankAccount = searchParams.get('bank') || ''
+  const [companyId, setCompanyId] = useState('')
+  const [bankAccount, setBankAccount] = useState('')
 
   // Load companies once.
   useEffect(() => {
@@ -41,9 +36,8 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
         const data = await chequeApi.lookups.companies()
         const list = toArray(data?.companies)
         setCompanies(list)
-        const current = searchParams.get('company')
-        if (!current || !list.some((c) => String(c.id) === String(current))) {
-          if (list[0]?.id) patchUrl({ company: String(list[0].id) })
+        if (list[0]?.id) {
+          setCompanyId(String(list[0].id))
         }
       } catch (err) {
         showAlert(err.message || 'Failed to load companies', 'danger')
@@ -72,8 +66,13 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
     [bankAccounts],
   )
 
-  const onCompany = useCallback((value) => patchUrl({ company: value, bank: '' }), [patchUrl])
-  const onBank = useCallback((value) => patchUrl({ bank: value }), [patchUrl])
+  const onCompany = useCallback((value) => {
+    setCompanyId(value)
+    setBankAccount('')
+  }, [])
+  const onBank = useCallback((value) => {
+    setBankAccount(value)
+  }, [])
 
   if (initLoading) {
     return <LoadingComponent subName="Accounting" title="Cheque Management" message="Loading companies…" />
