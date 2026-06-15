@@ -169,7 +169,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
   const accountOpts = useMemo(() => accountOptions.map((a) => ({ value: a.id, label: `${a.code ? `${a.code} — ` : ''}${a.name}` })), [accountOptions])
   const journalOpts = useMemo(() => lookups.journals.map((j) => ({ value: j.id, label: `${j.code ? `${j.code} — ` : ''}${j.name}` })), [lookups.journals])
   const costCenterOpts = useMemo(() => lookups.costCenters.map((c) => ({ value: c.id, label: c.cost_center_name })), [lookups.costCenters])
-  const projectOpts = useMemo(() => lookups.projects.map((p) => ({ value: p.id, label: p.project_name || p.name || p.id })), [lookups.projects])
+  const projectOpts = useMemo(() => lookups.projects.map((p) => ({ value: p.project_code || p.id, label: p.project_name || p.name || p.project_code || p.id })), [lookups.projects])
   const subsidiaryOpts = useMemo(() => lookups.subsidiaries.map((s) => ({ value: s.id, label: s.display_name || s.code || s.id })), [lookups.subsidiaries])
 
   return (
