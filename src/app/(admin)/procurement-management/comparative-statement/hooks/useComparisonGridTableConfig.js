@@ -39,10 +39,16 @@ export const useComparisonGridTableConfig = ({ record, can, setActiveAwardLine, 
 
       let unit = '0'
       let total = '0'
+      let vat = 0
+      let ait = 0
+      let disc = 0
 
       if (typeof priceInfo === 'object') {
         unit = priceInfo.unit_price || priceInfo.rate || priceInfo.price || '0'
         total = priceInfo.line_total || priceInfo.total_price || priceInfo.total || '0'
+        vat = Number(priceInfo.vat_pct || priceInfo.vat_percentage || 0)
+        ait = Number(priceInfo.ait_pct || priceInfo.ait_percentage || 0)
+        disc = Number(priceInfo.discount || 0)
       } else {
         unit = priceInfo
         total = String(Number(priceInfo) * Number(row.quantity || 0))
@@ -50,29 +56,74 @@ export const useComparisonGridTableConfig = ({ record, can, setActiveAwardLine, 
 
       const formattedUnit = Number(unit).toLocaleString('en-US', {
         minimumFractionDigits: 2,
-        maximumFractionDigits: 3,
+        maximumFractionDigits: 2,
       })
       const formattedTotal = Number(total).toLocaleString('en-US', {
         minimumFractionDigits: 2,
-        maximumFractionDigits: 3,
+        maximumFractionDigits: 2,
       })
 
       const cheapestSupplierId = getCheapestSupplierId(row)
       const isCheapest = cheapestSupplierId === quotation.supplier_id
 
+      const isAwarded = row.current_award && String(row.current_award.awarded_to_supplier_id || row.current_award.supplier_id || '') === String(quotation.supplier_id)
+
+      let borderClass = 'border-transparent'
+      let bgStyle = {}
+      if (isAwarded) {
+        borderClass = 'border-primary'
+        bgStyle = { backgroundColor: 'rgba(59, 130, 246, 0.08)' }
+      } else if (isCheapest) {
+        borderClass = 'border-success'
+        bgStyle = { backgroundColor: 'rgba(25, 135, 84, 0.08)' }
+      } else {
+        borderClass = 'border-light-subtle'
+        bgStyle = { backgroundColor: '#fdfdfd' }
+      }
+
       return (
         <div
-          className={`p-2 rounded-2 d-flex flex-column align-items-stretch gap-1 border ${isCheapest ? 'border-success' : 'border-transparent'}`}
-          style={isCheapest ? { backgroundColor: 'rgba(25, 135, 84, 0.08)' } : {}}>
+          className={`p-2 rounded border ${borderClass} d-flex flex-column align-items-stretch gap-1`}
+          style={{ ...bgStyle, minWidth: '150px' }}>
           <div className="d-flex align-items-center justify-content-between gap-1">
-            <span className={`fs-13 fw-semibold ${isCheapest ? 'text-success' : 'text-dark'}`}>Unit: {formattedUnit}</span>
-            {isCheapest && (
-              <Badge bg="success" className="text-white fs-10 px-1 py-0.5 fw-medium">
+            <span className={`fs-13 fw-bold ${isAwarded ? 'text-primary' : isCheapest ? 'text-success' : 'text-dark'}`}>
+              Tk. {formattedUnit}
+            </span>
+            {isAwarded ? (
+              <Badge bg="primary" className="text-white fs-10 px-1.5 py-0.5 fw-semibold d-flex align-items-center gap-0.5">
+                <IconifyIcon icon="solar:cup-first-bold" className="fs-11" />
+                Awarded
+              </Badge>
+            ) : isCheapest ? (
+              <Badge bg="success" className="text-white fs-10 px-1.5 py-0.5 fw-semibold">
                 Lowest
               </Badge>
-            )}
+            ) : null}
           </div>
-          <small className="text-muted fs-11">Total: {formattedTotal}</small>
+          <div className="d-flex justify-content-between align-items-center text-muted fs-11">
+            <span>Total:</span>
+            <span className="fw-semibold text-dark">Tk. {formattedTotal}</span>
+          </div>
+
+          {(vat > 0 || ait > 0 || disc > 0) && (
+            <div className="d-flex flex-wrap gap-1 mt-1 border-top pt-1 align-items-center" style={{ borderColor: 'rgba(0,0,0,0.05)' }}>
+              {vat > 0 && (
+                <Badge bg="info-subtle" className="text-info fs-9 px-1 py-0.5 border border-info-subtle fw-medium">
+                  VAT {vat}%
+                </Badge>
+              )}
+              {ait > 0 && (
+                <Badge bg="warning-subtle" className="text-warning fs-9 px-1 py-0.5 border border-warning-subtle fw-medium">
+                  AIT {ait}%
+                </Badge>
+              )}
+              {disc > 0 && (
+                <Badge bg="danger-subtle" className="text-danger fs-9 px-1 py-0.5 border border-danger-subtle fw-medium">
+                  Discount: Tk. {Number(disc).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </Badge>
+              )}
+            </div>
+          )}
         </div>
       )
     },
@@ -89,15 +140,15 @@ export const useComparisonGridTableConfig = ({ record, can, setActiveAwardLine, 
         label: 'L.No',
         width: '50px',
         align: 'center',
-        render: (val, row) => <span className="fw-semibold text-muted">{row.line_no}</span>,
+        render: (val, row) => <span className="fw-semibold text-muted font-monospace">{row.line_no}</span>,
       },
       {
         key: 'item_name',
         label: 'Item Name',
         underlineOnHover: true,
-        width: '140px',
+        width: '180px',
         render: (val, row) => (
-          <span className="fw-medium text-dark text-wrap" style={{ whiteSpace: 'normal' }}>
+          <span className="fw-semibold text-dark text-wrap fs-13" style={{ whiteSpace: 'normal' }}>
             {row.item_name}
           </span>
         ),
@@ -105,10 +156,10 @@ export const useComparisonGridTableConfig = ({ record, can, setActiveAwardLine, 
       {
         key: 'quantity',
         label: 'Quantity',
-        width: '80px',
+        width: '90px',
         align: 'end',
         render: (val, row) => (
-          <span className="fw-semibold text-dark">
+          <span className="fw-bold text-dark font-monospace">
             {Number(row.quantity).toLocaleString('en-US', {
               minimumFractionDigits: 0,
               maximumFractionDigits: 3,
@@ -124,13 +175,15 @@ export const useComparisonGridTableConfig = ({ record, can, setActiveAwardLine, 
         key: `supplier_${q.id}`,
         label: (
           <div className="d-flex flex-column align-items-center justify-content-center p-1 text-center">
-            <span className="text-dark fw-bold fs-13">{q.supplier_name}</span>
-            <span className="badge bg-secondary-subtle text-secondary fs-9 py-0.5 px-2 mt-1 border border-secondary-subtle">
-              Total: {Number(q.grand_total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <span className="text-primary fw-bold fs-12 text-uppercase text-truncate" style={{ maxWidth: '140px', letterSpacing: '0.03em' }} title={q.supplier_name}>
+              {q.supplier_name}
             </span>
+            <Badge bg="primary-subtle" className="text-primary fs-10 py-1 px-2 mt-1 fw-semibold border border-primary-subtle">
+              Total: Tk. {Number(q.grand_total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </Badge>
           </div>
         ),
-        minWidth: '150px',
+        minWidth: '170px',
         render: (val, row) => renderPriceInfo(row, q.id, q),
       })
     })
@@ -139,7 +192,7 @@ export const useComparisonGridTableConfig = ({ record, can, setActiveAwardLine, 
     cols.push({
       key: 'award_supplier',
       label: 'Award To',
-      minWidth: '140px',
+      minWidth: '160px',
       align: 'center',
       render: (val, row) => {
         const isDraft = record?.comparison_status === 'DRAFT'

@@ -221,10 +221,10 @@ const ComparativeStatementDetailsPage = () => {
               onHistory={recordHistory.show}
             />
 
-            <Row className="gy-4">
+            <Row className="gy-3">
               {/* Separate Row: Compared Quotations Stat Cards */}
               {record.compared_quotations_info?.length > 0 && (
-                <Col xs={12} className="mt-4">
+                <Col xs={12} className="mt-3">
                   <div className={`d-flex justify-content-between align-items-center ${showSummary ? 'mb-3' : 'mb-2'}`}>
                     {showSummary ? (
                       <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
@@ -283,10 +283,10 @@ const ComparativeStatementDetailsPage = () => {
               )}
 
               {/* Bottom Row: The Comparison Grid */}
-              <Col xs={12} className="mt-4">
+              <Col xs={12} className="mt-3">
                 <Card className="border shadow-none">
-                  <CardBody className="p-4">
-                    <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                  <CardBody className="p-3">
+                    <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                       <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
                         <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
                         Comparison Grid
