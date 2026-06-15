@@ -1,8 +1,11 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Badge, Card, CardHeader, CardBody, Form, InputGroup, Modal, Spinner, Row, Col } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
+import PaginationBar from '@/components/PaginationBar'
 import FilterContainer from '@/components/FilterContainer'
 import TableSearch from '@/components/TableSearch'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -10,7 +13,7 @@ import { useChequeBookTableConfig } from '../hooks/useChequeBookTableConfig'
 import ChequeBookModal from '../modals/ChequeBookModal'
 import ChequeLeavesModal from '../modals/ChequeLeavesModal'
 import { chequeApi } from '../utils/chequeApi'
-import { toArray } from '../utils/helper'
+import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
 
 const BOOK_STATUSES = [
   { value: 'ACTIVE', label: 'Active' },
@@ -19,15 +22,35 @@ const BOOK_STATUSES = [
 
 /** Cheque books for the selected bank account (pick one in the scope bar). */
 const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermissions, showAlert }) => {
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+
+  const page = Number(searchParams.get('page') || '1')
+  const pageSize = Number(searchParams.get('page_size') || '20')
+  const statusFilter = searchParams.get('status') || ''
+  const searchParam = searchParams.get('search') || ''
+
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
+  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
+  const [searchText, setSearchText] = useState(searchParam)
+
   const [showModal, setShowModal] = useState(false)
   const [editBook, setEditBook] = useState(null)
   const [leavesBook, setLeavesBook] = useState(null)
   const [bookToClose, setBookToClose] = useState(null)
   const [busy, setBusy] = useState(false)
+
+  const setStatusFilter = useCallback((val) => patchUrl({ status: val, page: '1' }), [patchUrl])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
 
   const fetchData = useCallback(async () => {
     if (!companyId) return
@@ -36,26 +59,25 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
       const res = await chequeApi.books.fetch({
         bank_account: bankAccount || undefined,
         company_id: companyId,
+        status: statusFilter || undefined,
+        search: searchParam || undefined,
+        page,
+        page_size: pageSize,
       })
       setItems(toArray(res?.results ?? res?.data ?? res))
+      setPagination(parsePagination(res))
     } catch (e) {
       showAlert(`Failed to load cheque books: ${e.message}`, 'danger')
     } finally {
       setLoading(false)
     }
-  }, [bankAccount, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [companyId, bankAccount, statusFilter, searchParam, page, pageSize]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (uiPermissions.canView) fetchData()
   }, [fetchData, uiPermissions.canView])
 
-  const filtered = useMemo(() => {
-    let list = items
-    if (statusFilter) list = list.filter((b) => b.status === statusFilter)
-    const q = search.trim().toLowerCase()
-    if (q) list = list.filter((b) => [b.cheque_book_no, b.cheque_book_name, b.prefix].some((v) => v?.toLowerCase?.().includes(q)))
-    return list
-  }, [items, search, statusFilter])
+  const filtered = items
 
   const confirmClose = async () => {
     try {
@@ -117,8 +139,22 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
         <Card className="border mb-2">
           <CardHeader className="py-2 border-bottom">
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-              <small className="text-muted">Showing {filtered.length} cheque book(s)</small>
-              <TableSearch value={search} onChange={setSearch} placeholder="Search by Book Number, Book Name, Prefix" />
+              <small className="text-muted">
+                {companyId && !loading && (
+                  <>
+                    Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                    <span className="fw-semibold text-dark">{pagination.totalPage}</span>
+                    {pagination.totalRecords > 0 && (
+                      <>
+                        {' '}-{' '}
+                        <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
+                        {pagination.totalRecords !== 1 ? 's' : ''}
+                      </>
+                    )}
+                  </>
+                )}
+              </small>
+              <TableSearch value={searchText} onChange={setSearchText} placeholder="Search by Book Number, Book Name, Prefix" />
             </div>
           </CardHeader>
 
@@ -131,7 +167,20 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
               emptyText={bankAccount ? 'No cheque books found.' : 'Pick a bank account above to view cheque books.'}
               onRowClick={(r) => setLeavesBook(r)}
               rowClassName={() => 'cursor-pointer'}
+              srStartsFrom={Number((pagination.currentPage - 1) * pageSize)}
             />
+
+            {!loading && pagination.totalPage > 0 && (
+              <div className="p-3 border-top">
+                <PaginationBar
+                  info={pagination}
+                  onPage={(p) => patchUrl({ page: String(p) })}
+                  pageSize={pageSize}
+                  onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+                  disabled={loading}
+                />
+              </div>
+            )}
           </CardBody>
         </Card>
       </div>
