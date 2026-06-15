@@ -240,7 +240,7 @@ export const useSupplierQuotationDetailTableConfig = ({
       key: 'line_total',
       label: (
         <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
-          Line<br />Total
+          Total
         </div>
       ),
       align: 'end',

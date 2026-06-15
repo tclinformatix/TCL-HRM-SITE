@@ -385,8 +385,8 @@ const SupplierQuotationDetailsPage = () => {
         {record && (
           <Row className="gy-4">
             {/* Overview Card */}
-            <Col xl={8} lg={7} xs={12}>
-              <Card className="border shadow-none h-100">
+            <Col xs={12}>
+              <Card className="border shadow-none">
                 <CardBody className="p-4">
                   <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:info-circle-broken" className="text-primary fs-20" />
@@ -498,61 +498,7 @@ const SupplierQuotationDetailsPage = () => {
               </Card>
             </Col>
 
-            {/* Financial Summary Card */}
-            <Col xl={4} lg={5} xs={12}>
-              <Card className="border shadow-none h-100">
-                <CardBody className="p-4 d-flex flex-column justify-content-between">
-                  <div>
-                    <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
-                      <IconifyIcon icon="solar:banknote-broken" className="text-primary fs-20" />
-                      Summary
-                    </h5>
 
-                    <div className="d-flex flex-column gap-3 mb-4">
-                      <div className="d-flex justify-content-between align-items-center">
-                        <span className="text-muted small">Subtotal</span>
-                        <span className="text-dark fw-semibold">
-                          {Number(record.subtotal || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}
-                        </span>
-                      </div>
-
-                      <div className="d-flex justify-content-between align-items-center">
-                        <span className="text-muted small">VAT Amount ({Number(record.value_added_tax_percentage || 0).toFixed(2)}%)</span>
-                        <span className="text-dark fw-semibold">
-                          +{' '}
-                          {Number(record.value_added_tax_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}
-                        </span>
-                      </div>
-
-                      <div className="d-flex justify-content-between align-items-center">
-                        <span className="text-muted small">AIT Amount ({Number(record.advance_income_tax_percentage || 0).toFixed(2)}%)</span>
-                        <span className="text-dark fw-semibold">
-                          +{' '}
-                          {Number(record.advance_income_tax_amount || 0).toLocaleString('en-US', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 3,
-                          })}
-                        </span>
-                      </div>
-
-                      <div className="d-flex justify-content-between align-items-center border-bottom pb-2">
-                        <span className="text-muted small">Discount Amount</span>
-                        <span className="text-danger fw-semibold">
-                          - {Number(record.discount_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-light p-3 rounded d-flex justify-content-between align-items-center">
-                    <span className="text-dark fw-bold">Grand Total</span>
-                    <span className="text-primary fw-bold fs-18">
-                      {Number(record.grand_total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}
-                    </span>
-                  </div>
-                </CardBody>
-              </Card>
-            </Col>
 
             {/* Line Items Card */}
             {lineItemCan.view && (
@@ -594,6 +540,72 @@ const SupplierQuotationDetailsPage = () => {
                       showSerial={false}
                       bordered={true}
                       emptyText="No line items found for this supplier quotation."
+                      footerCells={[
+                        {
+                          content: <span className="fw-bold text-dark">Total</span>,
+                          colSpan: 5,
+                          align: 'end',
+                          className: 'pe-3',
+                        },
+                        {
+                          content: (
+                            <span className="fw-bold text-dark">
+                              {Number(record.subtotal || 0).toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 3,
+                              })}
+                            </span>
+                          ),
+                          align: 'end',
+                        },
+                        { content: '', align: 'end' },
+                        {
+                          content: (
+                            <span className="fw-semibold text-muted">
+                              {Number(record.value_added_tax_amount || 0).toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 3,
+                              })}
+                            </span>
+                          ),
+                          align: 'end',
+                        },
+                        { content: '', align: 'end' },
+                        {
+                          content: (
+                            <span className="fw-semibold text-muted">
+                              {Number(record.advance_income_tax_amount || 0).toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 3,
+                              })}
+                            </span>
+                          ),
+                          align: 'end',
+                        },
+                        {
+                          content: (
+                            <span className="fw-semibold text-muted">
+                              {Number(record.discount_amount || 0).toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 3,
+                              })}
+                            </span>
+                          ),
+                          align: 'end',
+                        },
+                        {
+                          content: (
+                            <span className="fw-bold text-primary">
+                              {Number(record.grand_total || 0).toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 3,
+                              })}
+                            </span>
+                          ),
+                          align: 'end',
+                        },
+                        { content: '', colSpan: 2 },
+                      ]}
                     />
                   </CardBody>
                 </Card>
