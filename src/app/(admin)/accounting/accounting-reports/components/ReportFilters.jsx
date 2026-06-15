@@ -80,8 +80,8 @@ const ReportFilters = ({
             ['end_date', 'Date To', endDate, { min: startDate || undefined }],
           ].map(([key, label, value, bounds]) => (
             <Col key={key} xs={6} sm={6} md={2} lg={2} className="d-flex">
-              <div className="w-100 d-flex flex-column h-100">
-                <Form.Label className="mb-1">{label}</Form.Label>
+              <div className="w-100 d-flex flex-column h-100 justify-content-end">
+                <Form.Label className="mb-2">{label}</Form.Label>
                 <Form.Control
                   type="date"
                   value={value}
@@ -89,7 +89,7 @@ const ReportFilters = ({
                   max={bounds.max}
                   onChange={(e) => onDateChange(key, e.target.value)}
                   disabled={!company}
-                  style={{ minHeight: 42 }}
+                  style={{ height: 38 }}
                 />
               </div>
             </Col>

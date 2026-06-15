@@ -1,7 +1,7 @@
 'use client'
 
-import React from 'react'
-import { Button, Card, CardBody, Col, Row } from 'react-bootstrap'
+import React, { useMemo } from 'react'
+import { Badge, Button, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
@@ -21,12 +21,32 @@ const MyAssetReturnRequestFilters = ({
   onCreateRequest,
   onOpenHistory,
 }) => {
+  const activeFilterCount = useMemo(() => {
+    return Object.entries(filters).filter(
+      ([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined
+    ).length
+  }, [filters])
+
   return (
-    <Card className="mb-3">
+    <Card className="mb-3 border">
+      <CardHeader className="py-2 border-bottom">
+        <div className="d-flex justify-content-between align-items-center">
+          <span className="fw-medium d-flex align-items-center gap-2">
+            <IconifyIcon icon="solar:filter-broken" className="fs-16" />
+            Filters
+            {activeFilterCount > 0 && (
+              <Badge bg="primary" pill>
+                {activeFilterCount}
+              </Badge>
+            )}
+          </span>
+        </div>
+      </CardHeader>
       <CardBody className="py-2">
-        <Row className="align-items-end g-2">
-          <Col xs={12} md={3}>
+        <Row className="g-2 align-items-stretch">
+          <Col xs={12} sm={6} md={3} className="d-flex">
             <UniversalSearchableDropdown
+              className="h-100 w-100 d-flex flex-column"
               label="Company"
               required
               options={companyOptions}
@@ -37,8 +57,9 @@ const MyAssetReturnRequestFilters = ({
             />
           </Col>
 
-          <Col xs={12} md={3}>
+          <Col xs={12} sm={6} md={3} className="d-flex">
             <UniversalSearchableDropdown
+              className="h-100 w-100 d-flex flex-column"
               label="Category"
               options={categoryOptions}
               value={filters.category_id}
@@ -49,8 +70,9 @@ const MyAssetReturnRequestFilters = ({
             />
           </Col>
 
-          <Col xs={12} md={3}>
+          <Col xs={12} sm={6} md={3} className="d-flex">
             <UniversalSearchableDropdown
+              className="h-100 w-100 d-flex flex-column"
               label="Sub Category"
               options={subCategoryOptions}
               value={filters.sub_category_id}
@@ -61,8 +83,9 @@ const MyAssetReturnRequestFilters = ({
             />
           </Col>
 
-          <Col xs={12} md={3}>
+          <Col xs={12} sm={6} md={3} className="d-flex">
             <UniversalSearchableDropdown
+              className="h-100 w-100 d-flex flex-column"
               label="Assignment"
               options={assignmentOptions}
               value={filters.assignment_id}
@@ -72,11 +95,10 @@ const MyAssetReturnRequestFilters = ({
               disabled={!company || !filters.sub_category_id}
             />
           </Col>
-        </Row>
 
-        <Row className="mt-1 g-2 align-items-end">
-          <Col xs={12} md={3}>
+          <Col xs={12} sm={6} md={3} className="d-flex">
             <UniversalSearchableDropdown
+              className="h-100 w-100 d-flex flex-column"
               label="Status"
               options={statusOptions}
               value={filters.status}
@@ -88,20 +110,40 @@ const MyAssetReturnRequestFilters = ({
           </Col>
         </Row>
 
-        <Row className="mt-1 g-2">
-          <Col xs={12} className="d-flex flex-wrap justify-content-start justify-content-lg-end gap-2 pb-1">
-            <Button variant="light" size="sm" className="text-nowrap" onClick={onResetFilter} disabled={!canResetFilter}>
-              <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
-            </Button>
-
+        <Row className="mt-2">
+          <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
             {canCreate && (
-              <Button variant="primary" size="sm" className="text-nowrap" onClick={onCreateRequest} disabled={!company}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Return Request
+              <Button
+                variant="primary"
+                size="sm"
+                className="d-inline-flex align-items-center gap-1"
+                onClick={onCreateRequest}
+                disabled={!company}
+                style={{ height: 38 }}
+              >
+                <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Return Request
               </Button>
             )}
 
-            <Button variant="secondary" size="sm" className="text-nowrap" onClick={onOpenHistory}>
-              <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              className="d-inline-flex align-items-center gap-1"
+              onClick={onResetFilter}
+              disabled={!canResetFilter}
+              style={{ height: 38 }}
+            >
+              <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
+            </Button>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              className="d-inline-flex align-items-center gap-1"
+              onClick={onOpenHistory}
+              style={{ height: 38 }}
+            >
+              <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
             </Button>
           </Col>
         </Row>

@@ -65,26 +65,26 @@ const VoucherFilters = ({
             />
           </Col>
           <Col xs={6} sm={6} md={2} lg={2} className="d-flex">
-            <div className="w-100 d-flex flex-column h-100">
-              <Form.Label>Date From</Form.Label>
+            <div className="w-100 d-flex flex-column h-100 justify-content-end">
+              <Form.Label className="mb-2">Date From</Form.Label>
               <Form.Control
                 type="date"
                 value={filters.start_date || ''}
                 onChange={(e) => onFilterChange('start_date', e.target.value)}
                 disabled={!company}
-                style={{ minHeight: 42 }}
+                style={{ height: 38 }}
               />
             </div>
           </Col>
           <Col xs={6} sm={6} md={2} lg={2} className="d-flex">
-            <div className="w-100 d-flex flex-column h-100">
-              <Form.Label>Date To</Form.Label>
+            <div className="w-100 d-flex flex-column h-100 justify-content-end">
+              <Form.Label className="mb-2">Date To</Form.Label>
               <Form.Control
                 type="date"
                 value={filters.end_date || ''}
                 onChange={(e) => onFilterChange('end_date', e.target.value)}
                 disabled={!company}
-                style={{ minHeight: 42 }}
+                style={{ height: 38 }}
               />
             </div>
           </Col>
@@ -103,7 +103,7 @@ const VoucherFilters = ({
         </Row>
 
         {/* Action Buttons Row */}
-        <Row className="mt-3">
+        <Row className="mt-2">
           <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
             {canCreate && (
               <Button
@@ -112,7 +112,7 @@ const VoucherFilters = ({
                 className="d-inline-flex align-items-center gap-1"
                 onClick={onCreateClick}
                 disabled={!company}
-                style={{ minHeight: 38 }}
+                style={{ height: 38 }}
               >
                 <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Voucher
               </Button>
@@ -123,7 +123,7 @@ const VoucherFilters = ({
               className="d-inline-flex align-items-center gap-1"
               onClick={onResetFilter}
               disabled={!company || !canResetFilter}
-              style={{ minHeight: 38 }}
+              style={{ height: 38 }}
             >
               <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
             </Button>
@@ -133,7 +133,7 @@ const VoucherFilters = ({
                 size="sm"
                 className="d-inline-flex align-items-center gap-1"
                 onClick={onOpenHistory}
-                style={{ minHeight: 38 }}
+                style={{ height: 38 }}
               >
                 <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
               </Button>
