@@ -16,6 +16,10 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
   const [error, setError] = useState('')
   const [suggestions, setSuggestions] = useState({}) // lineId -> [suggestion]
   const [openLine, setOpenLine] = useState(null)
+  const [splits, setSplits] = useState({}) // lineId -> [combo]
+  const [openSplit, setOpenSplit] = useState(null)
+  const [groups, setGroups] = useState({}) // lineId -> [combo]
+  const [openGroup, setOpenGroup] = useState(null)
 
   const load = useCallback(async () => {
     if (!statementId) { setStmt(null); return }
@@ -38,7 +42,7 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
 
   const suggest = async (line) => {
     if (openLine === line.id) { setOpenLine(null); return }
-    setOpenLine(line.id)
+    setOpenLine(line.id); setOpenSplit(null); setOpenGroup(null)
     if (suggestions[line.id]) return
     try {
       const res = await reconciliationApi.matching.suggest(line.id)
@@ -65,6 +69,53 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
     } catch (e) { showAlert?.(e.message, 'danger') } finally { setBusy(false) }
   }
 
+  const suggestSplit = async (line) => {
+    if (openSplit === line.id) { setOpenSplit(null); return }
+    setOpenSplit(line.id); setOpenLine(null); setOpenGroup(null)
+    if (splits[line.id]) return
+    try {
+      const res = await reconciliationApi.matching.suggestSplit(line.id)
+      setSplits((p) => ({ ...p, [line.id]: toArray(res?.combinations ?? res) }))
+    } catch (e) { showAlert?.(e.message, 'danger') }
+  }
+
+  const applySplit = async (line, combo) => {
+    try {
+      setBusy(true)
+      await reconciliationApi.matching.splitMatch(line.id, combo.lines.map((l) => l.journal_line))
+      showAlert?.('Split matched', 'success')
+      setOpenSplit(null)
+      await load(); onChanged?.()
+    } catch (e) { showAlert?.(e.message, 'danger') } finally { setBusy(false) }
+  }
+
+  const suggestGroup = async (line) => {
+    if (openGroup === line.id) { setOpenGroup(null); return }
+    setOpenGroup(line.id); setOpenLine(null); setOpenSplit(null)
+    if (groups[line.id]) return
+    try {
+      const res = await reconciliationApi.matching.suggestGroup(line.id)
+      setGroups((p) => ({ ...p, [line.id]: toArray(res?.combinations ?? res) }))
+    } catch (e) { showAlert?.(e.message, 'danger') }
+  }
+
+  const applyGroup = async (combo) => {
+    try {
+      setBusy(true)
+      await reconciliationApi.matching.groupMatch(combo.statement_lines.map((s) => s.id), combo.journal_line)
+      showAlert?.('Grouped & matched', 'success')
+      setOpenGroup(null)
+      await load(); onChanged?.()
+    } catch (e) { showAlert?.(e.message, 'danger') } finally { setBusy(false) }
+  }
+
+  const exportStatement = async (format) => {
+    try {
+      setBusy(true)
+      await reconciliationApi.statements.export(statementId, format)
+    } catch (e) { showAlert?.(e.message, 'danger') } finally { setBusy(false) }
+  }
+
   const lines = toArray(stmt?.lines)
 
   return (
@@ -83,9 +134,15 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
               <Col><div className="text-muted small">Period</div><div className="fw-semibold">{stmt.period_start} → {stmt.period_end}</div></Col>
               <Col><div className="text-muted small">Opening / Closing</div><div className="fw-semibold">{formatAmount(stmt.opening_balance)} / {formatAmount(stmt.closing_balance)}</div></Col>
               <Col><div className="text-muted small">Status</div><Badge bg={STATEMENT_STATUS_COLORS[stmt.status] || 'secondary'}>{stmt.status}</Badge></Col>
-              <Col xs="auto">
+              <Col xs="auto" className="d-flex gap-2">
                 <Button variant="primary" disabled={busy} onClick={autoMatch}>
                   <IconifyIcon icon="solar:magic-stick-3-broken" className="me-1" />Auto-match
+                </Button>
+                <Button variant="soft-danger" disabled={busy} onClick={() => exportStatement('pdf')} title="Export PDF">
+                  <IconifyIcon icon="solar:file-text-broken" className="me-1" />PDF
+                </Button>
+                <Button variant="soft-success" disabled={busy} onClick={() => exportStatement('xlsx')} title="Export Excel">
+                  <IconifyIcon icon="solar:file-download-broken" className="me-1" />XLSX
                 </Button>
               </Col>
             </Row>
@@ -111,9 +168,17 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
                             <IconifyIcon icon="solar:link-broken-broken" className="me-1" />Unmatch
                           </Button>
                         ) : (
-                          <Button variant="soft-primary" size="sm" onClick={() => suggest(l)}>
-                            <IconifyIcon icon="solar:magnifer-broken" className="me-1" />Suggest
-                          </Button>
+                          <div className="d-inline-flex gap-1">
+                            <Button variant="soft-primary" size="sm" onClick={() => suggest(l)}>
+                              <IconifyIcon icon="solar:magnifer-broken" className="me-1" />Suggest
+                            </Button>
+                            <Button variant="soft-secondary" size="sm" onClick={() => suggestSplit(l)} title="One statement line → several GL lines">
+                              <IconifyIcon icon="solar:square-share-line-broken" className="me-1" />Split
+                            </Button>
+                            <Button variant="soft-info" size="sm" onClick={() => suggestGroup(l)} title="Several statement lines → one GL line">
+                              <IconifyIcon icon="solar:layers-minimalistic-broken" className="me-1" />Group
+                            </Button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -134,6 +199,76 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
                                     {s.confidence != null ? ` · ${Math.round(s.confidence * 100)}%` : ''}
                                   </span>
                                   <Button variant="soft-success" size="sm" disabled={busy} onClick={() => manualMatch(l, s)}>Match</Button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                    {openGroup === l.id && (
+                      <tr>
+                        <td colSpan={6} className="bg-light-subtle">
+                          <div className="small text-muted mb-1">
+                            Group this line ({formatAmount(l.amount)}) with sibling statement lines that together equal one GL line:
+                          </div>
+                          {!groups[l.id] ? (
+                            <div className="py-2 text-center"><Spinner animation="border" size="sm" /></div>
+                          ) : groups[l.id].length === 0 ? (
+                            <div className="py-2 text-muted small">No statement-line groups sum to a single GL line.</div>
+                          ) : (
+                            <div className="d-flex flex-column gap-2 py-1">
+                              {groups[l.id].map((combo, ci) => (
+                                <div key={ci} className="border rounded px-2 py-2 bg-white">
+                                  <div className="d-flex align-items-center justify-content-between mb-1">
+                                    <span className="fw-semibold small">
+                                      {combo.statement_lines.length} statement lines · total {formatAmount(combo.total)} → GL {combo.gl_doc_no || '—'} ({formatAmount(combo.gl_signed_amount)})
+                                    </span>
+                                    <Button variant="soft-success" size="sm" disabled={busy} onClick={() => applyGroup(combo)}>
+                                      Apply group
+                                    </Button>
+                                  </div>
+                                  <ul className="mb-0 ps-3 small text-muted">
+                                    {combo.statement_lines.map((s, si) => (
+                                      <li key={si}>{s.line_date} · {s.description || '—'} · {formatAmount(s.amount)}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                    {openSplit === l.id && (
+                      <tr>
+                        <td colSpan={6} className="bg-light-subtle">
+                          <div className="small text-muted mb-1">
+                            Split this line ({formatAmount(l.amount)}) across several GL lines that sum to it:
+                          </div>
+                          {!splits[l.id] ? (
+                            <div className="py-2 text-center"><Spinner animation="border" size="sm" /></div>
+                          ) : splits[l.id].length === 0 ? (
+                            <div className="py-2 text-muted small">No GL combinations sum to this amount.</div>
+                          ) : (
+                            <div className="d-flex flex-column gap-2 py-1">
+                              {splits[l.id].map((combo, ci) => (
+                                <div key={ci} className="border rounded px-2 py-2 bg-white">
+                                  <div className="d-flex align-items-center justify-content-between mb-1">
+                                    <span className="fw-semibold small">
+                                      {combo.lines.length} GL lines · total {formatAmount(combo.total)} · avg gap {combo.avg_day_gap}d
+                                    </span>
+                                    <Button variant="soft-success" size="sm" disabled={busy} onClick={() => applySplit(l, combo)}>
+                                      Apply split
+                                    </Button>
+                                  </div>
+                                  <ul className="mb-0 ps-3 small text-muted">
+                                    {combo.lines.map((gl, gi) => (
+                                      <li key={gi}>
+                                        {gl.entry_date} · {gl.doc_no || '—'} · {gl.description || '—'} · {formatAmount(gl.signed_amount)}
+                                      </li>
+                                    ))}
+                                  </ul>
                                 </div>
                               ))}
                             </div>

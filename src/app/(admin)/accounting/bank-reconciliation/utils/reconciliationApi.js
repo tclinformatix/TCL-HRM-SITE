@@ -25,6 +25,24 @@ const buildQuery = (params = {}) => {
 const get = (url) => fetch(url, { headers: jsonHeaders() }).then(handleApiError);
 const post = (url, body) => fetch(url, { method: 'POST', headers: jsonHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
 
+// Fetch a binary export and trigger a browser download (PDF / XLSX).
+const download = async (url, filename) => {
+    const res = await fetch(url, { headers: authHeader() });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || err.detail || 'Export failed');
+    }
+    const blob = await res.blob();
+    const href = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(href);
+};
+
 export const reconciliationApi = {
     lookups: {
         companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
@@ -43,6 +61,9 @@ export const reconciliationApi = {
             get(`${ACC}/reconciliation/fetch-statements/?${buildQuery({ bank_account: bankAccount, status, page, page_size: pageSize })}`),
         get: (id) => get(`${ACC}/reconciliation/${id}/get-statement/`),
         autoMatch: (id) => post(`${ACC}/reconciliation/${id}/auto-match/`),
+        export: (id, format = 'pdf') =>
+            download(`${ACC}/reconciliation/${id}/export-statement/?${buildQuery({ format })}`,
+                `reconciliation_${id}.${format === 'xlsx' ? 'xlsx' : 'pdf'}`),
     },
 
     matching: {
@@ -50,12 +71,21 @@ export const reconciliationApi = {
         manualMatch: (statement_line, journal_line) => post(`${ACC}/reconciliation/manual-match/`, { statement_line, journal_line }),
         unmatch: (statement_line) => post(`${ACC}/reconciliation/unmatch/`, { statement_line }),
         createAdjustment: (payload) => post(`${ACC}/reconciliation/create-adjustment/`, payload),
+        suggestSplit: (statementLine, maxTerms = 4) =>
+            get(`${ACC}/reconciliation/suggest-split/?${buildQuery({ statement_line: statementLine, max_terms: maxTerms })}`),
+        splitMatch: (statement_line, journal_lines) =>
+            post(`${ACC}/reconciliation/split-match/`, { statement_line, journal_lines }),
+        suggestGroup: (statementLine, maxTerms = 4) =>
+            get(`${ACC}/reconciliation/suggest-group/?${buildQuery({ statement_line: statementLine, max_terms: maxTerms })}`),
+        groupMatch: (statement_lines, journal_line) =>
+            post(`${ACC}/reconciliation/group-match/`, { statement_lines, journal_line }),
     },
 
     recons: {
         fetch: ({ bankAccount, status, page, pageSize } = {}) =>
             get(`${ACC}/reconciliation/fetch/?${buildQuery({ bank_account: bankAccount, status, page, page_size: pageSize })}`),
         close: (id) => post(`${ACC}/reconciliation/${id}/close/`),
+        reopen: (id) => post(`${ACC}/reconciliation/${id}/reopen/`),
     },
 
     // file-less manual reconciliation — tick GL vouchers straight from the cash book
@@ -91,5 +121,7 @@ export const RECON_STATUS_COLORS = {
 export const SOURCE_FORMATS = [
     { value: 'CSV', label: 'CSV' },
     { value: 'EXCEL', label: 'Excel' },
+    { value: 'MT940', label: 'SWIFT MT940' },
+    { value: 'CAMT053', label: 'ISO 20022 CAMT.053' },
     { value: 'OFX', label: 'OFX' },
 ];

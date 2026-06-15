@@ -87,6 +87,18 @@ const ManualReconcileSection = ({ bankAccount, bankAccounts, uiPermissions, show
     } catch (e) { showAlert(`Un-reconcile failed: ${e.message}`, 'danger') } finally { setBusy(false) }
   }
 
+  const openRecon = data?.open_reconciliation
+  const closeReconciliation = async () => {
+    if (!openRecon?.id) return
+    if (!window.confirm(`Close this reconciliation? ${openRecon.cleared_count} reconciled voucher(s) will be finalized and locked.`)) return
+    try {
+      setBusy(true)
+      await reconciliationApi.recons.close(openRecon.id)
+      showAlert('Reconciliation closed.', 'success')
+      await load()
+    } catch (e) { showAlert(`Close failed: ${e.message}`, 'danger') } finally { setBusy(false) }
+  }
+
   return (
     <div className="p-3">
       <Card className="mb-3">
@@ -140,6 +152,12 @@ const ManualReconcileSection = ({ bankAccount, bankAccounts, uiPermissions, show
             </Button>
           )}
           <span className="text-muted small">{selected.size} of {selectable.length} selected</span>
+          {uiPermissions.canUpdate && openRecon && openRecon.cleared_count > 0 && (
+            <Button variant="outline-primary" size="sm" className="ms-auto" onClick={closeReconciliation} disabled={busy}>
+              <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="me-1" />
+              Close Reconciliation ({openRecon.cleared_count})
+            </Button>
+          )}
         </div>
       )}
 

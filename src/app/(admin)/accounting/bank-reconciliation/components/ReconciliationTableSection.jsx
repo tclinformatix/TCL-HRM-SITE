@@ -30,6 +30,12 @@ const ReconciliationTableSection = ({ bankAccount, uiPermissions, showAlert }) =
     catch (e) { showAlert(e.message, 'danger') } finally { setBusy(false) }
   }
 
+  const reopen = async (r) => {
+    if (!window.confirm('Re-open this reconciliation? It will become editable again and matching can resume.')) return
+    try { setBusy(true); await reconciliationApi.recons.reopen(r.id); showAlert('Reconciliation re-opened', 'success'); await fetchData() }
+    catch (e) { showAlert(e.message, 'danger') } finally { setBusy(false) }
+  }
+
   const columns = [
     { key: 'created_at', header: 'Created', render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString() : '—' },
     { key: 'gl_balance', header: 'GL Balance', render: (r) => formatAmount(r.gl_balance) },
@@ -44,14 +50,19 @@ const ReconciliationTableSection = ({ bankAccount, uiPermissions, showAlert }) =
     },
     { key: 'status', header: 'Status', render: (r) => <Badge bg={RECON_STATUS_COLORS[r.status] || 'secondary'}>{r.status}</Badge> },
     {
-      key: 'actions', header: 'Actions', style: { width: 110 },
-      render: (r) => (
-        uiPermissions.canUpdate && r.status !== 'CLOSED' ? (
+      key: 'actions', header: 'Actions', style: { width: 130 },
+      render: (r) => {
+        if (!uiPermissions.canUpdate) return null
+        return r.status === 'CLOSED' ? (
+          <Button variant="soft-secondary" size="sm" disabled={busy} onClick={() => reopen(r)}>
+            <IconifyIcon icon="solar:lock-keyhole-unlocked-broken" className="me-1" />Re-open
+          </Button>
+        ) : (
           <Button variant="soft-success" size="sm" disabled={busy} onClick={() => close(r)}>
             <IconifyIcon icon="solar:lock-keyhole-broken" className="me-1" />Close
           </Button>
-        ) : null
-      ),
+        )
+      },
     },
   ]
 
