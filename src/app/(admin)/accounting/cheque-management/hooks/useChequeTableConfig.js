@@ -88,6 +88,7 @@ export const useChequeTableConfig = ({
         label: 'Print',
         icon: 'solar:printer-broken',
         variant: 'soft-info',
+        visible: uiPermissions.canExport,
         visibleWhen: (r) => r.direction === 'ISSUED' && r.status !== 'CANCELLED',
         onClick: (r) => openPrint(r),
       },

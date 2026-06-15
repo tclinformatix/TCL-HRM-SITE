@@ -24,7 +24,7 @@ export const usePrintTemplateTableConfig = ({
         key: 'actions', label: 'Actions', align: 'end',
         render: (v, r) => (
           <div className="d-flex gap-1 justify-content-end" onClick={(e) => e.stopPropagation()}>
-            <Button variant="soft-secondary" size="sm" title="Test print" onClick={() => testPrint(r)}><IconifyIcon icon="solar:printer-2-broken" /></Button>
+            {uiPermissions.canExport && <Button variant="soft-secondary" size="sm" title="Test print" onClick={() => testPrint(r)}><IconifyIcon icon="solar:printer-2-broken" /></Button>}
             {uiPermissions.canUpdate && <Button variant="soft-primary" size="sm" title="Edit" onClick={() => { setEditing(r); setShowModal(true) }}><IconifyIcon icon="solar:pen-2-broken" /></Button>}
             {uiPermissions.canUpdate && !r.is_default && <Button variant="soft-success" size="sm" title="Set default" disabled={busy} onClick={() => setDefault(r)}><IconifyIcon icon="solar:star-broken" /></Button>}
             {uiPermissions.canDelete && <Button variant="soft-danger" size="sm" title="Delete" onClick={() => { setToDelete(r); setDeleteError('') }}><IconifyIcon icon="solar:trash-bin-minimalistic-broken" /></Button>}

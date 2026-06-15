@@ -11,7 +11,7 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 
 const ChequeManagementPage = () => {
   const featuresConfig = useMemo(() => ({
-    'cheque-management': ['view', 'create', 'update', 'delete']
+    'cheque-management': ['view', 'create', 'update', 'delete', 'export']
   }), [])
 
   const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions(featuresConfig)
@@ -21,6 +21,7 @@ const ChequeManagementPage = () => {
     canCreate: hasPermission('cheque-management', 'create'),
     canUpdate: hasPermission('cheque-management', 'update'),
     canDelete: hasPermission('cheque-management', 'delete'),
+    canExport: hasPermission('cheque-management', 'export'),
     isSuperUser,
   }), [hasPermission, isSuperUser])
 
