@@ -105,9 +105,9 @@ export const chequeApi = {
 
     // ---- Deposit slips ------------------------------------------------
     slips: {
-        fetch: (company) => get(`${ACC}/deposit-slip/fetch/?${buildQuery({ company })}`),
+        fetch: (company) => get(`${ACC}/deposit-slip/fetch/?${buildQuery({ company_id: company, company })}`),
         get: (id) => get(`${ACC}/deposit-slip/${id}/get/`),
-        create: (data) => post(`${ACC}/deposit-slip/create/`, data),
+        create: (data) => post(`${ACC}/deposit-slip/create/`, { company_id: data?.company || data?.company_id, company: data?.company || data?.company_id, ...data }),
         addCheques: (id, cheques) => post(`${ACC}/deposit-slip/${id}/add-cheques/`, { cheques }),
     },
 
