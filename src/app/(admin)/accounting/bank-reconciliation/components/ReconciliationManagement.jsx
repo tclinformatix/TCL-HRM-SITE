@@ -47,7 +47,7 @@ const ReconciliationManagement = ({ uiPermissions, showAlert }) => {
 
   const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.company_name })), [companies])
   const bankOptions = useMemo(
-    () => bankAccounts.map((a) => ({ value: String(a.id), label: `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}` })),
+    () => bankAccounts.map((a) => ({ value: String(a.id), label: `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}` })),
     [bankAccounts],
   )
 

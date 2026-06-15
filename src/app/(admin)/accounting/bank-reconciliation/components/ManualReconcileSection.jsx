@@ -37,7 +37,9 @@ const ManualReconcileSection = ({ bankAccount, bankAccounts, uiPermissions, show
 
   const accountLabel = useMemo(() => {
     const a = bankAccounts.find((x) => String(x.id) === String(bankAccount))
-    return a ? `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}` : ''
+    if (!a) return ''
+    const main = a.account_number || a.id
+    return a.bank_name ? `${main} — ${a.bank_name}` : main
   }, [bankAccount, bankAccounts])
 
   const load = useCallback(async () => {

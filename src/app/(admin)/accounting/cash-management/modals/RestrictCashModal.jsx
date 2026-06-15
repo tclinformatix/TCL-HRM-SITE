@@ -46,7 +46,11 @@ const RestrictCashModal = ({ show, bankAccounts = [], onHide, onSaved, showAlert
             <Form.Label>Bank Account <span className="text-danger">*</span></Form.Label>
             <Form.Select value={form.bank_account} onChange={(e) => change('bank_account', e.target.value)} isInvalid={!!errors.bank_account}>
               <option value="">-- Select --</option>
-              {bankAccounts.map((a) => <option key={a.id} value={a.id}>{a.account_number || a.account_name || a.id}</option>)}
+              {bankAccounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.account_number || a.id}{a.bank_name ? ` — ${a.bank_name}` : ''}
+                </option>
+              ))}
             </Form.Select>
             <Form.Control.Feedback type="invalid">{errors.bank_account}</Form.Control.Feedback>
           </Form.Group>

@@ -81,7 +81,7 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
   const bankAccountOptions = useOpt(
     bankAccounts,
     'id',
-    (a) => `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`,
+    (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`,
   )
 
   const onCompany = useCallback((value) => patchUrl({ company: value, bank: '' }), [patchUrl])

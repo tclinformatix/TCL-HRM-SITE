@@ -162,7 +162,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
   const bankAccountOpts = useOpt(
     bankAccounts,
     'id',
-    (a) => `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`
+    (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`
   )
   const bookOpts = useOpt(
     books,
