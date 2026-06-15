@@ -98,8 +98,8 @@ const ChequeBookTableSection = ({ bankAccount, bankAccounts, uiPermissions, show
               </small>
 
               <div className="d-flex gap-2 align-items-center">
-                <div style={{ maxWidth: 350, width: '100%' }}>
-                  <InputGroup size="sm">
+                <div style={{ width: 320 }}>
+                  <InputGroup>
                     <InputGroup.Text className="bg-light border-end-0">
                       <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
                     </InputGroup.Text>
@@ -110,7 +110,7 @@ const ChequeBookTableSection = ({ bankAccount, bankAccounts, uiPermissions, show
                       onChange={(e) => setSearch(e.target.value)}
                     />
                     {search && (
-                      <Button variant="outline-secondary" size="sm" onClick={() => setSearch('')}>
+                      <Button variant="outline-secondary" onClick={() => setSearch('')}>
                         <IconifyIcon icon="solar:close-circle-broken" />
                       </Button>
                     )}

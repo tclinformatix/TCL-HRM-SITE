@@ -13,7 +13,7 @@ import ChequePrintModal from '../modals/ChequePrintModal'
 import ChequeReprintModal from '../modals/ChequeReprintModal'
 import { chequeApi } from '../utils/chequeApi'
 import { chequePrintApi } from '../utils/chequePrintApi'
-import { toArray, parsePagination, fmt, STATUS_COLORS, allowedActions, DIRECTIONS, CHEQUE_STATUSES } from '../utils/helper'
+import { toArray, parsePagination, fmt, STATUS_COLORS, DIRECTIONS, CHEQUE_STATUSES } from '../utils/helper'
 
 /**
  * Cheque register (mode="register") and post-dated-cheque register (mode="pdc").
@@ -31,6 +31,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [direction, setDirection] = useState('')
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
 
   const [showModal, setShowModal] = useState(false)
   const [createDirection, setCreateDirection] = useState('ISSUED')
@@ -42,6 +43,13 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [reprintCheque, setReprintCheque] = useState(null)
   const [templates, setTemplates] = useState([])
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search)
+    }, 450)
+    return () => clearTimeout(handler)
+  }, [search])
 
   const fetchData = useCallback(async () => {
     if (!companyId) return
@@ -57,7 +65,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
           direction,
           status,
           bank_account: bankAccount,
-          search,
+          search: debouncedSearch,
           page,
           pageSize
         })
@@ -69,9 +77,9 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     } finally {
       setLoading(false)
     }
-  }, [companyId, bankAccount, direction, status, search, page, pageSize, isPdc]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [companyId, bankAccount, direction, status, debouncedSearch, page, pageSize, isPdc]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { setPage(1) }, [companyId, bankAccount, direction, status, search])
+  useEffect(() => { setPage(1) }, [companyId, bankAccount, direction, status, debouncedSearch])
   useEffect(() => { if (uiPermissions.canView) fetchData() }, [fetchData, uiPermissions.canView])
 
   // Templates power the print/reprint dialogs (loaded once per company).
@@ -128,7 +136,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     else runSimpleAction(cheque, act.key)
   }
 
-  const columns = useChequeTableConfig({
+  const { columns, actions } = useChequeTableConfig({
     uiPermissions,
     busy,
     setDetailId,
@@ -186,11 +194,14 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                     className=" d-inline-flex align-items-center justify-content-center"
                     style={{ height: '31px' }}
                   >
-                    <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Cheque
+                   <div className="d-flex align-items-center gap-1">
+                      <span className="fw-medium">New Cheque</span>
+                      <IconifyIcon icon="solar:alt-arrow-down-linear" className=" fs-5" /> 
+                    </div>
                   </Dropdown.Toggle>
                   <Dropdown.Menu align="end" className="w-100">
                     <Dropdown.Item onClick={() => openCreate('ISSUED')}>
-                      <IconifyIcon icon="solar:arrow-right-up-broken" className="me-2" />Issued (outgoing)
+                      <IconifyIcon icon="solar:arrow-right-down-broken" className="me-2" />Issued (outgoing)
                     </Dropdown.Item>
                     <Dropdown.Item onClick={() => openCreate('RECEIVED')}>
                       <IconifyIcon icon="solar:arrow-left-down-broken" className="me-2" />Received (incoming)
@@ -223,25 +234,24 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                 )}
               </small>
 
-              <div className="d-flex gap-2 align-items-center">
-                <div style={{ maxWidth: 350, width: '100%' }}>
-                  <InputGroup size="sm">
-                    <InputGroup.Text className="bg-light border-end-0">
-                      <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                    </InputGroup.Text>
-                    <Form.Control
-                      className="border-start-0 bg-light"
-                      placeholder="Search by cheque no, party or bank A/C…"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                    />
-                    {search && (
-                      <Button variant="outline-secondary" size="sm" onClick={() => setSearch('')}>
-                        <IconifyIcon icon="solar:close-circle-broken" />
-                      </Button>
-                    )}
-                  </InputGroup>
-                </div>
+              <div style={{ width: 320 }}>
+                <InputGroup>
+                  <InputGroup.Text className="bg-light border-end-0">
+                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                  </InputGroup.Text>
+                  <Form.Control
+                    className="border-start-0 bg-light"
+                    placeholder="Search by cheque no, party or bank A/C…"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    disabled={!companyId}
+                  />
+                  {search && (
+                    <Button variant="outline-secondary" onClick={() => setSearch('')}>
+                      <IconifyIcon icon="solar:close-circle-broken" />
+                    </Button>
+                  )}
+                </InputGroup>
               </div>
             </div>
           </CardHeader>
@@ -250,6 +260,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
             <TableView
               data={filtered}
               columns={columns}
+              actions={actions}
               loading={loading}
               emptyText={isPdc ? 'No post-dated cheques' : 'No cheques'}
               onRowClick={(r) => setDetailId(r.id)}

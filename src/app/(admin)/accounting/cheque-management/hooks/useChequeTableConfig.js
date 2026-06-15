@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
-import { Badge, Button, Dropdown } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { fmt, STATUS_COLORS, allowedActions } from '../utils/helper'
+import { Badge } from 'react-bootstrap'
+import { fmt, STATUS_COLORS } from '../utils/helper'
 
 export const useChequeTableConfig = ({
   uiPermissions,
@@ -12,7 +11,7 @@ export const useChequeTableConfig = ({
   isEditable,
   handleAction,
 }) => {
-  return useMemo(
+  const columns = useMemo(
     () => [
       {
         key: 'cheque_number',
@@ -24,7 +23,15 @@ export const useChequeTableConfig = ({
         key: 'direction',
         label: 'Direction',
         align: 'center',
-        render: (v, r) => <Badge bg={r.direction === 'ISSUED' ? 'primary' : 'info'}>{r.direction_display || r.direction}</Badge>
+        render: (v, r) => {
+          const baseLabel = r.direction_display || r.direction || '';
+          const formatted = baseLabel.charAt(0).toUpperCase() + baseLabel.slice(1).toLowerCase();
+          return (
+            <Badge bg={r.direction === 'ISSUED' ? 'primary' : 'info'} className="fw-semibold">
+              {formatted}
+            </Badge>
+          );
+        }
       },
       {
         key: 'bank_account_number',
@@ -52,56 +59,131 @@ export const useChequeTableConfig = ({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (v, r) => (
-          <Badge bg={STATUS_COLORS[r.status] || 'secondary'}>
-            {r.status_display || r.status}{r.is_post_dated ? ' · PDC' : ''}
-          </Badge>
-        )
-      },
-      {
-        key: 'actions',
-        label: 'Actions',
-        align: 'end',
         render: (v, r) => {
-          const acts = uiPermissions.canUpdate ? allowedActions(r) : []
+          const baseLabel = r.status_display || r.status || '';
+          const formatted = baseLabel.charAt(0).toUpperCase() + baseLabel.slice(1).toLowerCase();
           return (
-            <div className="d-flex gap-1 justify-content-end flex-wrap" onClick={(e) => e.stopPropagation()}>
-              <Button variant="soft-secondary" size="sm" title="View" onClick={() => setDetailId(r.id)}>
-                <IconifyIcon icon="solar:eye-broken" />
-              </Button>
-              {r.direction === 'ISSUED' && r.status !== 'CANCELLED' && (
-                <Button variant="soft-info" size="sm" title={(r.print_count || 0) > 0 ? 'Reprint' : 'Print'} onClick={() => openPrint(r)}>
-                  <IconifyIcon icon="solar:printer-broken" />
-                </Button>
-              )}
-              {uiPermissions.canUpdate && isEditable(r) && (
-                <Button variant="soft-primary" size="sm" title="Edit" disabled={busy} onClick={() => openEdit(r)}>
-                  <IconifyIcon icon="solar:pen-2-broken" />
-                </Button>
-              )}
-              {acts.slice(0, 3).map((a) => (
-                <Button key={a.key} variant={a.variant?.startsWith('soft-') ? a.variant : `soft-${a.variant}`} size="sm" title={a.label} disabled={busy}
-                  onClick={() => handleAction(r, a)}>
-                  <IconifyIcon icon={a.icon} />
-                </Button>
-              ))}
-              {acts.length > 3 && (
-                <Dropdown>
-                  <Dropdown.Toggle variant="soft-secondary" size="sm" className="btn-icon" />
-                  <Dropdown.Menu align="end">
-                    {acts.slice(3).map((a) => (
-                      <Dropdown.Item key={a.key} disabled={busy} onClick={() => handleAction(r, a)}>
-                        <IconifyIcon icon={a.icon} className="me-2" />{a.label}
-                      </Dropdown.Item>
-                    ))}
-                  </Dropdown.Menu>
-                </Dropdown>
-              )}
-            </div>
+            <Badge bg={STATUS_COLORS[r.status] || 'secondary'} className="fw-semibold">
+              {formatted}{r.is_post_dated ? ' · PDC' : ''}
+            </Badge>
           )
         }
-      }
+      },
+    ],
+    []
+  )
+
+  const actions = useMemo(
+    () => [
+      {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-secondary',
+        visible: true,
+        onClick: (r) => setDetailId(r.id),
+      },
+      {
+        key: 'print',
+        label: 'Print',
+        icon: 'solar:printer-broken',
+        variant: 'soft-info',
+        visibleWhen: (r) => r.direction === 'ISSUED' && r.status !== 'CANCELLED',
+        onClick: (r) => openPrint(r),
+      },
+      {
+        key: 'edit',
+        label: 'Edit',
+        icon: 'solar:pen-2-broken',
+        variant: 'soft-primary',
+        visibleWhen: (r) => uiPermissions.canUpdate && isEditable(r),
+        disabled: busy,
+        onClick: (r) => openEdit(r),
+      },
+      {
+        key: 'issue',
+        label: 'Issue',
+        icon: 'solar:arrow-right-up-broken',
+        variant: 'soft-primary',
+        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'ISSUED' && r.status === 'DRAFT',
+        disabled: busy,
+        onClick: (r) => handleAction(r, { key: 'issue', label: 'Issue' }),
+      },
+      {
+        key: 'cancel',
+        label: 'Cancel',
+        icon: 'solar:close-circle-broken',
+        variant: 'soft-secondary',
+        visibleWhen: (r) => uiPermissions.canUpdate && ((r.direction === 'ISSUED' && r.status === 'DRAFT') || (r.direction === 'RECEIVED' && r.status === 'RECEIVED')),
+        disabled: busy,
+        onClick: (r) => handleAction(r, { key: 'cancel', label: 'Cancel', needs: 'reason' }),
+      },
+      {
+        key: 'present',
+        label: 'Present',
+        icon: 'solar:hand-money-broken',
+        variant: 'soft-info',
+        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'ISSUED' && r.status === 'ISSUED',
+        disabled: busy,
+        onClick: (r) => handleAction(r, { key: 'present', label: 'Present' }),
+      },
+      {
+        key: 'stop',
+        label: 'Stop',
+        icon: 'solar:forbidden-circle-broken',
+        variant: 'soft-dark',
+        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'ISSUED' && ['ISSUED', 'PRESENTED'].includes(r.status),
+        disabled: busy,
+        onClick: (r) => handleAction(r, { key: 'stop', label: 'Stop', needs: 'reason' }),
+      },
+      {
+        key: 'postDuePdc',
+        label: 'Post PDC',
+        icon: 'solar:calendar-mark-broken',
+        variant: 'soft-primary',
+        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'ISSUED' && r.is_post_dated && ['DRAFT', 'ISSUED'].includes(r.status),
+        disabled: busy,
+        onClick: (r) => handleAction(r, { key: 'postDuePdc', label: 'Post PDC' }),
+      },
+      {
+        key: 'deposit',
+        label: 'Deposit',
+        icon: 'solar:download-minimalistic-broken',
+        variant: 'soft-info',
+        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
+        disabled: busy,
+        onClick: (r) => handleAction(r, { key: 'deposit', label: 'Deposit' }),
+      },
+      {
+        key: 'receivePost',
+        label: 'Post Receipt',
+        icon: 'solar:bill-check-broken',
+        variant: 'soft-primary',
+        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
+        disabled: busy,
+        onClick: (r) => handleAction(r, { key: 'receivePost', label: 'Post Receipt' }),
+      },
+      {
+        key: 'clear',
+        label: 'Clear',
+        icon: 'solar:check-circle-broken',
+        variant: 'soft-success',
+        visibleWhen: (r) => uiPermissions.canUpdate && ['ISSUED', 'PRESENTED', 'RECEIVED', 'DEPOSITED'].includes(r.status),
+        disabled: busy,
+        onClick: (r) => handleAction(r, { key: 'clear', label: 'Clear', needs: 'clear' }),
+      },
+      {
+        key: 'bounce',
+        label: 'Bounce',
+        icon: 'solar:bell-bing-broken',
+        variant: 'soft-danger',
+        visibleWhen: (r) => uiPermissions.canUpdate && ['ISSUED', 'PRESENTED', 'RECEIVED', 'DEPOSITED'].includes(r.status),
+        disabled: busy,
+        onClick: (r) => handleAction(r, { key: 'bounce', label: 'Bounce', needs: 'bounce' }),
+      },
     ],
     [uiPermissions, busy, setDetailId, openPrint, openEdit, isEditable, handleAction]
   )
+
+  return { columns, actions }
 }
