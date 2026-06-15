@@ -39,9 +39,14 @@ export const useChequeTableConfig = ({
         render: (v, r) => r.bank_account_number || '—'
       },
       {
-        key: 'party',
-        label: 'Payee / Drawer',
-        render: (v, r) => r.payee_name || r.drawer_name || '—'
+        key: 'payee_name',
+        label: 'Payee',
+        render: (v, r) => r.payee_name || '—'
+      },
+      {
+        key: 'drawer_name',
+        label: 'Drawer',
+        render: (v, r) => r.drawer_name || '—'
       },
       {
         key: 'amount',
