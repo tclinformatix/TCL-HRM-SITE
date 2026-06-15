@@ -79,7 +79,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         setLoadingLookups(true)
         const res = await chequeApi.lookups.chequeUtils({
           company_id: companyId,
-          create: !isEdit,
+          create: true,
           bank_account_pk: form.bank_account,
         })
         setBooks(toArray(res?.cheque_books).filter((b) => b.status === 'ACTIVE'))
