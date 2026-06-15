@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Modal, Button, Form, Row, Col, Spinner, Alert, Table } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Spinner, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
@@ -7,6 +7,8 @@ import ChequePreview from '../components/ChequePreview'
 import { chequePrintApi, openPdfBlob, PRINT_FIELD_LABELS } from '../utils/chequePrintApi'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray } from '../utils/helper'
+import { showToast } from '@/utils/toast'
+import AppButton from '@/components/AppButton'
 
 const FIELD_KEYS = Object.keys(PRINT_FIELD_LABELS)
 
@@ -46,7 +48,6 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
   const [selectedKey, setSelectedKey] = useState('date')
   const [submitting, setSubmitting] = useState(false)
   const [testing, setTesting] = useState(false)
-  const [error, setError] = useState('')
 
   const baseOptions = useOpt(banks, 'id', 'name')
 
@@ -95,7 +96,6 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
     } else {
       setForm(emptyForm())
     }
-    setError('')
   }, [show, template])
 
   const set = (k, v) => setForm((p) => ({ ...p, [k]: v }))
@@ -128,29 +128,29 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
 
   const save = async (e) => {
     e.preventDefault()
-    if (!form.name.trim()) { setError('Template name is required'); return }
+    if (!form.name.trim()) { showToast('Template name is required', 'danger'); return }
     const payload = { ...form, bank: form.bank || null }
     try {
-      setSubmitting(true); setError('')
+      setSubmitting(true)
       if (template) await chequePrintApi.templates.update(template.id, payload, companyId)
       else await chequePrintApi.templates.create(payload, companyId)
       showAlert?.(`Template ${template ? 'updated' : 'created'}`, 'success')
       onSaved?.()
     } catch (err) {
-      setError(err.message)
+      showToast(err.message || 'An error occurred', 'danger')
     } finally {
       setSubmitting(false)
     }
   }
 
   const testPrint = async () => {
-    if (!template) { setError('Save the template first, then run a test print.'); return }
+    if (!template) { showToast('Save the template first, then run a test print.', 'danger'); return }
     try {
-      setTesting(true); setError('')
+      setTesting(true)
       const blob = await chequePrintApi.templates.testPrint(template.id, companyId)
       openPdfBlob(blob)
     } catch (err) {
-      setError(err.message)
+      showToast(err.message || 'An error occurred', 'danger')
     } finally {
       setTesting(false)
     }
@@ -165,7 +165,6 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
         {/* Explicit height cap so the body always scrolls internally (some themes
             override Bootstrap's .modal-dialog-scrollable height). */}
         <Modal.Body style={{ maxHeight: '68vh', overflowY: 'auto' }}>
-          {error && <Alert variant="danger">{error}</Alert>}
 
           {/* Preview on top so it stays visible while editing fields below */}
           <div className="text-muted small mb-1">
@@ -288,14 +287,14 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
           </Table>
         </Modal.Body>
         <Modal.Footer className="justify-content-between">
-          <Button variant="soft-secondary" onClick={testPrint} disabled={testing || !template}>
+          <AppButton variant="soft-secondary" onClick={testPrint} disabled={testing || !template}>
             {testing ? <Spinner animation="border" size="sm" /> : <><IconifyIcon icon="solar:printer-2-broken" className="me-1" />Test print</>}
-          </Button>
+          </AppButton>
           <div className="d-flex gap-2">
-            <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={submitting}>
+            <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+            <AppButton variant="primary" type="submit" disabled={submitting}>
               {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : 'Save Template'}
-            </Button>
+            </AppButton>
           </div>
         </Modal.Footer>
       </Form>

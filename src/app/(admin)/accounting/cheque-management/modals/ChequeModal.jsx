@@ -1,10 +1,12 @@
-import { useState, useEffect, useMemo } from 'react'
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import { useState, useEffect } from 'react'
+import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, flattenAccounts } from '../utils/helper'
+import { showToast } from '@/utils/toast'
+import AppButton from '@/components/AppButton'
 
 const emptyForm = (bankAccount = '') => ({
   bank_account: bankAccount || '',
@@ -33,7 +35,6 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
 
   const [form, setForm] = useState(() => emptyForm(defaultBankAccount))
   const [errors, setErrors] = useState({})
-  const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const [lookups, setLookups] = useState({ accounts: [], journals: [], costCenters: [], projects: [], subsidiaries: [] })
@@ -64,7 +65,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
     } else {
       setForm(emptyForm(defaultBankAccount || ''))
     }
-    setErrors({}); setError('')
+    setErrors({})
   }, [show, cheque, isEdit, defaultBankAccount])
 
   // Load all lookup data from cheque utils endpoint
@@ -91,7 +92,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
           subsidiaries: toArray(res?.subsidiary_entities ?? res?.subsidiary_entity ?? res?.subsidiaries),
         })
       } catch (e) {
-        showAlert?.(e.message || 'Failed to load lookup options', 'danger')
+        showToast(e.message || 'Failed to load lookup options', 'danger')
       } finally {
         setLoadingLookups(false)
       }
@@ -140,7 +141,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
       remarks: form.remarks,
     }
     try {
-      setSubmitting(true); setError('')
+      setSubmitting(true)
       if (isEdit) {
         await chequeApi.cheques.update(cheque.id, payload)
         showAlert?.('Cheque updated', 'success')
@@ -153,7 +154,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
       }
       onSaved?.()
     } catch (e) {
-      setError(e.message)
+      showToast(e.message || 'An error occurred', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -205,7 +206,6 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body style={{ minHeight: '220px' }}>
-          {error && <Alert variant="danger"><IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error}</Alert>}
           
           {loadingLookups ? (
             <div className="d-flex flex-column align-items-center justify-content-center py-5">
@@ -390,10 +390,10 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting || loadingLookups}>
+          <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" disabled={submitting || loadingLookups}>
             {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />{isEdit ? 'Update' : 'Create'}</>}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

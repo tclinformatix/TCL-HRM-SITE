@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Modal, Button, Spinner, Badge, Row, Col } from 'react-bootstrap'
+import { Modal, Spinner, Badge, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { chequeApi } from '../utils/chequeApi'
 import { chequePrintApi } from '../utils/chequePrintApi'
 import { toArray, fmt, STATUS_COLORS } from '../utils/helper'
+import { showToast } from '@/utils/toast'
+import AppButton from '@/components/AppButton'
 
 const Field = ({ label, children }) => (
   <div className="mb-2">
@@ -14,7 +16,7 @@ const Field = ({ label, children }) => (
 )
 
 /** Read-only cheque detail with status-history timeline and links to its GL entries. */
-const ChequeDetailModal = ({ chequeId, onHide, showAlert }) => {
+const ChequeDetailModal = ({ chequeId, onHide }) => {
   const [cheque, setCheque] = useState(null)
   const [printLogs, setPrintLogs] = useState([])
   const [loading, setLoading] = useState(false)
@@ -31,7 +33,7 @@ const ChequeDetailModal = ({ chequeId, onHide, showAlert }) => {
         setCheque(data?.data ?? data)
         setPrintLogs(toArray(logs?.results ?? logs?.data ?? logs))
       } catch (e) {
-        showAlert?.(e.message, 'danger')
+        showToast(e.message || 'Failed to fetch cheque details', 'danger')
       } finally {
         setLoading(false)
       }
@@ -132,7 +134,7 @@ const ChequeDetailModal = ({ chequeId, onHide, showAlert }) => {
         )}
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide}>Close</Button>
+        <AppButton variant="outline-secondary" onClick={onHide}>Close</AppButton>
       </Modal.Footer>
     </Modal>
   )

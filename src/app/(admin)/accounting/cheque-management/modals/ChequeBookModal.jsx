@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { chequeApi } from '../utils/chequeApi'
+import { showToast } from '@/utils/toast'
+import AppButton from '@/components/AppButton'
 
 const empty = (bankAccount = '') => ({
   bank_account: bankAccount || '',
@@ -21,7 +23,6 @@ const ChequeBookModal = ({ show, book = null, bankAccounts = [], defaultBankAcco
   const isEdit = !!book
   const [form, setForm] = useState(empty(defaultBankAccount))
   const [errors, setErrors] = useState({})
-  const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const bankAccountOptions = useOpt(
@@ -45,7 +46,7 @@ const ChequeBookModal = ({ show, book = null, bankAccounts = [], defaultBankAcco
     } else {
       setForm(empty(defaultBankAccount))
     }
-    setErrors({}); setError('')
+    setErrors({})
   }, [show, defaultBankAccount, book]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const change = (f, v) => {
@@ -70,7 +71,7 @@ const ChequeBookModal = ({ show, book = null, bankAccounts = [], defaultBankAcco
     ev.preventDefault()
     if (!validate()) return
     try {
-      setSubmitting(true); setError('')
+      setSubmitting(true)
       if (isEdit) {
         await chequeApi.books.update(book.id, {
           cheque_book_no: form.cheque_book_no,
@@ -89,7 +90,7 @@ const ChequeBookModal = ({ show, book = null, bankAccounts = [], defaultBankAcco
       }
       onSaved?.()
     } catch (e) {
-      setError(e.message)
+      showToast(e.message || 'An error occurred', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -102,7 +103,6 @@ const ChequeBookModal = ({ show, book = null, bankAccounts = [], defaultBankAcco
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
           <Form.Group className="mb-3">
             <UniversalSearchableDropdown
               label="Bank Account"
@@ -160,10 +160,10 @@ const ChequeBookModal = ({ show, book = null, bankAccounts = [], defaultBankAcco
           </Form.Group>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
+          <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" disabled={submitting}>
             {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : (isEdit ? 'Update' : 'Create')}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

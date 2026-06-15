@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Modal, Button, Form, Spinner, Alert, Table, Badge } from 'react-bootstrap'
+import { Modal, Form, Spinner, Table, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, fmt } from '../utils/helper'
+import { showToast } from '@/utils/toast'
+import AppButton from '@/components/AppButton'
 
 /**
  * Add received cheques to a deposit slip. Candidates = incoming cheques in
@@ -13,20 +15,19 @@ const DepositSlipChequesModal = ({ slip, companyId, onHide, onSaved, showAlert }
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState({})
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
 
   useEffect(() => {
     if (!slip) { setCandidates([]); setSelected({}); return }
     ;(async () => {
       try {
-        setLoading(true); setError('')
+        setLoading(true)
         const res = await chequeApi.cheques.fetch({ company: companyId, direction: 'RECEIVED', pageSize: 200 })
         const list = toArray(res?.results ?? res?.data ?? res)
           .filter((c) => ['RECEIVED', 'DEPOSITED'].includes(c.status))
         setCandidates(list)
         setSelected({})
       } catch (e) {
-        setError(e.message)
+        showToast(e.message || 'Failed to fetch candidate cheques', 'danger')
       } finally {
         setLoading(false)
       }
@@ -38,12 +39,12 @@ const DepositSlipChequesModal = ({ slip, companyId, onHide, onSaved, showAlert }
   const save = async () => {
     if (chosen.length === 0) return
     try {
-      setBusy(true); setError('')
+      setBusy(true)
       await chequeApi.slips.addCheques(slip.id, chosen)
       showAlert?.(`${chosen.length} cheque(s) added`, 'success')
       onSaved?.()
     } catch (e) {
-      setError(e.message)
+      showToast(e.message || 'Failed to add cheques', 'danger')
     } finally {
       setBusy(false)
     }
@@ -55,7 +56,6 @@ const DepositSlipChequesModal = ({ slip, companyId, onHide, onSaved, showAlert }
         <Modal.Title><IconifyIcon icon="solar:add-square-broken" className="me-2" />Add Cheques · {slip?.slip_number}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        {error && <Alert variant="danger">{error}</Alert>}
         {loading ? (
           <div className="text-center py-4"><Spinner animation="border" variant="primary" /></div>
         ) : candidates.length === 0 ? (
@@ -83,10 +83,10 @@ const DepositSlipChequesModal = ({ slip, companyId, onHide, onSaved, showAlert }
         )}
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide} disabled={busy}>Cancel</Button>
-        <Button variant="primary" onClick={save} disabled={busy || chosen.length === 0}>
+        <AppButton variant="outline-secondary" onClick={onHide} disabled={busy}>Cancel</AppButton>
+        <AppButton variant="primary" onClick={save} disabled={busy || chosen.length === 0}>
           {busy ? <><Spinner animation="border" size="sm" className="me-1" />Adding…</> : `Add ${chosen.length || ''} cheque(s)`}
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

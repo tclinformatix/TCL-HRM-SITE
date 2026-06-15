@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Modal, Button, Form, Spinner, Alert } from 'react-bootstrap'
+import { Modal, Form, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
 import { toArray } from '../utils/helper'
+import { showToast } from '@/utils/toast'
+import AppButton from '@/components/AppButton'
 
 /** Reprint a previously-printed cheque. A reason is mandatory and audit-logged. */
 const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
@@ -12,7 +14,6 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
   const [reason, setReason] = useState('')
   const [templateId, setTemplateId] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
 
   const baseOptions = useOpt(
     templates,
@@ -29,7 +30,7 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
 
   useEffect(() => {
     if (cheque) {
-      setReason(''); setError('')
+      setReason('')
       const companyId = cheque.company_id || cheque.company
       if (companyId) {
         chequePrintApi.templates.fetch(companyId)
@@ -41,7 +42,7 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
           })
           .catch((e) => {
             setTemplates([])
-            setError(e.message)
+            showToast(e.message || 'Failed to fetch templates', 'danger')
           })
       }
     } else {
@@ -51,15 +52,15 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!reason.trim()) { setError('A reason is required to reprint.'); return }
+    if (!reason.trim()) { showToast('A reason is required to reprint.', 'danger'); return }
     try {
-      setBusy(true); setError('')
+      setBusy(true)
       const blob = await chequePrintApi.cheque.reprint(cheque.id, { reason: reason.trim(), template: templateId || undefined })
       openPdfBlob(blob)
       showAlert?.('Cheque reprinted', 'success')
       onReprinted?.()
     } catch (err) {
-      setError(err.message)
+      showToast(err.message || 'An error occurred', 'danger')
     } finally {
       setBusy(false)
     }
@@ -72,7 +73,6 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
           <Alert variant="warning" className="py-2">
             This cheque has been printed <strong>{cheque?.print_count || 0}×</strong>. A reprint is audit-logged.
           </Alert>
@@ -92,10 +92,10 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
           </Form.Group>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={busy}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={busy}>
+          <AppButton variant="outline-secondary" onClick={onHide} disabled={busy}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" disabled={busy}>
             {busy ? <><Spinner animation="border" size="sm" className="me-1" />Reprinting…</> : <><IconifyIcon icon="solar:printer-broken" className="me-1" />Reprint</>}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

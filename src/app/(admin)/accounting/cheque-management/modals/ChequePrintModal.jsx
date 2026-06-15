@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Modal, Button, Form, Spinner, Alert, Row, Col } from 'react-bootstrap'
+import { Modal, Spinner, Alert, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import ChequePreview from '../components/ChequePreview'
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
 import { toArray } from '../utils/helper'
+import { showToast } from '@/utils/toast'
+import AppButton from '@/components/AppButton'
 
 /**
  * Preview + first print of a cheque. Shows the overlay fields positioned on a
@@ -17,7 +19,6 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
   const [preview, setPreview] = useState(null)
   const [loading, setLoading] = useState(false)
   const [printing, setPrinting] = useState(false)
-  const [error, setError] = useState('')
 
   const baseOptions = useOpt(
     templates,
@@ -35,7 +36,6 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
   useEffect(() => {
     if (!cheque) {
       setPreview(null)
-      setError('')
       setTemplates([])
       return
     }
@@ -51,7 +51,7 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
         })
         .catch((e) => {
           setTemplates([])
-          setError(e.message)
+          showToast(e.message || 'Failed to fetch templates', 'danger')
         })
     }
   }, [cheque]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -60,11 +60,12 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
     if (!cheque) return
     ;(async () => {
       try {
-        setLoading(true); setError('')
+        setLoading(true)
         const data = await chequePrintApi.cheque.preview(cheque.id, templateId || undefined)
         setPreview(data)
       } catch (e) {
-        setError(e.message); setPreview(null)
+        showToast(e.message || 'Failed to fetch preview', 'danger')
+        setPreview(null)
       } finally {
         setLoading(false)
       }
@@ -73,13 +74,13 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
 
   const doPrint = async () => {
     try {
-      setPrinting(true); setError('')
+      setPrinting(true)
       const blob = await chequePrintApi.cheque.print(cheque.id, templateId || undefined)
       openPdfBlob(blob)
       showAlert?.('Cheque sent to printer', 'success')
       onPrinted?.()
     } catch (e) {
-      setError(e.message)
+      showToast(e.message || 'Failed to print cheque', 'danger')
     } finally {
       setPrinting(false)
     }
@@ -93,7 +94,6 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
         <Modal.Title><IconifyIcon icon="solar:printer-broken" className="me-2" />Print Cheque {cheque ? `#${cheque.cheque_number}` : ''}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        {error && <Alert variant="danger">{error}</Alert>}
         {alreadyPrinted && (
           <Alert variant="warning" className="py-2">
             This cheque was already printed ({cheque.print_count}×). Use <strong>Reprint</strong> from the row actions (a reason is required).
@@ -126,10 +126,10 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
         </p>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide} disabled={printing}>Close</Button>
-        <Button variant="primary" onClick={doPrint} disabled={printing || alreadyPrinted || !preview}>
+        <AppButton variant="outline-secondary" onClick={onHide} disabled={printing}>Close</AppButton>
+        <AppButton variant="primary" onClick={doPrint} disabled={printing || alreadyPrinted || !preview}>
           {printing ? <><Spinner animation="border" size="sm" className="me-1" />Printing…</> : <><IconifyIcon icon="solar:printer-broken" className="me-1" />Print</>}
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

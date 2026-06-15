@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react'
-import { Modal, Button, Spinner, Badge, Table } from 'react-bootstrap'
+import { Modal, Spinner, Badge, Table } from 'react-bootstrap'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray } from '../utils/helper'
+import { showToast } from '@/utils/toast'
+import AppButton from '@/components/AppButton'
 
 const LEAF_COLORS = { AVAILABLE: 'success', USED: 'secondary', VOID: 'danger' }
 
 /** Read-only list of a cheque book's leaves and their status. */
-const ChequeLeavesModal = ({ book, onHide, showAlert }) => {
+const ChequeLeavesModal = ({ book, onHide }) => {
   const [leaves, setLeaves] = useState([])
   const [loading, setLoading] = useState(false)
 
@@ -18,7 +20,7 @@ const ChequeLeavesModal = ({ book, onHide, showAlert }) => {
         const res = await chequeApi.books.leaves(book.id)
         setLeaves(toArray(res?.results ?? res?.data ?? res))
       } catch (e) {
-        showAlert?.(e.message, 'danger')
+        showToast(e.message || 'Failed to fetch leaves', 'danger')
       } finally {
         setLoading(false)
       }
@@ -51,7 +53,7 @@ const ChequeLeavesModal = ({ book, onHide, showAlert }) => {
         )}
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide}>Close</Button>
+        <AppButton variant="outline-secondary" onClick={onHide}>Close</AppButton>
       </Modal.Footer>
     </Modal>
   )
