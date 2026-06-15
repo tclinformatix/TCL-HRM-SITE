@@ -165,7 +165,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                 options={DIRECTIONS}
                 value={direction}
                 onChange={(e) => setDirection(e.target.value)}
-                placeholder="All directions"
+                placeholder="All Directions"
                 showIcon={false}
               />
             </Col>
