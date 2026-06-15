@@ -29,16 +29,19 @@ export const useComparativeStatementTableConfig = ({ can, setSelectedRecord, rec
       {
         key: 'compared_quotations_count',
         label: 'Compared Quotations',
+        align: 'center',
         render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
       },
       {
         key: 'awards_count',
         label: 'Awards Count',
+        align: 'center',
         render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
       },
       {
         key: 'unawarded_count',
         label: 'Unawarded Count',
+        align: 'center',
         render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
       },
       {
