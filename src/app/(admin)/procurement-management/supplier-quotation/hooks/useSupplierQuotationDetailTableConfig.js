@@ -269,6 +269,7 @@ export const useSupplierQuotationDetailTableConfig = ({
           Notes
         </div>
       ),
+      width: '300px',
       render: (val, record) => {
         const isEditing = editingLineId === record.id
         return isEditing ? (

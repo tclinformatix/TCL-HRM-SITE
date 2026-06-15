@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Badge } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Badge, Form, Spinner } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -29,7 +29,7 @@ const SupplierQuotationDetailsPage = () => {
   // Permissions setup
   const { permissions: bulkPermissions, loading: permissionsLoading } = useBulkPagePermissions(
     {
-      'supplier-quotation': ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel'],
+      'supplier-quotation': ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'update'],
       'supplier-quotation-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
     },
     companyId,
@@ -38,7 +38,7 @@ const SupplierQuotationDetailsPage = () => {
   const can = useMemo(
     () => ({
       view: bulkPermissions['supplier-quotation']?.['view'] || false,
-      update: bulkPermissions['supplier-quotation']?.['view'] || false, // Inline updates of line items
+      update: bulkPermissions['supplier-quotation']?.['update'] || false,
       auditView: bulkPermissions['supplier-quotation']?.['audit-view'] || false,
       auditViewModel: bulkPermissions['supplier-quotation']?.['audit-view-model'] || false,
       submit: bulkPermissions['supplier-quotation']?.['submit'] || false,
@@ -63,6 +63,10 @@ const SupplierQuotationDetailsPage = () => {
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
   const [availableRfqLineItems, setAvailableRfqLineItems] = useState([])
+  const [editMode, setEditMode] = useState(false)
+  const [editVatPercentage, setEditVatPercentage] = useState('')
+  const [editAitPercentage, setEditAitPercentage] = useState('')
+  const [editDiscountAmount, setEditDiscountAmount] = useState('')
 
   // Modal loaders
   const [submitting, setSubmitting] = useState(false)
@@ -168,6 +172,50 @@ const SupplierQuotationDetailsPage = () => {
       setActionLoading(false)
     }
   }, [id, cancelModal, fetchDetails])
+
+  // Quotation-level editing actions
+  const handleStartEditQuotation = () => {
+    setEditVatPercentage(String(record?.value_added_tax_percentage || '0'))
+    setEditAitPercentage(String(record?.advance_income_tax_percentage || '0'))
+    setEditDiscountAmount(String(record?.discount_amount || '0'))
+    setEditMode(true)
+  }
+
+  const handleCancelEditQuotation = () => {
+    setEditMode(false)
+  }
+
+  const handleSaveQuotationChanges = async () => {
+    if (Number(editVatPercentage) < 0 || Number(editVatPercentage) > 100) {
+      showToast('VAT percentage must be between 0 and 100.', 'danger')
+      return
+    }
+    if (Number(editAitPercentage) < 0 || Number(editAitPercentage) > 100) {
+      showToast('AIT percentage must be between 0 and 100.', 'danger')
+      return
+    }
+    if (Number(editDiscountAmount) < 0) {
+      showToast('Discount amount must be zero or positive.', 'danger')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const payload = {
+        vat_percentage: Number(editVatPercentage).toFixed(3),
+        ait_percentage: Number(editAitPercentage).toFixed(3),
+        discount: Number(editDiscountAmount).toFixed(3),
+      }
+      await supplierQuotationApi.update(id, payload)
+      showToast('Supplier quotation updated successfully.', 'success')
+      setEditMode(false)
+      fetchDetails(false)
+    } catch (err) {
+      showToast(err.message || 'Failed to update supplier quotation.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   // Inline editing actions
   const handleStartEditLine = (item) => {
@@ -288,6 +336,7 @@ const SupplierQuotationDetailsPage = () => {
   const canDeleteLineItem = lineItemCan.delete && (isPending || isViewed)
   const canSubmit = record?.can_submit && can.submit
   const canCancel = record?.can_cancel && can.cancel
+  const canUpdateQuotation = can.update && (isPending || isViewed)
 
   const items = useMemo(() => {
     if (!record) return []
@@ -359,23 +408,65 @@ const SupplierQuotationDetailsPage = () => {
               </div>
 
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {canSubmit && (
-                  <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={submitModal.show}>
-                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                    Submit
-                  </Button>
-                )}
-                {canCancel && (
-                  <Button variant="soft-danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={cancelModal.show}>
-                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-                    Cancel
-                  </Button>
-                )}
-                {can.auditView && (
-                  <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={historyModal.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    History
-                  </Button>
+                {!editMode ? (
+                  <>
+                    {canUpdateQuotation && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="d-inline-flex align-items-center text-nowrap"
+                        onClick={handleStartEditQuotation}
+                      >
+                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                        Edit Quotation
+                      </Button>
+                    )}
+                    {canSubmit && (
+                      <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={submitModal.show}>
+                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                        Submit
+                      </Button>
+                    )}
+                    {canCancel && (
+                      <Button variant="soft-danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={cancelModal.show}>
+                        <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                        Cancel
+                      </Button>
+                    )}
+                    {can.auditView && (
+                      <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={historyModal.show}>
+                        <IconifyIcon icon="solar:history-broken" className="me-1" />
+                        History
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      variant="light"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap"
+                      onClick={handleCancelEditQuotation}
+                      disabled={submitting}
+                    >
+                      <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap"
+                      onClick={handleSaveQuotationChanges}
+                      disabled={submitting}
+                    >
+                      {submitting ? (
+                        <Spinner animation="border" size="sm" className="me-1" />
+                      ) : (
+                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                      )}
+                      Save Changes
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
@@ -393,107 +484,297 @@ const SupplierQuotationDetailsPage = () => {
                     Overview
                   </h5>
 
-                  <Row className="gy-3">
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted d-block small">Quotation Number</span>
-                      <span className="fw-semibold font-monospace">{record.quotation_no || '—'}</span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted d-block small">RFQ Number</span>
-                      <span className="text-dark fw-semibold font-monospace">{record.rfq_no || '—'}</span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted d-block small">Supplier</span>
-                      <span className="text-dark fw-medium">
-                        {record.supplier_name || '—'}
-                        {record.supplier_code && <span className="text-muted small ms-1">({record.supplier_code})</span>}
-                      </span>
-                    </Col>
-
-                    {record.quotation_currency_code && (
+                  {editMode ? (
+                    <Row className="gy-3">
+                      {/* Fixed Metadata */}
                       <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Currency</span>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">Quotation Number</Form.Label>
+                          <Form.Control type="text" value={record.quotation_no || ''} disabled />
+                        </Form.Group>
+                      </Col>
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">RFQ Number</Form.Label>
+                          <Form.Control type="text" value={record.rfq_no || ''} disabled />
+                        </Form.Group>
+                      </Col>
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">Supplier</Form.Label>
+                          <Form.Control type="text" value={record.supplier_name || ''} disabled />
+                        </Form.Group>
+                      </Col>
+
+                      {record.quotation_currency_code && (
+                        <Col xl={3} lg={4} sm={6}>
+                          <Form.Group>
+                            <Form.Label className="fw-semibold text-muted small">Currency</Form.Label>
+                            <Form.Control type="text" value={record.quotation_currency_code} disabled />
+                          </Form.Group>
+                        </Col>
+                      )}
+
+                      {record.quotation_date && (
+                        <Col xl={3} lg={4} sm={6}>
+                          <Form.Group>
+                            <Form.Label className="fw-semibold text-muted small">Quotation Date</Form.Label>
+                            <Form.Control type="text" value={new Date(record.quotation_date).toLocaleDateString('en-GB')} disabled />
+                          </Form.Group>
+                        </Col>
+                      )}
+
+                      {record.validity_date && (
+                        <Col xl={3} lg={4} sm={6}>
+                          <Form.Group>
+                            <Form.Label className="fw-semibold text-muted small">Validity Date</Form.Label>
+                            <Form.Control type="text" value={new Date(record.validity_date).toLocaleDateString('en-GB')} disabled />
+                          </Form.Group>
+                        </Col>
+                      )}
+
+                      {record.proposed_delivery_date && (
+                        <Col xl={3} lg={4} sm={6}>
+                          <Form.Group>
+                            <Form.Label className="fw-semibold text-muted small">Proposed Delivery Date</Form.Label>
+                            <Form.Control type="text" value={new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')} disabled />
+                          </Form.Group>
+                        </Col>
+                      )}
+
+                      {record.delivery_terms && (
+                        <Col xl={3} lg={4} sm={6}>
+                          <Form.Group>
+                            <Form.Label className="fw-semibold text-muted small">Delivery Terms</Form.Label>
+                            <Form.Control type="text" value={record.delivery_terms} disabled />
+                          </Form.Group>
+                        </Col>
+                      )}
+
+                      {record.payment_terms && (
+                        <Col xl={3} lg={4} sm={6}>
+                          <Form.Group>
+                            <Form.Label className="fw-semibold text-muted small">Payment Terms</Form.Label>
+                            <Form.Control type="text" value={record.payment_terms} disabled />
+                          </Form.Group>
+                        </Col>
+                      )}
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">Created By</Form.Label>
+                          <Form.Control type="text" value={`${record.created_by_name || '—'} (${record.created_by || '—'})`} disabled />
+                        </Form.Group>
+                      </Col>
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold text-muted small">Created At</Form.Label>
+                          <Form.Control type="text" value={record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'} disabled />
+                        </Form.Group>
+                      </Col>
+
+                      {record.submitted_by && (
+                        <>
+                          <Col xl={3} lg={4} sm={6}>
+                            <Form.Group>
+                              <Form.Label className="fw-semibold text-muted small">Submitted By</Form.Label>
+                              <Form.Control type="text" value={`${record.submitted_by_name || '—'} (${record.submitted_by || '—'})`} disabled />
+                            </Form.Group>
+                          </Col>
+
+                          <Col xl={3} lg={4} sm={6}>
+                            <Form.Group>
+                              <Form.Label className="fw-semibold text-muted small">Submitted At</Form.Label>
+                              <Form.Control type="text" value={record.submitted_at ? new Date(record.submitted_at).toLocaleString('en-GB') : '—'} disabled />
+                            </Form.Group>
+                          </Col>
+                        </>
+                      )}
+
+                      {/* Separator */}
+                      <Col xs={12}>
+                        <hr className="my-2" />
+                        <h6 className="text-primary fw-semibold mb-0">Updatable Details</h6>
+                      </Col>
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">VAT %</Form.Label>
+                          <Form.Control
+                            type="number"
+                            step="0.001"
+                            value={editVatPercentage}
+                            onChange={(e) => setEditVatPercentage(e.target.value)}
+                            placeholder="0.000"
+                            disabled={submitting}
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">AIT %</Form.Label>
+                          <Form.Control
+                            type="number"
+                            step="0.001"
+                            value={editAitPercentage}
+                            onChange={(e) => setEditAitPercentage(e.target.value)}
+                            placeholder="0.000"
+                            disabled={submitting}
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold small">Discount Amount</Form.Label>
+                          <Form.Control
+                            type="number"
+                            step="0.001"
+                            value={editDiscountAmount}
+                            onChange={(e) => setEditDiscountAmount(e.target.value)}
+                            placeholder="0.000"
+                            disabled={submitting}
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      {record.notes && (
+                        <Col xs={12}>
+                          <Form.Group>
+                            <Form.Label className="fw-semibold text-muted small">Notes</Form.Label>
+                            <Form.Control as="textarea" rows={2} value={record.notes} disabled />
+                          </Form.Group>
+                        </Col>
+                      )}
+                    </Row>
+                  ) : (
+                    <Row className="gy-3">
+                      <Col xl={3} lg={4} sm={6}>
+                        <span className="text-muted d-block small">Quotation Number</span>
+                        <span className="fw-semibold font-monospace">{record.quotation_no || '—'}</span>
+                      </Col>
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <span className="text-muted d-block small">RFQ Number</span>
+                        <span className="text-dark fw-semibold font-monospace">{record.rfq_no || '—'}</span>
+                      </Col>
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <span className="text-muted d-block small">Supplier</span>
                         <span className="text-dark fw-medium">
-                          {record.quotation_currency_code}
-                          {record.exchange_rate && <span className="text-muted small ms-1">(Rate: {record.exchange_rate})</span>}
+                          {record.supplier_name || '—'}
+                          {record.supplier_code && <span className="text-muted small ms-1">({record.supplier_code})</span>}
                         </span>
                       </Col>
-                    )}
 
-                    {record.quotation_date && (
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Quotation Date</span>
-                        <span className="text-dark fw-medium">{new Date(record.quotation_date).toLocaleDateString('en-GB')}</span>
-                      </Col>
-                    )}
-
-                    {record.validity_date && (
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Validity Date</span>
-                        <span className="text-dark fw-medium">{new Date(record.validity_date).toLocaleDateString('en-GB')}</span>
-                      </Col>
-                    )}
-
-                    {record.proposed_delivery_date && (
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Proposed Delivery Date</span>
-                        <span className="text-dark fw-medium">{new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')}</span>
-                      </Col>
-                    )}
-
-                    {record.delivery_terms && (
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Delivery Terms</span>
-                        <span className="text-dark fw-medium">{record.delivery_terms}</span>
-                      </Col>
-                    )}
-
-                    {record.payment_terms && (
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Payment Terms</span>
-                        <span className="text-dark fw-medium">{record.payment_terms}</span>
-                      </Col>
-                    )}
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted d-block small">Created By</span>
-                      <span className="text-dark fw-medium">
-                        {record.created_by_name || '—'} ({record.created_by || '—'})
-                      </span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted d-block small">Created At</span>
-                      <span className="text-dark fw-medium">{record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}</span>
-                    </Col>
-
-                    {record.submitted_by && (
-                      <>
+                      {record.quotation_currency_code && (
                         <Col xl={3} lg={4} sm={6}>
-                          <span className="text-muted d-block small">Submitted By</span>
+                          <span className="text-muted d-block small">Currency</span>
                           <span className="text-dark fw-medium">
-                            {record.submitted_by_name || '—'} ({record.submitted_by || '—'})
+                            {record.quotation_currency_code}
+                            {record.exchange_rate && <span className="text-muted small ms-1">(Rate: {record.exchange_rate})</span>}
                           </span>
                         </Col>
+                      )}
 
+                      {record.quotation_date && (
                         <Col xl={3} lg={4} sm={6}>
-                          <span className="text-muted d-block small">Submitted At</span>
-                          <span className="text-dark fw-medium">
-                            {record.submitted_at ? new Date(record.submitted_at).toLocaleString('en-GB') : '—'}
-                          </span>
+                          <span className="text-muted d-block small">Quotation Date</span>
+                          <span className="text-dark fw-medium">{new Date(record.quotation_date).toLocaleDateString('en-GB')}</span>
                         </Col>
-                      </>
-                    )}
+                      )}
 
-                    {record.notes && (
-                      <Col xs={12}>
-                        <span className="text-muted d-block small">Notes</span>
-                        <span className="text-dark fw-medium">{record.notes}</span>
+                      {record.validity_date && (
+                        <Col xl={3} lg={4} sm={6}>
+                          <span className="text-muted d-block small">Validity Date</span>
+                          <span className="text-dark fw-medium">{new Date(record.validity_date).toLocaleDateString('en-GB')}</span>
+                        </Col>
+                      )}
+
+                      {record.proposed_delivery_date && (
+                        <Col xl={3} lg={4} sm={6}>
+                          <span className="text-muted d-block small">Proposed Delivery Date</span>
+                          <span className="text-dark fw-medium">{new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')}</span>
+                        </Col>
+                      )}
+
+                      {record.delivery_terms && (
+                        <Col xl={3} lg={4} sm={6}>
+                          <span className="text-muted d-block small">Delivery Terms</span>
+                          <span className="text-dark fw-medium">{record.delivery_terms}</span>
+                        </Col>
+                      )}
+
+                      {record.payment_terms && (
+                        <Col xl={3} lg={4} sm={6}>
+                          <span className="text-muted d-block small">Payment Terms</span>
+                          <span className="text-dark fw-medium">{record.payment_terms}</span>
+                        </Col>
+                      )}
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <span className="text-muted d-block small">Created By</span>
+                        <span className="text-dark fw-medium">
+                          {record.created_by_name || '—'} ({record.created_by || '—'})
+                        </span>
                       </Col>
-                    )}
-                  </Row>
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <span className="text-muted d-block small">Created At</span>
+                        <span className="text-dark fw-medium">{record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}</span>
+                      </Col>
+
+                      {record.submitted_by && (
+                        <>
+                          <Col xl={3} lg={4} sm={6}>
+                            <span className="text-muted d-block small">Submitted By</span>
+                            <span className="text-dark fw-medium">
+                              {record.submitted_by_name || '—'} ({record.submitted_by || '—'})
+                            </span>
+                          </Col>
+
+                          <Col xl={3} lg={4} sm={6}>
+                            <span className="text-muted d-block small">Submitted At</span>
+                            <span className="text-dark fw-medium">
+                              {record.submitted_at ? new Date(record.submitted_at).toLocaleString('en-GB') : '—'}
+                            </span>
+                          </Col>
+                        </>
+                      )}
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <span className="text-muted d-block small">VAT %</span>
+                        <span className="text-dark fw-medium">
+                          {Number(record.value_added_tax_percentage || 0).toFixed(2)}%
+                        </span>
+                      </Col>
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <span className="text-muted d-block small">AIT %</span>
+                        <span className="text-dark fw-medium">
+                          {Number(record.advance_income_tax_percentage || 0).toFixed(2)}%
+                        </span>
+                      </Col>
+
+                      <Col xl={3} lg={4} sm={6}>
+                        <span className="text-muted d-block small">Discount Amount</span>
+                        <span className="text-dark fw-medium">
+                          {Number(record.discount_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}
+                        </span>
+                      </Col>
+
+                      {record.notes && (
+                        <Col xs={12}>
+                          <span className="text-muted d-block small">Notes</span>
+                          <span className="text-dark fw-medium">{record.notes}</span>
+                        </Col>
+                      )}
+                    </Row>
+                  )}
                 </CardBody>
               </Card>
             </Col>
