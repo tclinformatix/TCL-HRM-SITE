@@ -55,11 +55,13 @@ export const useMyAssetRequestTableConfig = ({ can, onDelete, onView, onHistory 
       {
         key: 'created_at',
         label: 'Date',
+        align: 'center',
         render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
       },
       {
         key: 'request_type',
         label: 'Type',
+        align: 'center',
         render: (value) => (
           <Badge bg={value?.toLowerCase() === 'project' ? 'info' : 'primary'} className="bg-opacity-25 text-dark text-capitalize fw-semibold">
             {value?.toLowerCase() ?? '—'}
@@ -74,30 +76,44 @@ export const useMyAssetRequestTableConfig = ({ can, onDelete, onView, onHistory 
       {
         key: 'quantity',
         label: 'Qty',
-        render: (value) => value ?? 1,
+        align: 'center',
+        render: (value) => (
+          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
+            {value ?? 1}
+          </Badge>
+        ),
       },
       {
         key: 'required_date',
         label: 'Required By',
+        align: 'center',
         render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
       },
       {
         key: 'status',
         label: 'Status',
-        render: (value) => (
-          <Badge bg={getStatusColor(value)} className="fw-bold">
-            {formatStatus(value)}
-          </Badge>
-        ),
+        align: 'center',
+        render: (value) => {
+          const color = getStatusColor(value)
+          return (
+            <Badge bg={color} className="fw-bold">
+              {formatStatus(value)}
+            </Badge>
+          )
+        },
       },
       {
         key: 'asset_assignment_status',
         label: 'Asset Assignment',
-        render: (value) => (
-          <Badge bg={value === 'Assigned' ? 'success' : 'secondary'} className="fw-semibold">
-            {value || 'Pending'}
-          </Badge>
-        ),
+        align: 'center',
+        render: (value) => {
+          const color = value === 'Assigned' ? 'success' : 'secondary'
+          return (
+            <Badge bg={color} className="fw-semibold">
+              {value || 'Pending'}
+            </Badge>
+          )
+        },
       },
     ],
     [],

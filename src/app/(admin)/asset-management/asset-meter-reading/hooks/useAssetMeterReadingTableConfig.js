@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { truncateText } from '@/utils/text'
 
 export const useAssetMeterReadingTableConfig = ({
   can,
@@ -53,19 +52,25 @@ export const useAssetMeterReadingTableConfig = ({
       {
         key: 'reading_value',
         label: 'Reading Value',
+        align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—'
-          return new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)
+          return (
+            <span className="font-monospace text-dark">
+              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)}
+            </span>
+          )
         },
       },
       {
         key: 'reading_at',
         label: 'Reading At',
+        align: 'center',
         render: (value) => {
           if (!value) return '—'
           const date = new Date(value)
           return (
-            <div className="d-flex flex-column">
+            <div className="d-flex flex-column align-items-center">
               <span className="text-dark">{date.toLocaleDateString('en-GB')}</span>
               <small className="text-muted">{date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</small>
             </div>

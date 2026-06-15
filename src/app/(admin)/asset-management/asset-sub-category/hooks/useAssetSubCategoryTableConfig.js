@@ -39,22 +39,29 @@ export const useAssetSubCategoryTableConfig = ({
       {
         key: 'asset_count',
         label: 'Assets Count',
+        align: 'center',
         render: (val, row) => {
           const count = Number(val ?? 0)
           const isClickable = count > 0
 
           return (
-            <span
-              className={isClickable ? 'text-primary fw-medium' : 'text-dark fw-medium'}
-              style={isClickable ? { cursor: 'pointer', textDecoration: 'underline' } : { cursor: 'default' }}
+            <Badge
+              bg={isClickable ? 'primary' : 'light'}
+              className={`font-monospace fs-12 px-2.5 py-1 border rounded-pill ${
+                isClickable
+                  ? 'bg-opacity-10 text-primary border-primary border-opacity-25 cursor-pointer text-decoration-underline'
+                  : 'text-dark border-light-subtle'
+              }`}
               onClick={(e) => {
                 if (!isClickable) return
                 e.stopPropagation()
                 const catId = row.category || row.category_id || ''
                 router.push(`/asset-management/asset?page=1&page_size=20&company=${company}&category_id=${catId}&sub_category_id=${row.id}`)
-              }}>
+              }}
+              style={isClickable ? { cursor: 'pointer' } : {}}
+            >
               {count}
-            </span>
+            </Badge>
           )
         },
       },

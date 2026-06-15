@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { truncateText } from '@/utils/text'
 
 export const useAssetFuelLogTableConfig = ({
   can,
@@ -43,6 +42,7 @@ export const useAssetFuelLogTableConfig = ({
       {
         key: 'fuel_date',
         label: 'Fuel Date',
+        align: 'center',
         render: (value) => {
           if (!value) return '—'
           const date = new Date(value)
@@ -66,11 +66,12 @@ export const useAssetFuelLogTableConfig = ({
       {
         key: 'quantity',
         label: 'Quantity',
+        align: 'end',
         render: (value, record) => {
           if (value === null || value === undefined || value === '') return '—'
           const formattedQty = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)
           return (
-            <span>
+            <span className="font-monospace text-dark">
               {formattedQty} <small className="text-muted fw-normal">{record.unit || ''}</small>
             </span>
           )
@@ -79,18 +80,24 @@ export const useAssetFuelLogTableConfig = ({
       {
         key: 'rate_per_unit',
         label: 'Rate / Unit',
+        align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—'
-          return new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)
+          return (
+            <span className="font-monospace text-dark">
+              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)}
+            </span>
+          )
         },
       },
       {
         key: 'total_cost',
         label: 'Total Cost',
+        align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—'
           const formatted = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)
-          return <span className="text-primary fw-bold font-monospace">{formatted}</span>
+          return <span className="font-monospace text-dark fw-bold font-monospace">{formatted}</span>
         },
       },
       {

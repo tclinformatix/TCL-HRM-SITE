@@ -17,6 +17,7 @@ export const useAssetSubCategorySignatoryTableConfig = ({
       {
         key: 'level_number',
         label: 'Level',
+        align: 'center',
         render: (value) => (
           <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14">
             {value}
@@ -34,7 +35,7 @@ export const useAssetSubCategorySignatoryTableConfig = ({
         label: 'Signatories',
         align: 'center',
         render: (value) => (
-          <Badge bg="info" className="bg-opacity-10 text-info fw-normal fs-12">
+          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
             {value}
           </Badge>
         ),

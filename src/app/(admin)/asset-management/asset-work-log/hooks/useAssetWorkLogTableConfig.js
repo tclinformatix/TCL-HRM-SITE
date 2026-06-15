@@ -42,6 +42,7 @@ export const useAssetWorkLogTableConfig = ({
       {
         key: 'work_date',
         label: 'Work Date',
+        align: 'center',
         render: (value) => {
           if (!value) return '—'
           const date = new Date(value)
@@ -51,20 +52,23 @@ export const useAssetWorkLogTableConfig = ({
       {
         key: 'start_time',
         label: 'Start Time',
+        align: 'center',
         render: (value) => value || '—',
       },
       {
         key: 'end_time',
         label: 'End Time',
+        align: 'center',
         render: (value) => value || '—',
       },
       {
         key: 'run_hours',
         label: 'Run Hours',
+        align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—'
           const formatted = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)
-          return <span className="text-primary fw-bold font-monospace">{formatted}</span>
+          return <span className=" fw-bold font-monospace">{formatted}</span>
         },
       },
       {
@@ -103,7 +107,7 @@ export const useAssetWorkLogTableConfig = ({
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
-        visible: (log) => can.delete,
+        visible: can.delete,
         onClick: (log) => {
           setSelectedLog(log)
           setDeleteError('')

@@ -47,16 +47,19 @@ export const useAssetMaintenancePlanTableConfig = ({
       {
         key: 'interval_days',
         label: 'Interval (Days)',
+        align: 'center',
         render: (value) => (value !== null && value !== undefined ? `${value} days` : '—'),
       },
       {
         key: 'interval_hours',
         label: 'Interval (Hours)',
+        align: 'center',
         render: (value) => (value !== null && value !== undefined ? `${value} hrs` : '—'),
       },
       {
         key: 'next_due_date',
         label: 'Next Due Date',
+        align: 'center',
         render: (value) => {
           if (!value) return '—'
           const date = new Date(value)
@@ -66,6 +69,7 @@ export const useAssetMaintenancePlanTableConfig = ({
       {
         key: 'last_service_date',
         label: 'Last Service Date',
+        align: 'center',
         render: (value) => {
           if (!value) return '—'
           const date = new Date(value)
@@ -75,24 +79,35 @@ export const useAssetMaintenancePlanTableConfig = ({
       {
         key: 'last_service_hour_meter',
         label: 'Last Service Hour Meter',
+        align: 'end',
         render: (value) => {
           if (!value) return '—'
-          return `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)} hrs`
+          return (
+            <span className="font-monospace">
+              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)} hrs
+            </span>
+          )
         },
       },
       {
         key: 'next_due_hours',
         label: 'Next Due Hours',
+        align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—'
-          return `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)} hrs`
+          return (
+            <span className="font-monospace">
+              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)} hrs
+            </span>
+          )
         },
       },
       {
         key: 'active',
         label: 'Status',
+        align: 'center',
         render: (value) => (
-          <Badge bg={value ? 'success' : 'danger'} className={`bg-opacity-10 text-${value ? 'success' : 'danger'} fw-semibold`}>
+          <Badge bg={value ? 'success' : 'danger'} className="fw-semibold">
             {value ? 'Active' : 'Inactive'}
           </Badge>
         ),

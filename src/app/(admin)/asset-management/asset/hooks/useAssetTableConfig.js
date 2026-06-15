@@ -37,17 +37,6 @@ export const useAssetTableConfig = ({
         ),
       },
       {
-        key: 'status',
-        label: 'Status',
-        render: (value) => {
-          if (!value) return '—'
-          return String(value)
-            .replace(/_/g, ' ')
-            .toLowerCase()
-            .replace(/\b\w/g, (char) => char.toUpperCase())
-        },
-      },
-      {
         key: 'custodian',
         label: 'Custodian',
         render: (value, row) => truncateText(row.custodian_name || value, 12),
@@ -60,14 +49,44 @@ export const useAssetTableConfig = ({
       {
         key: 'purchase_date',
         label: 'Purchase Date',
+        align: 'center',
         render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
       },
       {
         key: 'purchase_cost',
         label: 'Cost',
+        align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—'
-          return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+          return (
+            <span className="font-monospace text-dark">
+              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}
+            </span>
+          )
+        },
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        align: 'center',
+        render: (value) => {
+          if (!value) return '—'
+          const formatted = String(value)
+            .replace(/_/g, ' ')
+            .toLowerCase()
+            .replace(/\b\w/g, (char) => char.toUpperCase())
+
+          let bg = 'primary'
+          const valUpper = value.toUpperCase()
+          if (valUpper === 'ACTIVE' || valUpper === 'AVAILABLE') bg = 'success'
+          else if (valUpper === 'INACTIVE' || valUpper === 'DISPOSED') bg = 'danger'
+          else if (valUpper === 'MAINTENANCE' || valUpper === 'REPAIR') bg = 'warning'
+
+          return (
+            <Badge bg={bg} className="text-capitalize fw-semibold">
+              {formatted}
+            </Badge>
+          )
         },
       },
     ],

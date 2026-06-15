@@ -46,20 +46,31 @@ export const useMyAssetReturnRequestTableConfig = ({
       {
         key: 'assignment_status',
         label: 'Assignment Status',
-        render: (_, row) => (
-          <Badge bg="info" className="bg-opacity-10 text-info border border-info fw-semibold px-2">
-            {row.assignment?.asset_assignment_status || '—'}
-          </Badge>
-        ),
+        align: 'center',
+        render: (_, row) => {
+          const val = row.assignment?.asset_assignment_status || '—'
+          const valUpper = val.toUpperCase()
+          let color = 'primary'
+          if (valUpper === 'ACTIVE' || valUpper === 'ASSIGNED') color = 'success'
+          else if (valUpper === 'RETURNED' || valUpper === 'COMPLETED') color = 'secondary'
+
+          return (
+            <Badge bg={color} className="fw-semibold px-2">
+              {val}
+            </Badge>
+          )
+        },
       },
       {
         key: 'assigned_from',
         label: 'Assigned From',
+        align: 'center',
         render: (_, row) => <span className="fs-13 text-dark">{formatDate(row.assignment?.assigned_from)}</span>,
       },
       {
         key: 'assigned_to',
         label: 'Assigned To',
+        align: 'center',
         render: (_, row) => <span className="fs-13 text-dark">{formatDate(row.assignment?.assigned_to)}</span>,
       },
       {
@@ -75,11 +86,15 @@ export const useMyAssetReturnRequestTableConfig = ({
       {
         key: 'status',
         label: 'Status',
-        render: (value) => (
-          <Badge bg={getStatusColor(value)} className="bg-opacity-25 text-dark fw-bold">
-            {formatStatus(value)}
-          </Badge>
-        ),
+        align: 'center',
+        render: (value) => {
+          const color = getStatusColor(value)
+          return (
+            <Badge bg={color} className="fw-bold">
+              {formatStatus(value)}
+            </Badge>
+          )
+        },
       },
     ],
     [],

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
 
 export const useAssetAssignmentTableConfig = ({
@@ -22,17 +23,39 @@ export const useAssetAssignmentTableConfig = ({
           </div>
         ),
       },
-      { key: 'assigned_from', label: 'Assigned From' },
-      { key: 'assigned_to', label: 'Assigned To' },
       {
-        key: 'asset_assignment_status',
-        label: 'Status',
-        render: (value) => <span className="fw-semibold text-dark">{value || '—'}</span>,
+        key: 'assigned_from',
+        label: 'Assigned From',
+        align: 'center',
+        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
+      },
+      {
+        key: 'assigned_to',
+        label: 'Assigned To',
+        align: 'center',
+        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
       },
       {
         key: 'operator_information',
         label: 'Operator',
         render: (_, record) => truncateText(record?.operator_information?.employee_full_name || record?.operator_information?.employee_id, 20),
+      },
+      {
+        key: 'asset_assignment_status',
+        label: 'Status',
+        align: 'center',
+        render: (value) => {
+          if (!value) return '—'
+          let bg = 'primary'
+          const valUpper = value.toUpperCase()
+          if (valUpper === 'ACTIVE' || valUpper === 'ASSIGNED') bg = 'success'
+          else if (valUpper === 'RETURNED' || valUpper === 'COMPLETED') bg = 'secondary'
+          return (
+            <Badge bg={bg} className="text-capitalize fw-semibold">
+              {value}
+            </Badge>
+          )
+        },
       },
     ],
     [],
