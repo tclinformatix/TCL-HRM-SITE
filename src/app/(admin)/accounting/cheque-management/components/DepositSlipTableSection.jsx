@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup } from 'react-bootstrap'
+import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup, Row, Col } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -68,6 +68,15 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
   return (
     <>
       <div className="p-3">
+        {uiPermissions.canCreate && (
+          <Row className="mb-2">
+            <Col className="d-flex justify-content-end">
+              <Button variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center" onClick={() => setShowModal(true)}>
+                <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Deposit Slip
+              </Button>
+            </Col>
+          </Row>
+        )}
         <Card className="border mb-2">
           <CardHeader className="py-2 border-bottom">
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
@@ -93,12 +102,6 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
                   onChange={setSearchText}
                   placeholder="Search by Slip Number…"
                 />
-
-                {uiPermissions.canCreate && (
-                  <Button variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center" onClick={() => setShowModal(true)}>
-                    <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Deposit Slip
-                  </Button>
-                )}
               </div>
             </div>
           </CardHeader>
