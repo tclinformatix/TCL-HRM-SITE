@@ -194,7 +194,7 @@ const TableView = ({
           </tr>
         </thead>
         <tbody>{renderBody()}</tbody>
-        {footerCells && footerCells.length > 0 && (
+        {footerCells && footerCells.length > 0 && data.length > 0 && (
           <tfoot>
             <tr style={{ borderTop: '2px solid var(--bs-border-color)', backgroundColor: 'var(--bs-light-bg-subtle)', verticalAlign: 'middle' }}>
               {footerCells.map((cell, i) => (

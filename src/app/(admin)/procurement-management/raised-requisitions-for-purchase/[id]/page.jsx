@@ -183,6 +183,15 @@ const RaisedRequisitionDetailsPage = () => {
     return record.line_items || []
   }, [record])
 
+  const grandTotal = useMemo(() => {
+    return items.reduce((acc, item) => {
+      const qty = item.requisition_quantity ?? item.quantity ?? 0
+      const rate = item.unit_price ?? item.estimated_rate ?? item.rate ?? 0
+      const lineTotal = item.line_total ?? item.total_amount ?? item.amount ?? (qty * rate)
+      return acc + Number(lineTotal || 0)
+    }, 0)
+  }, [items])
+
   if (permissionsLoading || loading) {
     return (
       <LoadingComponent
@@ -341,7 +350,7 @@ const RaisedRequisitionDetailsPage = () => {
                   </h5>
 
                   <Row className="gy-3">
-                    <Col sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Requisition No</span>
                       {record.requisition_info?.id ? (
                         <span
@@ -360,18 +369,18 @@ const RaisedRequisitionDetailsPage = () => {
                       )}
                     </Col>
 
-                    <Col sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Project Code</span>
                       <span className="text-dark fw-medium">{record.requisition_info?.project_code || '—'}</span>
                     </Col>
 
-                    <Col sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Project Name</span>
                       <span className="text-dark fw-medium">{record.requisition_info?.project_name || '—'}</span>
                     </Col>
 
 
-                    <Col sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Created By</span>
                       <span className="text-dark fw-medium">
                         {record.created_by_name || '—'}
@@ -379,7 +388,7 @@ const RaisedRequisitionDetailsPage = () => {
                       </span>
                     </Col>
 
-                    <Col sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Created At</span>
                       <span className="text-dark fw-medium">
                         {record.created_at
@@ -496,6 +505,15 @@ const RaisedRequisitionDetailsPage = () => {
                           })
                         )}
                       </tbody>
+                      {items.length > 0 && (
+                        <tfoot>
+                          <tr className="table-light align-middle fw-semibold">
+                            <td colSpan={5} className="text-end">Grand Total</td>
+                            <td className="text-end text-dark">{formatCurrency(grandTotal)}</td>
+                            <td colSpan={3} />
+                          </tr>
+                        </tfoot>
+                      )}
                     </Table>
                   </div>
                 </CardBody>

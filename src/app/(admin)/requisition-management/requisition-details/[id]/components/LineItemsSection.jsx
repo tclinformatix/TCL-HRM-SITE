@@ -382,7 +382,7 @@ const LineItemsSection = ({
               )}
             </tbody>
 
-            {lineTotal != null && (
+            {lineTotal != null && lineItems.length > 0 && (
               <tfoot>
                 <tr className="table-light">
                   <td colSpan={selectionMode ? 11 : 10} className="text-end fw-semibold" style={{ fontSize: '0.85rem' }}>

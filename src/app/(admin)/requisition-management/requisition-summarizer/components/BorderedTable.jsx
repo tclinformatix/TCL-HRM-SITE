@@ -135,7 +135,7 @@ const BorderedTable = ({
             ))
           )}
         </tbody>
-        {footerCells && footerCells.length > 0 && (
+        {footerCells && footerCells.length > 0 && data.length > 0 && (
           <tfoot>
             <tr
               style={{
