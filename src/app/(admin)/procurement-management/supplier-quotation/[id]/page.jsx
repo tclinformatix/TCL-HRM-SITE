@@ -540,7 +540,7 @@ const SupplierQuotationDetailsPage = () => {
                       showSerial={false}
                       bordered={true}
                       emptyText="No line items found for this supplier quotation."
-                      footerCells={[
+                      footerCells={items.length > 0 ? [
                         {
                           content: <span className="fw-bold text-dark">Total</span>,
                           colSpan: 5,
@@ -605,7 +605,7 @@ const SupplierQuotationDetailsPage = () => {
                           align: 'end',
                         },
                         { content: '', colSpan: 2 },
-                      ]}
+                      ] : null}
                     />
                   </CardBody>
                 </Card>

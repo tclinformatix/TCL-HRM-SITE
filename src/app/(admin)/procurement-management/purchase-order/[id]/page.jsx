@@ -16,7 +16,6 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
 import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
-import PurchaseOrderOverviewCard from '../components/PurchaseOrderOverviewCard'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
@@ -536,7 +535,7 @@ const PurchaseOrderDetailsPage = () => {
                   {editMode ? (
                     <Row className="gy-3">
                       {/* Fixed Metadata */}
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold text-muted small">PO Number</Form.Label>
                           <Form.Control
@@ -549,7 +548,7 @@ const PurchaseOrderDetailsPage = () => {
 
 
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold text-muted small">Source Requisition</Form.Label>
                           <Form.Control
@@ -560,7 +559,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold text-muted small">Purchaser</Form.Label>
                           <Form.Control
@@ -571,7 +570,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold text-muted small">Created By</Form.Label>
                           <Form.Control
@@ -582,7 +581,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold text-muted small">Created At</Form.Label>
                           <Form.Control
@@ -593,7 +592,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold text-muted small">Delivery Contact Person</Form.Label>
                           <Form.Control
@@ -615,7 +614,7 @@ const PurchaseOrderDetailsPage = () => {
                       </Col>
 
                       {/* Updatable Fields */}
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <UniversalSearchableDropdown
                             options={supplierOptions}
@@ -628,7 +627,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold small">Expected Delivery Date <span className="text-danger">*</span></Form.Label>
                           <Form.Control
@@ -641,7 +640,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <UniversalSearchableDropdown
                             options={currencyOptions}
@@ -654,7 +653,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <UniversalSearchableDropdown
                             options={currencyOptions}
@@ -667,7 +666,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold small">Exchange Rate</Form.Label>
                           <Form.Control
@@ -680,7 +679,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold small">VAT %</Form.Label>
                           <Form.Control
@@ -693,7 +692,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold small">AIT %</Form.Label>
                           <Form.Control
@@ -706,7 +705,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold small">Discount Amount</Form.Label>
                           <Form.Control
@@ -719,7 +718,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold small">Others Description</Form.Label>
                           <Form.Control
@@ -731,7 +730,7 @@ const PurchaseOrderDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold small">Others Amount</Form.Label>
                           <Form.Control
@@ -772,19 +771,19 @@ const PurchaseOrderDetailsPage = () => {
                     </Row>
                   ) : (
                     <Row className="gy-3">
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">PO Number</span>
                         <span className="fw-semibold font-monospace">{record.po_no || '—'}</span>
                       </Col>
 
 
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Supplier</span>
                         <span className="text-dark fw-medium">{record.supplier_name || '—'}</span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Source Requisition</span>
                         {record.requisition_id ? (
                           <span
@@ -803,12 +802,12 @@ const PurchaseOrderDetailsPage = () => {
                         )}
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Purchaser</span>
                         <span className="text-dark fw-medium">{record.purchaser_name || '—'}</span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Expected Delivery Date</span>
                         <span className="text-dark fw-medium">
                           {record.expected_delivery_date
@@ -817,7 +816,7 @@ const PurchaseOrderDetailsPage = () => {
                         </span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Delivery Contact Person</span>
                         <span className="text-dark fw-medium">
                           {record.delivery_contact_person_name || '—'}
@@ -827,7 +826,7 @@ const PurchaseOrderDetailsPage = () => {
                         </span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Created By</span>
                         <span className="text-dark fw-medium">
                           {record.created_by_name || '—'}
@@ -835,7 +834,7 @@ const PurchaseOrderDetailsPage = () => {
                         </span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Created At</span>
                         <span className="text-dark fw-medium">
                           {record.created_at
@@ -844,22 +843,22 @@ const PurchaseOrderDetailsPage = () => {
                         </span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Exchange Rate</span>
                         <span className="text-dark fw-medium">{record.exchange_rate || '1.000000'}</span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Purchase Currency</span>
                         <span className="text-dark fw-medium">{record.purchase_currency_code || '—'}</span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Exchange Currency</span>
                         <span className="text-dark fw-medium">{record.exchange_currency_code || '—'}</span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">VAT %</span>
                         <span className="text-dark fw-medium">
                           {record.value_added_tax_percentage
@@ -868,7 +867,7 @@ const PurchaseOrderDetailsPage = () => {
                         </span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">AIT %</span>
                         <span className="text-dark fw-medium">
                           {record.advance_income_tax_percentage
@@ -877,14 +876,14 @@ const PurchaseOrderDetailsPage = () => {
                         </span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Discount Amount</span>
                         <span className="text-dark fw-medium">
                           {record.discount_amount ? formatCurrency(record.discount_amount) : '0.00'}
                         </span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">
                           Others ({record.others_additional_particulars || 'Additional Charges'})
                         </span>
