@@ -36,7 +36,7 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
     ;(async () => {
       try {
         const data = await chequeApi.lookups.companies()
-        const list = toArray(data?.companies ?? data)
+        const list = toArray(data?.companies)
         setCompanies(list)
         const current = searchParams.get('company')
         if (!current || !list.some((c) => String(c.id) === String(current))) {
@@ -56,7 +56,7 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
     ;(async () => {
       try {
         const res = await chequeApi.lookups.bankAccounts(companyId)
-        setBankAccounts(toArray(res?.results ?? res?.data ?? res))
+        setBankAccounts(toArray(res?.bank_accounts))
       } catch (err) {
         showAlert(err.message || 'Failed to load bank accounts', 'danger')
       }

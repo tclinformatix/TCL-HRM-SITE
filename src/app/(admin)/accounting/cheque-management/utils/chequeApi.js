@@ -95,12 +95,12 @@ export const chequeApi = {
 
     // ---- Lookups (dropdown sources) -----------------------------------
     lookups: {
-        companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
-        // bank endpoints require company_id; send both keys to be safe across the inconsistent bank viewsets
-        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
-        banks: (company) => get(`${ACC}/bank/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
+        chequeUtils: (params = {}) => get(`${ACC}/cheque/utils/?${buildQuery(params)}`),
+        companies: () => get(`${ACC}/cheque/utils/`),
+        bankAccounts: (company) => get(`${ACC}/cheque/utils/?${buildQuery({ company_id: company })}`),
+        banks: (company) => get(`${ACC}/bank/utils/?${buildQuery({ company_id: company })}`),
         accounts: (company) => get(`${ACC}/account/get-accounts/?${buildQuery({ company_uuid: company })}`),
-        journals: (company) => get(`${ACC}/journal/fetch-journals/?${buildQuery({ company_id: company, page_size: 200 })}`),
+        journals: (company) => get(`${ACC}/accounting-utils/journal/utils/?${buildQuery({ company_id: company })}`),
         costCenters: (company) => get(`${ACC}/cost-center/fetch/?${buildQuery({ company, is_active: true })}`),
         projects: () => get(`${PM}/projects/fetch-projects/`),
         subsidiaryEntities: (company) => get(`${ACC}/subsidiary-entity/fetch-entities/?${buildQuery({ company_id: company, page_size: 200, is_active: true })}`),

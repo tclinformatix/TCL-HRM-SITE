@@ -66,20 +66,19 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
     ;(async () => {
       try {
         setLoadingLookups(true)
-        const [acc, jr, cc, pr, sub] = await Promise.all([
-          chequeApi.lookups.accounts(companyId).catch(() => []),
+        const [jr, cc, pr, sub] = await Promise.all([
           chequeApi.lookups.journals(companyId).catch(() => []),
           chequeApi.lookups.costCenters(companyId).catch(() => ({ data: [] })),
           chequeApi.lookups.projects().catch(() => []),
           chequeApi.lookups.subsidiaryEntities(companyId).catch(() => ({ results: [] })),
         ])
-        setLookups({
-          accounts: flattenAccounts(acc).filter((a) => a.is_active !== false && !a.is_header),
+        setLookups((p) => ({
+          ...p,
           journals: toArray(jr?.results ?? jr?.data ?? jr),
           costCenters: toArray(cc?.data ?? cc?.results ?? cc),
           projects: toArray(pr?.results ?? pr?.data ?? pr),
           subsidiaries: toArray(sub?.results ?? sub?.data ?? sub),
-        })
+        }))
       } catch (e) {
         showAlert?.(e.message || 'Failed to load form data', 'danger')
       } finally {
@@ -88,16 +87,33 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
     })()
   }, [show, companyId, cheque]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Load cheque books for the chosen bank account (issued cheques can draw a leaf).
+  // Load bank-account-specific data (accounts & cheque books) from the utils endpoint
   useEffect(() => {
-    if (!show || !issued || !form.bank_account) { setBooks([]); return }
+    if (!show || !form.bank_account) {
+      setBooks([])
+      setLookups((p) => ({ ...p, accounts: [] }))
+      return
+    }
     ;(async () => {
       try {
-        const res = await chequeApi.books.fetch(form.bank_account)
-        setBooks(toArray(res?.results ?? res?.data ?? res).filter((b) => b.status === 'ACTIVE'))
-      } catch { setBooks([]) }
+        setLoadingLookups(true)
+        const res = await chequeApi.lookups.chequeUtils({
+          company_id: companyId,
+          create: true,
+          bank_account_pk: form.bank_account,
+        })
+        setBooks(toArray(res?.cheque_books).filter((b) => b.status === 'ACTIVE'))
+        setLookups((p) => ({
+          ...p,
+          accounts: flattenAccounts(res?.accounts).filter((a) => a.is_active !== false && !a.is_header),
+        }))
+      } catch (e) {
+        showAlert?.(e.message || 'Failed to load bank account details', 'danger')
+      } finally {
+        setLoadingLookups(false)
+      }
     })()
-  }, [show, issued, form.bank_account])
+  }, [show, companyId, form.bank_account])
 
   const change = (field, value) => {
     setForm((p) => ({ ...p, [field]: value }))
