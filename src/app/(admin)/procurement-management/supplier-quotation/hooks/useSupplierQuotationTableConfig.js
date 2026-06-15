@@ -56,6 +56,7 @@ export const useSupplierQuotationTableConfig = ({
       {
         key: 'line_items_count',
         label: 'Line Items',
+        align: 'center',
         render: (value) => (
           <span className="fw-semibold text-dark">{value ?? 0}</span>
         ),

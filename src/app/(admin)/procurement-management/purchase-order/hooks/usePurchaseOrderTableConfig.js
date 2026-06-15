@@ -43,6 +43,7 @@ export const usePurchaseOrderTableConfig = ({
       {
         key: 'line_items_count',
         label: 'Line Count',
+        align: 'center',
         render: (value) => (
           <span className="fw-semibold text-dark">{value ?? 0}</span>
         ),
@@ -50,6 +51,7 @@ export const usePurchaseOrderTableConfig = ({
       {
         key: 'grand_total',
         label: 'Grand Total',
+        align: 'end',
         render: (value, row) => {
           const grand = value ? Number(value).toFixed(2) : '0.00'
           const curr = row.purchase_currency_code || 'BDT'
@@ -59,6 +61,7 @@ export const usePurchaseOrderTableConfig = ({
       {
         key: 'subtotal',
         label: 'Sub Total',
+        align: 'end',
         render: (value, row) => {
           const sub = value ? Number(value).toFixed(2) : '0.00'
           const curr = row.purchase_currency_code || 'BDT'

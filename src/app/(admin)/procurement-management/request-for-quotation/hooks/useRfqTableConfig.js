@@ -43,16 +43,19 @@ export const useRfqTableConfig = ({
       {
         key: 'supplier_count',
         label: 'Suppliers',
+        align: 'center',
         render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
       },
       {
         key: 'line_items_count',
         label: 'Line Items',
+        align: 'center',
         render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
       },
       {
         key: 'quotation_count',
         label: 'Quotations',
+        align: 'center',
         render: (value) => <span className="fw-semibold text-dark">{value ?? 0}</span>,
       },
 
