@@ -85,7 +85,7 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
                 <TableSearch
                   value={search}
                   onChange={setSearch}
-                  placeholder="Search templates…"
+                  placeholder="Search Templates…"
                 />
 
                 {uiPermissions.canCreate && (

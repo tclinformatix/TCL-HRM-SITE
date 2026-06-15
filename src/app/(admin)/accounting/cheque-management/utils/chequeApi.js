@@ -73,8 +73,14 @@ export const chequeApi = {
                 page_size: pageSize
             })}`),
         get: (id) => get(`${ACC}/cheque/${id}/get/`),
-        pdcRegister: ({ company, company_id, direction } = {}) =>
-            get(`${ACC}/cheque/pdc-register/?${buildQuery({ company_id: company_id || company, direction })}`),
+        pdcRegister: ({ company, company_id, direction, search, page, pageSize } = {}) =>
+            get(`${ACC}/cheque/pdc-register/?${buildQuery({
+                company_id: company_id || company,
+                direction,
+                search,
+                page,
+                page_size: pageSize
+            })}`),
         createIssued: (data) => post(`${ACC}/cheque/create-issued/`, data),
         createReceived: (data) => post(`${ACC}/cheque/create-received/`, data),
         update: (id, data) => patch(`${ACC}/cheque/${id}/update/`, data),

@@ -55,7 +55,7 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
                 <TableSearch
                   value={search}
                   onChange={setSearch}
-                  placeholder="Search by slip number…"
+                  placeholder="Search by Slip Number…"
                 />
 
                 {uiPermissions.canCreate && (

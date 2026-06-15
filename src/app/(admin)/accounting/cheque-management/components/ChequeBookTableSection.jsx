@@ -102,7 +102,7 @@ const ChequeBookTableSection = ({ bankAccount, bankAccounts, uiPermissions, show
                 <TableSearch
                   value={search}
                   onChange={setSearch}
-                  placeholder="Search by book no, name or prefix…"
+                  placeholder="Search by Book No, Name or Prefix…"
                 />
 
                 {uiPermissions.canCreate && (

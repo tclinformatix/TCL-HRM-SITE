@@ -55,9 +55,15 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     try {
       setLoading(true)
       if (isPdc) {
-        const res = await chequeApi.cheques.pdcRegister({ company_id: companyId, direction })
+        const res = await chequeApi.cheques.pdcRegister({
+          company_id: companyId,
+          direction,
+          search: debouncedSearch,
+          page,
+          pageSize
+        })
         setItems(toArray(res?.results ?? res?.data ?? res))
-        setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+        setPagination(parsePagination(res))
       } else {
         const res = await chequeApi.cheques.fetch({
           company_id: companyId,
@@ -230,7 +236,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
               <TableSearch
                 value={search}
                 onChange={setSearch}
-                placeholder="Search by Cheque no, Party or Bank A/C…"
+                placeholder="Search by Cheque Number, Bank Account, Subsidiary Entity Display"
                 disabled={!companyId}
               />
             </div>
