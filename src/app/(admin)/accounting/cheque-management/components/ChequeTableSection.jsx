@@ -5,6 +5,7 @@ import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
 import FilterContainer from '@/components/FilterContainer'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import TableSearch from '@/components/TableSearch'
 import { useChequeTableConfig } from '../hooks/useChequeTableConfig'
 import ChequeModal from '../modals/ChequeModal'
 import ChequeActionModal from '../modals/ChequeActionModal'
@@ -234,25 +235,12 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                 )}
               </small>
 
-              <div style={{ width: 320 }}>
-                <InputGroup>
-                  <InputGroup.Text className="bg-light border-end-0">
-                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                  </InputGroup.Text>
-                  <Form.Control
-                    className="border-start-0 bg-light"
-                    placeholder="Search by cheque no, party or bank A/C…"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    disabled={!companyId}
-                  />
-                  {search && (
-                    <Button variant="outline-secondary" onClick={() => setSearch('')}>
-                      <IconifyIcon icon="solar:close-circle-broken" />
-                    </Button>
-                  )}
-                </InputGroup>
-              </div>
+              <TableSearch
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by Cheque no, Party or Bank A/C…"
+                disabled={!companyId}
+              />
             </div>
           </CardHeader>
 

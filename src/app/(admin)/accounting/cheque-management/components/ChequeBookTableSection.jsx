@@ -3,6 +3,7 @@ import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup, Modal, Spi
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import FilterContainer from '@/components/FilterContainer'
+import TableSearch from '@/components/TableSearch'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { useChequeBookTableConfig } from '../hooks/useChequeBookTableConfig'
 import ChequeBookModal from '../modals/ChequeBookModal'
@@ -98,24 +99,11 @@ const ChequeBookTableSection = ({ bankAccount, bankAccounts, uiPermissions, show
               </small>
 
               <div className="d-flex gap-2 align-items-center">
-                <div style={{ width: 320 }}>
-                  <InputGroup>
-                    <InputGroup.Text className="bg-light border-end-0">
-                      <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                    </InputGroup.Text>
-                    <Form.Control
-                      className="border-start-0 bg-light"
-                      placeholder="Search by book no, name or prefix…"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                    />
-                    {search && (
-                      <Button variant="outline-secondary" onClick={() => setSearch('')}>
-                        <IconifyIcon icon="solar:close-circle-broken" />
-                      </Button>
-                    )}
-                  </InputGroup>
-                </div>
+                <TableSearch
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="Search by book no, name or prefix…"
+                />
 
                 {uiPermissions.canCreate && (
                   <Button variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center" onClick={() => { setEditBook(null); setShowModal(true) }}>

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
+import TableSearch from '@/components/TableSearch'
 import { useDepositSlipTableConfig } from '../hooks/useDepositSlipTableConfig'
 import DepositSlipModal from '../modals/DepositSlipModal'
 import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
@@ -51,24 +52,11 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
               </small>
 
               <div className="d-flex gap-2 align-items-center">
-                <div style={{ width: 320 }}>
-                  <InputGroup>
-                    <InputGroup.Text className="bg-light border-end-0">
-                      <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                    </InputGroup.Text>
-                    <Form.Control
-                      className="border-start-0 bg-light"
-                      placeholder="Search by slip number…"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                    />
-                    {search && (
-                      <Button variant="outline-secondary" onClick={() => setSearch('')}>
-                        <IconifyIcon icon="solar:close-circle-broken" />
-                      </Button>
-                    )}
-                  </InputGroup>
-                </div>
+                <TableSearch
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="Search by slip number…"
+                />
 
                 {uiPermissions.canCreate && (
                   <Button variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center" onClick={() => setShowModal(true)}>
