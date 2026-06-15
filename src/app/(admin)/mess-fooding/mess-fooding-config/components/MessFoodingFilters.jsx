@@ -1,7 +1,8 @@
 import React from 'react'
-import { Button, Card, Col, Row } from 'react-bootstrap'
+import { Button, Col, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import FilterContainer from '@/components/FilterContainer'
 
 const MessFoodingFilters = ({
   companyOptions,
@@ -15,47 +16,63 @@ const MessFoodingFilters = ({
   canCreate,
   onCreateRecord,
 }) => {
-  return (
-    <Card className="mb-3">
-      <Card.Body className="py-2">
-        <Row className="align-items-end g-2">
-          <Col md={4}>
-            <UniversalSearchableDropdown
-              label="Company"
-              options={companyOptions}
-              value={company}
-              onChange={(e) => onCompanyChange(e.target.value)}
-              placeholder="Select Company"
-              showIcon={false}
-            />
-          </Col>
-          <Col md={4}>
-            <UniversalSearchableDropdown
-              label="Location"
-              options={locationOptions}
-              value={location}
-              onChange={(e) => onLocationChange(e.target.value)}
-              placeholder="All Locations"
-              showIcon={false}
-              disabled={!company}
-            />
-          </Col>
-        </Row>
+  const activeFilterCount = React.useMemo(() => {
+    return location ? 1 : 0
+  }, [location])
 
-        <Row className="mt-1 g-2">
-          <Col xs={12} className="d-flex flex-wrap justify-content-start justify-content-lg-end gap-2 pb-1">
-            <Button variant="light" size="sm" onClick={onResetFilter} disabled={!canResetFilter}>
-              <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
+  return (
+    <FilterContainer activeFilterCount={activeFilterCount}>
+      <Row className="align-items-end g-2">
+        <Col md={4}>
+          <UniversalSearchableDropdown
+            label="Company"
+            options={companyOptions}
+            value={company}
+            onChange={(e) => onCompanyChange(e.target.value)}
+            placeholder="Select Company"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={4}>
+          <UniversalSearchableDropdown
+            label="Location"
+            options={locationOptions}
+            value={location}
+            onChange={(e) => onLocationChange(e.target.value)}
+            placeholder="All Locations"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+      </Row>
+
+      <Row className="mt-2">
+        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+          <Button
+            variant="outline-secondary"
+            size="sm"
+            onClick={onResetFilter}
+            style={{ height: 38 }}
+            className="d-inline-flex align-items-center gap-1"
+            disabled={!canResetFilter}
+          >
+            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
+          </Button>
+          {canCreate && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onCreateRecord}
+              style={{ height: 38 }}
+              className="d-inline-flex align-items-center gap-1"
+              disabled={!company}
+            >
+              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Mess Fooding
             </Button>
-            {canCreate && (
-              <Button variant="primary" size="sm" onClick={onCreateRecord} disabled={!company}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Mess Fooding
-              </Button>
-            )}
-          </Col>
-        </Row>
-      </Card.Body>
-    </Card>
+          )}
+        </Col>
+      </Row>
+    </FilterContainer>
   )
 }
 
