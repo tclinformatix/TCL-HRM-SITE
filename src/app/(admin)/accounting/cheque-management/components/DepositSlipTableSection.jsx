@@ -1,40 +1,64 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
+import PaginationBar from '@/components/PaginationBar'
 import TableSearch from '@/components/TableSearch'
 import { useDepositSlipTableConfig } from '../hooks/useDepositSlipTableConfig'
 import DepositSlipModal from '../modals/DepositSlipModal'
 import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
 import { chequeApi } from '../utils/chequeApi'
-import { toArray } from '../utils/helper'
+import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
 
 /** Deposit slips: bundle received cheques for a single bank deposit. */
 const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermissions, showAlert }) => {
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+
+  const page = Number(searchParams.get('page') || '1')
+  const pageSize = Number(searchParams.get('page_size') || '20')
+  const searchParam = searchParams.get('search') || ''
+
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
-  const [search, setSearch] = useState('')
+  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
+  const [searchText, setSearchText] = useState(searchParam)
   const [showModal, setShowModal] = useState(false)
   const [chequesSlip, setChequesSlip] = useState(null)
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
 
   const fetchData = useCallback(async () => {
     if (!companyId) return
     try {
       setLoading(true)
-      const res = await chequeApi.slips.fetch(companyId)
+      const res = await chequeApi.slips.fetch({
+        company: companyId,
+        page,
+        page_size: pageSize,
+        search: searchParam || undefined,
+      })
       setItems(toArray(res?.results ?? res?.data ?? res))
+      setPagination(parsePagination(res))
     } catch (e) {
       showAlert(`Failed to load deposit slips: ${e.message}`, 'danger')
     } finally {
       setLoading(false)
     }
-  }, [companyId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [companyId, page, pageSize, searchParam]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (uiPermissions.canView) fetchData() }, [fetchData, uiPermissions.canView])
 
-  const filtered = search.trim()
-    ? items.filter((s) => [s.slip_number, s.remarks].some((v) => v?.toLowerCase?.().includes(search.trim().toLowerCase())))
-    : items
+  const filtered = items
 
   const columns = useDepositSlipTableConfig({
     uiPermissions,
@@ -48,13 +72,25 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
           <CardHeader className="py-2 border-bottom">
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <small className="text-muted">
-                Showing {filtered.length} deposit slip(s)
+                {companyId && !loading && (
+                  <>
+                    Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                    <span className="fw-semibold text-dark">{pagination.totalPage}</span>
+                    {pagination.totalRecords > 0 && (
+                      <>
+                        {' '}-{' '}
+                        <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
+                        {pagination.totalRecords !== 1 ? 's' : ''}
+                      </>
+                    )}
+                  </>
+                )}
               </small>
 
               <div className="d-flex gap-2 align-items-center">
                 <TableSearch
-                  value={search}
-                  onChange={setSearch}
+                  value={searchText}
+                  onChange={setSearchText}
                   placeholder="Search by Slip Number…"
                 />
 
@@ -75,7 +111,20 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
               emptyText="No deposit slips found."
               onRowClick={(r) => uiPermissions.canUpdate && setChequesSlip(r)}
               rowClassName={() => uiPermissions.canUpdate ? 'cursor-pointer' : ''}
+              srStartsFrom={Number((pagination.currentPage - 1) * pageSize)}
             />
+
+            {!loading && pagination.totalPage > 0 && (
+              <div className="p-3 border-top">
+                <PaginationBar
+                  info={pagination}
+                  onPage={(p) => patchUrl({ page: String(p) })}
+                  pageSize={pageSize}
+                  onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+                  disabled={loading}
+                />
+              </div>
+            )}
           </CardBody>
         </Card>
       </div>
