@@ -48,7 +48,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [detailId, setDetailId] = useState(null)
   const [printCheque, setPrintCheque] = useState(null)
   const [reprintCheque, setReprintCheque] = useState(null)
-  const [busy, setBusy] = useState(false)
+  const [actionLoading, setActionLoading] = useState(null) // { id, key }
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -107,13 +107,13 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const openEdit = async (r) => {
     if (!uiPermissions.canUpdate) return showAlert('You do not have permission to edit cheques', 'warning')
     try {
-      setBusy(true)
+      setActionLoading({ id: r.id, key: 'edit' })
       const detail = await chequeApi.cheques.get(r.id)
       setEditCheque(detail?.data ?? detail)
     } catch (e) {
       showAlert(e.message, 'danger')
     } finally {
-      setBusy(false)
+      setActionLoading(null)
     }
   }
 
@@ -126,14 +126,14 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
   const runSimpleAction = async (cheque, key) => {
     try {
-      setBusy(true)
+      setActionLoading({ id: cheque.id, key })
       await chequeApi.cheques[key](cheque.id)
       showAlert('Done', 'success')
       await fetchData()
     } catch (e) {
       showAlert(e.message, 'danger')
     } finally {
-      setBusy(false)
+      setActionLoading(null)
     }
   }
 
@@ -144,7 +144,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
   const { columns, actions } = useChequeTableConfig({
     uiPermissions,
-    busy,
+    actionLoading,
     setDetailId,
     openPrint,
     openEdit,
