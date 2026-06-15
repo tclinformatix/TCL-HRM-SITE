@@ -40,9 +40,13 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
   const [lookups, setLookups] = useState({ accounts: [], journals: [], costCenters: [], projects: [], subsidiaries: [] })
   const [books, setBooks] = useState([])
   const [loadingLookups, setLoadingLookups] = useState(false)
+  const [isFirstLoad, setIsFirstLoad] = useState(false)
 
   useEffect(() => {
-    if (!show) return
+    if (!show) {
+      setIsFirstLoad(false)
+      return
+    }
     if (isEdit && cheque) {
       setForm({
         bank_account: cheque.bank_account || '',
@@ -62,8 +66,10 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         is_post_dated: cheque.is_post_dated ?? false,
         remarks: cheque.remarks || '',
       })
+      setIsFirstLoad(!!cheque.bank_account)
     } else {
       setForm(emptyForm(defaultBankAccount || ''))
+      setIsFirstLoad(!!defaultBankAccount)
     }
     setErrors({})
   }, [show, cheque, isEdit, defaultBankAccount])
@@ -73,6 +79,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
     if (!show || !companyId || !form.bank_account) {
       setBooks([])
       setLookups({ accounts: [], journals: [], costCenters: [], projects: [], subsidiaries: [] })
+      if (show) setIsFirstLoad(false)
       return
     }
     ;(async () => {
@@ -95,6 +102,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
         showToast(e.message || 'Failed to load lookup options', 'danger')
       } finally {
         setLoadingLookups(false)
+        setIsFirstLoad(false)
       }
     })()
   }, [show, companyId, form.bank_account, isEdit])
@@ -207,7 +215,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
       <Form onSubmit={submit}>
         <Modal.Body style={{ minHeight: '220px' }}>
           
-          {loadingLookups ? (
+          {loadingLookups && isFirstLoad ? (
             <div className="d-flex flex-column align-items-center justify-content-center py-5">
               <Spinner animation="border" variant="primary" className="mb-2" />
               <span className="text-muted small">Loading form data…</span>
@@ -240,6 +248,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                         onChange={(e) => change('cheque_book', e.target.value)}
                         placeholder="-- Manual number --"
                         showIcon={false}
+                        loading={loadingLookups}
                       />
                       <Form.Text className="text-muted">Picking a book auto-draws the next available leaf.</Form.Text>
                     </Form.Group>
@@ -308,6 +317,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                       placeholder="Select GL account..."
                       showIcon={false}
                       isInvalid={!!errors.account}
+                      loading={loadingLookups}
                     />
                     {errors.account && <div className="text-danger small mt-1">{errors.account}</div>}
                   </Form.Group>
@@ -323,6 +333,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                       placeholder="Select journal..."
                       showIcon={false}
                       isInvalid={!!errors.journal_type}
+                      loading={loadingLookups}
                     />
                     {errors.journal_type && <div className="text-danger small mt-1">{errors.journal_type}</div>}
                   </Form.Group>
@@ -341,6 +352,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                       placeholder="Select cost center..."
                       showIcon={false}
                       isInvalid={!!errors.cost_center}
+                      loading={loadingLookups}
                     />
                     {errors.cost_center && <div className="text-danger small mt-1">{errors.cost_center}</div>}
                   </Form.Group>
@@ -356,6 +368,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                       placeholder="Select project..."
                       showIcon={false}
                       isInvalid={!!errors.project}
+                      loading={loadingLookups}
                     />
                     {errors.project && <div className="text-danger small mt-1">{errors.project}</div>}
                   </Form.Group>
@@ -369,6 +382,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                       onChange={(e) => change('subsidiary_entity', e.target.value)}
                       placeholder="-- None --"
                       showIcon={false}
+                      loading={loadingLookups}
                     />
                   </Form.Group>
                 </Col>
