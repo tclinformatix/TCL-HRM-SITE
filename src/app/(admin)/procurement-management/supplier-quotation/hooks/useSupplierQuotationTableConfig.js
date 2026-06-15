@@ -48,9 +48,9 @@ export const useSupplierQuotationTableConfig = ({
         align: 'end',
         render: (value) => {
           const formatted = typeof value === 'number' || !isNaN(Number(value)) 
-            ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 })
+            ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
             : '—'
-          return <span className="fw-semibold text-dark">{formatted}</span>
+          return <span className="fw-bold text-dark font-monospace">{formatted}</span>
         },
       },
       {
@@ -77,7 +77,7 @@ export const useSupplierQuotationTableConfig = ({
         key: 'created_at',
         label: 'Created At',
         align: 'center',
-        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
+        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{new Date(value).toLocaleDateString('en-GB')}</span> : '—'),
       },
        {
         key: 'quotation_status',

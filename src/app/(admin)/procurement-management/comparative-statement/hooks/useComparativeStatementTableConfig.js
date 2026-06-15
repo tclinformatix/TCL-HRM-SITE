@@ -70,7 +70,7 @@ export const useComparativeStatementTableConfig = ({ can, setSelectedRecord, rec
         key: 'created_at',
         label: 'Created At',
         align: 'center',
-        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
+        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{new Date(value).toLocaleDateString('en-GB')}</span> : '—'),
       },
       {
         key: 'comparison_status',

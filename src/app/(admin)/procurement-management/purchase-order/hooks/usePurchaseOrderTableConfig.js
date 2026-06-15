@@ -55,9 +55,9 @@ export const usePurchaseOrderTableConfig = ({
         label: 'Grand Total',
         align: 'end',
         render: (value, row) => {
-          const grand = value ? Number(value).toFixed(2) : '0.00'
+          const grand = value ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'
           const curr = row.purchase_currency_code || 'BDT'
-          return <span className="fw-semibold text-dark">{curr} {grand}</span>
+          return <span className="fw-bold text-dark font-monospace">{curr} {grand}</span>
         },
       },
       {
@@ -65,16 +65,16 @@ export const usePurchaseOrderTableConfig = ({
         label: 'Sub Total',
         align: 'end',
         render: (value, row) => {
-          const sub = value ? Number(value).toFixed(2) : '0.00'
+          const sub = value ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'
           const curr = row.purchase_currency_code || 'BDT'
-          return <span className="text-dark">{curr} {sub}</span>
+          return <span className="text-dark font-monospace">{curr} {sub}</span>
         },
       },
       {
         key: 'expected_delivery_date',
         label: 'Expected Delivery',
         align: 'center',
-        render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
+        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{new Date(value).toLocaleDateString('en-GB')}</span> : '—'),
       },
       {
         key: 'status',
