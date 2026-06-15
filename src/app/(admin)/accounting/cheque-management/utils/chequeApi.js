@@ -49,7 +49,7 @@ const patch = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders()
 export const chequeApi = {
     // ---- Cheque books -------------------------------------------------
     books: {
-        fetch: (bankAccount) => get(`${ACC}/cheque-book/fetch/?${buildQuery({ bank_account: bankAccount })}`),
+        fetch: ({ bank_account, company_id } = {}) => get(`${ACC}/cheque-book/fetch/?${buildQuery({ bank_account, company_id })}`),
         get: (id) => get(`${ACC}/cheque-book/${id}/get/`),
         leaves: (id) => get(`${ACC}/cheque-book/${id}/leaves/`),
         create: (data) => post(`${ACC}/cheque-book/create/`, data),

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup, Modal, Spinner } from 'react-bootstrap'
+import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup, Modal, Spinner, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import FilterContainer from '@/components/FilterContainer'
@@ -17,7 +17,7 @@ const BOOK_STATUSES = [
 ]
 
 /** Cheque books for the selected bank account (pick one in the scope bar). */
-const ChequeBookTableSection = ({ bankAccount, bankAccounts, uiPermissions, showAlert }) => {
+const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermissions, showAlert }) => {
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
   const [search, setSearch] = useState('')
@@ -29,18 +29,24 @@ const ChequeBookTableSection = ({ bankAccount, bankAccounts, uiPermissions, show
   const [busy, setBusy] = useState(false)
 
   const fetchData = useCallback(async () => {
+    if (!companyId) return
     try {
       setLoading(true)
-      const res = await chequeApi.books.fetch(bankAccount || undefined)
+      const res = await chequeApi.books.fetch({
+        bank_account: bankAccount || undefined,
+        company_id: companyId,
+      })
       setItems(toArray(res?.results ?? res?.data ?? res))
     } catch (e) {
       showAlert(`Failed to load cheque books: ${e.message}`, 'danger')
     } finally {
       setLoading(false)
     }
-  }, [bankAccount]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [bankAccount, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (uiPermissions.canView) fetchData() }, [fetchData, uiPermissions.canView])
+  useEffect(() => {
+    if (uiPermissions.canView) fetchData()
+  }, [fetchData, uiPermissions.canView])
 
   const filtered = useMemo(() => {
     let list = items
@@ -94,19 +100,21 @@ const ChequeBookTableSection = ({ bankAccount, bankAccounts, uiPermissions, show
         <Card className="border mb-2">
           <CardHeader className="py-2 border-bottom">
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-              <small className="text-muted">
-                Showing {filtered.length} cheque book(s)
-              </small>
+              <small className="text-muted">Showing {filtered.length} cheque book(s)</small>
 
               <div className="d-flex gap-2 align-items-center">
-                <TableSearch
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="Search by Book No, Name or Prefix…"
-                />
+                <TableSearch value={search} onChange={setSearch} placeholder="Search by Book No, Name or Prefix…" />
 
                 {uiPermissions.canCreate && (
-                  <Button variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center" onClick={() => { setEditBook(null); setShowModal(true) }}>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    style={{ height: 32 }}
+                    className="d-inline-flex align-items-center justify-content-center"
+                    onClick={() => {
+                      setEditBook(null)
+                      setShowModal(true)
+                    }}>
                     <IconifyIcon icon="solar:plus-broken" className="me-1" /> Add Cheque Book
                   </Button>
                 )}
@@ -132,8 +140,15 @@ const ChequeBookTableSection = ({ bankAccount, bankAccounts, uiPermissions, show
         book={editBook}
         bankAccounts={bankAccounts}
         defaultBankAccount={bankAccount}
-        onHide={() => { setShowModal(false); setEditBook(null) }}
-        onSaved={() => { setShowModal(false); setEditBook(null); fetchData() }}
+        onHide={() => {
+          setShowModal(false)
+          setEditBook(null)
+        }}
+        onSaved={() => {
+          setShowModal(false)
+          setEditBook(null)
+          fetchData()
+        }}
         showAlert={showAlert}
       />
 
@@ -142,16 +157,28 @@ const ChequeBookTableSection = ({ bankAccount, bankAccounts, uiPermissions, show
       {/* Close confirmation */}
       <Modal show={!!bookToClose} onHide={() => setBookToClose(null)} centered>
         <Modal.Header closeButton>
-          <Modal.Title><IconifyIcon icon="solar:lock-keyhole-broken" className="me-2" />Close Cheque Book</Modal.Title>
+          <Modal.Title>
+            <IconifyIcon icon="solar:lock-keyhole-broken" className="me-2" />
+            Close Cheque Book
+          </Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          Close cheque book <strong>{bookToClose?.cheque_book_no}</strong>? Remaining available leaves
-          ({bookToClose?.available_count ?? 0}) will no longer be usable for new cheques. This cannot be undone.
+          Close cheque book <strong>{bookToClose?.cheque_book_no}</strong>? Remaining available leaves ({bookToClose?.available_count ?? 0}) will no
+          longer be usable for new cheques. This cannot be undone.
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setBookToClose(null)} disabled={busy}>Cancel</Button>
+          <Button variant="secondary" onClick={() => setBookToClose(null)} disabled={busy}>
+            Cancel
+          </Button>
           <Button variant="danger" onClick={confirmClose} disabled={busy}>
-            {busy ? <><Spinner animation="border" size="sm" className="me-1" />Closing…</> : 'Close Book'}
+            {busy ? (
+              <>
+                <Spinner animation="border" size="sm" className="me-1" />
+                Closing…
+              </>
+            ) : (
+              'Close Book'
+            )}
           </Button>
         </Modal.Footer>
       </Modal>

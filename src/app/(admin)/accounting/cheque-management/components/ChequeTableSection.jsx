@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useSearchParams } from 'next/navigation'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import { Badge, Button, Card, CardHeader, CardBody, Dropdown, Form, InputGroup, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
@@ -21,6 +23,8 @@ import { toArray, parsePagination, fmt, STATUS_COLORS, DIRECTIONS, CHEQUE_STATUS
  */
 const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAccounts, uiPermissions, showAlert }) => {
   const isPdc = mode === 'pdc'
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
 
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
@@ -28,8 +32,11 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
 
-  const [direction, setDirection] = useState('')
-  const [status, setStatus] = useState('')
+  const direction = searchParams.get('direction') || ''
+  const status = searchParams.get('status') || ''
+  const setDirection = useCallback((val) => patchUrl({ direction: val }), [patchUrl])
+  const setStatus = useCallback((val) => patchUrl({ status: val }), [patchUrl])
+
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
 
