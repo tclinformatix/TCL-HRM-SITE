@@ -1,5 +1,8 @@
-import { Modal, Button, Alert } from 'react-bootstrap';
+import { useEffect } from 'react';
+import { Modal } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { showToast } from '@/utils/toast';
+import AppButton from '@/components/AppButton';
 
 const DeleteConfirmModal = ({
     show,
@@ -11,22 +14,14 @@ const DeleteConfirmModal = ({
     submitting = false,
     error = "" // Add this prop
 }) => {
+    useEffect(() => {
+        if (error) {
+            showToast(error, 'danger');
+        }
+    }, [error]);
+
     return (
         <Modal show={show} onHide={onHide} centered>
-        {error && 
-                <Alert
-                    variant="danger"
-                    //dismissible
-                    //onClose={() => (EMPTY_MESSAGE)}
-                    className="d-flex align-items-center gap-2 mt-2 mx-2"
-                >
-                    <IconifyIcon
-                        icon={"solar:danger-circle-broken"}
-                        className="fs-18 flex-shrink-0"
-                    />
-                    {error}
-                </Alert>
-            }
             <Modal.Header closeButton className="border-0 pb-0">
                 <Modal.Title className="text-danger">
                     <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
@@ -45,14 +40,14 @@ const DeleteConfirmModal = ({
                 </p>
             </Modal.Body>
             <Modal.Footer className="border-0">
-                <Button
-                    variant="secondary"
+                <AppButton
+                    variant="outline-secondary"
                     onClick={onHide}
                     disabled={submitting}
                 >
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="danger"
                     onClick={onConfirm}
                     disabled={submitting}
@@ -68,7 +63,7 @@ const DeleteConfirmModal = ({
                             Delete
                         </>
                     )}
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );

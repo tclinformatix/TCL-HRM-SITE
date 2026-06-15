@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
-import { Modal, Button, Alert, Form } from 'react-bootstrap'
+import { Modal } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { toIngForm } from '@/utils/verbConjugation'
+import { showToast } from '@/utils/toast'
+import AppButton from '@/components/AppButton'
 
 const ActionConfirmModal = ({
   show,
@@ -18,21 +20,13 @@ const ActionConfirmModal = ({
   children = null,
 }) => {
   useEffect(() => {
-    if (error) window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (error) {
+      showToast(error, 'danger')
+    }
   }, [error])
 
   return (
     <Modal show={show} onHide={onHide} centered>
-      {error && (
-        <Alert
-          variant="danger"
-          //dismissible
-          //onClose={() => (EMPTY_MESSAGE)}
-          className="d-flex align-items-center gap-2 mt-2 mx-2">
-          <IconifyIcon icon={'solar:danger-circle-broken'} className="flex-shrink-0" />
-          {error}
-        </Alert>
-      )}
       <Modal.Header closeButton className="border-0 pb-0">
         <Modal.Title className={`text-${variant}`}>
           <IconifyIcon icon={`solar:${variant}-triangle-broken`} className="me-2" />
@@ -52,13 +46,13 @@ const ActionConfirmModal = ({
         </p>
       </Modal.Body>
       <Modal.Footer className="border-0">
-        <Button
-          variant="outline-secondary" // ← was just "secondary", now always neutral
+        <AppButton
+          variant="outline-secondary"
           onClick={onHide}
           disabled={submitting}>
           Cancel
-        </Button>
-        <Button variant={variant} onClick={onConfirm} disabled={submitting}>
+        </AppButton>
+        <AppButton variant={variant} onClick={onConfirm} disabled={submitting}>
           {submitting ? (
             <>
               <span className="spinner-border spinner-border-sm me-2" />
@@ -70,7 +64,7 @@ const ActionConfirmModal = ({
               {actionName}
             </>
           )}
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

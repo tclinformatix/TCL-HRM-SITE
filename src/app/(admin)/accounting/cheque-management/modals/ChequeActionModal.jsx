@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
-import { Modal, Button, Form, Spinner, Alert } from 'react-bootstrap'
+import { Modal, Form, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { chequeApi } from '../utils/chequeApi'
 import { BOUNCE_REASONS, fmt } from '../utils/helper'
+import { showToast } from '@/utils/toast'
+import AppButton from '@/components/AppButton'
 
 /**
  * One modal for the cheque transitions that need extra input:
@@ -19,12 +21,11 @@ const ChequeActionModal = ({ action, onHide, onDone, showAlert }) => {
   const [bounceReason, setBounceReason] = useState('INSUFFICIENT_FUNDS')
   const [feeAmount, setFeeAmount] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
 
   useEffect(() => {
     if (action) {
       setClearDate(new Date().toISOString().slice(0, 10))
-      setReason(''); setNote(''); setBounceReason('INSUFFICIENT_FUNDS'); setFeeAmount(''); setError('')
+      setReason(''); setNote(''); setBounceReason('INSUFFICIENT_FUNDS'); setFeeAmount('')
     }
   }, [action])
 
@@ -34,7 +35,7 @@ const ChequeActionModal = ({ action, onHide, onDone, showAlert }) => {
   const submit = async (ev) => {
     ev.preventDefault()
     try {
-      setBusy(true); setError('')
+      setBusy(true)
       if (needs === 'clear') {
         await chequeApi.cheques.clear(cheque.id, clearDate)
       } else if (needs === 'bounce') {
@@ -47,7 +48,7 @@ const ChequeActionModal = ({ action, onHide, onDone, showAlert }) => {
       showAlert?.(`${label} done`, 'success')
       onDone?.()
     } catch (e) {
-      setError(e.message)
+      showToast(e.message || 'An error occurred', 'danger')
     } finally {
       setBusy(false)
     }
@@ -60,7 +61,6 @@ const ChequeActionModal = ({ action, onHide, onDone, showAlert }) => {
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
           <p className="text-muted small">Amount {fmt(cheque.amount)} · {cheque.status_display || cheque.status}</p>
 
           {needs === 'clear' && (
@@ -102,10 +102,10 @@ const ChequeActionModal = ({ action, onHide, onDone, showAlert }) => {
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={busy}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={busy}>
+          <AppButton variant="outline-secondary" onClick={onHide} disabled={busy}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" disabled={busy}>
             {busy ? <><Spinner animation="border" size="sm" className="me-1" />Working…</> : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />Confirm {label}</>}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>
