@@ -404,6 +404,8 @@ const AssetPage = () => {
     setDeleteError,
     setShowDeleteModal,
     recordHistory,
+    router,
+    company
   })
 
   if (permissionsLoading || initLoading) {
