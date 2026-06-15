@@ -31,6 +31,10 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [direction, setDirection] = useState('')
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
+  const [subsidiaryEntity, setSubsidiaryEntity] = useState('')
+  const [payeeName, setPayeeName] = useState('')
+  const [drawerName, setDrawerName] = useState('')
+  const [subsidiaryEntities, setSubsidiaryEntities] = useState([])
 
   const [showModal, setShowModal] = useState(false)
   const [createDirection, setCreateDirection] = useState('ISSUED')
@@ -43,16 +47,53 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [templates, setTemplates] = useState([])
   const [busy, setBusy] = useState(false)
 
+  // Load subsidiary entities whenever the company changes.
+  useEffect(() => {
+    if (!companyId) {
+      setSubsidiaryEntities([])
+      return
+    }
+    ;(async () => {
+      try {
+        const res = await chequeApi.lookups.subsidiaryEntities(companyId)
+        setSubsidiaryEntities(toArray(res?.results ?? res?.data ?? res))
+      } catch (err) {
+        setSubsidiaryEntities([])
+      }
+    })()
+  }, [companyId])
+
+  const subsidiaryOptions = useMemo(() => {
+    return [
+      { value: '', label: 'All entities' },
+      ...subsidiaryEntities.map((e) => ({
+        value: String(e.id),
+        label: e.name || e.entity_name || e.id
+      }))
+    ]
+  }, [subsidiaryEntities])
+
   const fetchData = useCallback(async () => {
     if (!companyId) return
     try {
       setLoading(true)
       if (isPdc) {
-        const res = await chequeApi.cheques.pdcRegister({ company: companyId, direction })
+        const res = await chequeApi.cheques.pdcRegister({ company_id: companyId, direction })
         setItems(toArray(res?.results ?? res?.data ?? res))
         setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 })
       } else {
-        const res = await chequeApi.cheques.fetch({ company: companyId, direction, status, bankAccount, page, pageSize })
+        const res = await chequeApi.cheques.fetch({
+          company_id: companyId,
+          direction,
+          status,
+          bank_account: bankAccount,
+          search,
+          subsidiary_entity: subsidiaryEntity,
+          payee_name: payeeName,
+          drawer_name: drawerName,
+          page,
+          pageSize
+        })
         setItems(toArray(res?.results ?? res?.data ?? res))
         setPagination(parsePagination(res))
       }
@@ -61,9 +102,9 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     } finally {
       setLoading(false)
     }
-  }, [companyId, bankAccount, direction, status, page, pageSize, isPdc]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [companyId, bankAccount, direction, status, search, subsidiaryEntity, payeeName, drawerName, page, pageSize, isPdc]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { setPage(1) }, [companyId, bankAccount, direction, status])
+  useEffect(() => { setPage(1) }, [companyId, bankAccount, direction, status, search, subsidiaryEntity, payeeName, drawerName])
   useEffect(() => { if (uiPermissions.canView) fetchData() }, [fetchData, uiPermissions.canView])
 
   // Templates power the print/reprint dialogs (loaded once per company).
@@ -95,13 +136,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     }
   }
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return items
-    return items.filter((c) =>
-      [c.cheque_number, c.payee_name, c.drawer_name, c.bank_account_number].some((v) => v?.toLowerCase?.().includes(q)),
-    )
-  }, [items, search])
+  const filtered = items
 
   const openCreate = (dir) => {
     if (!uiPermissions.canCreate) return showAlert('You do not have permission to create cheques', 'warning')
@@ -136,14 +171,14 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     handleAction,
   })
 
-  const activeFilters = (direction ? 1 : 0) + (status ? 1 : 0)
+  const activeFilters = (direction ? 1 : 0) + (status ? 1 : 0) + (subsidiaryEntity ? 1 : 0) + (payeeName ? 1 : 0) + (drawerName ? 1 : 0)
 
   return (
     <>
       <div className="px-3 pt-3">
         <FilterContainer activeFilterCount={activeFilters}>
           <Row className="g-2 align-items-end">
-            <Col md={3}>
+            <Col md={2}>
               <UniversalSearchableDropdown
                 label="Direction"
                 options={DIRECTIONS}
@@ -154,7 +189,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
               />
             </Col>
             {!isPdc && (
-              <Col md={3}>
+              <Col md={2}>
                 <UniversalSearchableDropdown
                   label="Status"
                   options={CHEQUE_STATUSES}
@@ -165,8 +200,42 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                 />
               </Col>
             )}
+            <Col md={isPdc ? 3 : 4}>
+              <UniversalSearchableDropdown
+                label="Subsidiary Entity"
+                options={subsidiaryOptions}
+                value={subsidiaryEntity}
+                onChange={(e) => setSubsidiaryEntity(e.target.value)}
+                placeholder="All entities"
+                showIcon={false}
+              />
+            </Col>
+            <Col md={2}>
+              <Form.Group>
+                <Form.Label className="small fw-semibold text-muted">Payee Name</Form.Label>
+                <Form.Control
+                  size="sm"
+                  type="text"
+                  placeholder="Payee name..."
+                  value={payeeName}
+                  onChange={(e) => setPayeeName(e.target.value)}
+                />
+              </Form.Group>
+            </Col>
+            <Col md={2}>
+              <Form.Group>
+                <Form.Label className="small fw-semibold text-muted">Drawer Name</Form.Label>
+                <Form.Control
+                  size="sm"
+                  type="text"
+                  placeholder="Drawer name..."
+                  value={drawerName}
+                  onChange={(e) => setDrawerName(e.target.value)}
+                />
+              </Form.Group>
+            </Col>
             {isPdc && (
-              <Col md={6}>
+              <Col md={3}>
                 <Badge bg="info" className="p-2 w-100 text-start">
                   <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
                   Showing un-cleared post-dated cheques
@@ -174,6 +243,30 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
               </Col>
             )}
           </Row>
+          {!isPdc && uiPermissions.canCreate && (
+            <Row className="mt-2 justify-content-end">
+              <Col md={2} className="text-end">
+                <Dropdown className="w-100">
+                  <Dropdown.Toggle
+                    variant="primary"
+                    size="sm"
+                    className=" d-inline-flex align-items-center justify-content-center"
+                    style={{ height: '31px' }}
+                  >
+                    <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Cheque
+                  </Dropdown.Toggle>
+                  <Dropdown.Menu align="end" className="w-100">
+                    <Dropdown.Item onClick={() => openCreate('ISSUED')}>
+                      <IconifyIcon icon="solar:arrow-right-up-broken" className="me-2" />Issued (outgoing)
+                    </Dropdown.Item>
+                    <Dropdown.Item onClick={() => openCreate('RECEIVED')}>
+                      <IconifyIcon icon="solar:arrow-left-down-broken" className="me-2" />Received (incoming)
+                    </Dropdown.Item>
+                  </Dropdown.Menu>
+                </Dropdown>
+              </Col>
+            </Row>
+          )}
         </FilterContainer>
       </div>
 
@@ -216,22 +309,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                     )}
                   </InputGroup>
                 </div>
-
-                {!isPdc && uiPermissions.canCreate && (
-                  <Dropdown>
-                    <Dropdown.Toggle variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center">
-                      <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Cheque
-                    </Dropdown.Toggle>
-                    <Dropdown.Menu align="end">
-                      <Dropdown.Item onClick={() => openCreate('ISSUED')}>
-                        <IconifyIcon icon="solar:arrow-right-up-broken" className="me-2" />Issued (outgoing)
-                      </Dropdown.Item>
-                      <Dropdown.Item onClick={() => openCreate('RECEIVED')}>
-                        <IconifyIcon icon="solar:arrow-left-down-broken" className="me-2" />Received (incoming)
-                      </Dropdown.Item>
-                    </Dropdown.Menu>
-                  </Dropdown>
-                )}
               </div>
             </div>
           </CardHeader>

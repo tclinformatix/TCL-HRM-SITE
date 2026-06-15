@@ -6,6 +6,7 @@ import { Tab, Nav, Row, Col, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTabState from '@/hooks/useTabState'
 import FilterContainer from '@/components/FilterContainer'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ChequeTableSection from './ChequeTableSection'
@@ -28,7 +29,7 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
   const [companies, setCompanies] = useState([])
   const [bankAccounts, setBankAccounts] = useState([])
   const [initLoading, setInitLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('register')
+  const [activeTab, setActiveTab] = useTabState('tab', 'register')
 
   const companyId = searchParams.get('company') || ''
   const bankAccount = searchParams.get('bank') || ''

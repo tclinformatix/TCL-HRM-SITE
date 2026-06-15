@@ -1,23 +1,39 @@
 'use client'
 
-import { Suspense } from 'react'
+import { Suspense, useMemo, useCallback } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import ChequeManagement from './components/ChequeManagement'
-import { usePageSetup } from './utils/usePageSetup'
+import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import { showToast } from '@/utils/toast'
+import PageAccessGuard from '@/components/PageAccessGuard'
 
 const ChequeManagementPage = () => {
-  const { uiPermissions, permissionsLoading, showAlert } = usePageSetup()
+  const featuresConfig = useMemo(() => ({
+    'cheque-management': ['view', 'create', 'update', 'delete']
+  }), [])
+
+  const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions(featuresConfig)
+
+  const uiPermissions = useMemo(() => ({
+    canView: hasPermission('cheque-management', 'view'),
+    canCreate: hasPermission('cheque-management', 'create'),
+    canUpdate: hasPermission('cheque-management', 'update'),
+    canDelete: hasPermission('cheque-management', 'delete'),
+    isSuperUser,
+  }), [hasPermission, isSuperUser])
+
+  const showAlert = useCallback((message, type = 'success') => {
+    showToast(message, type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : 'success')
+  }, [])
 
   if (permissionsLoading) {
     return <LoadingComponent subName="Accounting" title="Cheque Management" message="Checking permissions..." />
   }
 
   return (
-    // Permission gating disabled for development — re-enable for production:
-    // <PageAccessGuard featureName="cheque-management" requiredAction="view">
-    <>
+    <PageAccessGuard featureName="cheque-management" requiredAction="view">
       <PageTitle subName="Accounting" title="Cheque Management" />
 
       <Row>
@@ -31,8 +47,7 @@ const ChequeManagementPage = () => {
           </Card>
         </Col>
       </Row>
-    </>
-    // </PageAccessGuard>
+    </PageAccessGuard>
   )
 }
 

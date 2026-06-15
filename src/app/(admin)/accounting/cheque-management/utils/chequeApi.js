@@ -59,11 +59,22 @@ export const chequeApi = {
 
     // ---- Cheques ------------------------------------------------------
     cheques: {
-        fetch: ({ company, direction, status, bankAccount, page, pageSize } = {}) =>
-            get(`${ACC}/cheque/fetch/?${buildQuery({ company, direction, status, bank_account: bankAccount, page, page_size: pageSize })}`),
+        fetch: ({ company, company_id, direction, status, bankAccount, bank_account, search, subsidiary_entity, payee_name, drawer_name, page, pageSize } = {}) =>
+            get(`${ACC}/cheque/fetch/?${buildQuery({
+                company_id: company_id || company,
+                direction,
+                status,
+                bank_account: bank_account || bankAccount,
+                search,
+                subsidiary_entity,
+                payee_name,
+                drawer_name,
+                page,
+                page_size: pageSize
+            })}`),
         get: (id) => get(`${ACC}/cheque/${id}/get/`),
-        pdcRegister: ({ company, direction } = {}) =>
-            get(`${ACC}/cheque/pdc-register/?${buildQuery({ company, direction })}`),
+        pdcRegister: ({ company, company_id, direction } = {}) =>
+            get(`${ACC}/cheque/pdc-register/?${buildQuery({ company_id: company_id || company, direction })}`),
         createIssued: (data) => post(`${ACC}/cheque/create-issued/`, data),
         createReceived: (data) => post(`${ACC}/cheque/create-received/`, data),
         update: (id, data) => patch(`${ACC}/cheque/${id}/update/`, data),
