@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
-import { formatDate } from '@/utils/formatDate'
 
 export const useRaisedRequisitionTableConfig = ({
   can,

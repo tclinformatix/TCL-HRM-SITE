@@ -521,12 +521,11 @@ const PurchaseOrderDetailsPage = () => {
 
 
         {record && (
-          <Row className="gy-4">
-            {/* Info Cards */}
+          <Row className="gy-3">
             {/* Info Cards */}
             <Col xs={12}>
               <Card className="border shadow-none h-100">
-                <CardBody className="p-4">
+                <CardBody className="p-3">
                   <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:info-circle-broken" className="text-primary fs-20" />
                     Overview
@@ -773,10 +772,8 @@ const PurchaseOrderDetailsPage = () => {
                     <Row className="gy-3">
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">PO Number</span>
-                        <span className="fw-semibold font-monospace">{record.po_no || '—'}</span>
+                        <span className="text-dark fw-semibold font-monospace">{record.po_no || '—'}</span>
                       </Col>
-
-
 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Supplier</span>
@@ -798,7 +795,7 @@ const PurchaseOrderDetailsPage = () => {
                             {record.requisition_no || '—'}
                           </span>
                         ) : (
-                          <span className="text-dark fw-medium">{record.requisition_no || '—'}</span>
+                          <span className="text-dark fw-semibold font-monospace">{record.requisition_no || '—'}</span>
                         )}
                       </Col>
 
@@ -809,7 +806,7 @@ const PurchaseOrderDetailsPage = () => {
 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Expected Delivery Date</span>
-                        <span className="text-dark fw-medium">
+                        <span className="text-dark fw-medium font-monospace">
                           {record.expected_delivery_date
                             ? new Date(record.expected_delivery_date).toLocaleDateString('en-GB')
                             : '—'}
@@ -821,7 +818,7 @@ const PurchaseOrderDetailsPage = () => {
                         <span className="text-dark fw-medium">
                           {record.delivery_contact_person_name || '—'}
                           {record.delivery_contact_person_contact_no && (
-                            <small className="text-muted ms-1">({record.delivery_contact_person_contact_no})</small>
+                            <small className="text-muted ms-1 font-monospace">({record.delivery_contact_person_contact_no})</small>
                           )}
                         </span>
                       </Col>
@@ -830,13 +827,13 @@ const PurchaseOrderDetailsPage = () => {
                         <span className="text-muted d-block small">Created By</span>
                         <span className="text-dark fw-medium">
                           {record.created_by_name || '—'}
-                          {record.created_by && <small className="text-muted ms-1">({record.created_by})</small>}
+                          {record.created_by && <small className="text-muted ms-1 font-monospace">({record.created_by})</small>}
                         </span>
                       </Col>
 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Created At</span>
-                        <span className="text-dark fw-medium">
+                        <span className="text-dark fw-medium font-monospace">
                           {record.created_at
                             ? new Date(record.created_at).toLocaleString('en-GB')
                             : '—'}
@@ -845,7 +842,7 @@ const PurchaseOrderDetailsPage = () => {
 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Exchange Rate</span>
-                        <span className="text-dark fw-medium">{record.exchange_rate || '1.000000'}</span>
+                        <span className="text-dark fw-semibold font-monospace">{record.exchange_rate || '1.000000'}</span>
                       </Col>
 
                       <Col xl={3} lg={4} sm={6}>
@@ -860,7 +857,7 @@ const PurchaseOrderDetailsPage = () => {
 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">VAT %</span>
-                        <span className="text-dark fw-medium">
+                        <span className="text-dark fw-semibold font-monospace">
                           {record.value_added_tax_percentage
                             ? `${Number(record.value_added_tax_percentage).toFixed(3)}%`
                             : '0.000%'}
@@ -869,7 +866,7 @@ const PurchaseOrderDetailsPage = () => {
 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">AIT %</span>
-                        <span className="text-dark fw-medium">
+                        <span className="text-dark fw-semibold font-monospace">
                           {record.advance_income_tax_percentage
                             ? `${Number(record.advance_income_tax_percentage).toFixed(3)}%`
                             : '0.000%'}
@@ -878,7 +875,7 @@ const PurchaseOrderDetailsPage = () => {
 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Discount Amount</span>
-                        <span className="text-dark fw-medium">
+                        <span className="text-dark fw-semibold font-monospace">
                           {record.discount_amount ? formatCurrency(record.discount_amount) : '0.00'}
                         </span>
                       </Col>
@@ -887,7 +884,7 @@ const PurchaseOrderDetailsPage = () => {
                         <span className="text-muted d-block small">
                           Others ({record.others_additional_particulars || 'Additional Charges'})
                         </span>
-                        <span className="text-dark fw-medium">
+                        <span className="text-dark fw-semibold font-monospace">
                           {record.others_additional_particulars_amount
                             ? formatCurrency(record.others_additional_particulars_amount)
                             : '0.00'}
@@ -919,7 +916,7 @@ const PurchaseOrderDetailsPage = () => {
             {/* Terms & Conditions Card */}
             <Col xs={12}>
               <Card className="border shadow-none">
-                <CardBody className="p-4">
+                <CardBody className="p-3">
                   <h5 className="card-title text-dark mb-3 fw-semibold d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-20" />
                     Terms & Conditions

@@ -474,11 +474,11 @@ const SupplierQuotationDetailsPage = () => {
         </Row>
 
         {record && (
-          <Row className="gy-4">
+          <Row className="gy-3">
             {/* Overview Card */}
             <Col xs={12}>
               <Card className="border shadow-none">
-                <CardBody className="p-4">
+                <CardBody className="p-3">
                   <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:info-circle-broken" className="text-primary fs-20" />
                     Overview
@@ -655,118 +655,118 @@ const SupplierQuotationDetailsPage = () => {
                     <Row className="gy-3">
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Quotation Number</span>
-                        <span className="fw-semibold font-monospace">{record.quotation_no || '—'}</span>
+                        <span className="text-dark fw-semibold font-monospace">{record.quotation_no || '—'}</span>
                       </Col>
-
+ 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">RFQ Number</span>
                         <span className="text-dark fw-semibold font-monospace">{record.rfq_no || '—'}</span>
                       </Col>
-
+ 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Supplier</span>
                         <span className="text-dark fw-medium">
                           {record.supplier_name || '—'}
-                          {record.supplier_code && <span className="text-muted small ms-1">({record.supplier_code})</span>}
+                          {record.supplier_code && <span className="text-muted small ms-1 font-monospace">({record.supplier_code})</span>}
                         </span>
                       </Col>
-
+ 
                       {record.quotation_currency_code && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Currency</span>
                           <span className="text-dark fw-medium">
                             {record.quotation_currency_code}
-                            {record.exchange_rate && <span className="text-muted small ms-1">(Rate: {record.exchange_rate})</span>}
+                            {record.exchange_rate && <span className="text-muted small ms-1 font-monospace">(Rate: {record.exchange_rate})</span>}
                           </span>
                         </Col>
                       )}
-
+ 
                       {record.quotation_date && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Quotation Date</span>
-                          <span className="text-dark fw-medium">{new Date(record.quotation_date).toLocaleDateString('en-GB')}</span>
+                          <span className="text-dark fw-medium font-monospace">{new Date(record.quotation_date).toLocaleDateString('en-GB')}</span>
                         </Col>
                       )}
-
+ 
                       {record.validity_date && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Validity Date</span>
-                          <span className="text-dark fw-medium">{new Date(record.validity_date).toLocaleDateString('en-GB')}</span>
+                          <span className="text-dark fw-medium font-monospace">{new Date(record.validity_date).toLocaleDateString('en-GB')}</span>
                         </Col>
                       )}
-
+ 
                       {record.proposed_delivery_date && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Proposed Delivery Date</span>
-                          <span className="text-dark fw-medium">{new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')}</span>
+                          <span className="text-dark fw-medium font-monospace">{new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')}</span>
                         </Col>
                       )}
-
+ 
                       {record.delivery_terms && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Delivery Terms</span>
                           <span className="text-dark fw-medium">{record.delivery_terms}</span>
                         </Col>
                       )}
-
+ 
                       {record.payment_terms && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Payment Terms</span>
                           <span className="text-dark fw-medium">{record.payment_terms}</span>
                         </Col>
                       )}
-
+ 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Created By</span>
                         <span className="text-dark fw-medium">
-                          {record.created_by_name || '—'} ({record.created_by || '—'})
+                          {record.created_by_name || '—'} <span className="text-muted small font-monospace">({record.created_by || '—'})</span>
                         </span>
                       </Col>
-
+ 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Created At</span>
-                        <span className="text-dark fw-medium">{record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}</span>
+                        <span className="text-dark fw-medium font-monospace">{record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}</span>
                       </Col>
-
+ 
                       {record.submitted_by && (
                         <>
                           <Col xl={3} lg={4} sm={6}>
                             <span className="text-muted d-block small">Submitted By</span>
                             <span className="text-dark fw-medium">
-                              {record.submitted_by_name || '—'} ({record.submitted_by || '—'})
+                              {record.submitted_by_name || '—'} <span className="text-muted small font-monospace">({record.submitted_by || '—'})</span>
                             </span>
                           </Col>
-
+ 
                           <Col xl={3} lg={4} sm={6}>
                             <span className="text-muted d-block small">Submitted At</span>
-                            <span className="text-dark fw-medium">
+                            <span className="text-dark fw-medium font-monospace">
                               {record.submitted_at ? new Date(record.submitted_at).toLocaleString('en-GB') : '—'}
                             </span>
                           </Col>
                         </>
                       )}
-
+ 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">VAT %</span>
-                        <span className="text-dark fw-medium">
+                        <span className="text-dark fw-semibold font-monospace">
                           {Number(record.value_added_tax_percentage || 0).toFixed(2)}%
                         </span>
                       </Col>
-
+ 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">AIT %</span>
-                        <span className="text-dark fw-medium">
+                        <span className="text-dark fw-semibold font-monospace">
                           {Number(record.advance_income_tax_percentage || 0).toFixed(2)}%
                         </span>
                       </Col>
-
+ 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Discount Amount</span>
-                        <span className="text-dark fw-medium">
-                          {Number(record.discount_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}
+                        <span className="text-dark fw-semibold font-monospace">
+                          {Number(record.discount_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </Col>
-
+ 
                       {record.notes && (
                         <Col xs={12}>
                           <span className="text-muted d-block small">Notes</span>
@@ -785,7 +785,7 @@ const SupplierQuotationDetailsPage = () => {
             {lineItemCan.view && (
               <Col xs={12}>
                 <Card className="border shadow-none">
-                  <CardBody className="p-4">
+                  <CardBody className="p-3">
                     <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                       <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
                         <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
@@ -830,10 +830,10 @@ const SupplierQuotationDetailsPage = () => {
                         },
                         {
                           content: (
-                            <span className="fw-bold text-dark">
+                            <span className="fw-bold text-dark font-monospace">
                               {Number(record.subtotal || 0).toLocaleString('en-US', {
                                 minimumFractionDigits: 2,
-                                maximumFractionDigits: 3,
+                                maximumFractionDigits: 2,
                               })}
                             </span>
                           ),
@@ -842,10 +842,10 @@ const SupplierQuotationDetailsPage = () => {
                         { content: '', align: 'end' },
                         {
                           content: (
-                            <span className="fw-semibold text-muted">
+                            <span className="fw-semibold text-muted font-monospace">
                               {Number(record.value_added_tax_amount || 0).toLocaleString('en-US', {
                                 minimumFractionDigits: 2,
-                                maximumFractionDigits: 3,
+                                maximumFractionDigits: 2,
                               })}
                             </span>
                           ),
@@ -854,10 +854,10 @@ const SupplierQuotationDetailsPage = () => {
                         { content: '', align: 'end' },
                         {
                           content: (
-                            <span className="fw-semibold text-muted">
+                            <span className="fw-semibold text-muted font-monospace">
                               {Number(record.advance_income_tax_amount || 0).toLocaleString('en-US', {
                                 minimumFractionDigits: 2,
-                                maximumFractionDigits: 3,
+                                maximumFractionDigits: 2,
                               })}
                             </span>
                           ),
@@ -865,10 +865,10 @@ const SupplierQuotationDetailsPage = () => {
                         },
                         {
                           content: (
-                            <span className="fw-semibold text-muted">
+                            <span className="fw-semibold text-muted font-monospace">
                               {Number(record.discount_amount || 0).toLocaleString('en-US', {
                                 minimumFractionDigits: 2,
-                                maximumFractionDigits: 3,
+                                maximumFractionDigits: 2,
                               })}
                             </span>
                           ),
@@ -876,10 +876,10 @@ const SupplierQuotationDetailsPage = () => {
                         },
                         {
                           content: (
-                            <span className="fw-bold text-primary">
+                            <span className="fw-bold text-primary font-monospace">
                               {Number(record.grand_total || 0).toLocaleString('en-US', {
                                 minimumFractionDigits: 2,
-                                maximumFractionDigits: 3,
+                                maximumFractionDigits: 2,
                               })}
                             </span>
                           ),

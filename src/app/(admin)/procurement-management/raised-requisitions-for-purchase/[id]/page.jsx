@@ -339,11 +339,11 @@ const RaisedRequisitionDetailsPage = () => {
 
 
         {record && (
-          <Row className="gy-4">
+          <Row className="gy-3">
             {/* Info Cards */}
             <Col lg={12}>
               <Card className="border shadow-none h-100">
-                <CardBody className="p-4">
+                <CardBody className="p-3">
                   <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:info-circle-broken" className="text-primary fs-20" />
                     Overview
@@ -365,13 +365,13 @@ const RaisedRequisitionDetailsPage = () => {
                           {record.requisition_no_display || '—'}
                         </span>
                       ) : (
-                        <span className="fw-semibold font-monospace">{record.requisition_no_display || '—'}</span>
+                        <span className="text-dark fw-semibold font-monospace">{record.requisition_no_display || '—'}</span>
                       )}
                     </Col>
 
                     <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Project Code</span>
-                      <span className="text-dark fw-medium">{record.requisition_info?.project_code || '—'}</span>
+                      <span className="text-dark fw-medium font-monospace">{record.requisition_info?.project_code || '—'}</span>
                     </Col>
 
                     <Col xl={3} lg={4} sm={6}>
@@ -384,13 +384,13 @@ const RaisedRequisitionDetailsPage = () => {
                       <span className="text-muted d-block small">Created By</span>
                       <span className="text-dark fw-medium">
                         {record.created_by_name || '—'}
-                        {record.created_by && <small className="text-muted ms-1">({record.created_by})</small>}
+                        {record.created_by && <small className="text-muted ms-1 font-monospace">({record.created_by})</small>}
                       </span>
                     </Col>
 
                     <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Created At</span>
-                      <span className="text-dark fw-medium">
+                      <span className="text-dark fw-medium font-monospace">
                         {record.created_at
                           ? new Date(record.created_at).toLocaleString('en-GB')
                           : '—'}
@@ -423,7 +423,7 @@ const RaisedRequisitionDetailsPage = () => {
             {/* Line Items Card */}
             <Col xs={12}>
               <Card className="border shadow-none">
-                <CardBody className="p-4">
+                <CardBody className="p-3">
                   <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:checklist-minimalistic-broken" className="text-primary fs-20" />
                     Raised Line Items
@@ -509,7 +509,7 @@ const RaisedRequisitionDetailsPage = () => {
                         <tfoot>
                           <tr className="table-light align-middle fw-semibold">
                             <td colSpan={5} className="text-end">Grand Total</td>
-                            <td className="text-end text-dark">{formatCurrency(grandTotal)}</td>
+                            <td className="text-end text-dark font-monospace">{formatCurrency(grandTotal)}</td>
                             <td colSpan={3} />
                           </tr>
                         </tfoot>

@@ -497,11 +497,11 @@ const RfqDetailsPage = () => {
         </Row>
 
         {record && (
-          <Row className="gy-4">
+          <Row className="gy-3">
             {/* Info Cards */}
             <Col xs={12}>
               <Card className="border shadow-none h-100">
-                <CardBody className="p-4">
+                <CardBody className="p-3">
                   <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:info-circle-broken" className="text-primary fs-20" />
                     RFQ Overview
@@ -509,7 +509,7 @@ const RfqDetailsPage = () => {
 
                   {editMode ? (
                     <Row className="gy-3">
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold text-muted small">RFQ Number</Form.Label>
                           <Form.Control
@@ -520,7 +520,7 @@ const RfqDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold text-muted small">Source Type / Document</Form.Label>
                           <Form.Control
@@ -536,7 +536,7 @@ const RfqDetailsPage = () => {
                       </Col>
 
                       {/* Updatable Fields */}
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold small">Deadline <span className="text-danger">*</span></Form.Label>
                           <Form.Control
@@ -551,7 +551,7 @@ const RfqDetailsPage = () => {
 
                       {record?.po_id && (
                         <>
-                          <Col sm={6}>
+                          <Col xl={3} lg={4} sm={6}>
                             <Form.Group>
                               <Form.Label className="fw-semibold small">Item Required Delivery Date <span className="text-danger">*</span></Form.Label>
                               <Form.Control
@@ -564,7 +564,7 @@ const RfqDetailsPage = () => {
                             </Form.Group>
                           </Col>
 
-                          <Col sm={6}>
+                          <Col xl={3} lg={4} sm={6}>
                             <Form.Group>
                               <UniversalSearchableDropdown
                                 options={termsOptions}
@@ -580,7 +580,7 @@ const RfqDetailsPage = () => {
                         </>
                       )}
 
-                      <Col sm={record?.po_id ? 6 : 12}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="fw-semibold small">Delivery Location <span className="text-danger">*</span></Form.Label>
                           <Form.Control
@@ -622,79 +622,79 @@ const RfqDetailsPage = () => {
                     </Row>
                   ) : (
                     <Row className="gy-3">
-                      <Col sm={4}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">RFQ Number</span>
-                        <span className="fw-semibold font-monospace">{record.rfq_no || '—'}</span>
+                        <span className="text-dark fw-semibold font-monospace">{record.rfq_no || '—'}</span>
                       </Col>
 
-                      <Col sm={4}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Source Type</span>
                         <span className="text-dark fw-medium">{record.po_id ? 'Purchase Order' : 'Requisition'}</span>
                       </Col>
 
-                      <Col sm={4}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Source Document</span>
                         <span className="text-dark fw-semibold font-monospace">
                           {record.po_id ? record.po_no || '—' : record.requisition_no || '—'}
                         </span>
                       </Col>
 
-                      <Col sm={4}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Deadline</span>
-                        <span className="text-dark fw-medium">
+                        <span className="text-dark fw-medium font-monospace">
                           {record.deadline ? new Date(record.deadline).toLocaleDateString('en-GB') : '—'}
                         </span>
                       </Col>
 
                       {record.po_id && (
                         <>
-                          <Col sm={4}>
+                          <Col xl={3} lg={4} sm={6}>
                             <span className="text-muted d-block small">Item Required Delivery Date</span>
-                            <span className="text-dark fw-medium">
+                            <span className="text-dark fw-medium font-monospace">
                               {record.item_required_delivery_date
                                 ? new Date(record.item_required_delivery_date).toLocaleDateString('en-GB')
                                 : '—'}
                             </span>
                           </Col>
 
-                          <Col sm={4}>
+                          <Col xl={3} lg={4} sm={6}>
                             <span className="text-muted d-block small">Terms & Conditions ID</span>
-                            <span className="text-dark fw-medium">{record.terms_and_conditions_id || '—'}</span>
+                            <span className="text-dark fw-medium font-monospace">{record.terms_and_conditions_id || '—'}</span>
                           </Col>
                         </>
                       )}
 
-                      <Col sm={record.po_id ? 12 : 4}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Delivery Location</span>
                         <span className="text-dark fw-medium">{record.delivery_location || '—'}</span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Created By</span>
                         <span className="text-dark fw-medium">
-                          {record.created_by_name || '—'} ({record.created_by || '—'})
+                          {record.created_by_name || '—'} <span className="text-muted small font-monospace">({record.created_by || '—'})</span>
                         </span>
                       </Col>
 
-                      <Col sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Created At</span>
-                        <span className="text-dark fw-medium">
+                        <span className="text-dark fw-medium font-monospace">
                           {record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}
                         </span>
                       </Col>
 
                       {record.last_updated_by && (
                         <>
-                          <Col sm={6}>
+                          <Col xl={3} lg={4} sm={6}>
                             <span className="text-muted d-block small">Last Updated By</span>
                             <span className="text-dark fw-medium">
-                              {record.last_updated_by_name || '—'} ({record.last_updated_by || '—'})
+                              {record.last_updated_by_name || '—'} <span className="text-muted small font-monospace">({record.last_updated_by || '—'})</span>
                             </span>
                           </Col>
 
-                          <Col sm={6}>
+                          <Col xl={3} lg={4} sm={6}>
                             <span className="text-muted d-block small">Last Updated At</span>
-                            <span className="text-dark fw-medium">
+                            <span className="text-dark fw-medium font-monospace">
                               {record.last_updated_at ? new Date(record.last_updated_at).toLocaleString('en-GB') : '—'}
                             </span>
                           </Col>
@@ -715,7 +715,7 @@ const RfqDetailsPage = () => {
                               <Badge key={s.id} bg="primary-subtle" className="text-primary border border-primary-subtle fs-12 py-1 px-2">
                                 <IconifyIcon icon="solar:user-broken" className="me-1 align-middle" />
                                 <span className="align-middle">{s.supplier_name}</span>
-                                {s.supplier_code && <span className="align-middle text-muted small ms-1">({s.supplier_code})</span>}
+                                {s.supplier_code && <span className="align-middle text-muted small ms-1 font-monospace">({s.supplier_code})</span>}
                               </Badge>
                             ))
                           ) : (
@@ -733,7 +733,7 @@ const RfqDetailsPage = () => {
             {lineItemCan.view && (
               <Col xs={12}>
                 <Card className="border shadow-none">
-                  <CardBody className="p-4">
+                  <CardBody className="p-3">
                     <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                       <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
                         <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />

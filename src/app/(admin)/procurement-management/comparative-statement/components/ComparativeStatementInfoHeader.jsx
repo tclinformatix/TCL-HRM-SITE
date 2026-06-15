@@ -4,7 +4,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 // Small labelled field component matching the design
 const Field = ({ label, children }) => (
-  <div className="mb-3">
+  <div className="mb-0">
     <small className="d-block text-muted mb-1" style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
       {label}
     </small>
@@ -71,7 +71,7 @@ const ComparativeStatementInfoHeader = ({ record, can, onBack, onSubmit, onReDra
 
   return (
     <Card className="border mb-3 shadow-none">
-      <CardBody className="p-4">
+      <CardBody className="p-3">
         {/* ── Action bar ──────────────────────────────────────────────── */}
         <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
           <div className="d-flex align-items-center gap-3 flex-wrap">
@@ -103,45 +103,40 @@ const ComparativeStatementInfoHeader = ({ record, can, onBack, onSubmit, onReDra
         </div>
 
         {/* ── Info grid ───────────────────────────────────────────────── */}
-        <Row className="gy-2">
-          <Col md={6} lg={4}>
+        <Row className="gy-3">
+          <Col xl={3} lg={4} sm={6}>
             <Field label="RFQ Number">
               <span className="font-monospace text-dark fw-semibold">{rfq_no || '—'}</span>
             </Field>
           </Col>
-          <Col md={6} lg={4}>
+          <Col xl={3} lg={4} sm={6}>
             <Field label="Requisition Number">
               <span className="font-monospace text-dark fw-semibold">{requisition_no || '—'}</span>
             </Field>
           </Col>
-          <Col md={6} lg={4}>
+          <Col xl={3} lg={4} sm={6}>
             <Field label="PO Number">
               <span className="font-monospace text-dark fw-semibold">{purchase_order_no || po_no || 'N/A'}</span>
             </Field>
           </Col>
-        </Row>
-
-        <Row className="gy-2 mt-1">
-          <Col md={6} lg={4}>
+          <Col xl={3} lg={4} sm={6}>
             <Field label="Created By">
               <span className="text-dark">
-                {created_by_name || '—'} {created_by ? `(${created_by})` : ''}
+                {created_by_name || '—'} {created_by ? <span className="text-muted small font-monospace">({created_by})</span> : ''}
               </span>
             </Field>
           </Col>
-          <Col md={6} lg={4}>
+          <Col xl={3} lg={4} sm={6}>
             <Field label="Created At">
-              <span className="text-dark">{fmtDate(created_at) || '—'}</span>
+              <span className="text-dark font-monospace">{fmtDate(created_at) || '—'}</span>
             </Field>
           </Col>
-          <Col md={6} lg={4}>
+          <Col xl={3} lg={4} sm={6}>
             <Field label="Last Updated At">
-              <span className="text-dark">{fmtDate(last_updated_at) || '—'}</span>
+              <span className="text-dark font-monospace">{fmtDate(last_updated_at) || '—'}</span>
             </Field>
           </Col>
-        </Row>
-
-        <Row className="gy-2 mt-1">
+          
           <Col xs={12}>
             <Field label="Recommendation Notes">
               <span className="text-dark" style={{ whiteSpace: 'pre-wrap' }}>
