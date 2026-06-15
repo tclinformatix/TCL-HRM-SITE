@@ -181,14 +181,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                 />
               </Col>
             )}
-            {isPdc && (
-              <Col md={4}>
-                <Badge bg="info" className="p-2 w-100 text-start">
-                  <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                  Showing un-cleared post-dated cheques
-                </Badge>
-              </Col>
-            )}
+
           </Row>
           {!isPdc && uiPermissions.canCreate && (
             <Row className="mt-2 justify-content-end">
@@ -235,6 +228,12 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                         <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
                         {pagination.totalRecords !== 1 ? 's' : ''}
                       </>
+                    )}
+                    {isPdc && (
+                      <span className="text-info fw-semibold ms-2 d-inline-flex align-items-center gap-1">
+                        • <IconifyIcon icon="solar:info-circle-broken" className="fs-6" />
+                        Showing un-cleared post-dated cheques
+                      </span>
                     )}
                   </>
                 )}
