@@ -2,11 +2,13 @@ import React from 'react'
 import { Card, CardBody, Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
-const AccessDeniedView = ({ tabName, featureName, card = false }) => {
+const AccessDeniedView = ({ tabName, featureName, card = false, onBack }) => {
   const name = tabName || featureName || 'this page'
 
   const handleBack = () => {
-    if (typeof window !== 'undefined') {
+    if (onBack) {
+      onBack()
+    } else if (typeof window !== 'undefined') {
       window.history.back()
     }
   }

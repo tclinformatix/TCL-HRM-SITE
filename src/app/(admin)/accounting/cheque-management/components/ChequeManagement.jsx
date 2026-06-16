@@ -46,6 +46,23 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
     return 'register'
   }, [searchParams, uiPermissions])
 
+  const [lastValidTab, setLastValidTab] = useState('')
+
+  useEffect(() => {
+    if (activeTab && uiPermissions[activeTab]?.canView) {
+      setLastValidTab(activeTab)
+    }
+  }, [activeTab, uiPermissions])
+
+  const firstAuthorizedTab = useMemo(() => {
+    if (uiPermissions.register.canView) return 'register'
+    if (uiPermissions.pdc.canView) return 'pdc'
+    if (uiPermissions.books.canView) return 'books'
+    if (uiPermissions.slips.canView) return 'slips'
+    if (uiPermissions.templates.canView) return 'templates'
+    return 'register'
+  }, [uiPermissions])
+
   const handleTabSelect = useCallback((tabName) => {
     const updates = { direction: '', status: '' }
     if (tabName && tabName !== 'register') {
@@ -181,35 +198,35 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
             {uiPermissions.register.canView ? (
               <ChequeTableSection mode="register" {...shared} uiPermissions={uiPermissions.register} />
             ) : (
-              <AccessDeniedView tabName="Cheque Register" />
+              <AccessDeniedView tabName="Cheque Register" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
             )}
           </Tab.Pane>
           <Tab.Pane eventKey="pdc" mountOnEnter unmountOnExit>
             {uiPermissions.pdc.canView ? (
               <ChequeTableSection mode="pdc" {...shared} uiPermissions={uiPermissions.pdc} />
             ) : (
-              <AccessDeniedView tabName="PDC Register" />
+              <AccessDeniedView tabName="PDC Register" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
             )}
           </Tab.Pane>
           <Tab.Pane eventKey="books" mountOnEnter unmountOnExit>
             {uiPermissions.books.canView ? (
               <ChequeBookTableSection {...shared} uiPermissions={uiPermissions.books} />
             ) : (
-              <AccessDeniedView tabName="Cheque Books" />
+              <AccessDeniedView tabName="Cheque Books" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
             )}
           </Tab.Pane>
           <Tab.Pane eventKey="slips" mountOnEnter unmountOnExit>
             {uiPermissions.slips.canView ? (
               <DepositSlipTableSection {...shared} uiPermissions={uiPermissions.slips} />
             ) : (
-              <AccessDeniedView tabName="Deposit Slips" />
+              <AccessDeniedView tabName="Deposit Slips" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
             )}
           </Tab.Pane>
           <Tab.Pane eventKey="templates" mountOnEnter unmountOnExit>
             {uiPermissions.templates.canView ? (
               <PrintTemplatesTab companyId={companyId} uiPermissions={uiPermissions.templates} showAlert={showAlert} />
             ) : (
-              <AccessDeniedView tabName="Print Templates" />
+              <AccessDeniedView tabName="Print Templates" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
             )}
           </Tab.Pane>
         </Tab.Content>

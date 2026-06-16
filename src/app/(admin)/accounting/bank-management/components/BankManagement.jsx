@@ -38,6 +38,20 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
     return 'banks'
   }, [searchParams, uiPermissions])
 
+  const [lastValidTab, setLastValidTab] = useState('')
+
+  useEffect(() => {
+    if (activeTab && uiPermissions[activeTab]?.canView) {
+      setLastValidTab(activeTab)
+    }
+  }, [activeTab, uiPermissions])
+
+  const firstAuthorizedTab = useMemo(() => {
+    if (uiPermissions.banks.canView) return 'banks'
+    if (uiPermissions.accounts.canView) return 'accounts'
+    return 'banks'
+  }, [uiPermissions])
+
   const handleTabSelect = useCallback((tabName) => {
     const updates = {}
     if (tabName && tabName !== 'banks') {
@@ -137,7 +151,7 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
               showAlert={showAlert}
             />
           ) : (
-            <AccessDeniedView tabName="Banks" />
+            <AccessDeniedView tabName="Banks" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
           )}
         </Tab.Pane>
         <Tab.Pane eventKey="accounts" mountOnEnter unmountOnExit>
@@ -150,7 +164,7 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
               showAlert={showAlert}
             />
           ) : (
-            <AccessDeniedView tabName="Bank Accounts" />
+            <AccessDeniedView tabName="Bank Accounts" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
           )}
         </Tab.Pane>
       </Tab.Content>
