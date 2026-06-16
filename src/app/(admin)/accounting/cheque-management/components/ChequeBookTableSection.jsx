@@ -12,6 +12,8 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import { useChequeBookTableConfig } from '../hooks/useChequeBookTableConfig'
 import ChequeBookModal from '../modals/ChequeBookModal'
 import ChequeLeavesModal from '../modals/ChequeLeavesModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
 
@@ -40,6 +42,8 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
   const [leavesBook, setLeavesBook] = useState(null)
   const [bookToClose, setBookToClose] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [showModelHistory, setShowModelHistory] = useState(false)
+  const [selectedHistoryBook, setSelectedHistoryBook] = useState(null)
 
   const setStatusFilter = useCallback((val) => patchUrl({ status: val, page: '1' }), [patchUrl])
 
@@ -98,6 +102,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
     setLeavesBook,
     setEditBook,
     setBookToClose,
+    setHistoryBook: setSelectedHistoryBook,
   })
 
   return (
@@ -154,7 +159,21 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
                   </>
                 )}
               </small>
-              <TableSearch value={searchText} onChange={setSearchText} placeholder="Search by Book Number, Book Name, Prefix" />
+              <div className="d-flex align-items-center gap-2">
+                {uiPermissions.canAuditViewModel && (
+                  <Button
+                    variant="soft-secondary"
+                    size="sm"
+                    className="d-flex align-items-center gap-1"
+                    style={{ height: '38px' }}
+                    onClick={() => setShowModelHistory(true)}
+                  >
+                    <IconifyIcon icon="solar:history-broken" />
+                    History
+                  </Button>
+                )}
+                <TableSearch value={searchText} onChange={setSearchText} placeholder="Search by Book Number, Book Name, Prefix" />
+              </div>
             </div>
           </CardHeader>
 
@@ -203,6 +222,20 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
       />
 
       <ChequeLeavesModal book={leavesBook} onHide={() => setLeavesBook(null)} showAlert={showAlert} />
+
+      <HistoryViewModal
+        show={showModelHistory}
+        fetchData={() => chequeApi.books.getModelHistory()}
+        onHide={() => setShowModelHistory(false)}
+        modelName="Cheque Book"
+      />
+
+      <RecordHistoryModal
+        show={!!selectedHistoryBook}
+        fetchData={() => chequeApi.books.getHistory(selectedHistoryBook?.id)}
+        onHide={() => setSelectedHistoryBook(null)}
+        modelName="Cheque Book"
+      />
 
       {/* Close confirmation */}
       <Modal show={!!bookToClose} onHide={() => setBookToClose(null)} centered>

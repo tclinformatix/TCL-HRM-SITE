@@ -11,10 +11,10 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const ChequeManagementPage = () => {
   const featuresConfig = useMemo(() => ({
-    'cheque-management': ['view', 'create', 'update', 'delete', 'export'],
-    'pdc-register': ['view', 'create', 'update', 'delete', 'export'],
-    'cheque-book': ['view', 'create', 'update', 'delete', 'export'],
-    'deposit-slip': ['view', 'create', 'update', 'delete', 'export'],
+    'cheque-management': ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'],
+    'pdc-register': ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'],
+    'cheque-book': ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'],
+    'deposit-slip': ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'],
     'print-templates': ['view', 'create', 'update', 'delete', 'export'],
   }), [])
 
@@ -27,6 +27,8 @@ const ChequeManagementPage = () => {
       canUpdate: hasPermission(feature, 'update'),
       canDelete: hasPermission(feature, 'delete'),
       canExport: hasPermission(feature, 'export'),
+      canAuditView: hasPermission(feature, 'audit-view'),
+      canAuditViewModel: hasPermission(feature, 'audit-view-model'),
       isSuperUser,
     })
 

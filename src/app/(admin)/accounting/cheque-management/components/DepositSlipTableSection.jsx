@@ -9,6 +9,9 @@ import TableSearch from '@/components/TableSearch'
 import { useDepositSlipTableConfig } from '../hooks/useDepositSlipTableConfig'
 import DepositSlipModal from '../modals/DepositSlipModal'
 import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
+import AppButton from '@/components/AppButton'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
 
@@ -27,6 +30,8 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
   const [searchText, setSearchText] = useState(searchParam)
   const [showModal, setShowModal] = useState(false)
   const [chequesSlip, setChequesSlip] = useState(null)
+  const [showModelHistory, setShowModelHistory] = useState(false)
+  const [selectedHistorySlip, setSelectedHistorySlip] = useState(null)
 
   useEffect(() => {
     if (searchParams.get('openDeposit') === 'true') {
@@ -87,6 +92,7 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
   const columns = useDepositSlipTableConfig({
     uiPermissions,
     setChequesSlip,
+    setHistorySlip: setSelectedHistorySlip,
   })
 
   return (
@@ -121,6 +127,18 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
               </small>
 
               <div className="d-flex gap-2 align-items-center">
+                {uiPermissions.canAuditViewModel && (
+                  <AppButton
+                    variant="soft-secondary"
+                    size="sm"
+                    className="d-flex align-items-center gap-1"
+                    style={{ height: '38px' }}
+                    onClick={() => setShowModelHistory(true)}
+                  >
+                    <IconifyIcon icon="solar:history-broken" />
+                    History
+                  </AppButton>
+                )}
                 <TableSearch
                   value={searchText}
                   onChange={setSearchText}
@@ -180,6 +198,20 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
           fetchData()
         }}
         showAlert={showAlert}
+      />
+
+      <HistoryViewModal
+        show={showModelHistory}
+        fetchData={() => chequeApi.slips.getModelHistory()}
+        onHide={() => setShowModelHistory(false)}
+        modelName="Deposit Slip"
+      />
+
+      <RecordHistoryModal
+        show={!!selectedHistorySlip}
+        fetchData={() => chequeApi.slips.getHistory(selectedHistorySlip?.id)}
+        onHide={() => setSelectedHistorySlip(null)}
+        modelName="Deposit Slip"
       />
     </>
   )

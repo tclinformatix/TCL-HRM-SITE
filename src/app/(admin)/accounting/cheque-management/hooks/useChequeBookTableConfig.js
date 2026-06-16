@@ -6,6 +6,7 @@ export const useChequeBookTableConfig = ({
   setLeavesBook,
   setEditBook,
   setBookToClose,
+  setHistoryBook,
 }) => {
   const columns = useMemo(
     () => [
@@ -72,6 +73,14 @@ export const useChequeBookTableConfig = ({
         onClick: (r) => setEditBook(r),
       },
       {
+        key: 'history',
+        label: 'History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: uiPermissions.canAuditView,
+        onClick: (r) => setHistoryBook(r),
+      },
+      {
         key: 'close',
         label: 'Close book',
         icon: 'solar:lock-keyhole-broken',
@@ -81,7 +90,7 @@ export const useChequeBookTableConfig = ({
         onClick: (r) => setBookToClose(r),
       },
     ],
-    [uiPermissions, setLeavesBook, setEditBook, setBookToClose],
+    [uiPermissions, setLeavesBook, setEditBook, setBookToClose, setHistoryBook],
   )
 
   return { columns, actions }

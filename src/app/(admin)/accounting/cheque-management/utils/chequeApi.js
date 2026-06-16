@@ -56,6 +56,8 @@ export const chequeApi = {
         create: (data) => post(`${ACC}/cheque-book/create/`, data),
         update: (id, data) => patch(`${ACC}/cheque-book/${id}/update/`, data),
         close: (id) => post(`${ACC}/cheque-book/${id}/close/`),
+        getHistory: (id) => get(`${ACC}/cheque-book/${id}/get-cheque-book-history/`),
+        getModelHistory: () => get(`${ACC}/cheque-book/get-cheque-book-model-history/`),
     },
 
     // ---- Cheques ------------------------------------------------------
@@ -101,6 +103,8 @@ export const chequeApi = {
         clear: (id, clearDate) => post(`${ACC}/cheque/${id}/clear/`, { clear_date: clearDate }),
         bounce: (id, { reason, note, fee_amount } = {}) =>
             post(`${ACC}/cheque/${id}/bounce/`, { reason, note, fee_amount }),
+        getHistory: (id) => get(`${ACC}/cheque/${id}/get-cheque-history/`),
+        getModelHistory: () => get(`${ACC}/cheque/get-cheque-model-history/`),
     },
 
     // ---- Deposit slips ------------------------------------------------
@@ -116,6 +120,8 @@ export const chequeApi = {
         get: (id) => get(`${ACC}/deposit-slip/${id}/get/`),
         create: (data) => post(`${ACC}/deposit-slip/create/`, { company_id: data?.company || data?.company_id, company: data?.company || data?.company_id, ...data }),
         addCheques: (id, cheques) => post(`${ACC}/deposit-slip/${id}/add-cheques/`, { cheques }),
+        getHistory: (id) => get(`${ACC}/deposit-slip/${id}/get-deposit-slip-history/`),
+        getModelHistory: () => get(`${ACC}/deposit-slip/get-deposit-slip-model-history/`),
     },
 
     // ---- Lookups (dropdown sources) -----------------------------------

@@ -15,6 +15,9 @@ import ChequeDetailModal from '../modals/ChequeDetailModal'
 import ChequePrintModal from '../modals/ChequePrintModal'
 import ChequeReprintModal from '../modals/ChequeReprintModal'
 import DepositChoiceModal from '../modals/DepositChoiceModal'
+import AppButton from '@/components/AppButton'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, parsePagination, fmt, STATUS_COLORS, DIRECTIONS, CHEQUE_STATUSES } from '../utils/helper'
 
@@ -51,6 +54,8 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [reprintCheque, setReprintCheque] = useState(null)
   const [actionLoading, setActionLoading] = useState(null) // { id, key }
   const [depositChoiceCheque, setDepositChoiceCheque] = useState(null)
+  const [showModelHistory, setShowModelHistory] = useState(false)
+  const [selectedHistoryCheque, setSelectedHistoryCheque] = useState(null)
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -142,6 +147,8 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const handleAction = (cheque, act) => {
     if (act.key === 'deposit') {
       setDepositChoiceCheque(cheque)
+    } else if (act.key === 'history') {
+      setSelectedHistoryCheque(cheque)
     } else if (act.needs) {
       setAction({ cheque, ...act })
     } else {
@@ -246,12 +253,26 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                 )}
               </small>
 
-              <TableSearch
-                value={search}
-                onChange={setSearch}
-                placeholder="Search by Cheque Number, Bank Account, Subsidiary Entity Display"
-                disabled={!companyId}
-              />
+              <div className="d-flex align-items-center gap-2">
+                {uiPermissions.canAuditViewModel && (
+                  <AppButton
+                    variant="soft-secondary"
+                    size="sm"
+                    className="d-flex align-items-center gap-1"
+                    style={{ height: '38px' }}
+                    onClick={() => setShowModelHistory(true)}
+                  >
+                    <IconifyIcon icon="solar:history-broken" />
+                    History
+                  </AppButton>
+                )}
+                <TableSearch
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="Search by Cheque Number, Bank Account, Subsidiary Entity Display"
+                  disabled={!companyId}
+                />
+              </div>
             </div>
           </CardHeader>
 
@@ -326,6 +347,20 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
         cheque={depositChoiceCheque}
         companyId={companyId}
         onHide={() => setDepositChoiceCheque(null)}
+      />
+
+      <HistoryViewModal
+        show={showModelHistory}
+        fetchData={() => chequeApi.cheques.getModelHistory()}
+        onHide={() => setShowModelHistory(false)}
+        modelName={isPdc ? 'PDC Register' : 'Cheque Register'}
+      />
+
+      <RecordHistoryModal
+        show={!!selectedHistoryCheque}
+        fetchData={() => chequeApi.cheques.getHistory(selectedHistoryCheque?.id)}
+        onHide={() => setSelectedHistoryCheque(null)}
+        modelName={isPdc ? 'PDC Register' : 'Cheque Register'}
       />
     </>
   )
