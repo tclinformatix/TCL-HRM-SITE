@@ -237,21 +237,31 @@ const LineItemsSection = ({
               <>
                 {(canShowAddToSummary || canShowRaiseForPo) && (
                   <Dropdown>
-                    <Dropdown.Toggle variant="outline-primary" size="sm" id="requisition-actions-dropdown">
+                    <Dropdown.Toggle variant="outline-primary" size="sm" id="requisition-actions-dropdown" className="arrow-none">
                       <IconifyIcon icon="solar:settings-broken" className="me-1" />
                       Actions
                     </Dropdown.Toggle>
-                    <Dropdown.Menu>
+                    <Dropdown.Menu className="border-0 shadow-lg p-2" align="end" style={{ minWidth: '180px' }}>
                       {canShowAddToSummary && (
-                        <Dropdown.Item onClick={() => setSelectionMode('summary')}>
-                          <IconifyIcon icon="solar:add-circle-broken" className="me-2 text-primary" />
-                          Add to Summary
+                        <Dropdown.Item 
+                          onClick={() => setSelectionMode('summary')}
+                          className="d-flex align-items-center rounded-2 py-2 px-3 mb-1"
+                        >
+                          <div className="d-flex align-items-center justify-content-center bg-primary-subtle rounded-circle me-2" style={{ width: '28px', height: '28px', flexShrink: 0 }}>
+                            <IconifyIcon icon="solar:add-circle-broken" className="text-primary fs-16" />
+                          </div>
+                          <span className="fw-medium text-secondary fs-14">Add to Summary</span>
                         </Dropdown.Item>
                       )}
                       {canShowRaiseForPo && (
-                        <Dropdown.Item onClick={() => setSelectionMode('po')}>
-                          <IconifyIcon icon="solar:cart-large-bold-duotone" className="me-2 text-primary" />
-                          Raise for PO
+                        <Dropdown.Item 
+                          onClick={() => setSelectionMode('po')}
+                          className="d-flex align-items-center rounded-2 py-2 px-3"
+                        >
+                          <div className="d-flex align-items-center justify-content-center bg-primary-subtle rounded-circle me-2" style={{ width: '28px', height: '28px', flexShrink: 0 }}>
+                            <IconifyIcon icon="solar:cart-large-bold-duotone" className="text-primary fs-16" />
+                          </div>
+                          <span className="fw-medium text-secondary fs-14">Raise for PO</span>
                         </Dropdown.Item>
                       )}
                     </Dropdown.Menu>

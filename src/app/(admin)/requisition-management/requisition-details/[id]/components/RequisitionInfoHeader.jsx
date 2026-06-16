@@ -106,17 +106,25 @@ const RequisitionInfoHeader = ({
                   )}
                   Export
                 </Dropdown.Toggle>
-                <Dropdown.Menu>
+                <Dropdown.Menu className="border shadow-sm p-1" style={{ minWidth: '160px' }}>
                   {canExportPdf && (
-                    <Dropdown.Item onClick={onExportPdf} disabled={exportingPdf || exportingExcel}>
-                      <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
-                      PDF Export
+                    <Dropdown.Item 
+                      onClick={onExportPdf} 
+                      disabled={exportingPdf || exportingExcel}
+                      className="d-flex align-items-center rounded-2 py-1.5 px-3 mb-1"
+                    >
+                      <IconifyIcon icon="solar:file-text-broken" className="text-danger fs-18 me-2" />
+                      <span className="fw-medium text-dark fs-14">PDF Export</span>
                     </Dropdown.Item>
                   )}
                   {canExportExcel && (
-                    <Dropdown.Item onClick={onExportExcel} disabled={exportingPdf || exportingExcel}>
-                      <IconifyIcon icon="solar:document-text-broken" className="me-2 text-success" />
-                      Excel Export
+                    <Dropdown.Item 
+                      onClick={onExportExcel} 
+                      disabled={exportingPdf || exportingExcel}
+                      className="d-flex align-items-center rounded-2 py-1.5 px-3"
+                    >
+                      <IconifyIcon icon="solar:document-text-broken" className="text-success fs-18 me-2" />
+                      <span className="fw-medium text-dark fs-14">Excel Export</span>
                     </Dropdown.Item>
                   )}
                 </Dropdown.Menu>
