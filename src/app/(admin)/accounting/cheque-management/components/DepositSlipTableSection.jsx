@@ -11,6 +11,7 @@ import DepositSlipModal from '../modals/DepositSlipModal'
 import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
 import AppButton from '@/components/AppButton'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import FilterContainer from '@/components/FilterContainer'
 import { chequeApi } from '../utils/chequeApi'
@@ -113,17 +114,10 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
                   <IconifyIcon icon="solar:plus-broken" /> New Deposit Slip
                 </AppButton>
               )}
-              {uiPermissions.canAuditViewModel && (
-                <AppButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowModelHistory(true)}
-                  style={{ height: 38 }}
-                  className="d-inline-flex align-items-center gap-1"
-                >
-                  <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
-                </AppButton>
-              )}
+              <ModelHistoryButton
+                show={uiPermissions.canAuditViewModel}
+                onClick={() => setShowModelHistory(true)}
+              />
             </Col>
           </Row>
         </FilterContainer>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Button, Card, CardHeader, CardBody, Row, Col } from 'react-bootstrap'
+import { Card, CardHeader, CardBody, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -119,7 +120,7 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
         {uiPermissions.canCreate && (
           <Row className="mb-2">
             <Col className="d-flex justify-content-end">
-              <Button
+              <AppButton
                 variant="primary"
                 size="sm"
                 style={{ height: 32 }}
@@ -129,7 +130,7 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
                   setShowModal(true)
                 }}>
                 <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Template
-              </Button>
+              </AppButton>
             </Col>
           </Row>
         )}

@@ -16,6 +16,7 @@ import ChequePrintModal from '../modals/ChequePrintModal'
 import ChequeReprintModal from '../modals/ChequeReprintModal'
 import DepositChoiceModal from '../modals/DepositChoiceModal'
 import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { chequeApi } from '../utils/chequeApi'
@@ -222,17 +223,10 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                   </Dropdown.Menu>
                 </Dropdown>
               )}
-              {uiPermissions.canAuditViewModel && (
-                <AppButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowModelHistory(true)}
-                  style={{ height: 38 }}
-                  className="d-inline-flex align-items-center gap-1"
-                >
-                  <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
-                </AppButton>
-              )}
+              <ModelHistoryButton
+                show={uiPermissions.canAuditViewModel}
+                onClick={() => setShowModelHistory(true)}
+              />
             </Col>
           </Row>
         </FilterContainer>

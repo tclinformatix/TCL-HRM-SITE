@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { Badge, Button } from 'react-bootstrap'
+import { Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 export const useDepositSlipTableConfig = ({
@@ -18,14 +19,14 @@ export const useDepositSlipTableConfig = ({
         render: (v, r) => (
           <div className="d-flex justify-content-end gap-1" onClick={(e) => e.stopPropagation()}>
             {uiPermissions.canUpdate && (
-              <Button variant="soft-primary" size="sm" onClick={() => setChequesSlip(r)}>
+              <AppButton variant="soft-primary" size="sm" onClick={() => setChequesSlip(r)}>
                 <IconifyIcon icon="solar:add-square-broken" className="me-1" />Cheques
-              </Button>
+              </AppButton>
             )}
             {uiPermissions.canAuditView && (
-              <Button variant="soft-secondary" size="sm" onClick={() => setHistorySlip(r)}>
+              <AppButton variant="soft-secondary" size="sm" onClick={() => setHistorySlip(r)}>
                 <IconifyIcon icon="solar:history-broken" className="me-1" />History
-              </Button>
+              </AppButton>
             )}
           </div>
         ),

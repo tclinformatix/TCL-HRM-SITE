@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Badge, Card, CardHeader, CardBody, Form, InputGroup, Modal, Spinner, Row, Col } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import Button from '@/components/AppButton'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
@@ -13,6 +13,7 @@ import { useChequeBookTableConfig } from '../hooks/useChequeBookTableConfig'
 import ChequeBookModal from '../modals/ChequeBookModal'
 import ChequeLeavesModal from '../modals/ChequeLeavesModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
@@ -124,7 +125,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
           <Row className="mt-2">
             <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
               {uiPermissions.canCreate && (
-                <Button
+                <AppButton
                   variant="primary"
                   size="sm"
                   style={{ height: 38 }}
@@ -135,19 +136,12 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
                   className="d-inline-flex align-items-center gap-1"
                 >
                   <IconifyIcon icon="solar:plus-broken" className="me-1" /> Add Cheque Book
-                </Button>
+                </AppButton>
               )}
-              {uiPermissions.canAuditViewModel && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowModelHistory(true)}
-                  style={{ height: 38 }}
-                  className="d-inline-flex align-items-center gap-1"
-                >
-                  <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
-                </Button>
-              )}
+              <ModelHistoryButton
+                show={uiPermissions.canAuditViewModel}
+                onClick={() => setShowModelHistory(true)}
+              />
             </Col>
           </Row>
         </FilterContainer>
