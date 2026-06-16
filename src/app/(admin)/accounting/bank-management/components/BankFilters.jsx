@@ -4,6 +4,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
+import AppButton from '@/components/AppButton'
 
 /**
  * Shared filter card for the Bank Management tabs.
@@ -78,16 +79,15 @@ const BankFilters = ({
       <Row className="mt-2">
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
           {canCreate && createLabel && (
-            <Button
+            <AppButton
               variant="primary"
               size="sm"
               onClick={onCreate}
               disabled={!company}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38 }}
             >
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> {createLabel}
-            </Button>
+            </AppButton>
           )}
           <ModelHistoryButton
             show={canAuditViewModel}

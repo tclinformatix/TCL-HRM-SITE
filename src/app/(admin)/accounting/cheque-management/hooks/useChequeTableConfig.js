@@ -89,14 +89,6 @@ export const useChequeTableConfig = ({
         onClick: (r) => setDetailId(r.id),
       },
       {
-        key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: uiPermissions.canAuditView,
-        onClick: (r) => handleAction(r, { key: 'history', label: 'History' }),
-      },
-      {
         key: 'print',
         label: 'Print',
         icon: 'solar:printer-broken',

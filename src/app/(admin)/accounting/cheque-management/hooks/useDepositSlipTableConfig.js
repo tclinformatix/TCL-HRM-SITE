@@ -6,7 +6,6 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 export const useDepositSlipTableConfig = ({
   uiPermissions,
   setChequesSlip,
-  setHistorySlip,
 }) => {
   return useMemo(
     () => [
@@ -23,15 +22,10 @@ export const useDepositSlipTableConfig = ({
                 <IconifyIcon icon="solar:add-square-broken" className="me-1" />Cheques
               </AppButton>
             )}
-            {uiPermissions.canAuditView && (
-              <AppButton variant="soft-secondary" size="sm" onClick={() => setHistorySlip(r)}>
-                <IconifyIcon icon="solar:history-broken" className="me-1" />History
-              </AppButton>
-            )}
           </div>
         ),
       },
     ],
-    [uiPermissions, setChequesSlip, setHistorySlip]
+    [uiPermissions, setChequesSlip]
   )
 }

@@ -12,7 +12,6 @@ import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
 import AppButton from '@/components/AppButton'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import FilterContainer from '@/components/FilterContainer'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
@@ -33,7 +32,6 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
   const [showModal, setShowModal] = useState(false)
   const [chequesSlip, setChequesSlip] = useState(null)
   const [showModelHistory, setShowModelHistory] = useState(false)
-  const [selectedHistorySlip, setSelectedHistorySlip] = useState(null)
 
   useEffect(() => {
     if (searchParams.get('openDeposit') === 'true') {
@@ -94,7 +92,6 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
   const columns = useDepositSlipTableConfig({
     uiPermissions,
     setChequesSlip,
-    setHistorySlip: setSelectedHistorySlip,
   })
 
   return (
@@ -206,13 +203,6 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
         show={showModelHistory}
         fetchData={() => chequeApi.slips.getModelHistory()}
         onHide={() => setShowModelHistory(false)}
-        modelName="Deposit Slip"
-      />
-
-      <RecordHistoryModal
-        show={!!selectedHistorySlip}
-        fetchData={() => chequeApi.slips.getHistory(selectedHistorySlip?.id)}
-        onHide={() => setSelectedHistorySlip(null)}
         modelName="Deposit Slip"
       />
     </>
