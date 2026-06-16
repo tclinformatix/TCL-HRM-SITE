@@ -12,6 +12,7 @@ import { formatAmount } from '@/utils/numberFormatter'
 import { reconciliationApi } from '../utils/reconciliationApi'
 import { useManualReconciliationTableConfig } from '../hooks/useManualReconciliationTableConfig'
 import { showToast } from '@/utils/toast'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const monthAgo = () => {
@@ -48,7 +49,7 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
   const [passDates, setPassDates] = useState({})
-
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false)
 
   const load = useCallback(async () => {
     if (!bankAccount) {
@@ -57,11 +58,17 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
     }
     try {
       setLoading(true)
-      const res = await reconciliationApi.manual.loadVouchers({ companyId, bankAccount, fromDate, toDate, pendingOnly })
-      setData(res)
       setSelected(new Set())
+      const res = await reconciliationApi.manual.loadVouchers({
+        companyId,
+        bankAccount,
+        fromDate,
+        toDate,
+        pendingOnly,
+      })
+      setData(res)
       const pd = {}
-      ;(res.rows || []).forEach((r) => {
+      res?.rows?.forEach?.((r) => {
         pd[r.journal_line] = r.bank_pass_date || r.voucher_date || today()
       })
       setPassDates(pd)
@@ -131,12 +138,12 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
   const openRecon = data?.open_reconciliation
   const closeReconciliation = async () => {
     if (!openRecon?.id) return
-    if (!window.confirm(`Close this reconciliation? ${openRecon.cleared_count} reconciled voucher(s) will be finalized and locked.`)) return
     try {
       setBusy(true)
       await reconciliationApi.recons.close(openRecon.id)
       showToast('Reconciliation closed.', 'success')
       await load()
+      setShowCloseConfirm(false)
     } catch (e) {
       showToast(`Close failed: ${e.message}`, 'danger')
     } finally {
@@ -223,7 +230,7 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
           )}
           <span className="text-muted small">{selected.size} of {selectable.length} selected</span>
           {can.update && openRecon && openRecon.cleared_count > 0 && (
-            <Button variant="outline-primary" size="sm" className="ms-auto" onClick={closeReconciliation} disabled={busy}>
+            <Button variant="outline-primary" size="sm" className="ms-auto" onClick={() => setShowCloseConfirm(true)} disabled={busy}>
               <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="me-1" />
               Close Reconciliation ({openRecon.cleared_count})
             </Button>
@@ -242,6 +249,18 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
           />
         </Card.Body>
       </Card>
+
+      <ActionConfirmModal
+        show={showCloseConfirm}
+        onHide={() => setShowCloseConfirm(false)}
+        onConfirm={closeReconciliation}
+        actionName="Close"
+        actionTimeName="Closing"
+        variant="danger"
+        icon="solar:lock-keyhole-broken"
+        message={`Close this reconciliation? ${openRecon?.cleared_count || 0} reconciled voucher(s) will be finalized and locked.`}
+        submitting={busy}
+      />
     </div>
   )
 }

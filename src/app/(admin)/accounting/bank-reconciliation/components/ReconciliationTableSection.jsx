@@ -9,10 +9,10 @@ import { reconciliationApi } from '../utils/reconciliationApi'
 import { useReconciliationTableConfig } from '../hooks/useReconciliationTableConfig'
 import { toArray } from '../../accounting-configuration/shared/normalize'
 import { showToast } from '@/utils/toast'
-import { Alert } from 'react-bootstrap'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 /** Reconciliations: GL vs statement balance, close when matched. */
-const ReconciliationTableSection = ({ companyId, bankAccount, uiPermissions }) => {
+const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatuses, uiPermissions }) => {
   const can = uiPermissions.reconciliations
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -27,14 +27,9 @@ const ReconciliationTableSection = ({ companyId, bankAccount, uiPermissions }) =
   const status = searchParams.get('status') || ''
   const [searchText, setSearchText] = useState(searchParam)
   const [busy, setBusy] = useState(false)
+  const [confirmReopen, setConfirmReopen] = useState(null)
 
-  const statusOptions = useOpt({
-    PENDING: 'Pending',
-    PARTIALLY_MATCHED: 'Partially Matched',
-    MATCHED: 'Matched',
-    EXCEPTION: 'Exception',
-    CLOSED: 'Closed',
-  })
+  const statusOptions = useOpt(bankStatementStatuses)
 
   const fetchData = useCallback(async (pNum = 1, pSize = 10) => {
     try {
@@ -92,7 +87,6 @@ const ReconciliationTableSection = ({ companyId, bankAccount, uiPermissions }) =
   }
 
   const reopen = async (r) => {
-    if (!window.confirm('Re-open this reconciliation? It will become editable again and matching can resume.')) return
     try {
       setBusy(true)
       await reconciliationApi.recons.reopen(r.id)
@@ -112,7 +106,7 @@ const ReconciliationTableSection = ({ companyId, bankAccount, uiPermissions }) =
     : items
 
   const { columns, actions } = useReconciliationTableConfig({
-    onReopen: reopen,
+    onReopen: (r) => setConfirmReopen(r),
     onClose: close,
     busy,
     canUpdate: can.update,
@@ -150,6 +144,20 @@ const ReconciliationTableSection = ({ companyId, bankAccount, uiPermissions }) =
         onPageChange={(p) => patchUrl({ page: String(p) })}
         pageSize={pageSize}
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+      />
+
+      <ActionConfirmModal
+        show={!!confirmReopen}
+        onHide={() => setConfirmReopen(null)}
+        onConfirm={async () => {
+          const r = confirmReopen
+          setConfirmReopen(null)
+          await reopen(r)
+        }}
+        actionName="Re-open"
+        variant="warning"
+        icon="solar:lock-keyhole-unlocked-broken"
+        message="Are you sure you want to re-open this reconciliation? It will become editable again and matching can resume."
       />
     </div>
   )
