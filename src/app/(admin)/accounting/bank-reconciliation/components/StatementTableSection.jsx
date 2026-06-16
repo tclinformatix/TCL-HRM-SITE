@@ -25,7 +25,7 @@ const StatementTableSection = ({ companyId, bankAccount, bankAccounts, bankState
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
   const [page, setPage] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalData: 0 })
-  const [status, setStatus] = useState('')
+  const status = searchParams.get('status') || ''
   const [searchText, setSearchText] = useState(searchParam)
   const [showImport, setShowImport] = useState(false)
   const [detailId, setDetailId] = useState(null)
@@ -95,7 +95,7 @@ const StatementTableSection = ({ companyId, bankAccount, bankAccounts, bankState
     <div className="p-3">
       <StatementFilters
         status={status}
-        onStatusChange={(val) => { setStatus(val); patchUrl({ page: '1' }) }}
+        onStatusChange={(val) => patchUrl({ status: val, page: '1' })}
         statusOptions={statusOptions}
         onCreate={() => setShowImport(true)}
         canCreate={can.create}

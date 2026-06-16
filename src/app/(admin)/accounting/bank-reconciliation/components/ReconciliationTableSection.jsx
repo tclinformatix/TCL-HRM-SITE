@@ -9,6 +9,7 @@ import { reconciliationApi } from '../utils/reconciliationApi'
 import { useReconciliationTableConfig } from '../hooks/useReconciliationTableConfig'
 import { toArray } from '../../accounting-configuration/shared/normalize'
 import { showToast } from '@/utils/toast'
+import { Alert } from 'react-bootstrap'
 
 /** Reconciliations: GL vs statement balance, close when matched. */
 const ReconciliationTableSection = ({ companyId, bankAccount, uiPermissions }) => {
@@ -23,7 +24,7 @@ const ReconciliationTableSection = ({ companyId, bankAccount, uiPermissions }) =
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
   const [page, setPage] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalData: 0 })
-  const [status, setStatus] = useState('')
+  const status = searchParams.get('status') || ''
   const [searchText, setSearchText] = useState(searchParam)
   const [busy, setBusy] = useState(false)
 
@@ -132,7 +133,7 @@ const ReconciliationTableSection = ({ companyId, bankAccount, uiPermissions }) =
     <div className="p-3">
       <ReconciliationFilters
         status={status}
-        onStatusChange={(val) => { setStatus(val); patchUrl({ page: '1' }) }}
+        onStatusChange={(val) => patchUrl({ status: val, page: '1' })}
         statusOptions={statusOptions}
         activeFilterCount={status ? 1 : 0}
       />

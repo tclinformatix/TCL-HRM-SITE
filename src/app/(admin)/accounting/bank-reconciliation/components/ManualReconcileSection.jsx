@@ -1,11 +1,13 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import { Row, Col, Form, Spinner, Card } from 'react-bootstrap'
+import { useState, useCallback, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { Row, Col, Form, Spinner, Card, Alert } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/FilterContainer'
 import TableView from '@/components/TableView'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import { formatAmount } from '@/utils/numberFormatter'
 import { reconciliationApi } from '../utils/reconciliationApi'
 import { useManualReconciliationTableConfig } from '../hooks/useManualReconciliationTableConfig'
@@ -34,10 +36,12 @@ const StatCard = ({ label, value, variant }) => (
  */
 const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
   const can = uiPermissions.reconcileEntry
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
 
-  const [fromDate, setFromDate] = useState(monthAgo())
-  const [toDate, setToDate] = useState(today())
-  const [pendingOnly, setPendingOnly] = useState(true)
+  const fromDate = searchParams.get('from_date') || monthAgo()
+  const toDate = searchParams.get('to_date') || today()
+  const pendingOnly = searchParams.get('pending_only') !== '0'
 
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -67,6 +71,12 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
       setLoading(false)
     }
   }, [companyId, bankAccount, fromDate, toDate, pendingOnly])
+
+  useEffect(() => {
+    if (bankAccount && companyId) {
+      load()
+    }
+  }, [companyId, bankAccount, fromDate, toDate, pendingOnly, load])
 
   const rows = data?.rows || []
   const summary = data?.summary || {}
@@ -164,11 +174,11 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
         <Row className="g-2 align-items-end">
           <Col md={4}>
             <Form.Label className="small text-muted mb-1">From Date</Form.Label>
-            <Form.Control type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} style={{ height: '38px' }} />
+            <Form.Control type="date" value={fromDate} onChange={(e) => patchUrl({ from_date: e.target.value })} style={{ height: '38px' }} />
           </Col>
           <Col md={4}>
             <Form.Label className="small text-muted mb-1">To Date</Form.Label>
-            <Form.Control type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} style={{ height: '38px' }} />
+            <Form.Control type="date" value={toDate} onChange={(e) => patchUrl({ to_date: e.target.value })} style={{ height: '38px' }} />
           </Col>
           <Col md={4} className="d-flex align-items-center justify-content-between pb-1 gap-2">
             <Form.Check
@@ -176,7 +186,7 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
               id="pending-only"
               label="Pending only"
               checked={pendingOnly}
-              onChange={(e) => setPendingOnly(e.target.checked)}
+              onChange={(e) => patchUrl({ pending_only: e.target.checked ? '1' : '0' })}
             />
             <Button variant="primary" onClick={load} disabled={loading || !bankAccount} style={{ height: '38px' }}>
               {loading ? <Spinner size="sm" /> : <><IconifyIcon icon="solar:magnifer-broken" className="me-1" />Load</>}
@@ -184,6 +194,10 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
           </Col>
         </Row>
       </FilterContainer>
+
+      <Alert variant="info" className="mb-3">
+        Select a bank account, From Date, To Date to view reconciliations.
+      </Alert>
 
       {data && (
         <Row className="g-2 mb-3">
