@@ -3,6 +3,7 @@ import { Button, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 
 /**
  * Shared filter card for the Bank Management tabs.
@@ -22,6 +23,8 @@ const BankFilters = ({
   createLabel,
   onCreate,
   canCreate = false,
+  canAuditViewModel = false,
+  onOpenHistory = () => {},
 }) => {
   const activeFilterCount = useMemo(() => {
     return [status, bank].filter(Boolean).length
@@ -86,6 +89,11 @@ const BankFilters = ({
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> {createLabel}
             </Button>
           )}
+          <ModelHistoryButton
+            show={canAuditViewModel}
+            onClick={onOpenHistory}
+            disabled={!company}
+          />
         </Col>
       </Row>
     </FilterContainer>

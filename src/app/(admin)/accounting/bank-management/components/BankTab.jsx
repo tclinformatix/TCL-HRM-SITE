@@ -13,6 +13,8 @@ import { bankApi } from '../utils/bankApi'
 import { toArray, parsePagination, EMPTY_PAGINATION, BANK_STATUS_OPTIONS } from '../utils/helper'
 import useOpt from '@/hooks/useOpt'
 import { useBankTableConfig } from '../hooks/useBankTableConfig'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 
 const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
   const searchParams = useSearchParams()
@@ -33,6 +35,8 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
   const [statusOptions, setStatusOptions] = useState([])
+  const [showModelHistory, setShowModelHistory] = useState(false)
+  const [selectedHistoryBank, setSelectedHistoryBank] = useState(null)
 
   const bankModal = useModal()
   const branchesModal = useModal()
@@ -140,6 +144,7 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
   const { columns, actions } = useBankTableConfig({
     openEdit,
     onManageBranches,
+    openHistory: (row) => setSelectedHistoryBank(row),
     uiPermissions,
   })
 
@@ -155,6 +160,8 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
         createLabel="Add Bank"
         onCreate={openCreate}
         canCreate={uiPermissions.canCreate}
+        canAuditViewModel={uiPermissions.canAuditViewModel}
+        onOpenHistory={() => setShowModelHistory(true)}
       />
 
       {!company && (
@@ -192,6 +199,19 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
         error={modalError}
       />
       <BranchesModal show={branchesModal.open} bank={selected} onHide={branchesModal.hide} showAlert={showAlert} />
+      
+      <HistoryViewModal
+        show={showModelHistory}
+        fetchData={() => bankApi.banks.getModelHistory()}
+        onHide={() => setShowModelHistory(false)}
+        modelName="Bank"
+      />
+      <RecordHistoryModal
+        show={!!selectedHistoryBank}
+        fetchData={() => bankApi.banks.getHistory(selectedHistoryBank?.id)}
+        onHide={() => setSelectedHistoryBank(null)}
+        modelName="Bank"
+      />
     </div>
   )
 }

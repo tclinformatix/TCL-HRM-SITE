@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { STATUS_COLORS } from '../utils/helper'
 
-export const useBankTableConfig = ({ openEdit, onManageBranches, uiPermissions }) => {
+export const useBankTableConfig = ({ openEdit, onManageBranches, openHistory, uiPermissions }) => {
   const columns = useMemo(
     () => [
       {
@@ -50,8 +50,16 @@ export const useBankTableConfig = ({ openEdit, onManageBranches, uiPermissions }
           visible: uiPermissions.canUpdate,
           onClick: openEdit,
         },
+        {
+          key: 'history',
+          label: 'History',
+          icon: 'solar:history-broken',
+          variant: 'soft-secondary',
+          visible: uiPermissions.canAuditView,
+          onClick: openHistory,
+        },
       ].filter((a) => a.visible !== false),
-    [uiPermissions, openEdit, onManageBranches],
+    [uiPermissions, openEdit, onManageBranches, openHistory],
   )
 
   return { columns, actions }

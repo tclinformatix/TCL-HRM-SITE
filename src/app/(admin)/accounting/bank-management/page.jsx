@@ -12,7 +12,7 @@ import { showToast } from '@/utils/toast'
 const BankManagementPage = () => {
   const { loading: permissionsLoading, hasPermission } = usePagePermissions(
     'bank-management',
-    ['view', 'create', 'update', 'delete']
+    ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
   )
 
   const uiPermissions = useMemo(() => ({
@@ -20,6 +20,8 @@ const BankManagementPage = () => {
     canCreate: hasPermission('create'),
     canUpdate: hasPermission('update'),
     canDelete: hasPermission('delete'),
+    canAuditView: hasPermission('audit-view'),
+    canAuditViewModel: hasPermission('audit-view-model'),
   }), [hasPermission])
 
   const showAlert = useCallback((message, type = 'success') => {

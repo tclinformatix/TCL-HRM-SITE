@@ -96,6 +96,14 @@ export const bankApi = {
             });
             return handleApiError(response);
         },
+        getHistory: async (id) => {
+            const response = await fetch(`${API_BASE_URL}/api/accounting/bank/${id}/get-bank-history/`, { headers: getHeaders() });
+            return handleApiError(response);
+        },
+        getModelHistory: async () => {
+            const response = await fetch(`${API_BASE_URL}/api/accounting/bank/get-bank-model-history/`, { headers: getHeaders() });
+            return handleApiError(response);
+        },
     },
 
     // ---- Bank branches (list + create only; backend has no update/delete) -----
