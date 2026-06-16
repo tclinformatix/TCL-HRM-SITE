@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Modal, Button, Alert, Spinner, Card, Badge, Collapse } from 'react-bootstrap'
+import { Modal, Alert, Spinner, Card, Badge, Collapse } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import formatTime from '@/utils/formatTime'
 import ChangesTable from './ChangesTable'
@@ -329,15 +330,15 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       </Modal.Body>
 
       <Modal.Footer>
-        <Button variant="soft-danger" onClick={onHide}>
+        <AppButton variant="outline-secondary" onClick={onHide}>
           <IconifyIcon icon="solar:close-circle-bold" className="me-1" />
           Close
-        </Button>
+        </AppButton>
         {!loading && historyData && (
-          <Button variant="soft-primary" onClick={loadHistoryData}>
+          <AppButton variant="primary" onClick={loadHistoryData}>
             <IconifyIcon icon="solar:refresh-bold" className="me-1" />
             Refresh
-          </Button>
+          </AppButton>
         )}
       </Modal.Footer>
     </Modal>
