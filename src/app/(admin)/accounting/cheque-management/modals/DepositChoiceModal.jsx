@@ -132,7 +132,7 @@ const DepositChoiceModal = ({ show, cheque, companyId, onHide }) => {
               }}
             >
               <div className="bg-white text-primary rounded-circle p-2 mb-2 d-flex align-items-center justify-content-center shadow-sm" style={{ width: 44, height: 44 }}>
-                <IconifyIcon icon="solar:plus-broken" className="fs-3" />
+                <IconifyIcon icon="solar:add-circle-broken" className="fs-3" />
               </div>
               <div className="fw-semibold text-dark fs-14 mb-1">New Deposit Slip</div>
               <div className="text-muted fs-11 px-1 line-clamp-2">Create a new slip</div>
