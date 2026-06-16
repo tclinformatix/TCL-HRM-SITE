@@ -7,16 +7,29 @@ import { chequePrintApi, openPdfBlob, PRINT_FIELD_LABELS } from '../utils/cheque
 const FIELD_KEYS = Object.keys(PRINT_FIELD_LABELS)
 
 // Mirror of the backend DEFAULT_CHEQUE_FIELDS (Bangladeshi 191 x 90.5 mm cheque).
+// Coordinates are measured from a real Trust Bank Limited cheque (see the
+// engineering drawing); `date` carries box_* geometry that the preview's cell
+// outline reads from. box_spacing = box_width + box_gap.
 const DEFAULT_FIELDS = {
-  date: { x_mm: 147, y_mm: 23, font_size: 11, align: 'left', enabled: true, box_spacing: 5.5, group_gap: 2 },
-  payee_name: { x_mm: 30, y_mm: 35, font_size: 11, align: 'left', enabled: true },
+  date: { x_mm: 137, y_mm: 23, font_size: 11, align: 'left', enabled: true, box_spacing: 6.3, group_gap: 0, box_start_x: 135.8, box_width: 5.5, box_gap: 0.8, box_height: 7 },
+  payee_name: { x_mm: 32, y_mm: 36, font_size: 11, align: 'left', enabled: true },
   amount_words_line1: { x_mm: 38, y_mm: 46, font_size: 10, align: 'left', enabled: true },
-  amount_words_line2: { x_mm: 16, y_mm: 53, font_size: 10, align: 'left', enabled: true },
-  amount_figures: { x_mm: 152, y_mm: 50, font_size: 12, align: 'left', enabled: true },
+  amount_words_line2: { x_mm: 16, y_mm: 54, font_size: 10, align: 'left', enabled: true },
+  amount_figures: { x_mm: 133, y_mm: 49, font_size: 12, align: 'left', enabled: true },
   ac_payee_crossing: { x_mm: 18, y_mm: 14, font_size: 8, align: 'left', enabled: true },
   signatory: { x_mm: 150, y_mm: 72, font_size: 9, align: 'left', enabled: false },
   memo: { x_mm: 18, y_mm: 64, font_size: 8, align: 'left', enabled: false },
 }
+
+// Static outlines of the pre-printed cheque (mm, top-left origin) drawn under the
+// fields so the user can see content lands in place. The date cells outline is
+// derived separately from the live `date` field geometry.
+const STANDARD_GUIDES = [
+  { type: 'rect', x: 127.5, y: 39.5, w: 57.5, h: 14 }, // amount-in-figures (Tk) box
+  { type: 'line', x: 16, y: 37, len: 92.5 },           // Pay-to line
+  { type: 'line', x: 16, y: 46, len: 119.5 },          // Sum-of-Taka line 1
+  { type: 'line', x: 16, y: 55, len: 119.5 },          // Sum-of-Taka line 2
+]
 
 const SAMPLE = {
   date: '01012026', // digits (boxed) — falls back to a plain string when box_spacing = 0
@@ -70,6 +83,18 @@ const ChequeTemplateModal = ({ show, template, companyId, banks = [], onHide, on
   const onDrag = (key, x_mm, y_mm) =>
     setForm((p) => ({ ...p, fields: { ...p.fields, [key]: { ...p.fields[key], x_mm, y_mm } } }))
 
+  // Set a date-box dimension and keep box_spacing (the digit pitch) = width + gap.
+  const setDateBox = (attr, value) =>
+    setForm((p) => {
+      const d = { ...p.fields.date, [attr]: value }
+      d.box_spacing = (Number(d.box_width) || 0) + (Number(d.box_gap) || 0)
+      return { ...p, fields: { ...p.fields, date: d } }
+    })
+
+  // One-click back to the known-good standard cheque layout.
+  const resetToStandard = () =>
+    setForm((p) => ({ ...p, fields: structuredClone(DEFAULT_FIELDS), page_width_mm: 191, page_height_mm: 90.5 }))
+
   const dateField = form.fields.date || {}
 
   // Preview fields (apply calibration so the designer reflects the real output).
@@ -90,6 +115,29 @@ const ChequeTemplateModal = ({ show, template, companyId, banks = [], onHide, on
         group_gap: isDateBoxes ? Number(f.group_gap || 0) : 0,
       }
     })
+  }, [form])
+
+  // Light outlines of the pre-printed cheque, shifted by the calibration offset
+  // so they track the same coordinate space as the fields above.
+  const guides = useMemo(() => {
+    const ox = Number(form.calibration_offset_x) || 0
+    const oy = Number(form.calibration_offset_y) || 0
+    const d = form.fields.date || {}
+    const cells = d.enabled && Number(d.box_width) > 0
+      ? [{
+          type: 'cells',
+          x: (Number(d.box_start_x) || d.x_mm || 0) + ox,
+          y: (Number(d.y_mm) || 0) - (Number(d.box_height) || 0) + 1.5 + oy,
+          count: 8,
+          box_w: Number(d.box_width) || 0,
+          gap: Number(d.box_gap) || 0,
+          box_h: Number(d.box_height) || 0,
+        }]
+      : []
+    return [
+      ...STANDARD_GUIDES.map((g) => ({ ...g, x: g.x + ox, y: g.y + oy })),
+      ...cells,
+    ]
   }, [form])
 
   const save = async (e) => {
@@ -142,6 +190,7 @@ const ChequeTemplateModal = ({ show, template, companyId, banks = [], onHide, on
             <ChequePreview
               page={{ page_width_mm: Number(form.page_width_mm), page_height_mm: Number(form.page_height_mm) }}
               fields={previewFields}
+              guides={guides}
               onDrag={onDrag}
               selectedKey={selectedKey}
               onSelect={setSelectedKey}
@@ -207,23 +256,40 @@ const ChequeTemplateModal = ({ show, template, companyId, banks = [], onHide, on
           <div className="border rounded p-2 mb-3 bg-light-subtle">
             <div className="fw-semibold small mb-2"><IconifyIcon icon="solar:calendar-broken" className="me-1" />Date boxes (DD&nbsp;MM&nbsp;YYYY)</div>
             <Row className="g-3 align-items-start">
-              <Col md={4}>
-                <Form.Label className="small mb-1">Box spacing (mm)</Form.Label>
-                <Form.Control type="number" step="0.1" value={dateField.box_spacing ?? 0}
-                  onChange={(e) => setField('date', 'box_spacing', Number(e.target.value))} />
-                <Form.Text className="text-muted d-block">mm between each digit. Set 0 to print the date as one plain string.</Form.Text>
+              <Col md={3}>
+                <Form.Label className="small mb-1">Box width (mm)</Form.Label>
+                <Form.Control type="number" step="0.1" value={dateField.box_width ?? 0}
+                  onChange={(e) => setDateBox('box_width', Number(e.target.value))} />
+                <Form.Text className="text-muted d-block">Width of one printed cell. Set 0 to print the date as one plain string.</Form.Text>
               </Col>
-              <Col md={4}>
+              <Col md={3}>
+                <Form.Label className="small mb-1">Gap between boxes (mm)</Form.Label>
+                <Form.Control type="number" step="0.1" value={dateField.box_gap ?? 0}
+                  onChange={(e) => setDateBox('box_gap', Number(e.target.value))} />
+                <Form.Text className="text-muted d-block">Space between cells. Digit pitch = width + gap = {(Number(dateField.box_spacing) || 0).toFixed(1)} mm.</Form.Text>
+              </Col>
+              <Col md={3}>
+                <Form.Label className="small mb-1">Box height (mm)</Form.Label>
+                <Form.Control type="number" step="0.1" value={dateField.box_height ?? 0}
+                  onChange={(e) => setField('date', 'box_height', Number(e.target.value))} />
+                <Form.Text className="text-muted d-block">Cell height — only affects the on-screen guide.</Form.Text>
+              </Col>
+              <Col md={3}>
                 <Form.Label className="small mb-1">Group gap (mm)</Form.Label>
                 <Form.Control type="number" step="0.1" value={dateField.group_gap ?? 0}
                   onChange={(e) => setField('date', 'group_gap', Number(e.target.value))} />
-                <Form.Text className="text-muted d-block">Extra mm after DD and after MM.</Form.Text>
+                <Form.Text className="text-muted d-block">Extra mm after DD and after MM (advanced).</Form.Text>
               </Col>
             </Row>
           </div>
 
           {/* Per-field positions */}
-          <h6 className="mt-1">Fields</h6>
+          <div className="d-flex justify-content-between align-items-center mt-1">
+            <h6 className="mb-0">Fields</h6>
+            <Button variant="soft-secondary" size="sm" onClick={resetToStandard}>
+              <IconifyIcon icon="solar:restart-broken" className="me-1" />Reset to standard cheque
+            </Button>
+          </div>
           <Table size="sm" className="align-middle mb-0">
             <thead><tr><th>On</th><th>Field</th><th>X (mm)</th><th>Y (mm)</th><th>Font</th><th>Align</th></tr></thead>
             <tbody>
