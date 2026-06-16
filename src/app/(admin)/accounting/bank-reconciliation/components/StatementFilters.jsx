@@ -31,9 +31,15 @@ const StatementFilters = ({
 
       {canCreate && (
         <Row className="mt-2">
-          <Col>
-            <Button variant="primary" size="sm" onClick={onCreate}>
-              <IconifyIcon icon="solar:upload-broken" className="me-1" />
+          <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onCreate}
+              style={{ height: 38 }}
+              className="d-inline-flex align-items-center gap-1"
+            >
+              <IconifyIcon icon="solar:upload-broken" className="fs-16" />
               Import Statement
             </Button>
           </Col>
