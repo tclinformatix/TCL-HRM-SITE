@@ -121,6 +121,7 @@ export const chequeApi = {
     // ---- Lookups (dropdown sources) -----------------------------------
     lookups: {
         chequeUtils: (params = {}) => get(`${ACC}/cheque/utils/?${buildQuery(params)}`),
+        depositSlipUtils: (company) => get(`${ACC}/deposit-slip/utils/?${buildQuery({ company_id: company })}`),
         companies: () => get(`${ACC}/cheque/utils/`),
         bankAccounts: (company) => get(`${ACC}/cheque/utils/?${buildQuery({ company_id: company })}`),
         banks: (company) => get(`${ACC}/bank/utils/?${buildQuery({ company_id: company })}`),

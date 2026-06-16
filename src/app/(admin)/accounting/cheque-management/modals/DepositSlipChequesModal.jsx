@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { Modal, Form, Spinner, Table, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { chequeApi } from '../utils/chequeApi'
-import { toArray, fmt } from '../utils/helper'
+import { toArray, fmt, STATUS_COLORS } from '../utils/helper'
 import { showToast } from '@/utils/toast'
 import AppButton from '@/components/AppButton'
 
@@ -31,9 +31,8 @@ const DepositSlipChequesModal = ({ slip, companyId, autoSelectChequeId, onHide, 
     ;(async () => {
       try {
         setLoading(true)
-        const res = await chequeApi.cheques.fetch({ company: companyId, direction: 'RECEIVED', pageSize: 200 })
-        const list = toArray(res?.results ?? res?.data ?? res)
-          .filter((c) => ['RECEIVED', 'DEPOSITED'].includes(c.status))
+        const res = await chequeApi.lookups.depositSlipUtils(companyId)
+        const list = toArray(res?.cheques)
         setCandidates(list)
         if (autoSelectChequeId) {
           setSelected({ [autoSelectChequeId]: true })
@@ -131,7 +130,11 @@ const DepositSlipChequesModal = ({ slip, companyId, autoSelectChequeId, onHide, 
                     <td>{c.cheque_number}</td>
                     <td>{c.drawer_name || '—'}</td>
                     <td>{fmt(c.amount)}</td>
-                    <td><Badge bg="info">{c.status_display || c.status}</Badge></td>
+                    <td>
+                      <Badge bg={STATUS_COLORS[c.status] || 'info'}>
+                        {c.status_display || c.status || 'Received'}
+                      </Badge>
+                    </td>
                   </tr>
                 ))}
               </tbody>
