@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useTimedState from '@/hooks/useTimedState'
 import { messFoodingApi } from '../utils/messFoodingApi'
@@ -121,10 +122,10 @@ const MessFoodingModal = ({
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light">
-          <Button variant="outline-secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={submitting} className="min-w-100">
+          </AppButton>
+          <AppButton variant="primary" type="submit" disabled={submitting} className="min-w-100">
             {submitting ? (
               <>
                 <Spinner animation="border" size="sm" className="me-1" />
@@ -135,7 +136,7 @@ const MessFoodingModal = ({
             ) : (
               'Save'
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

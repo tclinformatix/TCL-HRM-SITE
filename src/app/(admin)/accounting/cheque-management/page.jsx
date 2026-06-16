@@ -1,7 +1,8 @@
 'use client'
 
 import { Suspense, useMemo, useCallback } from 'react'
-import { Card, CardBody, Col, Row, Button } from 'react-bootstrap'
+import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import PageTitle from '@/components/PageTitle'
 import AccessDeniedView from '@/components/AccessDeniedView'
 import LoadingComponent from '@/components/LoadingComponent'

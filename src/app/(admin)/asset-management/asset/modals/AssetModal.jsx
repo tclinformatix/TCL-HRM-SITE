@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Alert, Col, Form, Modal, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useTimedState from '@/hooks/useTimedState'
@@ -788,10 +789,10 @@ const AssetModal = ({
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button
+          </AppButton>
+          <AppButton
             variant="primary"
             type="submit"
             disabled={
@@ -814,7 +815,7 @@ const AssetModal = ({
                 Create
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

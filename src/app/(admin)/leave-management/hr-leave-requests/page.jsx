@@ -2,23 +2,8 @@
 
 import PageTitle from '@/components/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import {
-  Button,
-  Card,
-  CardBody,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-  Col,
-  Row,
-  Form,
-  InputGroup,
-  Alert,
-  Badge,
-  Table,
-  Spinner,
-  Modal,
-} from 'react-bootstrap'
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
@@ -1881,7 +1866,7 @@ const HRLeaveRequestsPage = () => {
                             autoComplete="off"
                           />
                           {searchInput && (
-                            <Button
+                            <AppButton
                               variant="outline-secondary"
                               className="border-start-0 bg-light"
                               onClick={() => {
@@ -1890,7 +1875,7 @@ const HRLeaveRequestsPage = () => {
                                 setCurrentPage(1)
                               }}>
                               <IconifyIcon icon="solar:close-circle-broken" />
-                            </Button>
+                            </AppButton>
                           )}
                         </InputGroup>
                       </div>
@@ -2172,14 +2157,14 @@ const HRLeaveRequestsPage = () => {
                               <div className="small text-muted">{new Date(doc.uploaded_at).toLocaleDateString()}</div>
                             </div>
                           </div>
-                          <Button
+                          <AppButton
                             variant="soft-danger"
                             size="sm"
                             onClick={() => handleRemoveExistingDocument(doc.id)}
                             disabled={submitting}
                             title="Remove document">
                             <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                          </Button>
+                          </AppButton>
                         </div>
                       ))}
                     </div>
@@ -2213,14 +2198,14 @@ const HRLeaveRequestsPage = () => {
                                 <div className="small text-muted">{(file.size / 1024).toFixed(2)} KB</div>
                               </div>
                             </div>
-                            <Button
+                            <AppButton
                               variant="soft-danger"
                               size="sm"
                               onClick={() => handleRemoveNewDocument(index)}
                               disabled={submitting}
                               title="Remove file">
                               <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                            </Button>
+                            </AppButton>
                           </div>
                         ))}
                       </div>
@@ -2263,10 +2248,10 @@ const HRLeaveRequestsPage = () => {
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={handleCloseModal} disabled={submitting || modalDataLoading}>
+            <AppButton variant="secondary" onClick={handleCloseModal} disabled={submitting || modalDataLoading}>
               Cancel
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant="primary"
               onClick={handleSubmit}
               disabled={
@@ -2290,7 +2275,7 @@ const HRLeaveRequestsPage = () => {
                   {modalMode === 'create' ? 'Create Request' : 'Update Request'}
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -2343,10 +2328,10 @@ const HRLeaveRequestsPage = () => {
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={handleConfirmCancel}>
+            <AppButton variant="secondary" onClick={handleConfirmCancel}>
               Cancel
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant={confirmAction?.type === 'approve' ? 'success' : confirmAction?.type === 'reject' ? 'danger' : 'danger'}
               onClick={executeConfirmAction}
               disabled={submitting || (confirmAction?.type === 'reject' && !rejectReason.trim())}>
@@ -2364,7 +2349,7 @@ const HRLeaveRequestsPage = () => {
                   {confirmAction?.type === 'delete' && 'Delete Request'}
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -2433,9 +2418,9 @@ const HRLeaveRequestsPage = () => {
                               <div className="small text-muted">Uploaded: {new Date(doc.uploaded_at).toLocaleDateString()}</div>
                             </div>
                           </div>
-                          <Button variant="soft-primary" size="sm" as="a" href={doc.document} target="_blank" rel="noopener noreferrer">
+                          <AppButton variant="soft-primary" size="sm" as="a" href={doc.document} target="_blank" rel="noopener noreferrer">
                             <IconifyIcon icon="solar:eye-broken" />
-                          </Button>
+                          </AppButton>
                         </div>
                       ))}
                     </div>
@@ -2467,9 +2452,9 @@ const HRLeaveRequestsPage = () => {
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+            <AppButton variant="secondary" onClick={() => setShowDetailsModal(false)}>
               Close
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
         {/* Bulk Download Modal */}
@@ -2705,11 +2690,11 @@ const HRLeaveRequestsPage = () => {
             </Card>
           </Modal.Body>
           <Modal.Footer className="border-0 pt-0">
-            <Button variant="outline-secondary" onClick={handleCloseBulkDownloadModal} disabled={downloadingBulkPDF} className="px-4">
+            <AppButton variant="outline-secondary" onClick={handleCloseBulkDownloadModal} disabled={downloadingBulkPDF} className="px-4">
               <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
               Cancel
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant="primary"
               onClick={handleBulkDownloadPDF}
               disabled={
@@ -2727,7 +2712,7 @@ const HRLeaveRequestsPage = () => {
                   Download PDF
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
       </>

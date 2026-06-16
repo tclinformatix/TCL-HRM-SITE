@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
-import { Button, Col, Form, Row } from 'react-bootstrap'
+import { Col, Form, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
@@ -118,7 +119,7 @@ const AssetWorkLogFilters = ({
       <Row className="mt-2">
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
           {canCreate && (
-            <Button
+            <AppButton
               variant="primary"
               size="sm"
               className="d-inline-flex align-items-center gap-1"
@@ -127,10 +128,10 @@ const AssetWorkLogFilters = ({
               style={{ height: 38 }}
             >
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Work Log
-            </Button>
+            </AppButton>
           )}
 
-          <Button
+          <AppButton
             variant="outline-secondary"
             size="sm"
             className="d-inline-flex align-items-center gap-1"
@@ -139,7 +140,7 @@ const AssetWorkLogFilters = ({
             style={{ height: 38 }}
           >
             <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
+          </AppButton>
 
           <ModelHistoryButton
             show={canAuditViewModel}

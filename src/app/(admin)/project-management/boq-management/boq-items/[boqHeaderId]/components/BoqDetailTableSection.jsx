@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Button, Card, CardBody, CardHeader, Form, InputGroup, Badge } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, Form, InputGroup, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import TableView from '@/components/TableView';
 import PaginationBar from '@/components/PaginationBar';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -39,14 +40,14 @@ const BoqDetailTableSection = ({
 
                         <div className="d-flex gap-2">
                             {canCreate && (
-                                <Button variant="primary" size="sm" onClick={onCreateClick} disabled={itemLoading}>
+                                <AppButton variant="primary" size="sm" onClick={onCreateClick} disabled={itemLoading}>
                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add BOQ Item
-                                </Button>
+                                </AppButton>
                             )}
                             {canAuditViewModel && (
-                                <Button variant="secondary" size="sm" onClick={onHistoryClick}>
+                                <AppButton variant="secondary" size="sm" onClick={onHistoryClick}>
                                     <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                </Button>
+                                </AppButton>
                             )}
                         </div>
                     </div>
@@ -76,9 +77,9 @@ const BoqDetailTableSection = ({
                                     onChange={(e) => onSearchChange(e.target.value)}
                                 />
                                 {searchText && (
-                                    <Button variant="outline-secondary" onClick={onClearSearch}>
+                                    <AppButton variant="outline-secondary" onClick={onClearSearch}>
                                         <IconifyIcon icon="solar:close-circle-broken" />
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </InputGroup>
                         </div>

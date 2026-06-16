@@ -3,7 +3,8 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Button, Card, CardBody, Col, Row } from 'react-bootstrap';
+import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState } from 'react';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 
@@ -254,15 +255,15 @@ const EmployeeProfileCard = ({
                         <div className="d-flex gap-2">
                             {uiPermissions.canUpdate && (
                                 <Link href={`/employees/${employee.employee_id}/edit`}>
-                                    <Button variant="primary" className="me-2">
+                                    <AppButton variant="primary" className="me-2">
                                         <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                         Edit Employee
-                                    </Button>
+                                    </AppButton>
                                 </Link>
                             )}
 
                             {uiPermissions.canDelete && (
-                                <Button
+                                <AppButton
                                     variant="outline-danger"
                                     onClick={handleDeleteEmployee}
                                     disabled={deleteLoading}
@@ -271,22 +272,22 @@ const EmployeeProfileCard = ({
                                 >
                                     <IconifyIcon icon="solar:trash-bin-broken" className="me-1" />
                                     {deleteLoading ? 'Deleting...' : 'Delete Employee'}
-                                </Button>
+                                </AppButton>
                             )}
 
                             {uiPermissions.canExport && onPayrollExport && (
-                                <Button
+                                <AppButton
                                     variant="outline-info"
                                     onClick={onPayrollExport}
                                     className="me-2"
                                 >
                                     <IconifyIcon icon="solar:document-broken" className="me-1" />
                                     Export Payroll Statement
-                                </Button>
+                                </AppButton>
                             )}
 
                             {uiPermissions.canExport && onAttendanceReport && (
-                                <Button
+                                <AppButton
                                     variant="outline-info"
                                     onClick={() => onAttendanceReport(employee.employee_id)}
                                     className="me-2"
@@ -294,7 +295,7 @@ const EmployeeProfileCard = ({
                                 >
                                     <IconifyIcon icon="solar:chart-broken" className="me-1" />
                                     Attendance Reports
-                                </Button>
+                                </AppButton>
                             )}
                         </div>
                     </div>

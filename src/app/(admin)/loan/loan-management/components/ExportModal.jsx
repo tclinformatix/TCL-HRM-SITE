@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Modal, Form, Row, Col, Alert, Button, Spinner } from 'react-bootstrap';
+import { Modal, Form, Row, Col, Alert, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import SearchableEmployeeDropdown from './SearchableEmployeeDropdown';
 
 /**
@@ -206,14 +207,14 @@ const ExportModal = ({
                 </Form>
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={clearFilters}>
+                <AppButton variant="secondary" onClick={clearFilters}>
                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                     Clear Filters
-                </Button>
-                <Button variant="secondary" onClick={onHide}>
+                </AppButton>
+                <AppButton variant="secondary" onClick={onHide}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="primary"
                     onClick={onExportPDF}
                     disabled={exportLoading || !exportFilters.company_id}
@@ -229,9 +230,9 @@ const ExportModal = ({
                             Export PDF
                         </>
                     )}
-                </Button>
+                </AppButton>
                 {canExportExcel && (
-                    <Button
+                    <AppButton
                         variant="success"
                         onClick={onExportExcel}
                         disabled={exportLoading || !exportFilters.company_id}
@@ -247,7 +248,7 @@ const ExportModal = ({
                                 Export Excel
                             </>
                         )}
-                    </Button>
+                    </AppButton>
                 )}
             </Modal.Footer>
         </Modal>

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Alert, Col, Form, Modal, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { assetSubCategoryApi } from '../utils/assetSubCategoryApi'
@@ -168,11 +169,11 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCateg
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
             {isView ? 'Close' : 'Cancel'}
-          </Button>
+          </AppButton>
           {!isView && (
-            <Button variant="primary" type="submit" disabled={loading || submitting || (isCreate && !formData.category)}>
+            <AppButton variant="primary" type="submit" disabled={loading || submitting || (isCreate && !formData.category)}>
               {submitting ? (
                 <>
                   <IconifyIcon icon="solar:refresh-broken" className="me-1" />
@@ -184,7 +185,7 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCateg
                   {mode === 'edit' ? 'Save Changes' : 'Create'}
                 </>
               )}
-            </Button>
+            </AppButton>
           )}
         </Modal.Footer>
       </Form>

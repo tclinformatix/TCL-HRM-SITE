@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Button, Col, Form, Modal } from 'react-bootstrap'
+import { Col, Form, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -750,7 +751,7 @@ const RequisitionDetailsPage = () => {
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
-            <Button
+            <AppButton
               variant="outline-secondary"
               onClick={() => {
                 summaryModal.hide()
@@ -758,10 +759,10 @@ const RequisitionDetailsPage = () => {
               }}
               disabled={summarySubmitting}>
               Cancel
-            </Button>
-            <Button variant="primary" onClick={handleSubmitSummary} disabled={summarySubmitting || !selectedLineIds.length || !headerType}>
+            </AppButton>
+            <AppButton variant="primary" onClick={handleSubmitSummary} disabled={summarySubmitting || !selectedLineIds.length || !headerType}>
               {summarySubmitting ? 'Saving...' : 'Add to Summary'}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 

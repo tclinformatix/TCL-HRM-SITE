@@ -3,10 +3,8 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -61,14 +59,14 @@ const DocumentViewer = ({ documents }) => {
                                     {getFileName(doc.document)}
                                 </p>
                                 <div className="d-grid">
-                                    <Button
+                                    <AppButton
                                         variant="outline-primary"
                                         size="sm"
                                         onClick={() => window.open(doc.document, '_blank')}
                                     >
                                         <IconifyIcon icon="solar:eye-bold" className="me-1" />
                                         View
-                                    </Button>
+                                    </AppButton>
                                 </div>
                             </CardBody>
                         </Card>
@@ -1427,10 +1425,10 @@ const LeaveApprovalsPage = () => {
                                         </CardTitle>
 
                                         {singleViewMode && (
-                                            <Button variant="primary" onClick={handleSeeAll}>
+                                            <AppButton variant="primary" onClick={handleSeeAll}>
                                                 <IconifyIcon icon="solar:list-check-broken" className="me-2" />
                                                 See All Approvals
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
 
@@ -1458,7 +1456,7 @@ const LeaveApprovalsPage = () => {
                                                 <Col md={2}>
                                                     <Form.Group>
                                                         <Form.Label className="small">&nbsp;</Form.Label>
-                                                        <Button
+                                                        <AppButton
                                                             variant="outline-secondary"
                                                             className="w-100"
                                                             onClick={clearFilters}
@@ -1466,7 +1464,7 @@ const LeaveApprovalsPage = () => {
                                                         >
                                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                             Clear
-                                                        </Button>
+                                                        </AppButton>
                                                     </Form.Group>
                                                 </Col>
                                             </Row>
@@ -1519,10 +1517,10 @@ const LeaveApprovalsPage = () => {
                                             <p className="text-muted mb-3">
                                                 The approval with ID #{singleApprovalId} does not exist or you don&apos;t have permission to view it.
                                             </p>
-                                            <Button variant="primary" onClick={handleSeeAll}>
+                                            <AppButton variant="primary" onClick={handleSeeAll}>
                                                 <IconifyIcon icon="solar:list-check-broken" className="me-2" />
                                                 View All Approvals
-                                            </Button>
+                                            </AppButton>
                                         </div>
                                     ) : currentApprovals.length === 0 ? (
                                         <div className="text-center py-5">
@@ -1535,10 +1533,10 @@ const LeaveApprovalsPage = () => {
                                                 }
                                             </p>
                                             {filteredApprovals.length === 0 && allApprovals.length > 0 && !singleViewMode && (
-                                                <Button variant="outline-primary" onClick={clearFilters}>
+                                                <AppButton variant="outline-primary" onClick={clearFilters}>
                                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                     Clear Filters
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </div>
                                     ) : (
@@ -1640,23 +1638,23 @@ const LeaveApprovalsPage = () => {
                                                             </td>
                                                             <td>
                                                                 <div className="d-flex gap-1">
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-info"
                                                                         onClick={() => handleShowDetails(approval)}
                                                                         title="View Details"
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                     {/* Edit Button - Only show if user can edit */}
                                                                     {uiPermissions.canApprove && approval.status === 'Pending' && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             onClick={() => handleShowEditModal(approval)}
                                                                             disabled={submitting}
                                                                             title="Edit Leave Request"
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {approval.leave_request_details?.status !== 'Cancelled' && (
@@ -1664,7 +1662,7 @@ const LeaveApprovalsPage = () => {
                                                                             {uiPermissions.canApprove && (
                                                                                 (approval.status === 'Pending' ||
                                                                                     (approval.can_override && approval.status === 'Rejected')) && (
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant={approval.status === 'Rejected' ? 'success' : 'soft-success'}
                                                                                         onClick={() => handleShowApprovalModal('approve', approval)}
                                                                                         disabled={submitting}
@@ -1673,14 +1671,14 @@ const LeaveApprovalsPage = () => {
                                                                                             : "Approve Request"}
                                                                                     >
                                                                                         <IconifyIcon icon="solar:check-circle-broken" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 )
                                                                             )}
 
                                                                             {uiPermissions.canReject && (
                                                                                 (approval.status === 'Pending' ||
                                                                                     (approval.can_override && approval.status === 'Approved')) && (
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant={approval.status === 'Approved' ? 'danger' : 'soft-danger'}
                                                                                         onClick={() => handleShowApprovalModal('reject', approval)}
                                                                                         disabled={submitting}
@@ -1689,20 +1687,20 @@ const LeaveApprovalsPage = () => {
                                                                                             : "Reject Request"}
                                                                                     >
                                                                                         <IconifyIcon icon="solar:close-circle-broken" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 )
                                                                             )}
 
                                                                             {approval.can_override &&
                                                                                 approval.leave_request_details?.status === 'Approved' && (
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant="warning"
                                                                                         onClick={() => handleShowCancelModal(approval)}
                                                                                         disabled={submitting}
                                                                                         title="Cancel Approved Leave Request"
                                                                                     >
                                                                                         <IconifyIcon icon="solar:forbidden-circle-broken" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 )}
                                                                         </>
                                                                     )}
@@ -1726,14 +1724,14 @@ const LeaveApprovalsPage = () => {
                                             <nav aria-label="Page navigation">
                                                 <ul className="pagination justify-content-end mb-0">
                                                     <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                        <Button
+                                                        <AppButton
                                                             className="page-link"
                                                             variant="link"
                                                             onClick={() => setCurrentPage(currentPage - 1)}
                                                             disabled={currentPage === 1}
                                                         >
                                                             Previous
-                                                        </Button>
+                                                        </AppButton>
                                                     </li>
 
                                                     {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1750,26 +1748,26 @@ const LeaveApprovalsPage = () => {
 
                                                         return (
                                                             <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                                <Button
+                                                                <AppButton
                                                                     className="page-link"
                                                                     variant="link"
                                                                     onClick={() => setCurrentPage(pageNum)}
                                                                 >
                                                                     {pageNum}
-                                                                </Button>
+                                                                </AppButton>
                                                             </li>
                                                         );
                                                     })}
 
                                                     <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                        <Button
+                                                        <AppButton
                                                             className="page-link"
                                                             variant="link"
                                                             onClick={() => setCurrentPage(currentPage + 1)}
                                                             disabled={currentPage === totalPages}
                                                         >
                                                             Next
-                                                        </Button>
+                                                        </AppButton>
                                                     </li>
                                                 </ul>
                                             </nav>
@@ -1891,13 +1889,13 @@ const LeaveApprovalsPage = () => {
                                         </Col>
 
                                         <Col md={12} className="d-flex align-items-end justify-content-end">
-                                            <Button
+                                            <AppButton
                                                 variant="outline-secondary"
                                                 onClick={clearFilters}
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear All Filters
-                                            </Button>
+                                            </AppButton>
                                         </Col>
                                     </Row>
 
@@ -1967,32 +1965,32 @@ const LeaveApprovalsPage = () => {
                                                 <strong>{selectedApprovals.size}</strong> approval{selectedApprovals.size > 1 ? 's' : ''} selected
                                             </div>
                                             <div className="d-flex gap-2">
-                                                <Button
+                                                <AppButton
                                                     variant="outline-secondary"
                                                     size="sm"
                                                     onClick={() => setSelectedApprovals(new Set())}
                                                 >
                                                     Clear Selection
-                                                </Button>
+                                                </AppButton>
                                                 {uiPermissions.canApprove && (
-                                                    <Button
+                                                    <AppButton
                                                         variant="success"
                                                         size="sm"
                                                         onClick={() => handleShowBulkActionModal('approve')}
                                                     >
                                                         <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                                         Bulk Approve
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                                 {uiPermissions.canReject && (
-                                                    <Button
+                                                    <AppButton
                                                         variant="danger"
                                                         size="sm"
                                                         onClick={() => handleShowBulkActionModal('reject')}
                                                     >
                                                         <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                                                         Bulk Reject
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </div>
                                         </div>
@@ -2011,10 +2009,10 @@ const LeaveApprovalsPage = () => {
                                                 }
                                             </p>
                                             {filteredApprovals.length === 0 && allApprovals.length > 0 && (
-                                                <Button variant="outline-primary" onClick={clearFilters}>
+                                                <AppButton variant="outline-primary" onClick={clearFilters}>
                                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                     Clear Filters
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </div>
                                     ) : (
@@ -2144,22 +2142,22 @@ const LeaveApprovalsPage = () => {
                                                             <td>
                                                                 <div className="d-flex gap-1">
 
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-info"
                                                                         onClick={() => handleShowDetails(approval)}
                                                                         title="View Details"
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                     {uiPermissions.canApprove && approval.status == 'Pending' && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             onClick={() => handleShowEditModal(approval)}
                                                                             disabled={submitting}
                                                                             title="Edit Leave Request"
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {/* Only show action buttons if the request is not cancelled */}
@@ -2172,7 +2170,7 @@ const LeaveApprovalsPage = () => {
                                                                                 // 2. User can override (highest layer) and status is Rejected
                                                                                 (approval.status === 'Pending' ||
                                                                                     (approval.can_override && approval.status === 'Rejected')) && (
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant={approval.status === 'Rejected' ? 'success' : 'soft-success'}
                                                                                         onClick={() => handleShowApprovalModal('approve', approval)}
                                                                                         disabled={submitting}
@@ -2181,7 +2179,7 @@ const LeaveApprovalsPage = () => {
                                                                                             : "Approve Request"}
                                                                                     >
                                                                                         <IconifyIcon icon="solar:check-circle-broken" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 )
                                                                             )}
 
@@ -2192,7 +2190,7 @@ const LeaveApprovalsPage = () => {
                                                                                 // 2. User can override (highest layer) and status is Approved
                                                                                 (approval.status === 'Pending' ||
                                                                                     (approval.can_override && approval.status === 'Approved')) && (
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant={approval.status === 'Approved' ? 'danger' : 'soft-danger'}
                                                                                         onClick={() => handleShowApprovalModal('reject', approval)}
                                                                                         disabled={submitting}
@@ -2201,31 +2199,31 @@ const LeaveApprovalsPage = () => {
                                                                                             : "Reject Request"}
                                                                                     >
                                                                                         <IconifyIcon icon="solar:close-circle-broken" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 )
                                                                             )}
 
                                                                             {/* Cancel Button Logic - Only for highest layer when request is approved */}
                                                                             {approval.can_override &&
                                                                                 approval.leave_request_details?.status === 'Approved' && (
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant="warning"
                                                                                         onClick={() => handleShowCancelModal(approval)}
                                                                                         disabled={submitting}
                                                                                         title="Cancel Approved Leave Request"
                                                                                     >
                                                                                         <IconifyIcon icon="solar:forbidden-circle-broken" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 )}
 
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="soft-primary"
                                                                                 onClick={() => handleDownloadIndividualPDF(approval.leave_request_details)}
                                                                                 disabled={downloadingPDF}
                                                                                 title="Download PDF"
                                                                             >
                                                                                 <IconifyIcon icon="solar:download-minimalistic-broken" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         </>
                                                                     )}
                                                                 </div>
@@ -2248,14 +2246,14 @@ const LeaveApprovalsPage = () => {
                                             <nav aria-label="Page navigation">
                                                 <ul className="pagination justify-content-end mb-0">
                                                     <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                        <Button
+                                                        <AppButton
                                                             className="page-link"
                                                             variant="link"
                                                             onClick={() => setCurrentPage(currentPage - 1)}
                                                             disabled={currentPage === 1}
                                                         >
                                                             Previous
-                                                        </Button>
+                                                        </AppButton>
                                                     </li>
 
                                                     {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -2272,26 +2270,26 @@ const LeaveApprovalsPage = () => {
 
                                                         return (
                                                             <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                                <Button
+                                                                <AppButton
                                                                     className="page-link"
                                                                     variant="link"
                                                                     onClick={() => setCurrentPage(pageNum)}
                                                                 >
                                                                     {pageNum}
-                                                                </Button>
+                                                                </AppButton>
                                                             </li>
                                                         );
                                                     })}
 
                                                     <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                        <Button
+                                                        <AppButton
                                                             className="page-link"
                                                             variant="link"
                                                             onClick={() => setCurrentPage(currentPage + 1)}
                                                             disabled={currentPage === totalPages}
                                                         >
                                                             Next
-                                                        </Button>
+                                                        </AppButton>
                                                     </li>
                                                 </ul>
                                             </nav>
@@ -2446,10 +2444,10 @@ const LeaveApprovalsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseApprovalModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseApprovalModal} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={approvalAction === 'approve' ? 'success' : 'danger'}
                             onClick={handleSubmitApproval}
                             disabled={submitting || (
@@ -2496,7 +2494,7 @@ const LeaveApprovalsPage = () => {
                                     })()}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2580,9 +2578,9 @@ const LeaveApprovalsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseDetailsModal}>
+                        <AppButton variant="secondary" onClick={handleCloseDetailsModal}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2802,15 +2800,15 @@ const LeaveApprovalsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer className="border-0 pt-0">
-                        <Button
+                        <AppButton
                             variant="outline-secondary"
                             onClick={handleOverrideCancelled}
                             className="px-4"
                         >
                             <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={pendingOverrideAction?.isApproveOverride ? "success" : "danger"}
                             onClick={handleOverrideConfirmed}
                             className="px-4"
@@ -2820,7 +2818,7 @@ const LeaveApprovalsPage = () => {
                                 className="me-2"
                             />
                             {pendingOverrideAction?.isApproveOverride ? "Proceed to Approve" : "Proceed to Reject"}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2922,10 +2920,10 @@ const LeaveApprovalsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseCancelModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseCancelModal} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="warning"
                             onClick={handleSubmitCancel}
                             disabled={submitting || !cancelReason.trim()}
@@ -2941,7 +2939,7 @@ const LeaveApprovalsPage = () => {
                                     Cancel Leave Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
                 {/* Bulk Action Modal */}
@@ -3030,10 +3028,10 @@ const LeaveApprovalsPage = () => {
                         </Form.Group>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseBulkActionModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseBulkActionModal} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={bulkAction === 'approve' ? 'success' : 'danger'}
                             onClick={handleSubmitBulkAction}
                             disabled={submitting || (bulkAction === 'reject' && !bulkComments.trim())}
@@ -3052,7 +3050,7 @@ const LeaveApprovalsPage = () => {
                                     {bulkAction === 'approve' ? 'Approve All' : 'Reject All'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3189,10 +3187,10 @@ const LeaveApprovalsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="primary" onClick={handleCloseBulkResultsModal}>
+                        <AppButton variant="primary" onClick={handleCloseBulkResultsModal}>
                             <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3307,10 +3305,10 @@ const LeaveApprovalsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseEditModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseEditModal} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="warning"
                             onClick={handleSubmitEdit}
                             disabled={submitting || !editLeaveData.startDate || !editLeaveData.endDate}
@@ -3326,7 +3324,7 @@ const LeaveApprovalsPage = () => {
                                     Update Leave Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
                 {/* Permission Denied Modal */}
@@ -3348,14 +3346,14 @@ const LeaveApprovalsPage = () => {
                         <p className="text-muted mb-4">
                             You cannot edit this request now.
                         </p>
-                        <Button 
+                        <AppButton 
                             variant="secondary" 
                             onClick={() => setShowPermissionDeniedModal(false)}
                             className="px-4"
                         >
                             <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Body>
                 </Modal>
             </>

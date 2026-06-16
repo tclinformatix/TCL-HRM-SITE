@@ -1,10 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import PageTitle from '@/components/PageTitle';
@@ -419,13 +417,13 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                             </Col>
                             <Col xs="auto">
                                 {uiPermissions.canCreate && (
-                                    <Button
+                                    <AppButton
                                         variant="primary"
                                         onClick={handleOpenCreateModal}
                                     >
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Create Layer
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </Col>
                         </Row>
@@ -477,10 +475,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                 <IconifyIcon icon="solar:folder-open-broken" className="fs-48 text-muted mb-3" />
                                 <p className="text-muted">No signatory layers found</p>
                                 {uiPermissions.canCreate && (
-                                    <Button variant="primary" size="sm" onClick={handleOpenCreateModal}>
+                                    <AppButton variant="primary" size="sm" onClick={handleOpenCreateModal}>
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Create First Layer
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </div>
                         ) : (
@@ -518,27 +516,27 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                                 </td>
                                                 <td>
                                                     <div className="d-flex gap-1">
-                                                        <Button
+                                                        <AppButton
                                                             variant="soft-info"
                                                             onClick={() => handleOpenDetailsModal(layer)}
                                                         >
                                                             <IconifyIcon icon="solar:eye-broken" />
-                                                        </Button>
+                                                        </AppButton>
                                                         {uiPermissions.canUpdate && (
-                                                            <Button
+                                                            <AppButton
                                                                 variant="soft-warning"
                                                                 onClick={() => handleOpenEditModal(layer)}
                                                             >
                                                                 <IconifyIcon icon="solar:pen-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                         {uiPermissions.canDelete && (
-                                                            <Button
+                                                            <AppButton
                                                                 variant="soft-danger"
                                                                 onClick={() => handleOpenDeleteModal(layer)}
                                                             >
                                                                 <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                     </div>
                                                 </td>
@@ -558,32 +556,32 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                             </Col>
                                             <Col xs="auto">
                                                 <div className="d-flex gap-1">
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-secondary"
                                                         size="sm"
                                                         onClick={() => paginate(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         <IconifyIcon icon="solar:alt-arrow-left-broken" />
-                                                    </Button>
+                                                    </AppButton>
                                                     {[...Array(totalPages)].map((_, idx) => (
-                                                        <Button
+                                                        <AppButton
                                                             key={idx}
                                                             variant={currentPage === idx + 1 ? "primary" : "outline-secondary"}
                                                             size="sm"
                                                             onClick={() => paginate(idx + 1)}
                                                         >
                                                             {idx + 1}
-                                                        </Button>
+                                                        </AppButton>
                                                     ))}
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-secondary"
                                                         size="sm"
                                                         onClick={() => paginate(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         <IconifyIcon icon="solar:alt-arrow-right-broken" />
-                                                    </Button>
+                                                    </AppButton>
                                                 </div>
                                             </Col>
                                         </Row>
@@ -773,10 +771,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={createSignatoryLayer}
                             disabled={submitting || !formData.company || !formData.signatory_layer || formData.signatory.length === 0}
@@ -792,7 +790,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                     Create Layer
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -956,10 +954,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={updateSignatoryLayer}
                             disabled={submitting || !formData.signatory_layer || formData.signatory.length === 0}
@@ -975,7 +973,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                     Update Layer
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1041,9 +1039,9 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseDetailsModal}>
+                        <AppButton variant="secondary" onClick={handleCloseDetailsModal}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1079,10 +1077,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button variant="danger" onClick={deleteSignatoryLayer} disabled={submitting}>
+                        </AppButton>
+                        <AppButton variant="danger" onClick={deleteSignatoryLayer} disabled={submitting}>
                             {submitting ? (
                                 <>
                                     <Spinner animation="border" size="sm" className="me-1" />
@@ -1094,7 +1092,7 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                     Yes, Delete Layer
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

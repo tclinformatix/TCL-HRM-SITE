@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Form, Modal, Spinner } from 'react-bootstrap'
+import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { detailsApi } from '../utils/detailsApi'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
@@ -576,10 +577,10 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="light" onClick={onHide} disabled={submitting}>
+          <AppButton variant="light" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button type="submit" variant="primary" disabled={!canSubmitForm}>
+          </AppButton>
+          <AppButton type="submit" variant="primary" disabled={!canSubmitForm}>
             {submitting ? (
               <>
                 <Spinner size="sm" className="me-1" />
@@ -590,7 +591,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
             ) : (
               'Add Item'
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

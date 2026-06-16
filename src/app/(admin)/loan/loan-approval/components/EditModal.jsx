@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Modal, Alert, Form, Button, Spinner } from 'react-bootstrap';
+import { Modal, Alert, Form, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 /**
  * EditModal Component
@@ -88,10 +89,10 @@ const EditModal = ({
 
             {/* Footer */}
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="primary"
                     onClick={onSubmit}
                     disabled={submitting || !editFormData.loan_amount || !editFormData.loan_date}
@@ -107,7 +108,7 @@ const EditModal = ({
                             Update
                         </>
                     )}
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );

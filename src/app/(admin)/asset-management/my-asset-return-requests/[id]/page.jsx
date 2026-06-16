@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -168,10 +169,10 @@ const MyAssetReturnRequestDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/my-asset-return-requests')}>
+                <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/my-asset-return-requests')}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
-                </Button>
+                </AppButton>
                 <div>
                   <h5 className="mb-0">{request?.pk ? `#${request.pk}` : 'Asset Return Request'}</h5>
                   <Badge bg={getStatusBadgeVariant(request?.status)} className="mt-1">
@@ -184,30 +185,30 @@ const MyAssetReturnRequestDetailsPage = () => {
                 {!editMode && (
                   <>
                     {canEdit && (
-                      <Button variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
+                      <AppButton variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
                         <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                         Edit Request
-                      </Button>
+                      </AppButton>
                     )}
                     {can.delete && request?.status?.toUpperCase() === 'PENDING' && (
-                      <Button variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={deleteModal.show}>
+                      <AppButton variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={deleteModal.show}>
                         <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
                         Delete Request
-                      </Button>
+                      </AppButton>
                     )}
-                    <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                    <AppButton variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
                       <IconifyIcon icon="solar:history-broken" className="me-1" />
                       History
-                    </Button>
+                    </AppButton>
                   </>
                 )}
 
                 {editMode && (
                   <>
-                    <Button variant="light" size="sm" onClick={() => setEditMode(false)} disabled={updating}>
+                    <AppButton variant="light" size="sm" onClick={() => setEditMode(false)} disabled={updating}>
                       Cancel
-                    </Button>
-                    <Button
+                    </AppButton>
+                    <AppButton
                       variant="primary"
                       size="sm"
                       className="d-inline-flex align-items-center text-nowrap"
@@ -219,7 +220,7 @@ const MyAssetReturnRequestDetailsPage = () => {
                         <IconifyIcon icon="solar:diskette-broken" className="me-1" />
                       )}
                       Save Changes
-                    </Button>
+                    </AppButton>
                   </>
                 )}
               </div>
@@ -330,10 +331,10 @@ const MyAssetReturnRequestDetailsPage = () => {
                   </Table>
                 </CardBody>
                 <CardHeader className="py-2 border-top border-bottom-0">
-                  <Button variant="link" size="sm" className="p-0 text-decoration-none" onClick={recordHistory.show}>
+                  <AppButton variant="link" size="sm" className="p-0 text-decoration-none" onClick={recordHistory.show}>
                     <IconifyIcon icon="solar:history-broken" className="me-1" />
                     View History
-                  </Button>
+                  </AppButton>
                 </CardHeader>
               </Card>
             </div>

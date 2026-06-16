@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, ProgressBar } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, ProgressBar } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -896,26 +897,26 @@ const DeductionTypeManagementPage = () => {
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
                                             <>
-                                                <Button variant="outline-primary" size="sm" onClick={handleBulkCreateClick}>
+                                                <AppButton variant="outline-primary" size="sm" onClick={handleBulkCreateClick}>
                                                     <IconifyIcon icon="solar:list-arrow-up-broken" className="me-1" />
                                                     Bulk Create
-                                                </Button>
-                                                <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                </AppButton>
+                                                <AppButton variant="primary" size="sm" onClick={handleAddClick}>
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Add Type
-                                                </Button>
+                                                </AppButton>
                                             </>
                                         )}
                                         {uiPermissions.canUpdate && selectedDeductions.length > 0 && (
                                             <>
-                                                <Button variant="warning" size="sm" onClick={handleBulkStatusClick}>
+                                                <AppButton variant="warning" size="sm" onClick={handleBulkStatusClick}>
                                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                     Update Status ({selectedDeductions.length})
-                                                </Button>
-                                                <Button variant="info" size="sm" onClick={handleBulkMandatoryClick}>
+                                                </AppButton>
+                                                <AppButton variant="info" size="sm" onClick={handleBulkMandatoryClick}>
                                                     <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
                                                     Update Mandatory ({selectedDeductions.length})
-                                                </Button>
+                                                </AppButton>
                                             </>
                                         )}
                                     </div>
@@ -990,7 +991,7 @@ const DeductionTypeManagementPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
@@ -998,7 +999,7 @@ const DeductionTypeManagementPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -1030,22 +1031,22 @@ const DeductionTypeManagementPage = () => {
                                             }
                                         </p>
                                         {filteredDeductions.length === 0 && deductionTypes.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
                                                     <div className="d-flex gap-2 justify-content-center">
-                                                        <Button variant="outline-primary" onClick={handleBulkCreateClick}>
+                                                        <AppButton variant="outline-primary" onClick={handleBulkCreateClick}>
                                                             <IconifyIcon icon="solar:list-arrow-up-broken" className="me-1" />
                                                             Bulk Create
-                                                        </Button>
-                                                        <Button variant="primary" onClick={handleAddClick}>
+                                                        </AppButton>
+                                                        <AppButton variant="primary" onClick={handleAddClick}>
                                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                             Add Type
-                                                        </Button>
+                                                        </AppButton>
                                                     </div>
                                                 )}
                                             </>
@@ -1165,30 +1166,30 @@ const DeductionTypeManagementPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="light"
                                                                     title="View Type"
                                                                     onClick={() => handleViewClick(deduction)}
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         title="Edit Type"
                                                                         onClick={() => handleEditClick(deduction)}
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         title="Delete Type"
                                                                         onClick={() => handleDeleteClick(deduction)}
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -1210,14 +1211,14 @@ const DeductionTypeManagementPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1234,26 +1235,26 @@ const DeductionTypeManagementPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1344,11 +1345,11 @@ const DeductionTypeManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1357,7 +1358,7 @@ const DeductionTypeManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Type
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1552,10 +1553,10 @@ const DeductionTypeManagementPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAddModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAddSubmit}
                             disabled={submitLoading}
@@ -1573,7 +1574,7 @@ const DeductionTypeManagementPage = () => {
                                     Create Type
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1760,10 +1761,10 @@ const DeductionTypeManagementPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -1781,7 +1782,7 @@ const DeductionTypeManagementPage = () => {
                                     Update Type
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1819,10 +1820,10 @@ const DeductionTypeManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -1840,7 +1841,7 @@ const DeductionTypeManagementPage = () => {
                                     Delete Type
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1974,14 +1975,14 @@ const DeductionTypeManagementPage = () => {
                                                 />
                                             </td>
                                             <td>
-                                                <Button
+                                                <AppButton
                                                     variant="danger"
                                                     size="sm"
                                                     onClick={() => removeBulkRow(index)}
                                                     disabled={bulkFormData.length === 1}
                                                 >
                                                     <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                </Button>
+                                                </AppButton>
                                             </td>
                                         </tr>
                                     ))}
@@ -1989,16 +1990,16 @@ const DeductionTypeManagementPage = () => {
                             </table>
                         </div>
 
-                        <Button variant="outline-primary" onClick={addBulkRow}>
+                        <AppButton variant="outline-primary" onClick={addBulkRow}>
                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                             Add Row
-                        </Button>
+                        </AppButton>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkCreateModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkCreateModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkCreateSubmit}
                             disabled={submitLoading}
@@ -2016,7 +2017,7 @@ const DeductionTypeManagementPage = () => {
                                     Create Types
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2061,10 +2062,10 @@ const DeductionTypeManagementPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkStatusModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkStatusModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="warning"
                             onClick={handleBulkStatusSubmit}
                             disabled={submitLoading}
@@ -2082,7 +2083,7 @@ const DeductionTypeManagementPage = () => {
                                     Update Status
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2127,10 +2128,10 @@ const DeductionTypeManagementPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkMandatoryModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkMandatoryModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="info"
                             onClick={handleBulkMandatorySubmit}
                             disabled={submitLoading}
@@ -2148,7 +2149,7 @@ const DeductionTypeManagementPage = () => {
                                     Update Mandatory
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

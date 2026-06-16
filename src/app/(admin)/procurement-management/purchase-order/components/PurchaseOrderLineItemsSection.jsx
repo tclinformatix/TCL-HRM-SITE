@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { Card, CardBody, Col, Badge, Form, Button } from 'react-bootstrap'
+import { Card, CardBody, Col, Badge, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -286,7 +287,7 @@ const PurchaseOrderLineItemsSection = ({
               </h5>
               <div className="d-flex gap-2">
                 {(lineItemCan.auditViewModel || lineItemCan.auditView) && (
-                  <Button
+                  <AppButton
                     variant="soft-secondary"
                     size="sm"
                     className="d-inline-flex align-items-center"
@@ -294,7 +295,7 @@ const PurchaseOrderLineItemsSection = ({
                   >
                     <IconifyIcon icon="solar:history-broken" className="me-1" />
                     Model History
-                  </Button>
+                  </AppButton>
                 )}
               </div>
             </div>
@@ -313,7 +314,7 @@ const PurchaseOrderLineItemsSection = ({
 
             {creationMode === 'direct' && lineItemCan.create && isEditable && editingLineItemId !== 'new' && (
               <div className="mt-3">
-                <Button
+                <AppButton
                   variant="soft-primary"
                   size="sm"
                   className="d-inline-flex align-items-center"
@@ -321,7 +322,7 @@ const PurchaseOrderLineItemsSection = ({
                 >
                   <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                   Add Line Item
-                </Button>
+                </AppButton>
               </div>
             )}
           </CardBody>
@@ -341,7 +342,7 @@ const PurchaseOrderLineItemsSection = ({
                   </Badge>
                 </h5>
                 {record?.status === 'DRAFT' && lineItemCan.update && selectedExcludedIds.length > 0 && (
-                  <Button
+                  <AppButton
                     variant="soft-success"
                     size="sm"
                     className="d-inline-flex align-items-center"
@@ -350,7 +351,7 @@ const PurchaseOrderLineItemsSection = ({
                   >
                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                     Include Selected ({selectedExcludedIds.length})
-                  </Button>
+                  </AppButton>
                 )}
               </div>
 

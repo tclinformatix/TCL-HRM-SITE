@@ -2,11 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    Modal, InputGroup, Alert, Badge, Tab, Tabs, Dropdown, ProgressBar,
-    Table, Spinner, OverlayTrigger, Tooltip, ButtonGroup
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs, Dropdown, ProgressBar, Table, Spinner, OverlayTrigger, Tooltip, ButtonGroup } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -1396,13 +1393,13 @@ const AttendanceRegularizationPage = () => {
                                 {/* Add this after the Filters Row and before Tabs */}
                                 {isSingleRequestView && (
                                     <div className="mb-3">
-                                        <Button
+                                        <AppButton
                                             variant="outline-primary"
                                             onClick={() => router.push('/attendance/attendance-regularization-request')}
                                         >
                                             <IconifyIcon icon="solar:list-broken" className="me-1" />
                                             See All Pending Requests
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 )}
 
@@ -1486,14 +1483,14 @@ const AttendanceRegularizationPage = () => {
                                                     </Form.Group>
                                                 </Col>
                                                 <Col md={9} className="d-flex align-items-end">
-                                                    <Button
+                                                    <AppButton
                                                         variant="primary"
                                                         onClick={fetchAttendanceRecordsForRegularization}
                                                         disabled={!selectedDate || !selectedCompany}
                                                     >
                                                         <IconifyIcon icon="solar:search-broken" className="me-1" />
                                                         Load Attendance Records
-                                                    </Button>
+                                                    </AppButton>
                                                 </Col>
                                             </Row>
                                         </div>
@@ -1555,14 +1552,14 @@ const AttendanceRegularizationPage = () => {
                                                                         </Badge>
                                                                     </td>
                                                                     <td>
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="primary"
                                                                             size="sm"
                                                                             onClick={() => handleCreateRequest(record)}
                                                                         >
                                                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                                             Request Regularization
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     </td>
                                                                 </tr>
                                                             ))}
@@ -1602,13 +1599,13 @@ const AttendanceRegularizationPage = () => {
                                                     }
                                                 </p>
                                                 {isSingleRequestView && (
-                                                    <Button
+                                                    <AppButton
                                                         variant="primary"
                                                         onClick={() => router.push('/attendance/attendance-regularization-request')}
                                                     >
                                                         <IconifyIcon icon="solar:list-broken" className="me-1" />
                                                         View All Requests
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </div>
                                         ) : (
@@ -1707,12 +1704,12 @@ const AttendanceRegularizationPage = () => {
                                                                             placement="top"
                                                                             overlay={<Tooltip>View Details</Tooltip>}
                                                                         >
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="soft-info"
                                                                                 onClick={() => handleViewDetails(request)}
                                                                             >
                                                                                 <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         </OverlayTrigger>
 
                                                                         {/* Show actions for pending requests in both pending tab and single request view */}
@@ -1723,12 +1720,12 @@ const AttendanceRegularizationPage = () => {
                                                                                         placement="top"
                                                                                         overlay={<Tooltip>Edit Request</Tooltip>}
                                                                                     >
-                                                                                        <Button
+                                                                                        <AppButton
                                                                                             variant="soft-primary"
                                                                                             onClick={() => handleEditRequest(request)}
                                                                                         >
                                                                                             <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                                                                        </Button>
+                                                                                        </AppButton>
                                                                                     </OverlayTrigger>
                                                                                 )}
 
@@ -1737,12 +1734,12 @@ const AttendanceRegularizationPage = () => {
                                                                                         placement="top"
                                                                                         overlay={<Tooltip>Approve</Tooltip>}
                                                                                     >
-                                                                                        <Button
+                                                                                        <AppButton
                                                                                             variant="soft-success"
                                                                                             onClick={() => handleApprovalAction(request, 'approved')}
                                                                                         >
                                                                                             <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                                                                                        </Button>
+                                                                                        </AppButton>
                                                                                     </OverlayTrigger>
                                                                                 )}
 
@@ -1751,12 +1748,12 @@ const AttendanceRegularizationPage = () => {
                                                                                         placement="top"
                                                                                         overlay={<Tooltip>Reject</Tooltip>}
                                                                                     >
-                                                                                        <Button
+                                                                                        <AppButton
                                                                                             variant="soft-danger"
                                                                                             onClick={() => handleApprovalAction(request, 'rejected')}
                                                                                         >
                                                                                             <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                                                                                        </Button>
+                                                                                        </AppButton>
                                                                                     </OverlayTrigger>
                                                                                 )}
                                                                             </>
@@ -1768,12 +1765,12 @@ const AttendanceRegularizationPage = () => {
                                                                                     placement="top"
                                                                                     overlay={<Tooltip>Edit Request</Tooltip>}
                                                                                 >
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant="soft-primary"
                                                                                         onClick={() => handleEditRequest(request)}
                                                                                     >
                                                                                         <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 </OverlayTrigger>
                                                                             )}
                                                                     </div>
@@ -1798,14 +1795,14 @@ const AttendanceRegularizationPage = () => {
                                         <nav>
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1822,26 +1819,26 @@ const AttendanceRegularizationPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -2079,10 +2076,10 @@ const AttendanceRegularizationPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCreateModalClose}>
+                        <AppButton variant="secondary" onClick={handleCreateModalClose}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={createRegularizationRequest}
                             disabled={
@@ -2103,7 +2100,7 @@ const AttendanceRegularizationPage = () => {
                                     Submit Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2311,10 +2308,10 @@ const AttendanceRegularizationPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={updateRegularizationRequest}
                             disabled={
@@ -2333,7 +2330,7 @@ const AttendanceRegularizationPage = () => {
                                     Update Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2623,10 +2620,10 @@ const AttendanceRegularizationPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowApprovalModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowApprovalModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={approvalFormData.action === 'approved' ? 'success' : 'danger'}
                             onClick={approveOrRejectRequest}
                             disabled={
@@ -2651,7 +2648,7 @@ const AttendanceRegularizationPage = () => {
                                     {approvalFormData.action === 'approved' ? 'Approve' : 'Reject'} Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
                 {/* ✅ ENHANCED: Details Modal with HR Override Information */}
@@ -2965,15 +2962,15 @@ const AttendanceRegularizationPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {selectedRequest && selectedRequest.status === 'pending' && (
                             <div className="d-flex gap-2">
                                 {/* Show Edit button for employees on their own requests OR managers on any request */}
                                 {uiPermissions.canUpdate && (
                                     (!uiPermissions.canManagePendingRequests || uiPermissions.canManagePendingRequests) && (
-                                        <Button
+                                        <AppButton
                                             variant="outline-primary"
                                             onClick={() => {
                                                 setShowDetailsModal(false);
@@ -2982,7 +2979,7 @@ const AttendanceRegularizationPage = () => {
                                         >
                                             <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                             Edit Request
-                                        </Button>
+                                        </AppButton>
                                     )
                                 )}
 
@@ -2990,7 +2987,7 @@ const AttendanceRegularizationPage = () => {
                                 {uiPermissions.canManagePendingRequests && (
                                     <>
                                         {uiPermissions.canApprove && (
-                                            <Button
+                                            <AppButton
                                                 variant="success"
                                                 onClick={() => {
                                                     setShowDetailsModal(false);
@@ -2999,11 +2996,11 @@ const AttendanceRegularizationPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                                 Approve
-                                            </Button>
+                                            </AppButton>
                                         )}
 
                                         {uiPermissions.canReject && (
-                                            <Button
+                                            <AppButton
                                                 variant="danger"
                                                 onClick={() => {
                                                     setShowDetailsModal(false);
@@ -3012,7 +3009,7 @@ const AttendanceRegularizationPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                                                 Reject
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </>
                                 )}

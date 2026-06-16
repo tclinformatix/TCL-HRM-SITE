@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Card, Button, Row, Col, Spinner, InputGroup, Form } from 'react-bootstrap'
+import { Card, Row, Col, Spinner, InputGroup, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useSearchParams, useRouter } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -364,9 +365,9 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     onChange={(e) => setSearchText(e.target.value)}
                   />
                   {searchText && (
-                    <Button variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
+                    <AppButton variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
                       <IconifyIcon icon="solar:close-circle-broken" />
-                    </Button>
+                    </AppButton>
                   )}
                 </InputGroup>
               </Form.Group>
@@ -375,7 +376,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
             <Col md={3} className="d-flex justify-content-end mt-2 mt-md-0 flex-wrap gap-2">
               {permissions.canExport && (
                 <>
-                  <Button
+                  <AppButton
                     variant="soft-danger"
                     size="sm"
                     onClick={() => handleExport('pdf')}
@@ -383,8 +384,8 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     className="d-flex align-items-center gap-1">
                     <IconifyIcon icon="solar:file-text-broken" />
                     PDF Export
-                  </Button>
-                  <Button
+                  </AppButton>
+                  <AppButton
                     variant="soft-success"
                     size="sm"
                     onClick={() => handleExport('excel')}
@@ -392,14 +393,14 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     className="d-flex align-items-center gap-1">
                     <IconifyIcon icon="solar:document-broken" />
                     Excel Export
-                  </Button>
+                  </AppButton>
                 </>
               )}
               {permissions.canAuditViewModel && (
-                <Button variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
+                <AppButton variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
                   <IconifyIcon icon="solar:history-broken" />
                   Model History
-                </Button>
+                </AppButton>
               )}
             </Col>
           </Row>
@@ -408,10 +409,10 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
 
       {permissions.canCreate && (
         <div className="d-flex justify-content-end mb-3">
-          <Button variant="primary" size="sm" onClick={() => setShowCreateModal(true)} className="d-flex align-items-center gap-1">
+          <AppButton variant="primary" size="sm" onClick={() => setShowCreateModal(true)} className="d-flex align-items-center gap-1">
             <IconifyIcon icon="solar:add-circle-broken" />
             Add Requisition
-          </Button>
+          </AppButton>
         </div>
       )}
 

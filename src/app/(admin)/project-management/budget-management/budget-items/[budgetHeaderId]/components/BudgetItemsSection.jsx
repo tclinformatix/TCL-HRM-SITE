@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Badge, Button, Card, CardBody, CardHeader, Collapse, Form, InputGroup, Spinner } from 'react-bootstrap';
+import { Badge, Card, CardBody, CardHeader, Collapse, Form, InputGroup, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon                  from '@/components/wrappers/IconifyIcon';
 import PaginationBar                from '@/components/PaginationBar';
 import BudgetItemsTable             from './BudgetItemsTable';
@@ -357,14 +358,14 @@ const BudgetItemsSection = ({
                         <div className="d-flex gap-2 align-items-center flex-wrap">
 
                             {uiPermissions.canCreate && isDraft && (
-                                <Button variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
+                                <AppButton variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Budget Item
-                                </Button>
+                                </AppButton>
                             )}
                             {uiPermissions.canAuditViewModel && (
-                                <Button variant="secondary" size="sm" onClick={historyModal.show}>
+                                <AppButton variant="secondary" size="sm" onClick={historyModal.show}>
                                     <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                </Button>
+                                </AppButton>
                             )}
                         </div>
                     </div>
@@ -412,9 +413,9 @@ const BudgetItemsSection = ({
                                         onChange={e => setSearchText(e.target.value)}
                                     />
                                     {searchText && (
-                                        <Button variant="outline-secondary" onClick={() => setSearchText('')}>
+                                        <AppButton variant="outline-secondary" onClick={() => setSearchText('')}>
                                             <IconifyIcon icon="solar:close-circle-broken" />
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </InputGroup>
                             </div>

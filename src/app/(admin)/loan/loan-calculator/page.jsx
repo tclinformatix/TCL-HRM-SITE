@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -898,7 +899,7 @@ const LoanCalculatorPage = () => {
                                     </Row>
 
                                     <div className="d-flex gap-2">
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={calculateInstallment}
                                             disabled={loading || !uiPermissions.canCalculate}
@@ -914,14 +915,14 @@ const LoanCalculatorPage = () => {
                                                     Calculate
                                                 </>
                                             )}
-                                        </Button>
-                                        <Button
+                                        </AppButton>
+                                        <AppButton
                                             variant="outline-secondary"
                                             onClick={() => clearForm('installment')}
                                         >
                                             <IconifyIcon icon="solar:restart-broken" className="me-1" />
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 </CardBody>
                             </Card>
@@ -1149,7 +1150,7 @@ const LoanCalculatorPage = () => {
                                     </Form.Group>
 
                                     <div className="d-flex gap-2">
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={generateSchedule}
                                             disabled={loading || !uiPermissions.canCalculate}
@@ -1165,14 +1166,14 @@ const LoanCalculatorPage = () => {
                                                     Generate
                                                 </>
                                             )}
-                                        </Button>
-                                        <Button
+                                        </AppButton>
+                                        <AppButton
                                             variant="outline-secondary"
                                             onClick={() => clearForm('schedule')}
                                         >
                                             <IconifyIcon icon="solar:restart-broken" className="me-1" />
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 </CardBody>
                             </Card>
@@ -1413,7 +1414,7 @@ const LoanCalculatorPage = () => {
                                     </Form.Group>
 
                                     <div className="d-flex gap-2">
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={checkEligibility}
                                             disabled={loading || !uiPermissions.canCalculate}
@@ -1429,14 +1430,14 @@ const LoanCalculatorPage = () => {
                                                     Check Eligibility
                                                 </>
                                             )}
-                                        </Button>
-                                        <Button
+                                        </AppButton>
+                                        <AppButton
                                             variant="outline-secondary"
                                             onClick={() => clearForm('eligibility')}
                                         >
                                             <IconifyIcon icon="solar:restart-broken" className="me-1" />
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 </CardBody>
                             </Card>
@@ -1585,7 +1586,7 @@ const LoanCalculatorPage = () => {
                                     </Form.Group>
 
                                     <div className="d-flex gap-2">
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={calculateEarlySettlement}
                                             disabled={loading || !uiPermissions.canCalculate}
@@ -1601,14 +1602,14 @@ const LoanCalculatorPage = () => {
                                                     Calculate
                                                 </>
                                             )}
-                                        </Button>
-                                        <Button
+                                        </AppButton>
+                                        <AppButton
                                             variant="outline-secondary"
                                             onClick={() => clearForm('settlement')}
                                         >
                                             <IconifyIcon icon="solar:restart-broken" className="me-1" />
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 </CardBody>
                             </Card>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
+import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { projectApi } from '../utils/projectApi';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
@@ -365,13 +366,13 @@ const ProjectModal = ({
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
-                    <Button variant="primary" type="submit" disabled={submitting || utilsLoading || typesLoading || locationsLoading || managersLoading || detailLoading}>
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+                    <AppButton variant="primary" type="submit" disabled={submitting || utilsLoading || typesLoading || locationsLoading || managersLoading || detailLoading}>
                         {submitting
                             ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Saving…</>
                             : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />{isEdit ? 'Save Changes' : 'Create Project'}</>
                         }
-                    </Button>
+                    </AppButton>
                 </Modal.Footer>
             </Form>
         </Modal>

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Alert, Col, Form, Modal, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useTimedState from '@/hooks/useTimedState'
@@ -344,10 +345,10 @@ const AssetRequestModal = ({
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="soft-secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="soft-secondary" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
+          </AppButton>
+          <AppButton variant="primary" type="submit" disabled={submitting}>
             {submitting ? (
               <>
                 <IconifyIcon icon="solar:refresh-broken" className="me-1" /> Saving...
@@ -357,7 +358,7 @@ const AssetRequestModal = ({
                 <IconifyIcon icon="solar:diskette-broken" className="me-1" /> Create Request
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

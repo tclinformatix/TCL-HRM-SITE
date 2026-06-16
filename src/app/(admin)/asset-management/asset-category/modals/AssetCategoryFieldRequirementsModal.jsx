@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Modal, Button, Alert, Spinner, Badge } from 'react-bootstrap'
+import { Modal, Alert, Spinner, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useTimedState from '@/hooks/useTimedState'
@@ -437,42 +438,42 @@ const AssetCategoryFieldRequirementsModal = ({
                             {isSaved ? (
                               <div className="d-flex align-items-center gap-1">
                                 {can.auditView && (
-                                  <Button
+                                  <AppButton
                                     variant="soft-secondary"
                                     size="sm"
                                     onClick={() => handleViewHistory(index)}
                                     disabled={isSaving || isHistoryLoading || !onGetRequirementHistory}
                                     title="View requirement history">
                                     {isHistoryLoading ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:history-broken" />}
-                                  </Button>
+                                  </AppButton>
                                 )}
                                 {can.delete && (
-                                  <Button
+                                  <AppButton
                                     variant="soft-danger"
                                     size="sm"
                                     onClick={() => handleDeleteRow(index)}
                                     disabled={isSaving}
                                     title="Delete this requirement">
                                     {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />}
-                                  </Button>
+                                  </AppButton>
                                 )}
                               </div>
                             ) : (
                               <div className="d-flex align-items-center gap-1">
                                 {can.create && (
-                                  <Button
+                                  <AppButton
                                     variant="soft-primary"
                                     size="sm"
                                     onClick={() => handleAddAndSave(index)}
                                     disabled={isSaving || !row.field}
                                     title="Add field requirement">
                                     {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                                  </Button>
+                                  </AppButton>
                                 )}
                                 {canRemoveRow && (
-                                  <Button variant="soft-danger" size="sm" onClick={() => handleDeleteRow(index)} title="Remove this row">
+                                  <AppButton variant="soft-danger" size="sm" onClick={() => handleDeleteRow(index)} title="Remove this row">
                                     <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                  </Button>
+                                  </AppButton>
                                 )}
                               </div>
                             )}
@@ -502,9 +503,9 @@ const AssetCategoryFieldRequirementsModal = ({
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide}>
+          <AppButton variant="secondary" onClick={onHide}>
             Close
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Modal>
 
@@ -558,9 +559,9 @@ const AssetCategoryFieldRequirementsModal = ({
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setHistoryModalOpen(false)}>
+          <AppButton variant="secondary" onClick={() => setHistoryModalOpen(false)}>
             Close
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Modal>
     </>

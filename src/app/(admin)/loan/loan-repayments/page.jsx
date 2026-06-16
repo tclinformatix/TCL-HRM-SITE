@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -741,10 +742,10 @@ const LoanRepaymentPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                            <AppButton variant="primary" size="sm" onClick={handleCreateClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Record Full Repayment
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -797,7 +798,7 @@ const LoanRepaymentPage = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Label>&nbsp;</Form.Label>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
@@ -805,7 +806,7 @@ const LoanRepaymentPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear Filters
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -835,17 +836,17 @@ const LoanRepaymentPage = () => {
                                             }
                                         </p>
                                         {filteredRepayments.length === 0 && repayments.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleCreateClick}>
+                                                    <AppButton variant="primary" onClick={handleCreateClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Record Full Repayment
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </>
                                         )}
@@ -911,14 +912,14 @@ const LoanRepaymentPage = () => {
                                                             </Badge>
                                                         </td>
                                                         <td>
-                                                            <Button
+                                                            <AppButton
                                                                 variant="soft-primary"
                                                                 onClick={() => handleViewClick(repayment)}
                                                                 className="d-flex align-items-center"
                                                                 title="View repayment details"
                                                             >
                                                                 <IconifyIcon icon="solar:eye-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -938,14 +939,14 @@ const LoanRepaymentPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -962,26 +963,26 @@ const LoanRepaymentPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1164,10 +1165,10 @@ const LoanRepaymentPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="success"
                             onClick={handleCreateSubmit}
                             disabled={submitLoading || !formData.loan}
@@ -1183,7 +1184,7 @@ const LoanRepaymentPage = () => {
                                     Record Final Payment & Close Loan
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1269,9 +1270,9 @@ const LoanRepaymentPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

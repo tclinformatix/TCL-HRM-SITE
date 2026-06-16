@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Badge, Button, Card, CardHeader, CardBody, Form, InputGroup, Row, Col } from 'react-bootstrap'
+import { Badge, Card, CardHeader, CardBody, Form, InputGroup, Row, Col } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'

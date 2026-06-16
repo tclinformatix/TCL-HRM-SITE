@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Badge, Button, Card, CardBody, CardHeader, InputGroup, Col, Form, Row } from 'react-bootstrap';
+import { Badge, Card, CardBody, CardHeader, InputGroup, Col, Form, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import useUrlFilter    from '@/hooks/useUrlFilter';
 import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
@@ -339,14 +340,14 @@ const WorksSection = ({
                         {/* Right — primary actions */}
                         <div className="d-flex gap-2">
                             {uiPermissions.canCreate && (
-                                <Button variant="primary" size="sm" onClick={openCreateModal}>
+                                <AppButton variant="primary" size="sm" onClick={openCreateModal}>
                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Work
-                                </Button>
+                                </AppButton>
                             )}
                             {uiPermissions.canAuditViewModel && (
-                                <Button variant="secondary" size="sm" onClick={historyModal.show}>
+                                <AppButton variant="secondary" size="sm" onClick={historyModal.show}>
                                     <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                </Button>
+                                </AppButton>
                             )}
                         </div>
                     </div>
@@ -383,9 +384,9 @@ const WorksSection = ({
                                 />
                                 {/* Clear search only when search has a value */}
                                 {searchText && (
-                                    <Button variant="outline-secondary" onClick={() => { setSearchText(''); patchUrl({ search: '', page: '1' }); }}>
+                                    <AppButton variant="outline-secondary" onClick={() => { setSearchText(''); patchUrl({ search: '', page: '1' }); }}>
                                         <IconifyIcon icon="solar:close-circle-broken" />
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </InputGroup>
                         </Col>
@@ -393,13 +394,13 @@ const WorksSection = ({
                         {/* Clear all filters — only visible when any filter is active */}
                         {activeFilterCount > 0 && (
                             <Col xs="auto">
-                                <Button variant="outline-secondary" size="sm" onClick={clearFilters}
+                                <AppButton variant="outline-secondary" size="sm" onClick={clearFilters}
                                     style={{ marginBottom: 1 }}  // visually aligns with inputs
                                 >
                                     <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                                     Clear
                                     <Badge bg="primary" pill className="ms-1">{activeFilterCount}</Badge>
-                                </Button>
+                                </AppButton>
                             </Col>
                         )}
 

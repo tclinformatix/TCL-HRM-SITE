@@ -8,10 +8,8 @@ import PageTitle from "@/components/PageTitle";
 import LoadingComponent from "@/components/LoadingComponent";
 import TableView from "@/components/TableView";
 import { signatoryEngineApi } from '../../../../utils/erpSignatoryApi';
-import {
-    Alert, Button, Card, CardBody, CardHeader,
-    Col, Form, InputGroup, Pagination, Row,
-} from "react-bootstrap";
+import { Alert, Card, CardBody, CardHeader, Col, Form, InputGroup, Pagination, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
@@ -398,7 +396,7 @@ const SignatoryEngine = () => {
                                         </InputGroup>
                                     </Col>
                                     <Col md={3}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
@@ -406,7 +404,7 @@ const SignatoryEngine = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear Filters
-                                        </Button>
+                                        </AppButton>
                                     </Col>
 
 
@@ -414,23 +412,23 @@ const SignatoryEngine = () => {
                                     <Col xs="auto" className="ms-auto">
                                         <div className="d-flex gap-2">
                                             {uiPermissions.create && (
-                                                <Button
+                                                <AppButton
                                                     variant="primary"
                                                     // size="sm"
                                                     onClick={() => { setModalMode("create"); setShowModal(true); }}
                                                 >
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1 fs-16" />
                                                     Create Engine
-                                                </Button>
+                                                </AppButton>
                                             )}
                                             {uiPermissions.canAuditViewModel && (
-                                                <Button
+                                                <AppButton
                                                     variant="secondary"
                                                     onClick={handleShowHistoryModal}
                                                 >
                                                     <IconifyIcon icon="solar:history-broken" className="me-1 fs-16" />
                                                     Audit History
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </div>
                                     </Col>

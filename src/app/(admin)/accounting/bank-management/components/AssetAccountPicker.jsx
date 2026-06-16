@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Form, ListGroup, Spinner, Button } from 'react-bootstrap'
+import { Form, ListGroup, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { accountApi } from '../../chart-of-accounts/utils/accountApi'
 import { toArray } from '../utils/helper'
@@ -130,10 +131,10 @@ const AssetAccountPicker = ({
 
           {allowCreate && !disabled && (
             <div className="mt-1">
-              <Button variant="link" size="sm" className="p-0 text-decoration-none" onClick={() => onRequestCreate?.()}>
+              <AppButton variant="link" size="sm" className="p-0 text-decoration-none" onClick={() => onRequestCreate?.()}>
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                 Can&apos;t find it? Create a new cash/ledger account
-              </Button>
+              </AppButton>
             </div>
           )}
         </>

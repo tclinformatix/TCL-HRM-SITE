@@ -1,4 +1,5 @@
-import { Card, Button, Badge } from 'react-bootstrap';
+import { Card, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from './StatusBadge';
 
@@ -77,7 +78,7 @@ const StepCard = ({ step, state, onOpen }) => {
 
                     <div className="flex-shrink-0 d-flex align-items-center gap-2 ms-auto">
                         <StatusBadge status={status} />
-                        <Button
+                        <AppButton
                             size="sm"
                             variant={status === 'permission-denied' ? 'soft-danger' : done ? 'soft-secondary' : 'soft-primary'}
                             onClick={(e) => {
@@ -91,7 +92,7 @@ const StepCard = ({ step, state, onOpen }) => {
                                 icon={status === 'permission-denied' ? 'solar:lock-keyhole-broken' : 'solar:arrow-right-broken'} 
                                 className="ms-1" 
                             />
-                        </Button>
+                        </AppButton>
                     </div>
                 </Card.Body>
             </Card>

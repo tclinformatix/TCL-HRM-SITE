@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap'
+import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatNumber } from '@/utils/numberFormatter'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -230,10 +231,10 @@ const BoqItemModal = ({
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
+          </AppButton>
+          <AppButton variant="primary" type="submit" disabled={submitting}>
             {submitting ? (
               <>
                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
@@ -245,7 +246,7 @@ const BoqItemModal = ({
                 {isEdit ? 'Save Changes' : 'Add Item'}
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
+import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { utilsApi } from '../utils/voucherTypeApi';
 
@@ -336,10 +337,10 @@ const JournalModal = ({
                                         {requiredFieldError && <span className="text-danger small">{requiredFieldError}</span>}
                                     </Form.Label>
                                     {!isReadOnly && (
-                                        <Button variant="outline-primary" size="sm" onClick={addField}
+                                        <AppButton variant="outline-primary" size="sm" onClick={addField}
                                             className="d-flex align-items-center gap-1">
                                             <IconifyIcon icon="solar:add-circle-broken" /> Add Field
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
 
@@ -373,10 +374,10 @@ const JournalModal = ({
                                             onWheel={(e) => e.target.blur()}
                                         />
                                         {!isReadOnly && (
-                                            <Button variant="outline-danger" size="sm" onClick={() => removeField(i)}
+                                            <AppButton variant="outline-danger" size="sm" onClick={() => removeField(i)}
                                                 className="px-2" title="Remove field">
                                                 <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ))}
@@ -402,16 +403,16 @@ const JournalModal = ({
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
                         {mode === 'view' ? 'Close' : 'Cancel'}
-                    </Button>
+                    </AppButton>
                     {mode !== 'view' && (
-                        <Button variant="primary" type="submit" disabled={submitting || utilsLoading || loadingCurrencies}>
+                        <AppButton variant="primary" type="submit" disabled={submitting || utilsLoading || loadingCurrencies}>
                             {submitting
                                 ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" /> Saving…</>
                                 : <><IconifyIcon icon="solar:diskette-broken" className="me-1" /> Save Voucher Type</>
                             }
-                        </Button>
+                        </AppButton>
                     )}
                 </Modal.Footer>
             </Form>

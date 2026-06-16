@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Modal, Button, Form, Alert } from 'react-bootstrap'
+import { Modal, Form, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { approvedRequisitionApi } from '../utils/approvedRequisitionApi'
 
@@ -224,10 +225,10 @@ const RaiseForPoModal = ({
           </Form.Group>
         </Modal.Body>
         <Modal.Footer className="border-0 pt-0">
-          <Button variant="light" size="sm" onClick={onHide} disabled={submitting}>
+          <AppButton variant="light" size="sm" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" size="sm" type="submit" disabled={submitting || selectedLineIds.length === 0} className="d-inline-flex align-items-center justify-content-center gap-1">
+          </AppButton>
+          <AppButton variant="primary" size="sm" type="submit" disabled={submitting || selectedLineIds.length === 0} className="d-inline-flex align-items-center justify-content-center gap-1">
             {submitting ? (
               <>
                 <span className="spinner-border spinner-border-sm" />
@@ -239,7 +240,7 @@ const RaiseForPoModal = ({
                 Raise for PO
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

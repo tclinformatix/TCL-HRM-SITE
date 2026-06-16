@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Row, Col, Form, Card, Table, Spinner, Button, Badge } from 'react-bootstrap'
+import { Row, Col, Form, Card, Table, Spinner, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -90,11 +91,11 @@ const CashDashboard = ({ uiPermissions, showAlert }) => {
           <Form.Control type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
         </Col>
         <Col md={5} className="d-flex justify-content-end gap-2">
-          <Button variant="soft-secondary" onClick={load}><IconifyIcon icon="solar:refresh-broken" className="me-1" />Refresh</Button>
+          <AppButton variant="soft-secondary" onClick={load}><IconifyIcon icon="solar:refresh-broken" className="me-1" />Refresh</AppButton>
           {uiPermissions.canCreate && (
-            <Button variant="primary" onClick={() => setShowRestrict(true)}>
+            <AppButton variant="primary" onClick={() => setShowRestrict(true)}>
               <IconifyIcon icon="solar:lock-keyhole-broken" className="me-1" />Restrict Cash
-            </Button>
+            </AppButton>
           )}
         </Col>
       </Row>

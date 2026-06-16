@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { Badge, Button, Card, CardBody, CardHeader, Col, Row, Alert, Form, InputGroup } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Row, Alert, Form, InputGroup } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'

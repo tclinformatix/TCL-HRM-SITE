@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -307,13 +308,13 @@ const AssetFuelLogDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <Button
+                <AppButton
                   variant="outline-secondary"
                   size="sm"
                   onClick={() => router.push(`/asset-management/asset-fuel-log?company=${companyQueryId}`)}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
-                </Button>
+                </AppButton>
                 <h5 className="mb-0">
                   {log?.asset_name ? `${log.asset_name} (${log.asset_code})` : (log?.asset_code || 'Fuel Log')}
                 </h5>
@@ -321,25 +322,25 @@ const AssetFuelLogDetailsPage = () => {
 
               <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {can.update && !editMode && (
-                  <Button variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
+                  <AppButton variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
                     <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                     Update Fuel Log
-                  </Button>
+                  </AppButton>
                 )}
 
                 {can.delete && !editMode && log?.can_delete === true && (
-                  <Button variant="danger" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleDeleteClick}>
+                  <AppButton variant="danger" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleDeleteClick}>
                     <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
                     Delete
-                  </Button>
+                  </AppButton>
                 )}
 
                 {can.update && editMode && (
                   <>
-                    <Button variant="light" size="sm" className="action-btn text-nowrap" onClick={handleCancelEdit} disabled={updating}>
+                    <AppButton variant="light" size="sm" className="action-btn text-nowrap" onClick={handleCancelEdit} disabled={updating}>
                       Cancel
-                    </Button>
-                    <Button
+                    </AppButton>
+                    <AppButton
                       variant="primary"
                       size="sm"
                       className="action-btn d-inline-flex align-items-center text-nowrap"
@@ -356,15 +357,15 @@ const AssetFuelLogDetailsPage = () => {
                           Save
                         </>
                       )}
-                    </Button>
+                    </AppButton>
                   </>
                 )}
 
                 {!editMode && can.auditView && (
-                  <Button variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                  <AppButton variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
                     <IconifyIcon icon="solar:history-broken" className="me-1" />
                     View History
-                  </Button>
+                  </AppButton>
                 )}
               </div>
             </div>

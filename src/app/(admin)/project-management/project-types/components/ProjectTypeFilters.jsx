@@ -1,5 +1,6 @@
 import React from 'react';
-import { Button, Col, Row } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import FilterContainer from '@/components/FilterContainer';
@@ -33,7 +34,7 @@ const ProjectTypeFilters = ({
             <Row className="mt-2">
                 <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
                     {canCreate && (
-                        <Button
+                        <AppButton
                             variant="primary"
                             size="sm"
                             style={{ height: 38 }}
@@ -42,11 +43,11 @@ const ProjectTypeFilters = ({
                             disabled={!company || utilsLoading}
                         >
                             <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Project Type
-                        </Button>
+                        </AppButton>
                     )}
 
                     {canAuditViewModel && (
-                        <Button
+                        <AppButton
                             variant="secondary"
                             size="sm"
                             style={{ height: 38 }}
@@ -54,7 +55,7 @@ const ProjectTypeFilters = ({
                             onClick={onOpenHistory}
                         >
                             <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
-                        </Button>
+                        </AppButton>
                     )}
                 </Col>
             </Row>

@@ -1,6 +1,7 @@
 'use client'
 
-import { Card, Row, Col, Badge, Button } from 'react-bootstrap'
+import { Card, Row, Col, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 export default function ComparisonGridCards({ record, can, setActiveAwardLine, setAwardLineNotes, awardLineModal }) {
@@ -210,17 +211,17 @@ export default function ComparisonGridCards({ record, can, setActiveAwardLine, s
                                   <IconifyIcon icon="solar:cup-first-bold" className="fs-14" />
                                   Awarded
                                 </Badge>
-                                <Button
+                                <AppButton
                                   variant="outline-danger"
                                   size="sm"
                                   title="Clear Award"
                                   className="px-2.5 py-1.5 d-inline-flex align-items-center justify-content-center"
                                   onClick={() => handleAwardClick(item, supplier.supplier_id, true)}>
                                   <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-15" />
-                                </Button>
+                                </AppButton>
                               </div>
                             ) : (
-                              <Button
+                              <AppButton
                                 variant="outline-primary"
                                 size="sm"
                                 className="w-100 py-1.5 fs-12 fw-bold d-inline-flex align-items-center justify-content-center gap-1 shadow-sm"
@@ -228,7 +229,7 @@ export default function ComparisonGridCards({ record, can, setActiveAwardLine, s
                                 onClick={() => handleAwardClick(item, supplier.supplier_id, false)}>
                                 <IconifyIcon icon="solar:cup-first-broken" className="fs-14" />
                                 Award Item
-                              </Button>
+                              </AppButton>
                             )
                           ) : (
                             isAwarded && (

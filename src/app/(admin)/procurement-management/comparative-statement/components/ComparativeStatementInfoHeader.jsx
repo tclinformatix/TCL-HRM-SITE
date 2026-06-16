@@ -1,4 +1,5 @@
-import { Badge, Button, Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -91,19 +92,19 @@ const ComparativeStatementInfoHeader = ({
 
           <div className="d-flex gap-2 flex-wrap">
             {can_submit && can.submit && (
-              <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={onSubmit}>
+              <AppButton variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={onSubmit}>
                 <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                 Submit
-              </Button>
+              </AppButton>
             )}
             {can_re_draft && can.reDraft && (
-              <Button variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={onReDraft}>
+              <AppButton variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={onReDraft}>
                 <IconifyIcon icon="solar:restart-broken" className="me-1" />
                 Re-Draft
-              </Button>
+              </AppButton>
             )}
             {can.export && (
-              <Button
+              <AppButton
                 variant="success"
                 size="sm"
                 className="d-inline-flex align-items-center text-nowrap"
@@ -116,13 +117,13 @@ const ComparativeStatementInfoHeader = ({
                   <IconifyIcon icon="solar:file-download-broken" className="me-1" />
                 )}
                 Export PDF
-              </Button>
+              </AppButton>
             )}
             {can.auditView && (
-              <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={onHistory}>
+              <AppButton variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={onHistory}>
                 <IconifyIcon icon="solar:history-broken" className="me-1" />
                 History
-              </Button>
+              </AppButton>
             )}
           </div>
         </div>

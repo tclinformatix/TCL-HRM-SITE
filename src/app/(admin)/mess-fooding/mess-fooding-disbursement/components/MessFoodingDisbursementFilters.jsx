@@ -1,5 +1,6 @@
 import React from 'react'
-import { Button, Col, Row, Form } from 'react-bootstrap'
+import { Col, Row, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/FilterContainer'
@@ -130,7 +131,7 @@ const MessFoodingDisbursementFilters = ({
             {headerStatus && getStatusBadge(headerStatus)}
           </div>
           <div className="d-flex gap-2">
-            <Button
+            <AppButton
               variant="outline-secondary"
               size="sm"
               onClick={onResetFilter}
@@ -139,9 +140,9 @@ const MessFoodingDisbursementFilters = ({
               disabled={!canResetFilter}
             >
               <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-            </Button>
+            </AppButton>
             {canCreate !== undefined && (
-              <Button 
+              <AppButton 
                 variant="primary" 
                 size="sm" 
                 onClick={onCreateRecord} 
@@ -150,7 +151,7 @@ const MessFoodingDisbursementFilters = ({
                 disabled={!company || isLocked}
               >
                 <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Disbursement
-              </Button>
+              </AppButton>
             )}
           </div>
         </Col>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Modal, Button, Spinner, Badge, Table } from 'react-bootstrap'
+import { Modal, Spinner, Badge, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { showToast } from '@/utils/toast'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { rfqApi } from '../utils/rfqApi'
@@ -118,15 +119,15 @@ const RfqStatusHistoryModal = ({ show, onHide, rfqId, rfqNo }) => {
       </Modal.Body>
 
       <Modal.Footer className="border-top">
-        <Button variant="soft-danger" onClick={onHide}>
+        <AppButton variant="soft-danger" onClick={onHide}>
           <IconifyIcon icon="solar:close-circle-bold" className="me-1" />
           Close
-        </Button>
+        </AppButton>
         {!loading && (
-          <Button variant="soft-primary" onClick={loadStatusHistory}>
+          <AppButton variant="soft-primary" onClick={loadStatusHistory}>
             <IconifyIcon icon="solar:refresh-bold" className="me-1" />
             Refresh
-          </Button>
+          </AppButton>
         )}
       </Modal.Footer>
     </Modal>

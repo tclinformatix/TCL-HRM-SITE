@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Badge, Button } from 'react-bootstrap';
+import { Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import DataTablePanel from '../../shared/DataTablePanel';
@@ -116,15 +117,15 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             render: (r) => (
                 <div className="d-flex gap-1">
                     {uiPermissions.canUpdate && (
-                        <Button variant="soft-primary" size="sm" title="Edit" onClick={() => openEdit(r)}>
+                        <AppButton variant="soft-primary" size="sm" title="Edit" onClick={() => openEdit(r)}>
                             <IconifyIcon icon="solar:pen-2-broken" />
-                        </Button>
+                        </AppButton>
                     )}
                     {uiPermissions.canDelete && (
-                        <Button variant="soft-danger" size="sm" title="Delete"
+                        <AppButton variant="soft-danger" size="sm" title="Delete"
                             onClick={() => { setToDelete(r); setDeleteError(''); setShowDelete(true); }}>
                             <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                        </Button>
+                        </AppButton>
                     )}
                 </div>
             ),
@@ -148,10 +149,10 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 emptySubtitle="Cost centers tag every journal line and cheque for profitability analysis."
                 footerNote={`Showing ${filtered.length} of ${items.length} cost centers`}
                 rightActions={
-                    <Button variant="soft-secondary" onClick={() => setShowTypes(true)}>
+                    <AppButton variant="soft-secondary" onClick={() => setShowTypes(true)}>
                         <IconifyIcon icon="solar:tag-broken" className="me-1" />
                         Types
-                    </Button>
+                    </AppButton>
                 }
             />
 

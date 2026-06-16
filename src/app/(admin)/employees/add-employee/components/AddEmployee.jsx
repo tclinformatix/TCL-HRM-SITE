@@ -18,7 +18,8 @@ import {
   createEmployeeEmergencyContact
 } from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, InputGroup, Badge } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, InputGroup, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import Image from 'next/image';
 import * as yup from 'yup';
 import BaseURL from '@/components/BaseURL';
@@ -1179,7 +1180,7 @@ const AddEmployee = ({
                 />
               )}
             />
-            <Button
+            <AppButton
               variant="outline-primary"
               onClick={handleManualGenerateEmployeeId}
               disabled={isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation) || uiPermissions.isReadOnly}
@@ -1192,7 +1193,7 @@ const AddEmployee = ({
               ) : (
                 <IconifyIcon icon="solar:refresh-broken" />
               )}
-            </Button>
+            </AppButton>
           </InputGroup>
 
           {errors.employee_id && (
@@ -1669,14 +1670,14 @@ const AddEmployee = ({
               Emergency Contacts
             </h6>
             {!uiPermissions.isReadOnly && (
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={addEmergencyContact}
               >
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                 Add Contact
-              </Button>
+              </AppButton>
             )}
           </div>
 
@@ -1692,13 +1693,13 @@ const AddEmployee = ({
                   <div className="d-flex justify-content-between align-items-center mb-3">
                     <h6 className="mb-0">Emergency Contact {index + 1}</h6>
                     {!uiPermissions.isReadOnly && (
-                      <Button
+                      <AppButton
                         variant="outline-danger"
                         size="sm"
                         onClick={() => removeEmergencyContact(contact.id)}
                       >
                         <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                      </Button>
+                      </AppButton>
                     )}
                   </div>
 
@@ -2679,7 +2680,7 @@ const AddEmployee = ({
           {/* Only show Create button if user has create permission */}
           {uiPermissions.canCreate && (
             <Col lg={2}>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 type="submit"
                 className="w-100"
@@ -2696,11 +2697,11 @@ const AddEmployee = ({
                     Create Employee
                   </>
                 )}
-              </Button>
+              </AppButton>
             </Col>
           )}
           <Col lg={2}>
-            <Button
+            <AppButton
               variant="danger"
               className="w-100"
               type="button"
@@ -2709,7 +2710,7 @@ const AddEmployee = ({
             >
               <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
               {uiPermissions.isReadOnly ? 'Back' : 'Cancel'}
-            </Button>
+            </AppButton>
           </Col>
         </Row>
       </div>

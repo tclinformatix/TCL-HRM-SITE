@@ -1,5 +1,6 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { Alert, Badge, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Alert, Badge, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import EmployeeCheckbox from '@/components/EmployeeCheckbox'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
 
@@ -193,10 +194,10 @@ const CreateLayerModal = ({
       </Modal.Body>
 
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide} disabled={submitting}>
+        <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
           Cancel
-        </Button>
-        <Button variant="primary" onClick={onSubmit} disabled={submitting || !isValid}>
+        </AppButton>
+        <AppButton variant="primary" onClick={onSubmit} disabled={submitting || !isValid}>
           {submitting ? (
             <>
               <Spinner animation="border" size="sm" className="me-1" />
@@ -208,7 +209,7 @@ const CreateLayerModal = ({
               Create Layer
             </>
           )}
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

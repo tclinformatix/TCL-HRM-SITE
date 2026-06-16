@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { accountApi } from '../utils/accountApi';
 
@@ -639,11 +640,11 @@ const AccountModal = ({
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
                         {isReadOnly ? 'Close' : 'Cancel'}
-                    </Button>
+                    </AppButton>
                     {!isReadOnly && (
-                        <Button
+                        <AppButton
                             variant="primary"
                             type="submit"
                             disabled={submitting || Object.keys(validationErrors).length > 0}
@@ -659,7 +660,7 @@ const AccountModal = ({
                                     {mode === 'create' ? 'Create Account' : 'Update Account'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     )}
                 </Modal.Footer>
             </Form>

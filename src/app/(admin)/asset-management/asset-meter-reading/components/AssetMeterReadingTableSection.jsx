@@ -1,6 +1,7 @@
 'use client'
 
-import { Button, Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
@@ -50,9 +51,9 @@ const AssetMeterReadingTableSection = ({
                 disabled={!company}
               />
               {searchText && (
-                <Button variant="outline-secondary" onClick={onClearSearch}>
+                <AppButton variant="outline-secondary" onClick={onClearSearch}>
                   <IconifyIcon icon="solar:close-circle-broken" />
-                </Button>
+                </AppButton>
               )}
             </InputGroup>
           </div>

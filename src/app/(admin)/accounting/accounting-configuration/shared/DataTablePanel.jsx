@@ -1,4 +1,5 @@
-import { Button, Table, Spinner, InputGroup, Form, Row, Col } from 'react-bootstrap';
+import { Table, Spinner, InputGroup, Form, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import EmptyState from './EmptyState';
 import PaginationBar from '@/components/PaginationBar';
@@ -71,10 +72,10 @@ const DataTablePanel = ({
                     <Col md={4} className="d-flex justify-content-end gap-2">
                         {rightActions}
                         {canCreate && onCreate && (
-                            <Button variant="primary" onClick={onCreate}>
+                            <AppButton variant="primary" onClick={onCreate}>
                                 <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                 {createLabel}
-                            </Button>
+                            </AppButton>
                         )}
                     </Col>
                 </Row>

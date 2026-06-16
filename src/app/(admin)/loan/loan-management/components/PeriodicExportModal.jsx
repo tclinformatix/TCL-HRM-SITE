@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Modal, Form, Row, Col, Alert, Button, Spinner } from 'react-bootstrap';
+import { Modal, Form, Row, Col, Alert, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import SearchableEmployeeDropdown from './SearchableEmployeeDropdown';
 
 /**
@@ -161,10 +162,10 @@ const PeriodicExportModal = ({
                 </Row>
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide} disabled={periodicExportLoading}>
+                <AppButton variant="secondary" onClick={onHide} disabled={periodicExportLoading}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="danger"
                     onClick={onExportPDF}
                     disabled={periodicExportLoading || !periodicExportFilters.company}
@@ -180,9 +181,9 @@ const PeriodicExportModal = ({
                             Export PDF
                         </>
                     )}
-                </Button>
+                </AppButton>
                 {canExportExcel && (
-                    <Button
+                    <AppButton
                         variant="success"
                         onClick={onExportExcel}
                         disabled={periodicExportLoading || !periodicExportFilters.company}
@@ -198,7 +199,7 @@ const PeriodicExportModal = ({
                                 Export Excel
                             </>
                         )}
-                    </Button>
+                    </AppButton>
                 )}
             </Modal.Footer>
         </Modal>

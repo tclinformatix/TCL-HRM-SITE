@@ -1,4 +1,5 @@
-import { Badge, Button, Card, CardBody, Col, Row, Dropdown, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Row, Dropdown, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import {
@@ -121,28 +122,28 @@ const RequisitionInfoHeader = ({
               </Dropdown>
             )}
             {canEdit && (
-              <Button variant="warning" size="sm" onClick={onEdit}>
+              <AppButton variant="warning" size="sm" onClick={onEdit}>
                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                 Edit
-              </Button>
+              </AppButton>
             )}
             {canSubmit && (
-              <Button variant="success" size="sm" onClick={onSubmit}>
+              <AppButton variant="success" size="sm" onClick={onSubmit}>
                 <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                 Submit
-              </Button>
+              </AppButton>
             )}
             {canDelete && (
-              <Button variant="danger" size="sm" onClick={onDelete}>
+              <AppButton variant="danger" size="sm" onClick={onDelete}>
                 <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
                 Delete
-              </Button>
+              </AppButton>
             )}
             {canAuditView && (
-              <Button variant="secondary" size="sm" onClick={onHistory}>
+              <AppButton variant="secondary" size="sm" onClick={onHistory}>
                 <IconifyIcon icon="solar:history-broken" className="me-1" />
                 History
-              </Button>
+              </AppButton>
             )}
           </div>
         </div>

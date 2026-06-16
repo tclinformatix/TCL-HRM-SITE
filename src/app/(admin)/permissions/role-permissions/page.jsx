@@ -2,11 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Form,
-    Modal, InputGroup, Alert, Badge, Spinner, Table,
-    OverlayTrigger, Tooltip, Dropdown
-} from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Table, OverlayTrigger, Tooltip, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -921,7 +918,7 @@ const RolePermissionsPage = () => {
 
                                     {/* Action Button */}
                                     {isAssigned ? (
-                                        <Button
+                                        <AppButton
                                             variant="outline-danger"
                                             size="sm"
                                             onClick={() => {
@@ -931,9 +928,9 @@ const RolePermissionsPage = () => {
                                             title="Remove this permission"
                                         >
                                             <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
-                                        </Button>
+                                        </AppButton>
                                     ) : (
-                                        <Button
+                                        <AppButton
                                             variant={isSelected ? "success" : "outline-primary"}
                                             size="sm"
                                             onClick={() => togglePermissionSelection(permission.id)}
@@ -943,7 +940,7 @@ const RolePermissionsPage = () => {
                                                 icon={isSelected ? "solar:check-circle-bold" : "solar:add-circle-broken"}
                                                 className="fs-14"
                                             />
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
                             )}
@@ -1419,10 +1416,10 @@ const RolePermissionsPage = () => {
                                 </h4>
                                 <p className="text-muted mb-0">Assign and manage permissions for roles</p>
                             </div>
-                            <Button variant="outline-secondary" onClick={clearFilters}>
+                            <AppButton variant="outline-secondary" onClick={clearFilters}>
                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                 Clear All Filters
-                            </Button>
+                            </AppButton>
                         </div>
                     </Col>
                 </Row>
@@ -1540,7 +1537,7 @@ const RolePermissionsPage = () => {
                                                         <small className="text-muted">Current Permissions</small>
                                                     </div>
                                                     {uiPermissions.canAddLocationPermission && (
-                                                        <Button
+                                                        <AppButton
                                                             variant="info"
                                                             size="sm"
                                                             onClick={() => setShowCompanyAccessModal(true)}
@@ -1548,16 +1545,16 @@ const RolePermissionsPage = () => {
                                                         >
                                                             <IconifyIcon icon="solar:buildings-3-broken" className="me-2" />
                                                             Manage Role Access Companies & Locations
-                                                        </Button>
+                                                        </AppButton>
                                                     )}
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-primary"
                                                         size="sm"
                                                         onClick={handleChangeRole}
                                                     >
                                                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                         Change Role
-                                                    </Button>
+                                                    </AppButton>
                                                 </div>
                                             </div>
                                         </div>
@@ -1582,7 +1579,7 @@ const RolePermissionsPage = () => {
                                             )}
                                         </CardTitle>
                                         <div className="d-flex gap-2">
-                                            <Button
+                                            <AppButton
                                                 variant="success"
                                                 size="sm"
                                                 onClick={() => setShowAssignModal(true)}
@@ -1590,8 +1587,8 @@ const RolePermissionsPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Assign Selected ({selectedPermissions.size})
-                                            </Button>
-                                            {/* <Button
+                                            </AppButton>
+                                            {/* <AppButton
                                             variant="outline-info"
                                             size="sm"
                                             onClick={() => setShowRoleDetailsModal(true)}
@@ -1599,7 +1596,7 @@ const RolePermissionsPage = () => {
                                         >
                                             <IconifyIcon icon="solar:eye-broken" className="me-1" />
                                             Role Details
-                                        </Button> */}
+                                        </AppButton> */}
                                             <Dropdown>
                                                 <Dropdown.Toggle variant="outline-secondary" size="sm">
                                                     <IconifyIcon icon="solar:settings-broken" className="me-1" />
@@ -1650,7 +1647,7 @@ const RolePermissionsPage = () => {
                                             </Form.Select>
                                         </Col>
                                         <Col md={3}>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-secondary"
                                                 className="w-100"
                                                 onClick={() => {
@@ -1660,7 +1657,7 @@ const RolePermissionsPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         </Col>
                                     </Row>
                                 </CardHeader>
@@ -1721,10 +1718,10 @@ const RolePermissionsPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAssignModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="success"
                             onClick={assignPermissions}
                             disabled={loadingStates.saving}
@@ -1740,7 +1737,7 @@ const RolePermissionsPage = () => {
                                     Confirm Assignment
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1783,10 +1780,10 @@ const RolePermissionsPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowRemoveModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowRemoveModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={removePermissions}
                             disabled={loadingStates.saving}
@@ -1802,7 +1799,7 @@ const RolePermissionsPage = () => {
                                     Confirm Removal
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1893,9 +1890,9 @@ const RolePermissionsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowRoleDetailsModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowRoleDetailsModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1956,7 +1953,7 @@ const RolePermissionsPage = () => {
                                     const newItemsCount = newCompaniesCount + newLocationsCount;
 
                                     return newItemsCount > 0 && uiPermissions.canCreate && (
-                                        <Button
+                                        <AppButton
                                             variant="success"
                                             onClick={saveRoleExtendedPermissions}
                                             disabled={loadingStates.savingExtended}
@@ -1972,13 +1969,13 @@ const RolePermissionsPage = () => {
                                                     Save Access Settings ({newItemsCount})
                                                 </>
                                             )}
-                                        </Button>
+                                        </AppButton>
                                     );
                                 })()}
 
                                 {/* Remove Selected Access Button */}
                                 {(companiesToRemove.size > 0 || locationsToRemove.size > 0) && uiPermissions.canDelete && (
-                                    <Button
+                                    <AppButton
                                         variant="danger"
                                         onClick={removeRoleExtendedPermissions}
                                         disabled={loadingStates.savingExtended}
@@ -1994,18 +1991,18 @@ const RolePermissionsPage = () => {
                                                 Remove Selected Access ({companiesToRemove.size + locationsToRemove.size})
                                             </>
                                         )}
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </div>
 
                             {/* Close Button */}
-                            <Button
+                            <AppButton
                                 variant="secondary"
                                 onClick={() => setShowCompanyAccessModal(false)}
                                 disabled={loadingStates.savingExtended}
                             >
                                 Close
-                            </Button>
+                            </AppButton>
                         </div>
                     </Modal.Footer>
                 </Modal>

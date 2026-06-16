@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, ProgressBar, ButtonGroup
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, ProgressBar, ButtonGroup } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -2914,20 +2912,20 @@ const PayrollRunManagementPage = () => {
                                     You have unsaved changes. Are you sure you want to go back? All changes will be lost.
                                 </div>
                                 <div className="d-flex gap-2 ms-3">
-                                    <Button
+                                    <AppButton
                                         variant="outline-secondary"
                                         size="sm"
                                         onClick={() => handleBackConfirmation(false)}
                                     >
                                         Stay
-                                    </Button>
-                                    <Button
+                                    </AppButton>
+                                    <AppButton
                                         variant="danger"
                                         size="sm"
                                         onClick={() => handleBackConfirmation(true)}
                                     >
                                         Leave
-                                    </Button>
+                                    </AppButton>
                                 </div>
                             </Alert>
                         </div>
@@ -2940,7 +2938,7 @@ const PayrollRunManagementPage = () => {
                                 <CardHeader className="position-sticky top-0 border-bottom bg-tertiary px-4 py-3" style={{ zIndex: 120 }}>
                                     <div className="d-flex align-items-center justify-content-between mb-3">
                                         <div className="d-flex align-items-center">
-                                            <Button
+                                            <AppButton
                                                 variant="outline-secondary"
                                                 onClick={goBackToList}
                                                 className="me-3"
@@ -2948,7 +2946,7 @@ const PayrollRunManagementPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                                 Back
-                                            </Button>
+                                            </AppButton>
                                             <div>
                                                 <CardTitle as="h5" className="mb-1">{currentPayrollRun.run_name}</CardTitle>
                                                 <div className="text-muted small">
@@ -2973,7 +2971,7 @@ const PayrollRunManagementPage = () => {
 
                                             {/* Export Button - Always visible if user has permission */}
                                             {uiPermissions.canExport && currentPayrollRun.status !== 'DRAFT' && (
-                                                <Button
+                                                <AppButton
                                                     variant="outline-success"
                                                     size="sm"
                                                     onClick={() => {
@@ -2989,12 +2987,12 @@ const PayrollRunManagementPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                     Export Data
-                                                </Button>
+                                                </AppButton>
                                             )}
 
                                             {/* Bulk Update Button */}
                                             {uiPermissions.canUpdate && currentPayrollRun.status !== 'DRAFT' && !isPaid && !isApproved && (
-                                                <Button
+                                                <AppButton
                                                     variant="outline-info"
                                                     size="sm"
                                                     onClick={() => setShowBulkUpdateModal(true)}
@@ -3003,13 +3001,13 @@ const PayrollRunManagementPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:upload-broken" className="me-1" />
                                                     Bulk Update
-                                                </Button>
+                                                </AppButton>
                                             )}
 
                                             {/* Action Buttons */}
                                             {hasExcelChanges && uiPermissions.canUpdate && !isPaid && !isApproved && (
                                                 <>
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-secondary"
                                                         size="sm"
                                                         onClick={() => {
@@ -3022,8 +3020,8 @@ const PayrollRunManagementPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                         Reset
-                                                    </Button>
-                                                    <Button
+                                                    </AppButton>
+                                                    <AppButton
                                                         variant="primary"
                                                         size="sm"
                                                         onClick={saveExcelChanges}
@@ -3040,14 +3038,14 @@ const PayrollRunManagementPage = () => {
                                                                 Save Changes
                                                             </>
                                                         )}
-                                                    </Button>
+                                                    </AppButton>
                                                 </>
                                             )}
 
                                             {/* Save Disbursement Changes Button - Only for APPROVED */}
                                             {isApproved && selectedEmployeesForDisbursement.length > 0 && (
                                                 <>
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-primary"
                                                         size="sm"
                                                         onClick={handleSelectAllUnpaidForDisbursement}
@@ -3055,9 +3053,9 @@ const PayrollRunManagementPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:check-square-broken" className="me-1" />
                                                         Select All Unpaid
-                                                    </Button>
+                                                    </AppButton>
 
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-secondary"
                                                         size="sm"
                                                         onClick={handleDeselectAllForDisbursement}
@@ -3065,9 +3063,9 @@ const PayrollRunManagementPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:close-square-broken" className="me-1" />
                                                         Deselect All
-                                                    </Button>
+                                                    </AppButton>
 
-                                                    <Button
+                                                    <AppButton
                                                         variant="success"
                                                         size="sm"
                                                         onClick={handleDisbursementSave}
@@ -3091,7 +3089,7 @@ const PayrollRunManagementPage = () => {
                                                                 }
                                                             </>
                                                         )}
-                                                    </Button>
+                                                    </AppButton>
                                                 </>
                                             )}
                                         </div>
@@ -3114,7 +3112,7 @@ const PayrollRunManagementPage = () => {
                                                     className="fs-6 ms-3 position-absolute top-50 translate-middle-y text-muted"
                                                 />
                                                 {searchTerm && (
-                                                    <Button
+                                                    <AppButton
                                                         variant="link"
                                                         size="sm"
                                                         className="position-absolute top-50 translate-middle-y p-0 text-muted"
@@ -3123,7 +3121,7 @@ const PayrollRunManagementPage = () => {
                                                         title="Clear search"
                                                     >
                                                         <IconifyIcon icon="solar:close-circle-broken"/>
-                                                    </Button>)}
+                                                    </AppButton>)}
                                             </div>
                                             {searchTerm && (selectedEmployeesForDisbursement.length > 0 || hasExcelChanges) && (
                                                 <Badge bg="warning" className="d-flex align-items-center gap-1 px-3 py-2">
@@ -4655,7 +4653,7 @@ const PayrollRunManagementPage = () => {
                                                                             <div className="fw-bold text-warning" style={{ fontSize: '12px' }}>
                                                                                 {formatCurrency(totalOutstanding)}
                                                                             </div>
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="outline-warning"
                                                                                 size="sm"
                                                                                 onClick={() => handleShowOutstandingItems(record)}
@@ -4664,10 +4662,10 @@ const PayrollRunManagementPage = () => {
                                                                             >
                                                                                 <IconifyIcon icon="solar:clipboard-list-broken" className="me-1" />
                                                                                 {record.outstanding_items ? record.outstanding_items.length : 0}
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         </>
                                                                     ) : (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="outline-secondary"
                                                                             size="sm"
                                                                             onClick={() => {
@@ -4680,7 +4678,7 @@ const PayrollRunManagementPage = () => {
                                                                         >
                                                                             <IconifyIcon icon="solar:clipboard-broken" className="me-1" />
                                                                             0
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     );
                                                                 })()}
                                                             </div>
@@ -4694,7 +4692,7 @@ const PayrollRunManagementPage = () => {
                                                             verticalAlign: 'middle',
                                                             textAlign: 'center'
                                                         }}>
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-info"
                                                                 size="sm"
                                                                 onClick={() => handleShowLineItems(record)}
@@ -4704,7 +4702,7 @@ const PayrollRunManagementPage = () => {
                                                             >
                                                                 <IconifyIcon icon="solar:list-broken" className="me-1" />
                                                                 Items
-                                                            </Button>
+                                                            </AppButton>
                                                         </td>
 
                                                         {isApproved && (
@@ -4834,7 +4832,7 @@ const PayrollRunManagementPage = () => {
                                                 <small className="text-muted d-block">Total Net Wages</small>
                                                 <div className="fw-bold text-success">{formatCurrency(totals.totalNet)}</div>
                                             </div>
-                                            <Button
+                                            <AppButton
                                                 variant="link"
                                                 size="sm"
                                                 className="p-0 text-decoration-none"
@@ -4843,7 +4841,7 @@ const PayrollRunManagementPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                                                 View Breakdown
-                                            </Button>
+                                            </AppButton>
                                         </div>
 
                                         <div className="text-muted">
@@ -4950,7 +4948,7 @@ const PayrollRunManagementPage = () => {
                                                                         </div>
                                                                     </td>
                                                                     <td>
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="outline-primary"
                                                                             size="sm"
                                                                             onClick={() => {
@@ -4967,7 +4965,7 @@ const PayrollRunManagementPage = () => {
                                                                             title="Find Employee"
                                                                         >
                                                                             <IconifyIcon icon="solar:magnifer-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     </td>
                                                                 </tr>
                                                             );
@@ -4994,7 +4992,7 @@ const PayrollRunManagementPage = () => {
                             )}
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button
+                            <AppButton
                                 variant="secondary"
                                 onClick={() => {
                                     setShowUpdateErrorModal(false);
@@ -5002,7 +5000,7 @@ const PayrollRunManagementPage = () => {
                                 }}
                             >
                                 Close
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     </Modal>
 
@@ -5207,9 +5205,9 @@ const PayrollRunManagementPage = () => {
                             </Row>
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={() => setShowDeductionBreakdownModal(false)}>
+                            <AppButton variant="secondary" onClick={() => setShowDeductionBreakdownModal(false)}>
                                 Close
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     </Modal>
 
@@ -5287,7 +5285,7 @@ const PayrollRunManagementPage = () => {
                             )}
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button
+                            <AppButton
                                 variant="secondary"
                                 onClick={() => {
                                     setShowOutstandingModal(false);
@@ -5296,7 +5294,7 @@ const PayrollRunManagementPage = () => {
                                 }}
                             >
                                 Close
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     </Modal>
                     <Modal show={showExportModal} onHide={() => { setShowExportModal(false); resetExportModal(); }} size="lg" centered>
@@ -5479,7 +5477,7 @@ const PayrollRunManagementPage = () => {
 
                                                 {exportPayrollRun && (
                                                     <div className="d-flex gap-2 mb-2">
-                                                        <Button
+                                                        <AppButton
                                                             variant="outline-primary"
                                                             size="sm"
                                                             onClick={() => {
@@ -5490,8 +5488,8 @@ const PayrollRunManagementPage = () => {
                                                         >
                                                             <IconifyIcon icon="solar:check-square-broken" className="me-1" />
                                                             Select All
-                                                        </Button>
-                                                        <Button
+                                                        </AppButton>
+                                                        <AppButton
                                                             variant="outline-secondary"
                                                             size="sm"
                                                             onClick={() => setExportLocations([])}
@@ -5499,7 +5497,7 @@ const PayrollRunManagementPage = () => {
                                                         >
                                                             <IconifyIcon icon="solar:square-broken" className="me-1" />
                                                             Deselect All
-                                                        </Button>
+                                                        </AppButton>
                                                         <div className="ms-auto text-muted small align-self-center">
                                                             {exportLocations.length} of {getAvailableExportLocations().length} selected
                                                         </div>
@@ -5564,10 +5562,10 @@ const PayrollRunManagementPage = () => {
                             </Form>
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={() => { setShowExportModal(false); resetExportModal(); }}>
+                            <AppButton variant="secondary" onClick={() => { setShowExportModal(false); resetExportModal(); }}>
                                 Cancel
-                            </Button>
-                            <Button
+                            </AppButton>
+                            <AppButton
                                 variant="primary"
                                 onClick={handleAdvancedExport}
                                 disabled={
@@ -5587,7 +5585,7 @@ const PayrollRunManagementPage = () => {
                                         Export {exportType === 'compare_payroll' ? 'Comparison' : exportFormat.toUpperCase()}
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     </Modal>
                     <Modal show={showBulkUpdateModal} onHide={() => { 
@@ -5654,14 +5652,14 @@ const PayrollRunManagementPage = () => {
 
                             <div className="mb-4">
                                 <div className="d-flex gap-2 mb-3">
-                                    <Button
+                                    <AppButton
                                         variant="outline-secondary"
                                         size="sm"
                                         onClick={downloadExcelTemplate}
                                     >
                                         <IconifyIcon icon="solar:download-broken" className="me-1" />
                                         Download Template
-                                    </Button>
+                                    </AppButton>
                                     <div className="text-muted small align-self-center">
                                         Download current data as template to modify
                                     </div>
@@ -5737,16 +5735,16 @@ const PayrollRunManagementPage = () => {
                             )}
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={() => { 
+                            <AppButton variant="secondary" onClick={() => { 
                                 setShowBulkUpdateModal(false); 
                                 setBulkUpdateFile(null); 
                                 setBulkUpdateResults(null); 
                                 if (bulkUpdateFileInputRef.current) bulkUpdateFileInputRef.current.value = '';
                             }}>
                                 {bulkUpdateResults ? 'Close' : 'Cancel'}
-                            </Button>
+                            </AppButton>
                             {!bulkUpdateResults && (
-                                <Button
+                                <AppButton
                                     variant="primary"
                                     onClick={handleBulkUpdateFromExcel}
                                     disabled={bulkUpdating || !bulkUpdateFile}
@@ -5762,7 +5760,7 @@ const PayrollRunManagementPage = () => {
                                             Upload & Update
                                         </>
                                     )}
-                                </Button>
+                                </AppButton>
                             )}
                         </Modal.Footer>
                     </Modal>
@@ -5889,7 +5887,7 @@ const PayrollRunManagementPage = () => {
                                     </small>
                                 </div>
                                 <div className="d-flex gap-2">
-                                    <Button
+                                    <AppButton
                                         variant="secondary"
                                         onClick={() => {
                                             setShowBulkUpdateResultsModal(false);
@@ -5897,10 +5895,10 @@ const PayrollRunManagementPage = () => {
                                         }}
                                     >
                                         Close
-                                    </Button>
+                                    </AppButton>
                                     {/* {detailedBulkResults?.updated_records && detailedBulkResults.updated_records.length > 0 && (
                                         <>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-warning"
                                                 onClick={() => {
                                                     // Reset changes
@@ -5914,8 +5912,8 @@ const PayrollRunManagementPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Reset Changes
-                                            </Button>
-                                            <Button
+                                            </AppButton>
+                                            <AppButton
                                                 variant="success"
                                                 onClick={() => {
                                                     setShowBulkUpdateResultsModal(false);
@@ -5925,7 +5923,7 @@ const PayrollRunManagementPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:diskette-broken" className="me-1" />
                                                 Go to Save Changes
-                                            </Button>
+                                            </AppButton>
                                         </>
                                     )} */}
                                 </div>
@@ -6119,7 +6117,7 @@ const PayrollRunManagementPage = () => {
                                         )}
                                     </small>
                                 </div>
-                                <Button
+                                <AppButton
                                     variant="secondary"
                                     onClick={() => {
                                         setShowLineItemsModal(false);
@@ -6128,7 +6126,7 @@ const PayrollRunManagementPage = () => {
                                     }}
                                 >
                                     Close
-                                </Button>
+                                </AppButton>
                             </div>
                         </Modal.Footer>
                     </Modal>
@@ -6299,14 +6297,14 @@ const PayrollRunManagementPage = () => {
                             })()}
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button
+                            <AppButton
                                 variant="secondary"
                                 onClick={() => setShowDisbursementModal(false)}
                                 disabled={isDisbursing}
                             >
                                 Cancel
-                            </Button>
-                            <Button
+                            </AppButton>
+                            <AppButton
                                 variant="success"
                                 onClick={confirmDisbursement}
                                 disabled={isDisbursing}
@@ -6322,7 +6320,7 @@ const PayrollRunManagementPage = () => {
                                         Confirm & Disburse
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     </Modal>
                 </>
@@ -6362,7 +6360,7 @@ const PayrollRunManagementPage = () => {
                                         </CardTitle>
                                         {/* Show "See All" button when URL filter is active */}
                                         {urlFilteredRunId && (
-                                            <Button
+                                            <AppButton
                                                 variant="outline-primary"
                                                 size="sm"
                                                 onClick={() => {
@@ -6371,11 +6369,11 @@ const PayrollRunManagementPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:list-broken" className="me-1" />
                                                 See All Payroll Runs
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                     {!urlFilteredRunId && uiPermissions.canCreate && (
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={() => {
                                                 resetForm();
@@ -6384,7 +6382,7 @@ const PayrollRunManagementPage = () => {
                                         >
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                             Create Payroll Run
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
 
@@ -6501,7 +6499,7 @@ const PayrollRunManagementPage = () => {
                                             <Form.Group>
                                                 <Form.Label>&nbsp;</Form.Label>
                                                 <div className="d-grid">
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-secondary"
                                                         onClick={() => setFilters({
                                                             companyId: '',
@@ -6514,7 +6512,7 @@ const PayrollRunManagementPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                         Clear Filters
-                                                    </Button>
+                                                    </AppButton>
                                                 </div>
                                             </Form.Group>
                                         </Col>
@@ -6539,7 +6537,7 @@ const PayrollRunManagementPage = () => {
                                             }
                                         </p>
                                         {urlFilteredRunId ? (
-                                            <Button
+                                            <AppButton
                                                 variant="outline-primary"
                                                 onClick={() => {
                                                     router.push('/payroll/payroll-run-management');
@@ -6547,10 +6545,10 @@ const PayrollRunManagementPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:list-broken" className="me-1" />
                                                 See All Payroll Runs
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             uiPermissions.canCreate && (
-                                                <Button
+                                                <AppButton
                                                     variant="primary"
                                                     onClick={() => {
                                                         resetForm();
@@ -6559,7 +6557,7 @@ const PayrollRunManagementPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Create Payroll Run
-                                                </Button>
+                                                </AppButton>
                                             )
                                         )}
                                     </div>
@@ -6617,18 +6615,18 @@ const PayrollRunManagementPage = () => {
                                                             <td>
                                                                 <div className="d-flex flex-wrap gap-1">
                                                                     {(run.status === 'FINALIZED' || run.status == 'CALCULATED') && uiPermissions.canFinalize && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-info"
                                                                             onClick={() => fetchApprovalStatusForPayrollRun(run.id)}
                                                                             disabled={loadingApprovalStatus}
                                                                             title="View Approval Status"
                                                                         >
                                                                             <IconifyIcon icon="solar:shield-user-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {/* View Details Button - Always visible */}
                                                                     {!(run.status === 'DRAFT') && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             onClick={async () => {
                                                                                 setLoadingExcelView(true);
@@ -6652,12 +6650,12 @@ const PayrollRunManagementPage = () => {
                                                                             ) : (
                                                                                 <IconifyIcon icon="solar:eye-broken" />
                                                                             )}
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {/* Calculate Button - Only for DRAFT/PROCESSING */}
                                                                     {(run.status === 'DRAFT' || run.status === 'PROCESSING') && uiPermissions.canCalculate && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-info"
                                                                             onClick={() => {
                                                                                 setSelectedPayrollRun(run);
@@ -6666,12 +6664,12 @@ const PayrollRunManagementPage = () => {
                                                                             title="Calculate Payroll"
                                                                         >
                                                                             <IconifyIcon icon="solar:calculator-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {/* Add this Recalculate Button after the existing Calculate Button */}
                                                                     {run.status === 'CALCULATED' && uiPermissions.canCalculate && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             onClick={() => {
                                                                                 setSelectedPayrollRun(run);
@@ -6680,36 +6678,36 @@ const PayrollRunManagementPage = () => {
                                                                             title="Recalculate Payroll"
                                                                         >
                                                                             <IconifyIcon icon="solar:refresh-circle-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {/* Approve Button - Only for CALCULATED */}
                                                                     {/* {run.status === 'CALCULATED' && uiPermissions.canApprove && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-success"
                                                                             onClick={() => handleConfirmAction({ type: 'approve', title: 'Approve Payroll', message: 'Are you sure you want to approve this payroll? This action cannot be undone.' }, run)}
                                                                             disabled={submitting}
                                                                             title="Approve Payroll"
                                                                         >
                                                                             <IconifyIcon icon="solar:check-circle-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )} */}
 
                                                                     {/* Finalize Button - Only for APPROVED */}
                                                                     {run.status === 'CALCULATED' && uiPermissions.canFinalize && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             onClick={() => handleConfirmAction({ type: 'finalize', title: 'Finalize Payroll', message: 'Are you sure you want to finalize this payroll? This will lock all changes and prepare for payment.' }, run)}
                                                                             disabled={submitting}
                                                                             title="Finalize Payroll"
                                                                         >
                                                                             <IconifyIcon icon="solar:shield-check-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {/* Mark as Paid Button - Only for APPROVED (updated to handle individual disbursement) */}
                                                                     {run.status === 'APPROVED' && uiPermissions.canMarkAsPay && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="success"
                                                                             size="sm"
                                                                             onClick={() => {
@@ -6738,12 +6736,12 @@ const PayrollRunManagementPage = () => {
                                                                         >
                                                                             <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                                                             Mark as Paid
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {/* Export Button - Always visible if user has permission */}
                                                                     {uiPermissions.canExport && run.status !== 'DRAFT' && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-success"
                                                                             onClick={() => {
                                                                                 setExportPayrollRun(run);  // FIXED: Use 'run' instead of 'currentPayrollRun'
@@ -6752,12 +6750,12 @@ const PayrollRunManagementPage = () => {
                                                                             title="Export"
                                                                         >
                                                                             <IconifyIcon icon="solar:download-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {/* Edit Button - For DRAFT status */}
                                                                     {run.status === 'DRAFT' && uiPermissions.canUpdate && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-secondary"
                                                                             onClick={async () => {
                                                                                 // If notes are not in the list response, fetch details
@@ -6779,19 +6777,19 @@ const PayrollRunManagementPage = () => {
                                                                             title="Edit"
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-2-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {/* Delete Button - For DRAFT status */}
                                                                     {run.status === 'DRAFT' && uiPermissions.canDelete && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-danger"
                                                                             onClick={() => handleConfirmAction({ type: 'delete', title: 'Delete Payroll Run', message: 'Are you sure you want to delete this payroll run? This action cannot be undone.' }, run)}
                                                                             disabled={submitting}
                                                                             title="Delete"
                                                                         >
                                                                             <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -6901,7 +6899,7 @@ const PayrollRunManagementPage = () => {
                                         {/* Select All/Deselect All Buttons */}
                                         {formData.company && (
                                             <div className="d-flex gap-2 mb-2">
-                                                <Button
+                                                <AppButton
                                                     variant="outline-primary"
                                                     size="sm"
                                                     onClick={() => {
@@ -6922,8 +6920,8 @@ const PayrollRunManagementPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:check-square-broken" className="me-1" />
                                                     Select All
-                                                </Button>
-                                                <Button
+                                                </AppButton>
+                                                <AppButton
                                                     variant="outline-secondary"
                                                     size="sm"
                                                     onClick={() => {
@@ -6936,7 +6934,7 @@ const PayrollRunManagementPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:square-broken" className="me-1" />
                                                     Deselect All
-                                                </Button>
+                                                </AppButton>
                                                 <div className="ms-auto text-muted small align-self-center">
                                                     {formData.location.length} of {locations.filter(location =>
                                                         formData.company && location.company.toString() === formData.company.toString()
@@ -7044,10 +7042,10 @@ const PayrollRunManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={createPayrollRun}
                             disabled={submitting || verifying || !formData.company || !formData.pay_period || !formData.run_name || !formData.location.length}
@@ -7063,7 +7061,7 @@ const PayrollRunManagementPage = () => {
                                     {selectedPayrollRun ? 'Update Payroll Run' : 'Proceed'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -7332,7 +7330,7 @@ const PayrollRunManagementPage = () => {
                                                             </Col>
                                                             <Col md={4}>
                                                                 <div className="d-flex gap-2">
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="outline-primary"
                                                                         size="sm"
                                                                         onClick={() => {
@@ -7341,15 +7339,15 @@ const PayrollRunManagementPage = () => {
                                                                         disabled={filteredRebateEmployees.length === 0}
                                                                     >
                                                                         Select All
-                                                                    </Button>
-                                                                    <Button
+                                                                    </AppButton>
+                                                                    <AppButton
                                                                         variant="outline-secondary"
                                                                         size="sm"
                                                                         onClick={() => setRebateEmployees([])}
                                                                         disabled={rebateEmployees.length === 0}
                                                                     >
                                                                         Deselect All
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 </div>
                                                             </Col>
                                                         </Row>
@@ -7473,18 +7471,18 @@ const PayrollRunManagementPage = () => {
                                                                     onChange={(e) => setLoanSkipSearchTerm(e.target.value)}
                                                                 />
                                                                 {loanSkipSearchTerm && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="outline-secondary"
                                                                         onClick={() => setLoanSkipSearchTerm('')}
                                                                     >
                                                                         <IconifyIcon icon="solar:close-circle-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </InputGroup>
 
                                                             {/* Select All / Deselect All */}
                                                             <div className="d-flex gap-2 mb-3">
-                                                                <Button
+                                                                <AppButton
                                                                     size="sm"
                                                                     variant="outline-primary"
                                                                     onClick={() => {
@@ -7496,8 +7494,8 @@ const PayrollRunManagementPage = () => {
                                                                 >
                                                                     <IconifyIcon icon="solar:check-square-broken" className="me-1" />
                                                                     Select All ({filteredLoanSkipEmployees.length})
-                                                                </Button>
-                                                                <Button
+                                                                </AppButton>
+                                                                <AppButton
                                                                     size="sm"
                                                                     variant="outline-secondary"
                                                                     onClick={() => setLoanSkipEmployees([])}
@@ -7505,7 +7503,7 @@ const PayrollRunManagementPage = () => {
                                                                 >
                                                                     <IconifyIcon icon="solar:close-square-broken" className="me-1" />
                                                                     Deselect All
-                                                                </Button>
+                                                                </AppButton>
                                                             </div>
 
                                                             {/* Employee List */}
@@ -7586,10 +7584,10 @@ const PayrollRunManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCalculationModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowCalculationModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={() => {
                                 // Filter and validate loan skip employees - only include valid IDs
@@ -7620,7 +7618,7 @@ const PayrollRunManagementPage = () => {
                         >
                             <IconifyIcon icon="solar:play-broken" className="me-1" />
                             {selectedPayrollRun?.status === 'CALCULATED' ? 'Start Recalculation' : 'Start Calculation'}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -7664,10 +7662,10 @@ const PayrollRunManagementPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleConfirmCancel}>
+                        <AppButton variant="secondary" onClick={handleConfirmCancel}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={
                                 confirmAction?.type === 'delete' ? 'danger' :
                                     confirmAction?.type === 'calculate' ? 'info' :
@@ -7690,7 +7688,7 @@ const PayrollRunManagementPage = () => {
                                     {confirmAction?.title || 'Confirm'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -7771,9 +7769,9 @@ const PayrollRunManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseApprovalStatusModal}>
+                        <AppButton variant="secondary" onClick={handleCloseApprovalStatusModal}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -7958,7 +7956,7 @@ const PayrollRunManagementPage = () => {
 
                                             {exportPayrollRun && (
                                                 <div className="d-flex gap-2 mb-2">
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-primary"
                                                         size="sm"
                                                         onClick={() => {
@@ -7969,8 +7967,8 @@ const PayrollRunManagementPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:check-square-broken" className="me-1" />
                                                         Select All
-                                                    </Button>
-                                                    <Button
+                                                    </AppButton>
+                                                    <AppButton
                                                         variant="outline-secondary"
                                                         size="sm"
                                                         onClick={() => setExportLocations([])}
@@ -7978,7 +7976,7 @@ const PayrollRunManagementPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:square-broken" className="me-1" />
                                                         Deselect All
-                                                    </Button>
+                                                    </AppButton>
                                                     <div className="ms-auto text-muted small align-self-center">
                                                         {exportLocations.length} of {getAvailableExportLocations().length} selected
                                                     </div>
@@ -8043,10 +8041,10 @@ const PayrollRunManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => { setShowExportModal(false); resetExportModal(); }}>
+                        <AppButton variant="secondary" onClick={() => { setShowExportModal(false); resetExportModal(); }}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAdvancedExport}
                             disabled={
@@ -8066,7 +8064,7 @@ const PayrollRunManagementPage = () => {
                                     Export {exportType === 'compare_payroll' ? 'Comparison' : exportFormat.toUpperCase()}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -8240,7 +8238,7 @@ const PayrollRunManagementPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => {
+                        <AppButton variant="secondary" onClick={() => {
                             setShowVerificationModal(false);
                             setVerificationData(null);
                             setIncludeSearchTerm('');
@@ -8248,8 +8246,8 @@ const PayrollRunManagementPage = () => {
                             setShowCreateModal(true);
                         }}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={confirmCreatePayrollRun}
                             disabled={submitting}
@@ -8265,7 +8263,7 @@ const PayrollRunManagementPage = () => {
                                     {selectedPayrollRun ? 'Update' : 'Create'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

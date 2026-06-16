@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -341,16 +342,16 @@ const SignatoryEngineModal = ({
 
                 {/* ── Footer ───────────────────────────────────────────────── */}
                 <Modal.Footer>
-                    <Button
+                    <AppButton
                         variant="secondary"
                         onClick={onHide}
                         disabled={submitting}
                     >
                         {isReadOnly ? "Close" : "Cancel"}
-                    </Button>
+                    </AppButton>
 
                     {!isReadOnly && (
-                        <Button
+                        <AppButton
                             variant="primary"
                             type="submit"
                             disabled={submitting || Object.keys(validationErrors).length > 0}
@@ -366,7 +367,7 @@ const SignatoryEngineModal = ({
                                     {config.submitLabel}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     )}
                 </Modal.Footer>
             </Form>

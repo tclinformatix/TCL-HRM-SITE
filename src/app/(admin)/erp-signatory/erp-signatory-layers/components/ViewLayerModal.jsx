@@ -1,5 +1,6 @@
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import { Badge, Button, Card, CardBody, CardHeader, Col, Modal, Row, Spinner, Table, Alert } from "react-bootstrap";
+import { Badge, Card, CardBody, CardHeader, Col, Modal, Row, Spinner, Table, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 const ViewLayerModal = ({ show, onHide, layer, loading, error = "" }) => (
     <Modal show={show} onHide={onHide} size="lg" centered>
@@ -98,7 +99,7 @@ const ViewLayerModal = ({ show, onHide, layer, loading, error = "" }) => (
         </Modal.Body>
 
         <Modal.Footer>
-            <Button variant="secondary" onClick={onHide}>Close</Button>
+            <AppButton variant="secondary" onClick={onHide}>Close</AppButton>
         </Modal.Footer>
     </Modal>
 );

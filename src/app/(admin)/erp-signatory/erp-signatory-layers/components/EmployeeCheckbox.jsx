@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Col, Form, Modal, Placeholder, Row, Spinner } from "react-bootstrap";
+import { Alert, Badge, Col, Form, Modal, Placeholder, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 const EmployeeCheckbox = ({ emp, checked, onToggle, disabled }) => (
     <Form.Check

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Col, Form, InputGroup, Modal, Row, Spinner } from 'react-bootstrap'
+import { Alert, Col, Form, InputGroup, Modal, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { assetWorkLogApi } from '../utils/assetWorkLogApi'
@@ -341,13 +342,13 @@ const AssetWorkLogModal = ({
                     Asset Meter Reading <span className="text-danger">*</span>
                   </span>
                   {!isEdit && selectedAsset && (
-                    <Button
+                    <AppButton
                       variant="link"
                       className="p-0 fs-12 text-primary text-decoration-none fw-semibold"
                       onClick={() => onTriggerCreateMeterReading(selectedAsset)}>
                       <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                       Add New
-                    </Button>
+                    </AppButton>
                   )}
                 </Form.Label>
                 <InputGroup>
@@ -388,13 +389,13 @@ const AssetWorkLogModal = ({
                     Asset Fuel Reading <span className="text-danger">*</span>
                   </span>
                   {!isEdit && selectedAsset && (
-                    <Button
+                    <AppButton
                       variant="link"
                       className="p-0 fs-12 text-primary text-decoration-none fw-semibold"
                       onClick={() => onTriggerCreateFuelLog(selectedAsset)}>
                       <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                       Add New
-                    </Button>
+                    </AppButton>
                   )}
                 </Form.Label>
                 <InputGroup>
@@ -594,10 +595,10 @@ const AssetWorkLogModal = ({
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={isSubmitDisabled}>
+          </AppButton>
+          <AppButton variant="primary" type="submit" disabled={isSubmitDisabled}>
             {submitting ? (
               <>
                 <Spinner animation="border" size="sm" className="me-1" />
@@ -606,7 +607,7 @@ const AssetWorkLogModal = ({
             ) : (
               'Save'
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

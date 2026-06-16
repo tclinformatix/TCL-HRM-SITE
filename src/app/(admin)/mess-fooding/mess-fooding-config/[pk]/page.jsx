@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -142,7 +143,7 @@ const MessFoodingDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <Button
+                <AppButton
                   variant="outline-secondary"
                   size="sm"
                   onClick={() => {
@@ -151,7 +152,7 @@ const MessFoodingDetailsPage = () => {
                   }}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
-                </Button>
+                </AppButton>
                 <h5 className="mb-0">
                   #{record?.pk} - {record?.location_information?.name || 'Mess Fooding'}
                 </h5>
@@ -160,17 +161,17 @@ const MessFoodingDetailsPage = () => {
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {!editMode ? (
                   can.update && (
-                    <Button variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
+                    <AppButton variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                       Edit
-                    </Button>
+                    </AppButton>
                   )
                 ) : (
                   <>
-                    <Button variant="light" size="sm" className="text-nowrap" onClick={handleCancelEdit} disabled={savingEdit}>
+                    <AppButton variant="light" size="sm" className="text-nowrap" onClick={handleCancelEdit} disabled={savingEdit}>
                       Cancel
-                    </Button>
-                    <Button
+                    </AppButton>
+                    <AppButton
                       variant="primary"
                       size="sm"
                       className="d-inline-flex align-items-center text-nowrap"
@@ -187,7 +188,7 @@ const MessFoodingDetailsPage = () => {
                           Save Changes
                         </>
                       )}
-                    </Button>
+                    </AppButton>
                   </>
                 )}
               </div>

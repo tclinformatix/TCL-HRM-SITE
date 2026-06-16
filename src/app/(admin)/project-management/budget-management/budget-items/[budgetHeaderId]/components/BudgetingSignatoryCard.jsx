@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react'
-import { Card, CardBody, CardHeader, Badge, Button, Form } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Badge, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -62,7 +63,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
 
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
           {showApproveBtn && (
-            <Button
+            <AppButton
               size="sm"
               variant="success"
               disabled={actionLoading}
@@ -70,11 +71,11 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
               style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
               <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
               Approve
-            </Button>
+            </AppButton>
           )}
 
           {showRejectBtn && (
-            <Button
+            <AppButton
               size="sm"
               variant="danger"
               disabled={actionLoading}
@@ -82,14 +83,14 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
               style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
               <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
               Reject
-            </Button>
+            </AppButton>
           )}
 
           {/* Last-layer override */}
           {!(showApproveBtn || showRejectBtn) && canOverride && uiPermissions.canOverride && (
             <>
               {layerStatus !== 'Approved' && (
-                <Button
+                <AppButton
                   size="sm"
                   variant="success"
                   disabled={actionLoading}
@@ -97,10 +98,10 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
                   style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
                   <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                   Override Approve
-                </Button>
+                </AppButton>
               )}
               {layerStatus !== 'Rejected' && (
-                <Button
+                <AppButton
                   size="sm"
                   variant="danger"
                   disabled={actionLoading}
@@ -108,7 +109,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
                   style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
                   <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                   Override Reject
-                </Button>
+                </AppButton>
               )}
             </>
           )}
@@ -124,7 +125,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
           )}
 
           {uiPermissions.canAuditView && (
-            <Button
+            <AppButton
               size="sm"
               disabled={actionLoading}
               onClick={recordHistoryModal.show}
@@ -132,7 +133,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
               className="rounded-pill"
               style={{ fontSize: 10, padding: '2px 4px', lineHeight: 1.5, backgroundColor: '#C0C0C0', borderColor: '#C0C0C0', color: '#fff' }}>
               <IconifyIcon icon="solar:info-circle-broken" style={{ color: '#000' }} />
-            </Button>
+            </AppButton>
           )}
         </div>
       </div>

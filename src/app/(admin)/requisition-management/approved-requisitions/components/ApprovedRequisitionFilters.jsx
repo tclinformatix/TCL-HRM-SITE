@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { Row, Col, Form, Button } from 'react-bootstrap'
+import { Row, Col, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
@@ -159,7 +160,7 @@ const ApprovedRequisitionFilters = ({
       {/* Action Buttons Row */}
       <Row className="mt-2">
         <Col className="d-flex justify-content-end gap-2 pb-1">
-          <Button
+          <AppButton
             variant="outline-secondary"
             size="sm"
             onClick={onClearFilters}
@@ -167,7 +168,7 @@ const ApprovedRequisitionFilters = ({
             className="d-inline-flex align-items-center gap-1"
           >
             <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
+          </AppButton>
           <ModelHistoryButton
             show={canAuditViewModel}
             onClick={onOpenHistory}

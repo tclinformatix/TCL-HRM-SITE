@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Modal, Form, Button } from 'react-bootstrap';
+import { Alert, Modal, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon        from '@/components/wrappers/IconifyIcon';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
@@ -355,13 +356,13 @@ const BoqItemsSection = ({
                         </Form.Group>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={closeBudgetCreateModal} disabled={budgetCreating}>Cancel</Button>
-                        <Button variant="primary" type="submit" disabled={budgetCreating}>
+                        <AppButton variant="secondary" onClick={closeBudgetCreateModal} disabled={budgetCreating}>Cancel</AppButton>
+                        <AppButton variant="primary" type="submit" disabled={budgetCreating}>
                             {budgetCreating
                                 ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Creating…</>
                                 : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />Create</>
                             }
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Form>
             </Modal>

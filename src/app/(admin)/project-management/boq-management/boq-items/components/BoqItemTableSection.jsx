@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Card, CardBody, CardHeader, Form, InputGroup, Button, Badge } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, Form, InputGroup, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import TableView from '@/components/TableView';
 import PaginationBar from '@/components/PaginationBar';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -60,9 +61,9 @@ const BoqItemTableSection = ({
                                     disabled={!company}
                                 />
                                 {searchText && (
-                                    <Button variant="outline-secondary" onClick={onClearSearch}>
+                                    <AppButton variant="outline-secondary" onClick={onClearSearch}>
                                         <IconifyIcon icon="solar:close-circle-broken" />
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </InputGroup>
                         </div>

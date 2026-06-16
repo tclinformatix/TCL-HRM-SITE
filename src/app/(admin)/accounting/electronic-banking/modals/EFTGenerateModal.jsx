@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Modal, Button, Form, Row, Col, Spinner, Alert, Table, Badge } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Spinner, Alert, Table, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatAmount } from '@/utils/numberFormatter'
 import { toArray } from '../../accounting-configuration/shared/normalize'
@@ -116,10 +117,10 @@ const EFTGenerateModal = ({ show, companyId, onHide, onSaved, showAlert }) => {
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting || chosen.length === 0}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" disabled={submitting || chosen.length === 0}>
             {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Generating…</> : <>Generate <Badge bg="light" text="dark" className="ms-1">{chosen.length}</Badge></>}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

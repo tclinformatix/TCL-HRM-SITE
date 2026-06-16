@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
+import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { boqBudgetingApi } from '../utils/budgetApi';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
@@ -285,8 +286,8 @@ const BudgetingModal = ({
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
-                    <Button
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+                    <AppButton
                         variant="primary"
                         type="submit"
                         disabled={submitting || projLoading || boqHdrLoading || boqItemLoading}
@@ -295,7 +296,7 @@ const BudgetingModal = ({
                             ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Saving…</>
                             : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />{isEdit ? 'Save Changes' : 'Create Budgeting Header'}</>
                         }
-                    </Button>
+                    </AppButton>
                 </Modal.Footer>
             </Form>
         </Modal>

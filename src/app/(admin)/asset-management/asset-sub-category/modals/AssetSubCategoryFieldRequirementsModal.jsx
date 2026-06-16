@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Badge, Button, Form, Modal, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Form, Modal, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -275,9 +276,9 @@ const AssetSubCategoryFieldRequirementsModal = ({
                   <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
                     {parentCategory.name || parentCategory.id || 'Category'}
                   </Badge>
-                  <Button as={Link} href="/asset-management/asset-category" variant="outline-primary" size="sm">
+                  <AppButton as={Link} href="/asset-management/asset-category" variant="outline-primary" size="sm">
                     Open category page
-                  </Button>
+                  </AppButton>
                 </div>
               )}
               {inheritedRequirements.length === 0 ? (
@@ -364,19 +365,19 @@ const AssetSubCategoryFieldRequirementsModal = ({
                           <td>
                             <div className="d-flex gap-2">
                               {!row.id && can.create && (
-                                <Button variant="soft-primary" size="sm" disabled={isSaving || !row.field} onClick={() => handleSaveRow(index)}>
+                                <AppButton variant="soft-primary" size="sm" disabled={isSaving || !row.field} onClick={() => handleSaveRow(index)}>
                                   {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                                </Button>
+                                </AppButton>
                               )}
 
                               {canRemoveRow && (
-                                <Button
+                                <AppButton
                                   variant="outline-danger"
                                   size="sm"
                                   onClick={() => handleRemoveUnsavedRow(index)}
                                   disabled={isSaving || rows.length <= 1}>
                                   <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                </Button>
+                                </AppButton>
                               )}
                             </div>
                           </td>
@@ -392,9 +393,9 @@ const AssetSubCategoryFieldRequirementsModal = ({
       </Modal.Body>
 
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide}>
+        <AppButton variant="secondary" onClick={onHide}>
           Close
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

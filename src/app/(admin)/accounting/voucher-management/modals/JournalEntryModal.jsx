@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { toOpt } from '../utils/helper';
-import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
+import { Modal, Form, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import formatDate from '@/utils/formatDate';
@@ -480,11 +481,11 @@ const JournalEntryModal = ({
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
                         {mode === 'view' ? 'Close' : 'Cancel'}
-                    </Button>
+                    </AppButton>
                     {mode !== 'view' && (
-                        <Button
+                        <AppButton
                             variant="primary"
                             type="submit"
                             disabled={submitting || companiesLoading || companyDataLoading}
@@ -500,7 +501,7 @@ const JournalEntryModal = ({
                                     Save Voucher
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     )}
                 </Modal.Footer>
             </Form>

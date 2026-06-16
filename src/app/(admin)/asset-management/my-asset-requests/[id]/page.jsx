@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Dropdown, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Card, CardBody, CardHeader, Col, Dropdown, Form, Row, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -366,10 +367,10 @@ const AssetRequestDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/my-asset-requests')}>
+                <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/my-asset-requests')}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
-                </Button>
+                </AppButton>
                 <div>
                   <h5 className="mb-0">{request?.request_code || (request?.id ? `#${request.id}` : 'Asset Request')}</h5>
                   <Badge bg={getStatusBadgeVariant(request?.status)} className="mt-1">
@@ -382,48 +383,48 @@ const AssetRequestDetailsPage = () => {
                 {!editMode && (
                   <>
                     {canSubmit && (
-                      <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" disabled={actionLoading} onClick={handleSubmit}>
+                      <AppButton variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" disabled={actionLoading} onClick={handleSubmit}>
                         <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                         {actionLoading ? 'Submitting...' : 'Submit'}
-                      </Button>
+                      </AppButton>
                     )}
                     {canResubmit && (
-                      <Button variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" disabled={actionLoading} onClick={handleResubmit}>
+                      <AppButton variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" disabled={actionLoading} onClick={handleResubmit}>
                         <IconifyIcon icon="solar:restart-broken" className="me-1" />
                         {actionLoading ? 'Resubmitting...' : 'Resubmit'}
-                      </Button>
+                      </AppButton>
                     )}
                     {canEdit && (
-                      <Button variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
+                      <AppButton variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
                         <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                         Edit Request
-                      </Button>
+                      </AppButton>
                     )}
                     {can.delete && request?.status?.toUpperCase() === 'DRAFT' && (
-                      <Button variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={deleteModal.show}>
+                      <AppButton variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={deleteModal.show}>
                         <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
                         Delete Request
-                      </Button>
+                      </AppButton>
                     )}
                     {request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' && canCreateReturn && (
-                      <Button variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={returnModal.show}>
+                      <AppButton variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={returnModal.show}>
                         <IconifyIcon icon="solar:undo-left-round-broken" className="me-1" />
                         Return Asset
-                      </Button>
+                      </AppButton>
                     )}
-                    <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                    <AppButton variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
                       <IconifyIcon icon="solar:history-broken" className="me-1" />
                       History
-                    </Button>
+                    </AppButton>
                   </>
                 )}
 
                 {editMode && (
                   <>
-                    <Button variant="light" size="sm" onClick={() => setEditMode(false)} disabled={updating}>
+                    <AppButton variant="light" size="sm" onClick={() => setEditMode(false)} disabled={updating}>
                       Cancel
-                    </Button>
-                    <Button
+                    </AppButton>
+                    <AppButton
                       variant="primary"
                       size="sm"
                       className="d-inline-flex align-items-center text-nowrap"
@@ -435,7 +436,7 @@ const AssetRequestDetailsPage = () => {
                         <IconifyIcon icon="solar:diskette-broken" className="me-1" />
                       )}
                       Save Changes
-                    </Button>
+                    </AppButton>
                   </>
                 )}
               </div>
@@ -695,14 +696,14 @@ const AssetRequestDetailsPage = () => {
                       <CardHeader className="py-2 d-flex align-items-center justify-content-between">
                         <h6 className="mb-0">Assigned Asset</h6>
                         {request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' && canCreateReturn && (
-                          <Button
+                          <AppButton
                             variant="link"
                             size="sm"
                             className="p-0 text-decoration-none text-danger d-inline-flex align-items-center"
                             onClick={returnModal.show}>
                             <IconifyIcon icon="solar:undo-left-round-broken" className="me-1" />
                             Return Asset
-                          </Button>
+                          </AppButton>
                         )}
                       </CardHeader>
                       <CardBody className="p-0">

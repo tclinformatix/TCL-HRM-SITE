@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner } from 'react-bootstrap'
+import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -232,40 +233,40 @@ const AssetAssignmentDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <div className="d-flex align-items-center gap-2">
-                <Button variant="outline-secondary" size="sm" onClick={handleBack}>
+                <AppButton variant="outline-secondary" size="sm" onClick={handleBack}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
-                </Button>
+                </AppButton>
                 <h5 className="mb-0">Assignment #{toText(resolveAssignmentId(detail))}</h5>
               </div>
 
               <div className="d-flex align-items-center gap-2">
                 {can.update && !editMode && detail?.can_edit && (
-                  <Button variant="warning" size="sm" onClick={() => setEditMode(true)}>
+                  <AppButton variant="warning" size="sm" onClick={() => setEditMode(true)}>
                     <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                     Edit Assignment
-                  </Button>
+                  </AppButton>
                 )}
                 {can.update && editMode && (
                   <>
-                    <Button variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
+                    <AppButton variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
                       Cancel
-                    </Button>
-                    <Button variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
+                    </AppButton>
+                    <AppButton variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
                       {savingEdit ? (
                         <Spinner animation="border" size="sm" className="me-1" />
                       ) : (
                         <IconifyIcon icon="solar:diskette-broken" className="me-1" />
                       )}
                       Save
-                    </Button>
+                    </AppButton>
                   </>
                 )}
                 {can.auditView && (
-                  <Button variant="secondary" size="sm" onClick={recordHistory.show}>
+                  <AppButton variant="secondary" size="sm" onClick={recordHistory.show}>
                     <IconifyIcon icon="solar:history-broken" className="me-1" />
                     History
-                  </Button>
+                  </AppButton>
                 )}
               </div>
             </div>

@@ -1,5 +1,6 @@
 import React from 'react'
-import { Button, Col, Row, Form } from 'react-bootstrap'
+import { Col, Row, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/FilterContainer'
@@ -155,7 +156,7 @@ const MessFoodingCollectionFilters = ({
             {headerStatus && getStatusBadge(headerStatus)}
           </div>
           <div className="d-flex flex-wrap gap-2">
-            <Button
+            <AppButton
               variant="outline-secondary"
               size="sm"
               onClick={onResetFilter}
@@ -164,9 +165,9 @@ const MessFoodingCollectionFilters = ({
               disabled={!canResetFilter}
             >
               <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-            </Button>
+            </AppButton>
             {headerStatus === 'Draft' && canSubmitHeader && (
-              <Button 
+              <AppButton 
                 variant="info" 
                 size="sm" 
                 style={{ height: 38 }}
@@ -179,10 +180,10 @@ const MessFoodingCollectionFilters = ({
                 ) : (
                   <><IconifyIcon icon="solar:document-add-broken" className="fs-16" /> Submit</>
                 )}
-              </Button>
+              </AppButton>
             )}
             {headerStatus === 'Submitted' && canFinalizeHeader && (
-              <Button 
+              <AppButton 
                 variant="success" 
                 size="sm" 
                 style={{ height: 38 }}
@@ -195,10 +196,10 @@ const MessFoodingCollectionFilters = ({
                 ) : (
                   <><IconifyIcon icon="solar:check-circle-broken" className="fs-16" /> Finalize</>
                 )}
-              </Button>
+              </AppButton>
             )}
             {canExport && onExport && (
-              <Button
+              <AppButton
                 variant="danger"
                 size="sm"
                 style={{ height: 38 }}
@@ -207,10 +208,10 @@ const MessFoodingCollectionFilters = ({
                 disabled={!payPeriod}
               >
                 <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" /> Export
-              </Button>
+              </AppButton>
             )}
             {canBulkUpload && (
-              <Button
+              <AppButton
                 variant="primary"
                 size="sm"
                 style={{ height: 38 }}
@@ -223,7 +224,7 @@ const MessFoodingCollectionFilters = ({
                 ) : (
                   <><IconifyIcon icon="solar:upload-minimalistic-broken" className="fs-16" /> Bulk Upload</>
                 )}
-              </Button>
+              </AppButton>
             )}
           </div>
         </Col>

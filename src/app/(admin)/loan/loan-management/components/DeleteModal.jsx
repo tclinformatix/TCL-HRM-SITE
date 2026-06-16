@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Modal, Alert, Badge, Button, Spinner } from 'react-bootstrap';
+import { Modal, Alert, Badge, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState } from 'react';
 
 /**
@@ -72,10 +73,10 @@ const DeleteModal = ({
                 )}
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide}>
+                <AppButton variant="secondary" onClick={onHide}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="danger"
                     onClick={onConfirm}
                     disabled={submitting}
@@ -91,7 +92,7 @@ const DeleteModal = ({
                             Delete Permanently
                         </>
                     )}
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );

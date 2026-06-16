@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -831,14 +832,14 @@ const TaxManagementPage = () => {
                                     )}
 
                                     <div className="text-center">
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={handleFiscalPeriodSubmit}
                                             disabled={!selectedCompanyForFiscal || !fiscalYearStart || !fiscalYearEnd || fetchingPayrollSettings}
                                         >
                                             <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                             Submit & View Tax Data
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 </CardBody>
                             </Card>
@@ -857,14 +858,14 @@ const TaxManagementPage = () => {
                                         <IconifyIcon icon="solar:calendar-broken" className="me-2" />
                                         Fiscal Period: <strong>{selectedFiscalPeriod.start}</strong> to <strong>{selectedFiscalPeriod.end}</strong>
                                     </span>
-                                    <Button
+                                    <AppButton
                                         variant="outline-primary"
                                         size="sm"
                                         onClick={handleReselectFiscalPeriod}
                                     >
                                         <IconifyIcon icon="solar:calendar-broken" className="me-1" />
                                         Reselect Company & Period
-                                    </Button>
+                                    </AppButton>
                                 </Alert>
                             </Col>
                         </Row>
@@ -918,7 +919,7 @@ const TaxManagementPage = () => {
                                                 Tax Management
                                             </CardTitle>
                                             <div className="d-flex gap-2">
-                                                <Button
+                                                <AppButton
                                                     variant="outline-info"
                                                     size="sm"
                                                     onClick={fetchFiscalYearSummary}
@@ -926,15 +927,15 @@ const TaxManagementPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
                                                     Fiscal Summary
-                                                </Button>
-                                                {/* <Button
+                                                </AppButton>
+                                                {/* <AppButton
                                                     variant="primary"
                                                     size="sm"
                                                     onClick={() => setShowExportModal(true)}
                                                 >
                                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                     Export Report
-                                                </Button> */}
+                                                </AppButton> */}
                                             </div>
                                         </div>
 
@@ -967,7 +968,7 @@ const TaxManagementPage = () => {
                                                 </Form.Select>
                                             </Col>
                                             <Col md={2}>
-                                                <Button
+                                                <AppButton
                                                     variant="outline-secondary"
                                                     className="w-100"
                                                     onClick={clearFilters}
@@ -975,7 +976,7 @@ const TaxManagementPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                     Clear
-                                                </Button>
+                                                </AppButton>
                                             </Col>
                                         </Row>
 
@@ -1005,10 +1006,10 @@ const TaxManagementPage = () => {
                                                     }
                                                 </p>
                                                 {filteredPayrollRuns.length === 0 && payrollRuns.length > 0 && (
-                                                    <Button variant="outline-primary" onClick={clearFilters}>
+                                                    <AppButton variant="outline-primary" onClick={clearFilters}>
                                                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                         Clear Filters
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </div>
                                         ) : (
@@ -1083,7 +1084,7 @@ const TaxManagementPage = () => {
                                                                 </td>
                                                                 <td>
                                                                     <div className="d-flex gap-1 flex-wrap align-items-center">
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-info"
                                                                             onClick={() => fetchPayrollRunSummary(run.id)}
                                                                             className="d-flex align-items-center"
@@ -1091,8 +1092,8 @@ const TaxManagementPage = () => {
                                                                             disabled={submitLoading}
                                                                         >
                                                                             <IconifyIcon icon="solar:chart-square-broken" />
-                                                                        </Button>
-                                                                        <Button
+                                                                        </AppButton>
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             onClick={() => fetchEmployeesWithTax(run.id)}
                                                                             className="d-flex align-items-center"
@@ -1100,7 +1101,7 @@ const TaxManagementPage = () => {
                                                                             disabled={submitLoading}
                                                                         >
                                                                             <IconifyIcon icon="solar:users-group-two-rounded-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     </div>
                                                                 </td>
                                                             </tr>
@@ -1121,14 +1122,14 @@ const TaxManagementPage = () => {
                                                 <nav aria-label="Page navigation">
                                                     <ul className="pagination justify-content-end mb-0">
                                                         <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(currentPage - 1)}
                                                                 disabled={currentPage === 1}
                                                             >
                                                                 Previous
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
 
                                                         {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1145,26 +1146,26 @@ const TaxManagementPage = () => {
 
                                                             return (
                                                                 <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                                    <Button
+                                                                    <AppButton
                                                                         className="page-link"
                                                                         variant="link"
                                                                         onClick={() => setCurrentPage(pageNum)}
                                                                     >
                                                                         {pageNum}
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 </li>
                                                             );
                                                         })}
 
                                                         <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(currentPage + 1)}
                                                                 disabled={currentPage === totalPages}
                                                             >
                                                                 Next
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     </ul>
                                                 </nav>
@@ -1258,28 +1259,28 @@ const TaxManagementPage = () => {
                     <Modal.Footer>
                         <div className="d-flex justify-content-between w-100">
                             <div className="d-flex gap-2">
-                                <Button
+                                <AppButton
                                     variant="outline-danger"
                                     onClick={() => handleExportFiscalYearSummary('pdf')}
                                     disabled={submitLoading}
                                 >
                                     <IconifyIcon icon="solar:file-text-broken" className="me-1" />
                                     Export PDF
-                                </Button>
+                                </AppButton>
                                 {uiPermissions.canExportExcel && (
-                                    <Button
+                                    <AppButton
                                         variant="outline-success"
                                         onClick={() => handleExportFiscalYearSummary('excel')}
                                         disabled={submitLoading}
                                     >
                                         <IconifyIcon icon="solar:file-download-broken" className="me-1" />
                                         Export Excel
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </div>
-                            <Button variant="secondary" onClick={() => setShowFiscalSummaryModal(false)}>
+                            <AppButton variant="secondary" onClick={() => setShowFiscalSummaryModal(false)}>
                                 Close
-                            </Button>
+                            </AppButton>
                         </div>
                     </Modal.Footer>
                 </Modal>
@@ -1339,23 +1340,23 @@ const TaxManagementPage = () => {
                     <Modal.Footer>
                         <div className="d-flex justify-content-between w-100">
                             <div className="d-flex gap-2">
-                                <Button
+                                <AppButton
                                     variant="outline-danger"
                                     onClick={() => handleExportPayrollRunSummary('pdf', false)}
                                     disabled={submitLoading}
                                 >
                                     <IconifyIcon icon="solar:file-text-broken" className="me-1" />
                                     Export PDF
-                                </Button>
+                                </AppButton>
                                 {uiPermissions.canExportExcel && (
-                                    <Button
+                                    <AppButton
                                         variant="outline-success"
                                         onClick={() => handleExportPayrollRunSummary('excel', false)}
                                         disabled={submitLoading}
                                     >
                                         <IconifyIcon icon="solar:file-download-broken" className="me-1" />
                                         Export Excel
-                                    </Button>
+                                    </AppButton>
                                 )}
                                 {/* Export with Employees - Dropdown */}
                                 <Dropdown>
@@ -1384,11 +1385,11 @@ const TaxManagementPage = () => {
                                 </Dropdown>
                             </div>
                             <div className="d-flex gap-2">
-                                <Button variant="secondary" onClick={() => setShowPayrollRunSummaryModal(false)}>
+                                <AppButton variant="secondary" onClick={() => setShowPayrollRunSummaryModal(false)}>
                                     Close
-                                </Button>
+                                </AppButton>
                                 {selectedPayrollRunForDetails && (
-                                    <Button
+                                    <AppButton
                                         variant="primary"
                                         onClick={() => {
                                             setShowPayrollRunSummaryModal(false);
@@ -1397,7 +1398,7 @@ const TaxManagementPage = () => {
                                     >
                                         <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
                                         View Employees
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </div>
                         </div>
@@ -1456,7 +1457,7 @@ const TaxManagementPage = () => {
                                                     <td>৳{formatCurrency(employee.net_salary)}</td>
                                                     <td>৳{formatCurrency(employee.total_tax_deducted)}</td>
                                                     <td>
-                                                        <Button
+                                                        <AppButton
                                                             variant="outline-primary"
                                                             size="sm"
                                                             onClick={() => {
@@ -1465,7 +1466,7 @@ const TaxManagementPage = () => {
                                                             }}
                                                         >
                                                             <IconifyIcon icon="solar:eye-broken" />
-                                                        </Button>
+                                                        </AppButton>
                                                     </td>
                                                 </tr>
                                             ))}
@@ -1478,9 +1479,9 @@ const TaxManagementPage = () => {
                                         <IconifyIcon icon="solar:magnifer-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No employees found</h5>
                                         <p className="text-muted">Try adjusting your search criteria</p>
-                                        <Button variant="outline-secondary" onClick={() => setEmployeeSearchTerm('')}>
+                                        <AppButton variant="outline-secondary" onClick={() => setEmployeeSearchTerm('')}>
                                             Clear Search
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 )}
                             </div>
@@ -1492,9 +1493,9 @@ const TaxManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEmployeesWithTaxModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEmployeesWithTaxModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1700,7 +1701,7 @@ const TaxManagementPage = () => {
                     <Modal.Footer>
                         <div className="d-flex justify-content-between w-100">
                             <div className="d-flex gap-2">
-                                <Button
+                                <AppButton
                                     variant="outline-danger"
                                     size="sm"
                                     onClick={() => handleExportEmployeeTaxDetails('pdf')}
@@ -1708,9 +1709,9 @@ const TaxManagementPage = () => {
                                 >
                                     <IconifyIcon icon="solar:file-text-broken" className="me-1" />
                                     Export PDF
-                                </Button>
+                                </AppButton>
                                 {uiPermissions.canExportExcel && (
-                                    <Button
+                                    <AppButton
                                         variant="outline-success"
                                         size="sm"
                                         onClick={() => handleExportEmployeeTaxDetails('excel')}
@@ -1718,17 +1719,17 @@ const TaxManagementPage = () => {
                                     >
                                         <IconifyIcon icon="solar:file-download-broken" className="me-1" />
                                         Export Excel
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </div>
                             <div className="d-flex gap-2">
-                                <Button variant="outline-secondary" onClick={handleBackToEmployeesList}>
+                                <AppButton variant="outline-secondary" onClick={handleBackToEmployeesList}>
                                     <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                     Back to Employee List
-                                </Button>
-                                <Button variant="secondary" onClick={() => setShowEmployeeTaxDetailsModal(false)}>
+                                </AppButton>
+                                <AppButton variant="secondary" onClick={() => setShowEmployeeTaxDetailsModal(false)}>
                                     Close
-                                </Button>
+                                </AppButton>
                             </div>
                         </div>
                     </Modal.Footer>
@@ -1786,7 +1787,7 @@ const TaxManagementPage = () => {
 
                         {selectedCompany && (
                             <div className="d-flex gap-3 justify-content-center">
-                                <Button
+                                <AppButton
                                     variant="outline-danger"
                                     onClick={() => handleExport('pdf')}
                                     disabled={submitLoading}
@@ -1794,10 +1795,10 @@ const TaxManagementPage = () => {
                                 >
                                     <IconifyIcon icon="solar:file-text-broken" className="me-2" />
                                     Export as PDF
-                                </Button>
+                                </AppButton>
 
                                 {uiPermissions.canExportExcel && (
-                                    <Button
+                                    <AppButton
                                         variant="outline-success"
                                         onClick={() => handleExport('excel')}
                                         disabled={submitLoading}
@@ -1805,7 +1806,7 @@ const TaxManagementPage = () => {
                                     >
                                         <IconifyIcon icon="solar:file-download-broken" className="me-2" />
                                         Export as Excel
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </div>
                         )}
@@ -1820,7 +1821,7 @@ const TaxManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => {
                                 setShowExportModal(false);
@@ -1830,7 +1831,7 @@ const TaxManagementPage = () => {
                             disabled={submitLoading}
                         >
                             Cancel
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

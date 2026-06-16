@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Alert, Col, Form, Modal, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
@@ -334,12 +335,12 @@ const AssetMaintenancePlanModal = ({
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={isSubmitDisabled}>
+          </AppButton>
+          <AppButton variant="primary" type="submit" disabled={isSubmitDisabled}>
             {submitting ? 'Saving...' : 'Save'}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

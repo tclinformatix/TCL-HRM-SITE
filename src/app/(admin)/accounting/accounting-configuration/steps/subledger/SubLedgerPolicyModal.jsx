@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { STRICTNESS_OPTIONS, SUBLEDGER_ENTITY_FLAGS } from '../../utils/subLedgerApi';
 
@@ -125,14 +126,14 @@ const SubLedgerPolicyModal = ({ show, mode, policy, accounts = [], onHide, onSav
                     />
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
-                    <Button variant="primary" type="submit" disabled={submitting}>
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+                    <AppButton variant="primary" type="submit" disabled={submitting}>
                         {submitting ? (
                             <><Spinner animation="border" size="sm" className="me-1" />Saving…</>
                         ) : (
                             <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />{mode === 'create' ? 'Create' : 'Update'}</>
                         )}
-                    </Button>
+                    </AppButton>
                 </Modal.Footer>
             </Form>
         </Modal>

@@ -8,10 +8,8 @@ import PageAccessGuard from "@/components/PageAccessGuard";
 import PageTitle from "@/components/PageTitle";
 import LoadingComponent from "@/components/LoadingComponent";
 import TableView from "@/components/TableView";
-import {
-    Alert, Badge, Button, Card, CardBody, CardHeader,
-    Col, Form, InputGroup, Row,
-} from "react-bootstrap";
+import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, InputGroup, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
 import HistoryViewModal from "@/components/modals/HistoryViewModal";
@@ -463,7 +461,7 @@ const SignatoryLayersPage = () => {
                                     </Col>
 
                                     <Col md={1}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             
                                             className="w-100"
@@ -478,13 +476,13 @@ const SignatoryLayersPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Reset All
-                                        </Button>
+                                        </AppButton>
                                     </Col>
 
                                     <Col xs="auto" className="ms-auto">
                                         <div className="d-flex gap-2">
                                             {uiPermissions.canCreate && (
-                                                <Button
+                                                <AppButton
                                                     variant="primary"
                                                     onClick={openCreate}
                                                     disabled={!selectedEngine}
@@ -496,13 +494,13 @@ const SignatoryLayersPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1 fs-16" />
                                                     Create Layer
-                                                </Button>
+                                                </AppButton>
                                             )}
                                             {uiPermissions.canAuditViewModel && (
-                                                <Button variant="soft-secondary" onClick={() => setShowHistory(true)}>
+                                                <AppButton variant="soft-secondary" onClick={() => setShowHistory(true)}>
                                                     <IconifyIcon icon="solar:history-broken" className="me-1 fs-16" />
                                                     Audit History
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </div>
                                     </Col>

@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal, ProgressBar
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, ProgressBar } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -700,7 +698,7 @@ const EmployeeEncashmentPage = () => {
                             {/* Create Button */}
                             <Col lg={2} className="text-end">
                                 {uiPermissions.canCreate && (
-                                    <Button
+                                    <AppButton
                                         variant="primary"
                                         onClick={() => handleShowModal('create')}
                                         className="w-100"
@@ -709,18 +707,18 @@ const EmployeeEncashmentPage = () => {
                                     >
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         New Request
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </Col>
                             {requestId && (
                                 <Col lg={2}>
-                                    <Button
+                                    <AppButton
                                         variant="outline-primary"
                                         onClick={() => router.push('/leave-management/employee-encashment')}
                                     >
                                         <IconifyIcon icon="solar:list-bold" className="me-2" />
                                         See All Requests
-                                    </Button>
+                                    </AppButton>
                                 </Col>
                             )}
                         </Row>
@@ -753,10 +751,10 @@ const EmployeeEncashmentPage = () => {
                                         : 'Create your first encashment request to get started'}
                                 </p>
                                 {uiPermissions.canCreate && !searchTerm && !statusFilter && earnedLeaveBalance > 0 && (
-                                    <Button variant="primary" onClick={() => handleShowModal('create')} className="mt-2">
+                                    <AppButton variant="primary" onClick={() => handleShowModal('create')} className="mt-2">
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Create First Request
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </div>
                         ) : (
@@ -804,24 +802,24 @@ const EmployeeEncashmentPage = () => {
                                                     </td>
                                                     <td>
                                                         <div className="d-flex gap-1 ">
-                                                            <Button
+                                                            <AppButton
                                                                 variant="soft-info"
                                                                 onClick={() => viewRequest(request)}
                                                                 title="View Details"
                                                             >
                                                                 <IconifyIcon icon="solar:eye-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                             {uiPermissions.canUpdate && request.status === 'Pending' && (
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-primary"
                                                                     onClick={() => handleShowModal('edit', request)}
                                                                     title="Edit Request"
                                                                 >
                                                                     <IconifyIcon icon="solar:pen-2-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                             {uiPermissions.canDelete && request.status === 'Pending' && (
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-warning"
                                                                     onClick={() => {
                                                                         setSelectedRequest(request);
@@ -830,7 +828,7 @@ const EmployeeEncashmentPage = () => {
                                                                     title="Cancel Request"
                                                                 >
                                                                     <IconifyIcon icon="solar:close-circle-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                         </div>
                                                     </td>
@@ -850,32 +848,32 @@ const EmployeeEncashmentPage = () => {
                                                 {filteredRequests.length} entries
                                             </div>
                                             <div className="d-flex gap-1">
-                                                <Button
+                                                <AppButton
                                                     variant="light"
                                                     size="sm"
                                                     onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                                                     disabled={currentPage === 1}
                                                 >
                                                     <IconifyIcon icon="solar:alt-arrow-left-broken" />
-                                                </Button>
+                                                </AppButton>
                                                 {[...Array(totalPages)].map((_, idx) => (
-                                                    <Button
+                                                    <AppButton
                                                         key={idx}
                                                         variant={currentPage === idx + 1 ? 'primary' : 'light'}
                                                         size="sm"
                                                         onClick={() => setCurrentPage(idx + 1)}
                                                     >
                                                         {idx + 1}
-                                                    </Button>
+                                                    </AppButton>
                                                 ))}
-                                                <Button
+                                                <AppButton
                                                     variant="light"
                                                     size="sm"
                                                     onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                                                     disabled={currentPage === totalPages}
                                                 >
                                                     <IconifyIcon icon="solar:alt-arrow-right-broken" />
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </div>
                                     </CardFooter>
@@ -948,10 +946,10 @@ const EmployeeEncashmentPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseModal}>
+                        <AppButton variant="secondary" onClick={handleCloseModal}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={modalMode === 'create' ? createRequest : updateRequest}
                             disabled={submitting}
@@ -967,7 +965,7 @@ const EmployeeEncashmentPage = () => {
                                     {modalMode === 'create' ? 'Submit Request' : 'Update Request'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1043,11 +1041,11 @@ const EmployeeEncashmentPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && selectedRequest?.status === 'Pending' && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1056,7 +1054,7 @@ const EmployeeEncashmentPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Request
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1103,10 +1101,10 @@ const EmployeeEncashmentPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCancelModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowCancelModal(false)}>
                             Keep Request
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={cancelRequest}
                             disabled={submitting}
@@ -1122,7 +1120,7 @@ const EmployeeEncashmentPage = () => {
                                     Cancel Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

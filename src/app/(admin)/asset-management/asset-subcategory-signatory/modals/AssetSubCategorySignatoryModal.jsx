@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Col, Form, Modal, Row, Spinner, InputGroup } from 'react-bootstrap'
+import { Alert, Col, Form, Modal, Row, Spinner, InputGroup } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EmployeeCheckbox from '@/components/EmployeeCheckbox'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
@@ -255,9 +256,9 @@ const AssetSubCategorySignatoryModal = ({
                         onChange={(e) => setEmployeeSearch(e.target.value)}
                       />
                       {employeeSearch && (
-                        <Button variant="outline-secondary" onClick={() => setEmployeeSearch('')}>
+                        <AppButton variant="outline-secondary" onClick={() => setEmployeeSearch('')}>
                           <IconifyIcon icon="solar:close-circle-broken" />
-                        </Button>
+                        </AppButton>
                       )}
                     </InputGroup>
                     <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>
@@ -301,10 +302,10 @@ const AssetSubCategorySignatoryModal = ({
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button type="submit" variant="primary" disabled={submitting || employeesLoading || !companyId || !categoryId || !subCategoryId}>
+          </AppButton>
+          <AppButton type="submit" variant="primary" disabled={submitting || employeesLoading || !companyId || !categoryId || !subCategoryId}>
             {submitting ? (
               <>
                 <Spinner animation="border" size="sm" className="me-1" />
@@ -316,7 +317,7 @@ const AssetSubCategorySignatoryModal = ({
                 Create Layer
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

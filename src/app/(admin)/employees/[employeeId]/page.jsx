@@ -13,7 +13,8 @@ import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
 import DeleteConfirmationModal from './components/DeleteConfirmationModal';
-import { Card, CardBody, Col, Row, Alert, Button, Modal, Form, Spinner, CardHeader, Badge } from 'react-bootstrap';
+import { Card, CardBody, Col, Row, Alert, Modal, Form, Spinner, CardHeader, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1102,15 +1103,15 @@ const EmployeeDetailsPage = () => {
                                     <p className="text-muted mb-3">{error}</p>
                                     <div className="d-flex gap-2 justify-content-center">
                                         {uiPermissions.canView && (
-                                            <Button variant="primary" onClick={handleRetry}>
+                                            <AppButton variant="primary" onClick={handleRetry}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Try Again
-                                            </Button>
+                                            </AppButton>
                                         )}
-                                        <Button variant="outline-secondary" onClick={handleBackToList}>
+                                        <AppButton variant="outline-secondary" onClick={handleBackToList}>
                                             <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                             Back to List
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 </CardBody>
                             </Card>
@@ -1133,10 +1134,10 @@ const EmployeeDetailsPage = () => {
                                     <IconifyIcon icon="solar:user-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">Employee Not Found</h5>
                                     <p className="text-muted mb-3">The employee with ID &quot;{employeeId}&quot; could not be found.</p>
-                                    <Button variant="outline-secondary" onClick={handleBackToList}>
+                                    <AppButton variant="outline-secondary" onClick={handleBackToList}>
                                         <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                         Back to List
-                                    </Button>
+                                    </AppButton>
                                 </CardBody>
                             </Card>
                         </Col>
@@ -1180,10 +1181,10 @@ const EmployeeDetailsPage = () => {
                                 </div>
                                 {/* ✅ PERMISSIONS: Complete Profile button with permission check */}
                                 {uiPermissions.canUpdate && (
-                                    <Button variant="outline-warning" size="sm" onClick={handleEditEmployee}>
+                                    <AppButton variant="outline-warning" size="sm" onClick={handleEditEmployee}>
                                         <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                         Complete Profile
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </Alert>
                         </Col>
@@ -1371,38 +1372,38 @@ const EmployeeDetailsPage = () => {
                                 {/* Action buttons remain the same */}
                                 <div className="mt-4 d-grid gap-2">
                                     {uiPermissions.canUpdate && (
-                                        <Button variant="outline-primary" onClick={handleEditEmployee}>
+                                        <AppButton variant="outline-primary" onClick={handleEditEmployee}>
                                             <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                             Edit Employee
-                                        </Button>
+                                        </AppButton>
                                     )}
 
                                     {uiPermissions.canDelete && (
-                                        <Button
+                                        <AppButton
                                             variant="outline-danger"
                                             onClick={handleSidebarDeleteClick}
                                             disabled={deleteLoading}
                                         >
                                             <IconifyIcon icon="solar:trash-bin-broken" className="me-1" />
                                             {deleteLoading ? 'Deleting...' : 'Delete Employee'}
-                                        </Button>
+                                        </AppButton>
                                     )}
 
                                     {uiPermissions.canExport && (
-                                        <Button
+                                        <AppButton
                                             variant="outline-info"
                                             onClick={handlePayrollExportModalOpen}
                                             disabled={payrollExportLoading}
                                         >
                                             <IconifyIcon icon="solar:document-broken" className="me-1" />
                                             {payrollExportLoading ? 'Exporting...' : 'Export Payroll Statement'}
-                                        </Button>
+                                        </AppButton>
                                     )}
 
-                                    <Button variant="outline-secondary" onClick={handleBackToList}>
+                                    <AppButton variant="outline-secondary" onClick={handleBackToList}>
                                         <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                         Back to List
-                                    </Button>
+                                    </AppButton>
                                 </div>
                             </CardBody>
                         </Card>
@@ -1493,9 +1494,9 @@ const EmployeeDetailsPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAttendanceReportSelectionModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAttendanceReportSelectionModal(false)}>
                             Cancel
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1825,7 +1826,7 @@ const EmployeeDetailsPage = () => {
                                                                     <small className="text-muted">
                                                                         {record.notes.substring(0, 30)}...
                                                                     </small>
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="link"
                                                                         size="sm"
                                                                         className="p-0 ms-1 text-decoration-none"
@@ -1835,7 +1836,7 @@ const EmployeeDetailsPage = () => {
                                                                         }}
                                                                     >
                                                                         <small>View More</small>
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 </div>
                                                             ) : (
                                                                 <small className="text-muted">{record.notes || 'No notes'}</small>
@@ -1857,17 +1858,17 @@ const EmployeeDetailsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => {
+                        <AppButton variant="secondary" onClick={() => {
                             setShowEmployeeAttendanceReportModal(false);
                         }}>
                             Close
-                        </Button>
+                        </AppButton>
 
                         {/* Export Buttons */}
                         {uiPermissions.canExport && (
                             <>
                                 {/* PDF Export */}
-                                <Button
+                                <AppButton
                                     variant="outline-danger"
                                     onClick={() => {
                                         const employeeId = attendanceReportData.employee_info.employee_id;
@@ -1878,11 +1879,11 @@ const EmployeeDetailsPage = () => {
                                 >
                                     <IconifyIcon icon="solar:file-text-broken" className="me-1" />
                                     Export PDF
-                                </Button>
+                                </AppButton>
 
                                 {/* Excel Export */}
                                 {uiPermissions.canExportExcel && (
-                                    <Button
+                                    <AppButton
                                         variant="outline-success"
                                         onClick={() => {
                                             const employeeId = attendanceReportData.employee_info.employee_id;
@@ -1893,7 +1894,7 @@ const EmployeeDetailsPage = () => {
                                     >
                                         <IconifyIcon icon="solar:file-excel-broken" className="me-1" />
                                         Export Excel
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </>
                         )}
@@ -1971,10 +1972,10 @@ const EmployeeDetailsPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAttendanceCustomRangeModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAttendanceCustomRangeModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={selectedAttendanceExportFormat === 'pdf' ? 'danger' : 'success'}
                             onClick={() => {
                                 exportCustomRangeAttendance(
@@ -1991,7 +1992,7 @@ const EmployeeDetailsPage = () => {
                                 className="me-2"
                             />
                             Export {selectedAttendanceExportFormat.toUpperCase()}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2127,10 +2128,10 @@ const EmployeeDetailsPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handlePayrollExportModalClose}>
+                        <AppButton variant="secondary" onClick={handlePayrollExportModalClose}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handlePayrollExportDownload}
                             disabled={!payrollExportConfig.month || !payrollExportConfig.year || payrollExportLoading}
@@ -2146,7 +2147,7 @@ const EmployeeDetailsPage = () => {
                                     Export Statement
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

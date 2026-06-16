@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Modal, Button, Form, Alert, Row, Col, Spinner } from 'react-bootstrap'
+import { Modal, Form, Alert, Row, Col, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { assetCategoryApi } from '../utils/assetCategoryApi'
@@ -138,9 +139,9 @@ const AssetCategoryFieldPermissionsModal = ({ show, category, onHide, fields = [
       </Modal.Body>
 
       <Modal.Footer>
-        <Button variant="primary" onClick={onHide}>
+        <AppButton variant="primary" onClick={onHide}>
           Done
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

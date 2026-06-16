@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -413,10 +414,10 @@ const IndustryManagementPage = () => {
                                     <CardTitle as={'h4'} className="mb-0">Industry List</CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                            <AppButton variant="primary" size="sm" onClick={handleAddClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Add Industry
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -450,14 +451,14 @@ const IndustryManagementPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
                                             disabled={!searchTerm && !typeFilter}
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" />
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -505,15 +506,15 @@ const IndustryManagementPage = () => {
                                             }
                                         </p>
                                         {filteredIndustries.length === 0 && industries.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : uiPermissions.canCreate && (
-                                            <Button variant="primary" onClick={handleAddClick}>
+                                            <AppButton variant="primary" onClick={handleAddClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Add Industry
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -562,33 +563,33 @@ const IndustryManagementPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-2">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="light"
                                                                     size="sm"
                                                                     title="View Industry"
                                                                     onClick={() => handleViewClick(industry)}
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="align-middle fs-18" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         size="sm"
                                                                         title="Edit Industry"
                                                                         onClick={() => handleEditClick(industry)}
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-18" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         size="sm"
                                                                         title="Delete Industry"
                                                                         onClick={() => handleDeleteClick(industry)}
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-18" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -638,14 +639,14 @@ const IndustryManagementPage = () => {
                                                 <nav aria-label="Page navigation">
                                                     <ul className="pagination justify-content-end mb-0">
                                                         <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(currentPage - 1)}
                                                                 disabled={currentPage === 1}
                                                             >
                                                                 Previous
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
 
                                                         {/* Page numbers */}
@@ -663,26 +664,26 @@ const IndustryManagementPage = () => {
 
                                                             return (
                                                                 <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                                    <Button
+                                                                    <AppButton
                                                                         className="page-link"
                                                                         variant="link"
                                                                         onClick={() => setCurrentPage(pageNum)}
                                                                     >
                                                                         {pageNum}
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 </li>
                                                             );
                                                         })}
 
                                                         <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(currentPage + 1)}
                                                                 disabled={currentPage === totalPages}
                                                             >
                                                                 Next
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     </ul>
                                                 </nav>
@@ -757,10 +758,10 @@ const IndustryManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAddModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAddSubmit}
                             disabled={submitLoading}
@@ -778,7 +779,7 @@ const IndustryManagementPage = () => {
                                     Create Industry
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -844,10 +845,10 @@ const IndustryManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -865,7 +866,7 @@ const IndustryManagementPage = () => {
                                     Update Industry
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -908,11 +909,11 @@ const IndustryManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -921,7 +922,7 @@ const IndustryManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Industry
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -955,10 +956,10 @@ const IndustryManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -976,7 +977,7 @@ const IndustryManagementPage = () => {
                                     Delete Industry
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

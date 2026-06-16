@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap';
+import { Badge, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon   from '@/components/wrappers/IconifyIcon';
 import { useModal }  from '@/hooks/useModalView';
 import { boqHeaderApi } from '../utils/boqDetailApi';
@@ -62,9 +63,9 @@ const BoqInfoSection = ({ data, canUpdate, router, onRefresh, statuses }) => {
                 <CardHeader className="py-2 border-bottom">
                     <div className="d-flex align-items-center justify-content-between">
                         <div className="d-flex align-items-center gap-4">
-                            <Button variant="outline-secondary" size="sm" onClick={() => router.back()}>
+                            <AppButton variant="outline-secondary" size="sm" onClick={() => router.back()}>
                                 <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
-                            </Button>
+                            </AppButton>
                             <span className="fw-semibold d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:document-text-broken" className="fs-18" />
                                 BOQ Information
@@ -72,10 +73,10 @@ const BoqInfoSection = ({ data, canUpdate, router, onRefresh, statuses }) => {
                         </div>
 
                         {canUpdate && (
-                            <Button variant="soft-warning" size="sm"
+                            <AppButton variant="soft-warning" size="sm"
                                 onClick={() => { setModalError(''); boqModal.show(); }}>
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" /> Edit
-                            </Button>
+                            </AppButton>
                         )}
                     </div>
                 </CardHeader>

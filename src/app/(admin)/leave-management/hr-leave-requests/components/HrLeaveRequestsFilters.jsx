@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react'
-import { Row, Col, Button, Form, Spinner } from 'react-bootstrap'
+import { Row, Col, Form, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/FilterContainer'
@@ -265,7 +266,7 @@ const HrLeaveRequestsFilters = ({
           {loading && <Spinner animation="border" size="sm" variant="primary" className="me-2" />}
 
           {canCreate && onCreateRequest && (
-            <Button
+            <AppButton
               variant="primary"
               size="sm"
               onClick={onCreateRequest}
@@ -273,11 +274,11 @@ const HrLeaveRequestsFilters = ({
               className="d-inline-flex align-items-center gap-1 px-3 shadow-sm"
             >
               <IconifyIcon icon="solar:plus-broken" className="fs-16" /> Create Request
-            </Button>
+            </AppButton>
           )}
 
           {selectedCompany && onBulkDownload && (
-            <Button
+            <AppButton
               variant="outline-primary"
               size="sm"
               onClick={onBulkDownload}
@@ -296,10 +297,10 @@ const HrLeaveRequestsFilters = ({
                   Bulk Download
                 </>
               )}
-            </Button>
+            </AppButton>
           )}
 
-          <Button
+          <AppButton
             variant="outline-secondary"
             size="sm"
             onClick={onResetFilter}
@@ -308,7 +309,7 @@ const HrLeaveRequestsFilters = ({
             className="d-inline-flex align-items-center gap-1 px-3 border-dashed"
           >
             <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
+          </AppButton>
         </Col>
       </Row>
     </FilterContainer>

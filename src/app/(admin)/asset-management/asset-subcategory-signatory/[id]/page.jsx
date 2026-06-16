@@ -2,7 +2,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, Col, Form, Row, Spinner, Table, InputGroup } from 'react-bootstrap'
+import { Alert, Badge, Card, CardBody, Col, Form, Row, Spinner, Table, InputGroup } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -301,40 +302,40 @@ const AssetSubCategorySignatoryDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <div className="d-flex align-items-center gap-2">
-                <Button variant="outline-secondary" size="sm" onClick={handleBack}>
+                <AppButton variant="outline-secondary" size="sm" onClick={handleBack}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
-                </Button>
+                </AppButton>
                 <h5 className="mb-0">{toText(detail?.name)}</h5>
               </div>
 
               <div className="d-flex align-items-center gap-2">
                 {can.update && !editMode && (
-                  <Button variant="warning" size="sm" onClick={handleStartEdit}>
+                  <AppButton variant="warning" size="sm" onClick={handleStartEdit}>
                     <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                     Edit Layer
-                  </Button>
+                  </AppButton>
                 )}
                 {can.update && editMode && (
                   <>
-                    <Button variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
+                    <AppButton variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
                       Cancel
-                    </Button>
-                    <Button variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
+                    </AppButton>
+                    <AppButton variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
                       {savingEdit ? (
                         <Spinner animation="border" size="sm" className="me-1" />
                       ) : (
                         <IconifyIcon icon="solar:diskette-broken" className="me-1" />
                       )}
                       Save
-                    </Button>
+                    </AppButton>
                   </>
                 )}
                 {can.auditView && (
-                  <Button variant="soft-secondary" size="sm" onClick={recordHistory.show}>
+                  <AppButton variant="soft-secondary" size="sm" onClick={recordHistory.show}>
                     <IconifyIcon icon="solar:history-broken" className="me-1" />
                     History
-                  </Button>
+                  </AppButton>
                 )}
               </div>
             </div>
@@ -415,9 +416,9 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                                   onChange={(e) => setEmployeeSearch(e.target.value)}
                                 />
                                 {employeeSearch && (
-                                  <Button variant="outline-secondary" onClick={() => setEmployeeSearch('')}>
+                                  <AppButton variant="outline-secondary" onClick={() => setEmployeeSearch('')}>
                                     <IconifyIcon icon="solar:close-circle-broken" />
-                                  </Button>
+                                  </AppButton>
                                 )}
                               </InputGroup>
                               <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { Modal, Button, Form, Row, Col, Spinner, Badge } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Spinner, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useTimedState from '@/hooks/useTimedState'
 import { messFoodingCollectionApi } from '../utils/messFoodingCollectionApi'
@@ -326,11 +327,11 @@ const MessFoodingCollectionModal = ({
           )}
         </Modal.Body>
         <Modal.Footer className="bg-light">
-          <Button variant="outline-secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>
             {isView ? 'Close' : 'Cancel'}
-          </Button>
+          </AppButton>
           {!isView && (
-            <Button
+            <AppButton
               variant="primary"
               type="submit"
               disabled={submitting || (!isPeriodOpen && mode === 'create' && formData.mess_fooding_header)}
@@ -345,7 +346,7 @@ const MessFoodingCollectionModal = ({
               ) : (
                 'Save'
               )}
-            </Button>
+            </AppButton>
           )}
         </Modal.Footer>
       </Form>

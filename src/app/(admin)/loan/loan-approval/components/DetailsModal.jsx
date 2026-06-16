@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Modal, Card, CardBody, Row, Col, Table, Badge, Button } from 'react-bootstrap';
+import { Modal, Card, CardBody, Row, Col, Table, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 /**
  * DetailsModal Component
@@ -220,13 +221,13 @@ const DetailsModal = ({
 
             {/* Footer with Action Buttons */}
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide}>
+                <AppButton variant="secondary" onClick={onHide}>
                     Close
-                </Button>
+                </AppButton>
 
                 {/* Edit Button */}
                 {(approvalPermissions[selectedApproval.id]?.canUpdate || approvalPermissions[selectedApproval.id]?.canOverride) && (
-                    <Button
+                    <AppButton
                         variant="info"
                         onClick={() => {
                             onHide();
@@ -235,14 +236,14 @@ const DetailsModal = ({
                     >
                         <IconifyIcon icon="solar:pen-bold-duotone" className="me-2" />
                         Edit
-                    </Button>
+                    </AppButton>
                 )}
 
                 {/* Normal Approve/Reject - when pending and it's your turn */}
                 {selectedApproval.status === 'Pending' && selectedApproval.status_display === 'Pending' && approvalPermissions[selectedApproval.id]?.canApproveReject && (
                     <>
                         {uiPermissions.canApprove && (
-                            <Button 
+                            <AppButton 
                                 variant="success" 
                                 onClick={() => { 
                                     onHide(); 
@@ -251,10 +252,10 @@ const DetailsModal = ({
                             >
                                 <IconifyIcon icon="solar:check-circle-bold-duotone" className="me-2" />
                                 Approve
-                            </Button>
+                            </AppButton>
                         )}
                         {uiPermissions.canReject && (
-                            <Button 
+                            <AppButton 
                                 variant="danger" 
                                 onClick={() => { 
                                     onHide(); 
@@ -263,7 +264,7 @@ const DetailsModal = ({
                             >
                                 <IconifyIcon icon="solar:close-circle-bold-duotone" className="me-2" />
                                 Reject
-                            </Button>
+                            </AppButton>
                         )}
                     </>
                 )}
@@ -272,7 +273,7 @@ const DetailsModal = ({
                 {approvalPermissions[selectedApproval.id]?.canOverride && !approvalPermissions[selectedApproval.id]?.canApproveReject && (
                     <>
                         {currentStatus !== 'APPROVED' && (
-                            <Button 
+                            <AppButton 
                                 variant="warning" 
                                 onClick={() => { 
                                     onHide(); 
@@ -281,10 +282,10 @@ const DetailsModal = ({
                             >
                                 <IconifyIcon icon="solar:shield-check-bold-duotone" className="me-2" />
                                 Override Approve
-                            </Button>
+                            </AppButton>
                         )}
                         {currentStatus !== 'REJECTED' && (
-                            <Button 
+                            <AppButton 
                                 variant="outline-danger" 
                                 onClick={() => { 
                                     onHide(); 
@@ -293,7 +294,7 @@ const DetailsModal = ({
                             >
                                 <IconifyIcon icon="solar:shield-warning-bold-duotone" className="me-2" />
                                 Override Reject
-                            </Button>
+                            </AppButton>
                         )}
                     </>
                 )}

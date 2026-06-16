@@ -2,11 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Form,
-    Modal, InputGroup, Alert, Badge, Spinner, Table, Tabs, Tab,
-    OverlayTrigger, Tooltip, ListGroup
-} from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Table, Tabs, Tab, OverlayTrigger, Tooltip, ListGroup } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -1443,7 +1440,7 @@ const UserRoleAssignmentPage = () => {
                                                                             <small className="text-muted">Assigned Employees</small>
                                                                         </div>
                                                                         {uiPermissions.canManage && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="outline-primary"
                                                                                 size="sm"
                                                                                 onClick={(e) => {
@@ -1453,7 +1450,7 @@ const UserRoleAssignmentPage = () => {
                                                                             >
                                                                                 <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
                                                                                 Manage
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                     </div>
                                                                 </CardBody>
@@ -1715,12 +1712,12 @@ const UserRoleAssignmentPage = () => {
                                                                                 placement="top"
                                                                                 overlay={<Tooltip>View History</Tooltip>}
                                                                             >
-                                                                                <Button
+                                                                                <AppButton
                                                                                     variant="soft-info"
                                                                                     onClick={() => handleViewUserHistory(userRole)}
                                                                                 >
                                                                                     <IconifyIcon icon="solar:history-broken" />
-                                                                                </Button>
+                                                                                </AppButton>
                                                                             </OverlayTrigger>
 
                                                                             {userRole.is_active ? (
@@ -1729,12 +1726,12 @@ const UserRoleAssignmentPage = () => {
                                                                                         placement="top"
                                                                                         overlay={<Tooltip>Deactivate</Tooltip>}
                                                                                     >
-                                                                                        <Button
+                                                                                        <AppButton
                                                                                             variant="soft-warning"
                                                                                             onClick={() => handleDeactivateUserRole(userRole)}
                                                                                         >
                                                                                             <IconifyIcon icon="solar:pause-broken" />
-                                                                                        </Button>
+                                                                                        </AppButton>
                                                                                     </OverlayTrigger>
                                                                                 )
                                                                             ) : (
@@ -1743,12 +1740,12 @@ const UserRoleAssignmentPage = () => {
                                                                                         placement="top"
                                                                                         overlay={<Tooltip>Activate</Tooltip>}
                                                                                     >
-                                                                                        <Button
+                                                                                        <AppButton
                                                                                             variant="soft-success"
                                                                                             onClick={() => handleActivateUserRole(userRole)}
                                                                                         >
                                                                                             <IconifyIcon icon="solar:play-broken" />
-                                                                                        </Button>
+                                                                                        </AppButton>
                                                                                     </OverlayTrigger>
                                                                                 )
                                                                             )}
@@ -1757,13 +1754,13 @@ const UserRoleAssignmentPage = () => {
                                                                                     placement="top"
                                                                                     overlay={<Tooltip>Delete All Role Assignments</Tooltip>}
                                                                                 >
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant="soft-danger"
                                                                                         onClick={() => handleDeleteUserRole(userRole)}
                                                                                         title={`Will remove all ${userRole.roles_names?.length || 0} role(s) from this user`}
                                                                                     >
                                                                                         <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 </OverlayTrigger>
                                                                             )}
                                                                         </div>
@@ -1995,7 +1992,7 @@ const UserRoleAssignmentPage = () => {
                                                     )}
                                                 </div>
                                                 {/* <div className="mt-3 d-flex justify-content-between align-items-center">
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-danger"
                                                         size="sm"
                                                         onClick={moveSelectedToUnassigned}
@@ -2003,7 +2000,7 @@ const UserRoleAssignmentPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                                         Remove Selected ({selectedAssignedEmployees.size})
-                                                    </Button>
+                                                    </AppButton>
                                                 </div> */}
                                             </CardBody>
                                         </Card>
@@ -2011,7 +2008,7 @@ const UserRoleAssignmentPage = () => {
 
                                     <Col md={2}>
                                         <div className="d-flex flex-column align-items-center justify-content-center h-100 gap-3">
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 size="sm"
                                                 onClick={moveSelectedToAssigned}
@@ -2020,8 +2017,8 @@ const UserRoleAssignmentPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:arrow-left-broken" />
                                                 Assign ({selectedUnassignedEmployees.size})
-                                            </Button>
-                                            <Button
+                                            </AppButton>
+                                            <AppButton
                                                 variant="secondary"
                                                 size="sm"
                                                 onClick={moveSelectedToUnassigned}
@@ -2030,7 +2027,7 @@ const UserRoleAssignmentPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:arrow-right-broken" />
                                                 Remove ({selectedAssignedEmployees.size})
-                                            </Button>
+                                            </AppButton>
                                             <small className="text-muted text-center">Select employees and use buttons to move</small>
                                         </div>
                                     </Col>
@@ -2126,7 +2123,7 @@ const UserRoleAssignmentPage = () => {
                                                     )}
                                                 </div>
                                                 {/* <div className="mt-3 d-flex justify-content-between align-items-center">
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-primary"
                                                         size="sm"
                                                         onClick={moveSelectedToAssigned}
@@ -2134,7 +2131,7 @@ const UserRoleAssignmentPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
                                                         Assign Selected ({selectedUnassignedEmployees.size})
-                                                    </Button>
+                                                    </AppButton>
                                                 </div> */}
                                             </CardBody>
                                         </Card>
@@ -2175,15 +2172,15 @@ const UserRoleAssignmentPage = () => {
                                 </div>
                                 <div className="d-flex gap-2">
                                     {hasChanges && (
-                                        <Button variant="outline-secondary" onClick={resetChanges}>
+                                        <AppButton variant="outline-secondary" onClick={resetChanges}>
                                             Reset Changes
-                                        </Button>
+                                        </AppButton>
                                     )}
-                                    <Button variant="secondary" onClick={handleCloseRoleAssignmentModal}>
+                                    <AppButton variant="secondary" onClick={handleCloseRoleAssignmentModal}>
                                         Close
-                                    </Button>
+                                    </AppButton>
                                     {hasChanges && uiPermissions.canManage && (
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={saveChanges}
                                             disabled={loadingStates.saving}
@@ -2199,7 +2196,7 @@ const UserRoleAssignmentPage = () => {
                                                     Save Changes
                                                 </>
                                             )}
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
                             </div>
@@ -2296,9 +2293,9 @@ const UserRoleAssignmentPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowUserRoleHistory(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowUserRoleHistory(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2332,10 +2329,10 @@ const UserRoleAssignmentPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowActivateModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowActivateModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="success"
                             onClick={activateUserRole}
                             disabled={loadingStates.activating}
@@ -2351,7 +2348,7 @@ const UserRoleAssignmentPage = () => {
                                     Activate
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2385,10 +2382,10 @@ const UserRoleAssignmentPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeactivateModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeactivateModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="warning"
                             onClick={deactivateUserRole}
                             disabled={loadingStates.deactivating}
@@ -2404,7 +2401,7 @@ const UserRoleAssignmentPage = () => {
                                     Deactivate
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2438,10 +2435,10 @@ const UserRoleAssignmentPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={deleteUserRole}
                             disabled={loadingStates.deleting}
@@ -2457,7 +2454,7 @@ const UserRoleAssignmentPage = () => {
                                     Delete Permanently
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

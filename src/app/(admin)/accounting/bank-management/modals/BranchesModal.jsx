@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Modal, Button, Form, Row, Col, Alert } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import { bankApi } from '../utils/bankApi'
@@ -93,9 +94,9 @@ const BranchesModal = ({ show, bank, onHide, showAlert }) => {
               <Form.Control size="sm" placeholder="Address (optional)" value={form.address} onChange={(e) => set('address', e.target.value)} />
             </Col>
             <Col md={2}>
-              <Button type="submit" size="sm" variant="primary" className="w-100" disabled={adding || !form.branch_name}>
+              <AppButton type="submit" size="sm" variant="primary" className="w-100" disabled={adding || !form.branch_name}>
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> {adding ? '…' : 'Add'}
-              </Button>
+              </AppButton>
             </Col>
           </Row>
         </Form>
@@ -103,9 +104,9 @@ const BranchesModal = ({ show, bank, onHide, showAlert }) => {
         <TableView data={branches} columns={columns} loading={loading} bordered showSerial emptyText="No branches yet for this bank." />
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="light" onClick={onHide} className="d-inline-flex align-items-center gap-1">
+        <AppButton variant="light" onClick={onHide} className="d-inline-flex align-items-center gap-1">
           <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Close
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

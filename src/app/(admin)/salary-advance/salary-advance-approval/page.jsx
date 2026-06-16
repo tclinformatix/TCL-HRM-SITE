@@ -3,7 +3,8 @@
 import PageTitle from '@/components/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Button, Card, CardBody, CardFooter, CardHeader, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import { Card, CardBody, CardFooter, CardHeader, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -422,10 +423,10 @@ const SalaryAdvanceApproval = () => {
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowApprovalModal(false)} disabled={submitting}>
+          <AppButton variant="secondary" onClick={() => setShowApprovalModal(false)} disabled={submitting}>
             Cancel
-          </Button>
-          <Button
+          </AppButton>
+          <AppButton
             variant={approvalAction === 'approve' ? 'success' : 'danger'}
             onClick={handleSubmitApproval}
             disabled={submitting || (approvalAction === 'reject' && !comments.trim())}>
@@ -443,7 +444,7 @@ const SalaryAdvanceApproval = () => {
                 {approvalAction === 'approve' ? 'Approve Request' : 'Reject Request'}
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Modal>
 
@@ -516,10 +517,10 @@ const SalaryAdvanceApproval = () => {
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
+          <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" onClick={handleSubmitEdit} disabled={submitting || !editFormData.advance_amount || !editFormData.advance_date}>
+          </AppButton>
+          <AppButton variant="primary" onClick={handleSubmitEdit} disabled={submitting || !editFormData.advance_amount || !editFormData.advance_date}>
             {submitting ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
@@ -531,7 +532,7 @@ const SalaryAdvanceApproval = () => {
                 Update
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Modal>
 
@@ -629,10 +630,10 @@ const SalaryAdvanceApproval = () => {
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowOverrideModal(false)} disabled={submitting}>
+          <AppButton variant="secondary" onClick={() => setShowOverrideModal(false)} disabled={submitting}>
             Cancel
-          </Button>
-          <Button
+          </AppButton>
+          <AppButton
             variant={overrideAction === 'approve' ? 'success' : 'danger'}
             onClick={handleSubmitOverride}
             disabled={submitting || !comments.trim()}>
@@ -647,7 +648,7 @@ const SalaryAdvanceApproval = () => {
                 {overrideAction === 'approve' ? 'Override & Approve' : 'Override & Reject'}
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Modal>
     </>
@@ -847,9 +848,9 @@ const SalaryAdvanceApproval = () => {
             <Alert variant="warning" className="text-center">
               <h4>Approval Not Found</h4>
               <p>The requested approval could not be found.</p>
-              <Button variant="primary" onClick={() => router.push('/salary-advance/salary-advance-approval')}>
+              <AppButton variant="primary" onClick={() => router.push('/salary-advance/salary-advance-approval')}>
                 Back to All Approvals
-              </Button>
+              </AppButton>
             </Alert>
           </div>
         </PageAccessGuard>
@@ -871,10 +872,10 @@ const SalaryAdvanceApproval = () => {
 
           <Row className="mb-3">
             <Col>
-              <Button variant="secondary" onClick={() => router.push('/salary-advance/salary-advance-approval')}>
+              <AppButton variant="secondary" onClick={() => router.push('/salary-advance/salary-advance-approval')}>
                 <IconifyIcon icon="solar:arrow-left-line-duotone" className="me-2" />
                 Back to All Approvals
-              </Button>
+              </AppButton>
             </Col>
           </Row>
 
@@ -1033,28 +1034,28 @@ const SalaryAdvanceApproval = () => {
                 <Col className="d-flex gap-2 justify-content-end">
                   {/* Edit - if it's your turn OR highest layer */}
                   {(approvalPermissions[singleApprovalData.id]?.canUpdate || approvalPermissions[singleApprovalData.id]?.canOverride) && (
-                    <Button variant="info" onClick={() => handleEditAction(singleApprovalData)}>
+                    <AppButton variant="info" onClick={() => handleEditAction(singleApprovalData)}>
                       <IconifyIcon icon="solar:pen-bold-duotone" className="me-2" />
                       Edit
-                    </Button>
+                    </AppButton>
                   )}
 
                   {/* Normal Approve/Reject - only when pending and it's your turn */}
                   {uiPermissions.canApprove &&
                     approvalPermissions[singleApprovalData.id]?.canApproveReject &&
                     singleApprovalData.status === 'Pending' && (
-                      <Button variant="success" onClick={() => handleApprovalAction(singleApprovalData, 'approve')}>
+                      <AppButton variant="success" onClick={() => handleApprovalAction(singleApprovalData, 'approve')}>
                         <IconifyIcon icon="solar:check-circle-bold-duotone" className="me-2" />
                         Approve
-                      </Button>
+                      </AppButton>
                     )}
                   {uiPermissions.canReject &&
                     approvalPermissions[singleApprovalData.id]?.canApproveReject &&
                     singleApprovalData.status === 'Pending' && (
-                      <Button variant="danger" onClick={() => handleApprovalAction(singleApprovalData, 'reject')}>
+                      <AppButton variant="danger" onClick={() => handleApprovalAction(singleApprovalData, 'reject')}>
                         <IconifyIcon icon="solar:close-circle-bold-duotone" className="me-2" />
                         Reject
-                      </Button>
+                      </AppButton>
                     )}
 
                   {/* Override buttons for highest layer */}
@@ -1065,16 +1066,16 @@ const SalaryAdvanceApproval = () => {
                       return (
                         <>
                           {currentStatus !== 'APPROVED' && (
-                            <Button variant="warning" onClick={() => handleOverrideAction(singleApprovalData, 'approve')}>
+                            <AppButton variant="warning" onClick={() => handleOverrideAction(singleApprovalData, 'approve')}>
                               <IconifyIcon icon="solar:shield-check-bold-duotone" className="me-2" />
                               Override Approve
-                            </Button>
+                            </AppButton>
                           )}
                           {currentStatus !== 'REJECTED' && (
-                            <Button variant="outline-danger" onClick={() => handleOverrideAction(singleApprovalData, 'reject')}>
+                            <AppButton variant="outline-danger" onClick={() => handleOverrideAction(singleApprovalData, 'reject')}>
                               <IconifyIcon icon="solar:shield-warning-bold-duotone" className="me-2" />
                               Override Reject
-                            </Button>
+                            </AppButton>
                           )}
                         </>
                       )
@@ -1282,11 +1283,11 @@ const SalaryAdvanceApproval = () => {
               )}
             </Modal.Body>
             <Modal.Footer>
-              <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+              <AppButton variant="secondary" onClick={() => setShowDetailsModal(false)}>
                 Close
-              </Button>
+              </AppButton>
               {(approvalPermissions[selectedApproval?.id]?.canUpdate || approvalPermissions[selectedApproval?.id]?.canOverride) && (
-                <Button
+                <AppButton
                   variant="info"
                   onClick={() => {
                     setShowDetailsModal(false)
@@ -1294,14 +1295,14 @@ const SalaryAdvanceApproval = () => {
                   }}>
                   <IconifyIcon icon="solar:pen-bold-duotone" className="me-2" />
                   Edit
-                </Button>
+                </AppButton>
               )}
 
               {/* Normal approve/reject when pending and it's your turn */}
               {selectedApproval?.status === 'Pending' && approvalPermissions[selectedApproval?.id]?.canApproveReject && (
                 <>
                   {uiPermissions.canApprove && (
-                    <Button
+                    <AppButton
                       variant="success"
                       onClick={() => {
                         setShowDetailsModal(false)
@@ -1309,10 +1310,10 @@ const SalaryAdvanceApproval = () => {
                       }}>
                       <IconifyIcon icon="solar:check-circle-bold-duotone" className="me-2" />
                       Approve
-                    </Button>
+                    </AppButton>
                   )}
                   {uiPermissions.canReject && (
-                    <Button
+                    <AppButton
                       variant="danger"
                       onClick={() => {
                         setShowDetailsModal(false)
@@ -1320,7 +1321,7 @@ const SalaryAdvanceApproval = () => {
                       }}>
                       <IconifyIcon icon="solar:close-circle-bold-duotone" className="me-2" />
                       Reject
-                    </Button>
+                    </AppButton>
                   )}
                 </>
               )}
@@ -1332,24 +1333,24 @@ const SalaryAdvanceApproval = () => {
                   return (
                     <>
                       {currentStatus !== 'APPROVED' && (
-                        <Button
+                        <AppButton
                           variant="warning"
                           onClick={() => {
                             setShowDetailsModal(false)
                             handleOverrideAction(selectedApproval, 'approve')
                           }}>
                           Override Approve
-                        </Button>
+                        </AppButton>
                       )}
                       {currentStatus !== 'REJECTED' && (
-                        <Button
+                        <AppButton
                           variant="outline-danger"
                           onClick={() => {
                             setShowDetailsModal(false)
                             handleOverrideAction(selectedApproval, 'reject')
                           }}>
                           Override Reject
-                        </Button>
+                        </AppButton>
                       )}
                     </>
                   )
@@ -1407,7 +1408,7 @@ const SalaryAdvanceApproval = () => {
                     </Form.Select>
                   </Col>
                   <Col md={2}>
-                    <Button
+                    <AppButton
                       size="sm"
                       variant="outline-secondary"
                       className="w-100"
@@ -1417,7 +1418,7 @@ const SalaryAdvanceApproval = () => {
                       }}>
                       <IconifyIcon icon="solar:refresh-linear" className="me-1" />
                       Reset
-                    </Button>
+                    </AppButton>
                   </Col>
                 </Row>
               </Col>
@@ -1464,31 +1465,31 @@ const SalaryAdvanceApproval = () => {
                         </td>
                         <td>
                           <div className="d-flex gap-1 flex-wrap">
-                            <Button size="sm" variant="outline-primary" onClick={() => handleViewDetails(approval)} title="View Details">
+                            <AppButton size="sm" variant="outline-primary" onClick={() => handleViewDetails(approval)} title="View Details">
                               <IconifyIcon icon="solar:eye-linear" />
-                            </Button>
+                            </AppButton>
 
                             {/* Edit Button */}
                             {(approvalPermissions[approval.id]?.canUpdate || approvalPermissions[approval.id]?.canOverride) && (
-                              <Button size="sm" variant="outline-info" onClick={() => handleEditAction(approval)} title="Edit">
+                              <AppButton size="sm" variant="outline-info" onClick={() => handleEditAction(approval)} title="Edit">
                                 <IconifyIcon icon="solar:pen-linear" />
-                              </Button>
+                              </AppButton>
                             )}
 
                             {/* Approve Button */}
                             {uiPermissions.canApprove && approvalPermissions[approval.id]?.canApproveReject && approval.status === 'Pending' && (
                               // approval.final_approver === 'Pending' &&
-                              <Button size="sm" variant="outline-success" onClick={() => handleApprovalAction(approval, 'approve')} title="Approve">
+                              <AppButton size="sm" variant="outline-success" onClick={() => handleApprovalAction(approval, 'approve')} title="Approve">
                                 <IconifyIcon icon="solar:check-circle-linear" />
-                              </Button>
+                              </AppButton>
                             )}
 
                             {/* Reject Button */}
                             {uiPermissions.canReject && approvalPermissions[approval.id]?.canApproveReject && approval.status === 'Pending' && (
                               // approval.final_approver === 'Pending' &&
-                              <Button size="sm" variant="outline-danger" onClick={() => handleApprovalAction(approval, 'reject')} title="Reject">
+                              <AppButton size="sm" variant="outline-danger" onClick={() => handleApprovalAction(approval, 'reject')} title="Reject">
                                 <IconifyIcon icon="solar:close-circle-linear" />
-                              </Button>
+                              </AppButton>
                             )}
 
                             {/* Override Buttons */}
@@ -1500,24 +1501,24 @@ const SalaryAdvanceApproval = () => {
                                   <>
                                     {/* If fully approved → show reject override; if rejected → show approve override; if pending → show both */}
                                     {currentStatus !== 'APPROVED' && (
-                                      <Button
+                                      <AppButton
                                         size="sm"
                                         variant="outline-success"
                                         onClick={() => handleOverrideAction(approval, 'approve')}
                                         title="Override: Approve">
                                         <IconifyIcon icon="solar:shield-check-linear" />
                                         <span className="ms-1 d-none d-lg-inline"></span>
-                                      </Button>
+                                      </AppButton>
                                     )}
                                     {currentStatus !== 'REJECTED' && (
-                                      <Button
+                                      <AppButton
                                         size="sm"
                                         variant="outline-danger"
                                         onClick={() => handleOverrideAction(approval, 'reject')}
                                         title="Override: Reject">
                                         <IconifyIcon icon="solar:shield-warning-linear" />
                                         <span className="ms-1 d-none d-lg-inline"></span>
-                                      </Button>
+                                      </AppButton>
                                     )}
                                   </>
                                 )
@@ -1548,9 +1549,9 @@ const SalaryAdvanceApproval = () => {
                 </Col>
                 <Col md={6}>
                   <div className="d-flex justify-content-end gap-2">
-                    <Button size="sm" variant="outline-primary" disabled={currentPage === 1} onClick={() => setCurrentPage((prev) => prev - 1)}>
+                    <AppButton size="sm" variant="outline-primary" disabled={currentPage === 1} onClick={() => setCurrentPage((prev) => prev - 1)}>
                       Previous
-                    </Button>
+                    </AppButton>
                     {[...Array(Math.min(5, totalPages))].map((_, idx) => {
                       let pageNum
                       if (totalPages <= 5) {
@@ -1563,22 +1564,22 @@ const SalaryAdvanceApproval = () => {
                         pageNum = currentPage - 2 + idx
                       }
                       return (
-                        <Button
+                        <AppButton
                           key={pageNum}
                           size="sm"
                           variant={currentPage === pageNum ? 'primary' : 'outline-primary'}
                           onClick={() => setCurrentPage(pageNum)}>
                           {pageNum}
-                        </Button>
+                        </AppButton>
                       )
                     })}
-                    <Button
+                    <AppButton
                       size="sm"
                       variant="outline-primary"
                       disabled={currentPage === totalPages}
                       onClick={() => setCurrentPage((prev) => prev + 1)}>
                       Next
-                    </Button>
+                    </AppButton>
                   </div>
                 </Col>
               </Row>
@@ -1713,10 +1714,10 @@ const SalaryAdvanceApproval = () => {
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowApprovalModal(false)} disabled={submitting}>
+            <AppButton variant="secondary" onClick={() => setShowApprovalModal(false)} disabled={submitting}>
               Cancel
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant={approvalAction === 'approve' ? 'success' : 'danger'}
               onClick={handleSubmitApproval}
               disabled={submitting || (approvalAction === 'reject' && !comments.trim())}>
@@ -1734,7 +1735,7 @@ const SalaryAdvanceApproval = () => {
                   {approvalAction === 'approve' ? 'Approve Request' : 'Reject Request'}
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -1812,10 +1813,10 @@ const SalaryAdvanceApproval = () => {
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
+            <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
               Cancel
-            </Button>
-            <Button variant="primary" onClick={handleSubmitEdit} disabled={submitting || !editFormData.advance_amount || !editFormData.advance_date}>
+            </AppButton>
+            <AppButton variant="primary" onClick={handleSubmitEdit} disabled={submitting || !editFormData.advance_amount || !editFormData.advance_date}>
               {submitting ? (
                 <>
                   <Spinner animation="border" size="sm" className="me-2" />
@@ -1827,7 +1828,7 @@ const SalaryAdvanceApproval = () => {
                   Update
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -1928,10 +1929,10 @@ const SalaryAdvanceApproval = () => {
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowOverrideModal(false)} disabled={submitting}>
+            <AppButton variant="secondary" onClick={() => setShowOverrideModal(false)} disabled={submitting}>
               Cancel
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant={overrideAction === 'approve' ? 'success' : 'danger'}
               onClick={handleSubmitOverride}
               disabled={submitting || !comments.trim()}>
@@ -1946,7 +1947,7 @@ const SalaryAdvanceApproval = () => {
                   {overrideAction === 'approve' ? 'Override & Approve' : 'Override & Reject'}
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -2144,11 +2145,11 @@ const SalaryAdvanceApproval = () => {
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+            <AppButton variant="secondary" onClick={() => setShowDetailsModal(false)}>
               Close
-            </Button>
+            </AppButton>
             {/* {(approvalPermissions[selectedApproval?.id]?.canUpdate || approvalPermissions[selectedApproval?.id]?.canOverride) && (
-                            <Button
+                            <AppButton
                                 variant="info"
                                 onClick={() => {
                                     setShowDetailsModal(false);
@@ -2157,23 +2158,23 @@ const SalaryAdvanceApproval = () => {
                             >
                                 <IconifyIcon icon="solar:pen-bold-duotone" className="me-2" />
                                 Edit
-                            </Button>
+                            </AppButton>
                         )} */}
 
             {/* Normal approve/reject when pending and it's your turn
                         {selectedApproval?.status === 'Pending' && approvalPermissions[selectedApproval?.id]?.canApproveReject && (
                             <>
                                 {uiPermissions.canApprove && (
-                                    <Button variant="success" onClick={() => { setShowDetailsModal(false); handleApprovalAction(selectedApproval, 'approve'); }}>
+                                    <AppButton variant="success" onClick={() => { setShowDetailsModal(false); handleApprovalAction(selectedApproval, 'approve'); }}>
                                         <IconifyIcon icon="solar:check-circle-bold-duotone" className="me-2" />
                                         Approve
-                                    </Button>
+                                    </AppButton>
                                 )}
                                 {uiPermissions.canReject && (
-                                    <Button variant="danger" onClick={() => { setShowDetailsModal(false); handleApprovalAction(selectedApproval, 'reject'); }}>
+                                    <AppButton variant="danger" onClick={() => { setShowDetailsModal(false); handleApprovalAction(selectedApproval, 'reject'); }}>
                                         <IconifyIcon icon="solar:close-circle-bold-duotone" className="me-2" />
                                         Reject
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </>
                         )}
@@ -2184,14 +2185,14 @@ const SalaryAdvanceApproval = () => {
                             return (
                                 <>
                                     {currentStatus !== 'APPROVED' && (
-                                        <Button variant="warning" onClick={() => { setShowDetailsModal(false); handleOverrideAction(selectedApproval, 'approve'); }}>
+                                        <AppButton variant="warning" onClick={() => { setShowDetailsModal(false); handleOverrideAction(selectedApproval, 'approve'); }}>
                                             Override Approve
-                                        </Button>
+                                        </AppButton>
                                     )}
                                     {currentStatus !== 'REJECTED' && (
-                                        <Button variant="outline-danger" onClick={() => { setShowDetailsModal(false); handleOverrideAction(selectedApproval, 'reject'); }}>
+                                        <AppButton variant="outline-danger" onClick={() => { setShowDetailsModal(false); handleOverrideAction(selectedApproval, 'reject'); }}>
                                             Override Reject
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </>
                             );

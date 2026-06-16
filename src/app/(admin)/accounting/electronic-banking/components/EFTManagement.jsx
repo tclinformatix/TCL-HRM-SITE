@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Row, Col, Form, Badge, Button } from 'react-bootstrap'
+import { Row, Col, Form, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -81,11 +82,11 @@ const EFTManagement = ({ uiPermissions, showAlert }) => {
         const acts = uiPermissions.canUpdate ? eftActions(r) : []
         return (
           <div className="d-flex gap-1 flex-wrap">
-            <Button variant="soft-secondary" size="sm" title="View" onClick={() => setDetailId(r.id)}><IconifyIcon icon="solar:eye-broken" /></Button>
+            <AppButton variant="soft-secondary" size="sm" title="View" onClick={() => setDetailId(r.id)}><IconifyIcon icon="solar:eye-broken" /></AppButton>
             {acts.map((a) => (
-              <Button key={a.key} variant={a.variant} size="sm" title={a.label} disabled={busy} onClick={() => runAction(r, a)}>
+              <AppButton key={a.key} variant={a.variant} size="sm" title={a.label} disabled={busy} onClick={() => runAction(r, a)}>
                 <IconifyIcon icon={a.icon} />
-              </Button>
+              </AppButton>
             ))}
           </div>
         )

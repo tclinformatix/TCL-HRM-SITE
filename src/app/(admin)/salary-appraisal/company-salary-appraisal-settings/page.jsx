@@ -1,10 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import PageTitle from '@/components/PageTitle';
@@ -446,13 +444,13 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                         Salary Appraisal Settings
                                     </CardTitle>
                                     {uiPermissions.canCreate && availableCompanies.length > 0 && (
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={handleShowCreateModal}
                                         >
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                             Add Settings
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
 
@@ -493,7 +491,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                     <Col md={2}>
                                         <Form.Group>
                                             <Form.Label className="small">&nbsp;</Form.Label>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-secondary"
                                                 className="w-100"
                                                 onClick={clearFilters}
@@ -501,7 +499,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear
-                                            </Button>
+                                            </AppButton>
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -535,19 +533,19 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                             }
                                         </p>
                                         {filteredSettings.length === 0 && settings.length > 0 && (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {settings.length === 0 && uiPermissions.canCreate && availableCompanies.length > 0 && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={handleShowCreateModal}
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Settings
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -598,30 +596,30 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-info"
                                                                     onClick={() => handleShowDetailsModal(setting)}
                                                                     title="View Details"
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         onClick={() => handleShowEditModal(setting)}
                                                                         title="Edit Settings"
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         onClick={() => handleShowDeleteModal(setting)}
                                                                         title="Delete Settings"
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -643,14 +641,14 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -667,26 +665,26 @@ const CompanySalaryAppraisalSettingsPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -860,10 +858,10 @@ const CompanySalaryAppraisalSettingsPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={createSettings}
                             disabled={submitting || !formData.company || modalError !== ''}
@@ -879,7 +877,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                     Create Settings
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1029,10 +1027,10 @@ const CompanySalaryAppraisalSettingsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={updateSettings}
                             disabled={submitting || modalError !== ''}
@@ -1048,7 +1046,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                     Update Settings
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1167,11 +1165,11 @@ const CompanySalaryAppraisalSettingsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseDetailsModal}>
+                        <AppButton variant="secondary" onClick={handleCloseDetailsModal}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && selectedSetting && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     handleCloseDetailsModal();
@@ -1180,7 +1178,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-broken" className="me-1" />
                                 Edit Settings
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1223,10 +1221,10 @@ const CompanySalaryAppraisalSettingsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button variant="danger" onClick={deleteSettings} disabled={submitting}>
+                        </AppButton>
+                        <AppButton variant="danger" onClick={deleteSettings} disabled={submitting}>
                             {submitting ? (
                                 <>
                                     <Spinner animation="border" size="sm" className="me-1" />
@@ -1238,7 +1236,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                     Yes, Delete Settings
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

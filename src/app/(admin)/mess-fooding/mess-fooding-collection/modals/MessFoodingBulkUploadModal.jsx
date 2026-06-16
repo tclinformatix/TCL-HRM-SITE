@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Modal, Button, Alert, Row, Col } from 'react-bootstrap'
+import { Modal, Alert, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const MessFoodingBulkUploadModal = ({
@@ -61,14 +62,14 @@ const MessFoodingBulkUploadModal = ({
           <p className="text-muted fs-13 mb-3">
             Download the excel template, fill in the employee collection data, and then upload it here.
           </p>
-          <Button 
+          <AppButton 
             variant="success" 
             className="w-100 d-flex align-items-center justify-content-center gap-2"
             onClick={onDownloadTemplate}
           >
             <IconifyIcon icon="solar:file-download-broken" className="fs-18" />
             Download Excel Template
-          </Button>
+          </AppButton>
         </div>
 
         <hr className="my-4 opacity-10" />
@@ -102,10 +103,10 @@ const MessFoodingBulkUploadModal = ({
         </div>
       </Modal.Body>
       <Modal.Footer className="bg-light">
-        <Button variant="light" onClick={handleClose} disabled={submitting}>
+        <AppButton variant="light" onClick={handleClose} disabled={submitting}>
           Cancel
-        </Button>
-        <Button 
+        </AppButton>
+        <AppButton 
           variant="primary" 
           onClick={handleSubmit} 
           disabled={!file || submitting}
@@ -122,7 +123,7 @@ const MessFoodingBulkUploadModal = ({
               Upload & Import
             </>
           )}
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

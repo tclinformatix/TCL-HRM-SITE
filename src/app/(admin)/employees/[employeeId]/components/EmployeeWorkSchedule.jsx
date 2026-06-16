@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardHeader, CardTitle } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
     const formatDate = (dateString) => {
@@ -28,10 +29,10 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
         <Card className="mb-3">
             <CardHeader className="d-flex align-items-center justify-content-between">
                 <CardTitle as={'h4'}>Work Schedule</CardTitle>
-                {/* <Button variant="outline-primary" size="sm">
+                {/* <AppButton variant="outline-primary" size="sm">
                     <IconifyIcon icon="solar:calendar-broken" className="me-1" />
                     Manage
-                </Button> */}
+                </AppButton> */}
             </CardHeader>
             <CardBody>
                 {hasSchedule && scheduleData ? (
@@ -71,10 +72,10 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
 
                         {/* Quick Actions */}
                         {/* <div className="mt-3 d-grid gap-2">
-                            <Button variant="outline-primary" size="sm">
+                            <AppButton variant="outline-primary" size="sm">
                                 <IconifyIcon icon="solar:calendar-add-broken" className="me-1" />
                                 Schedule Change
-                            </Button>
+                            </AppButton>
                         </div> */}
                     </div>
                 ) : (
@@ -82,10 +83,10 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
                         <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
                         <h6 className="text-muted">No Schedule Assigned</h6>
                         <p className="text-muted mb-3">This employee doesn&apos;t have a work schedule assigned.</p>
-                        {/* <Button variant="primary" size="sm">
+                        {/* <AppButton variant="primary" size="sm">
                             <IconifyIcon icon="solar:calendar-add-broken" className="me-1" />
                             Assign Schedule
-                        </Button> */}
+                        </AppButton> */}
                     </div>
                 )}
             </CardBody>

@@ -2,7 +2,8 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, Form, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Modal, InputGroup, Spinner } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Badge, Form, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Modal, InputGroup, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { getAllEmployees } from '@/helpers/employeeData'; // Add this import if not already present
@@ -463,13 +464,13 @@ const HRDashboardPage = () => {
                                 className="border-start-0"
                             />
                             {localSearchTerm && (
-                                <Button
+                                <AppButton
                                     variant="outline-secondary"
                                     onClick={() => setLocalSearchTerm('')}
                                     className="border-start-0"
                                 >
                                     <IconifyIcon icon="solar:close-circle-broken" />
-                                </Button>
+                                </AppButton>
                             )}
                         </InputGroup>
                     </div>
@@ -626,9 +627,9 @@ const HRDashboardPage = () => {
                                 </span>
                             )}
                         </small>
-                        <Button variant="secondary" onClick={handleModalClose}>
+                        <AppButton variant="secondary" onClick={handleModalClose}>
                             Close
-                        </Button>
+                        </AppButton>
                     </div>
                 </Modal.Footer>
             </Modal>
@@ -1486,10 +1487,10 @@ const HRDashboardPage = () => {
                 )}
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={() => setShowCustomRangeModal(false)}>
+                <AppButton variant="secondary" onClick={() => setShowCustomRangeModal(false)}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant={selectedAttendanceExportFormat === 'pdf' ? 'danger' : 'success'}
                     onClick={() => {
                         const employeeId = customRangeType === 'employee' ? selectedEmployeeId : null;
@@ -1506,7 +1507,7 @@ const HRDashboardPage = () => {
                         className="me-2"
                     />
                     Export {selectedAttendanceExportFormat.toUpperCase()}
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );
@@ -1573,10 +1574,10 @@ const HRDashboardPage = () => {
                 </div>
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={() => setShowEmployeeExcelModal(false)}>
+                <AppButton variant="secondary" onClick={() => setShowEmployeeExcelModal(false)}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="success"
                     onClick={() => {
                         exportEmployeeExcelReport(selectedEmployeeId, excelExportType, filters.date);
@@ -1586,7 +1587,7 @@ const HRDashboardPage = () => {
                 >
                     <IconifyIcon icon="solar:file-excel-broken" className="me-2" />
                     Export Excel
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );
@@ -1662,10 +1663,10 @@ const HRDashboardPage = () => {
                 </div>
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={() => setShowCompanyExcelModal(false)}>
+                <AppButton variant="secondary" onClick={() => setShowCompanyExcelModal(false)}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="success"
                     onClick={() => {
                         exportCompanyExcelReport(excelExportType, filters.date);
@@ -1675,7 +1676,7 @@ const HRDashboardPage = () => {
                 >
                     <IconifyIcon icon="solar:file-excel-broken" className="me-2" />
                     Export {excelExportType === 'daily' ? 'Daily' : excelExportType === 'monthly-summarized' ? 'Monthly Summarized' : 'Monthly Calendar'} Excel
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );
@@ -2160,7 +2161,7 @@ const HRDashboardPage = () => {
                                 </p>
                             </div>
                         </div>
-                        <Button
+                        <AppButton
                             variant="outline-warning"
                             size="sm"
                             onClick={() => fetchPendingRequests()}
@@ -2168,7 +2169,7 @@ const HRDashboardPage = () => {
                         >
                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                             Refresh
-                        </Button>
+                        </AppButton>
                     </div>
 
                     <Row className="g-3">
@@ -2515,17 +2516,17 @@ const HRDashboardPage = () => {
                     )}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowPendingRequestsModal(false)}>
+                    <AppButton variant="secondary" onClick={() => setShowPendingRequestsModal(false)}>
                         Close
-                    </Button>
+                    </AppButton>
                     {config.data.length > 0 && (
-                        <Button
+                        <AppButton
                             variant={config.color}
                             onClick={() => handleNavigate(config.data[0].url)}
                         >
                             <IconifyIcon icon="solar:list-broken" className="me-1" />
                             View All {config.label}
-                        </Button>
+                        </AppButton>
                     )}
                 </Modal.Footer>
             </Modal>
@@ -2676,14 +2677,14 @@ const HRDashboardPage = () => {
                             <Spinner animation="border" size="sm" className="me-2" />
                         )}
                         {selectedEmployeeId && (
-                            <Button
+                            <AppButton
                                 variant="link"
                                 size="sm"
                                 className="p-0 me-2"
                                 onClick={handleClearSelection}
                             >
                                 <IconifyIcon icon="solar:close-circle-broken" className="text-muted" />
-                            </Button>
+                            </AppButton>
                         )}
                         <IconifyIcon
                             icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"}
@@ -2975,10 +2976,10 @@ const HRDashboardPage = () => {
                                     <IconifyIcon icon="solar:danger-circle-broken" className="fs-48 text-danger mb-3" />
                                     <h5 className="text-danger">Error Loading Dashboard</h5>
                                     <p className="text-muted mb-3">{error}</p>
-                                    <Button variant="primary" onClick={handleRefresh}>
+                                    <AppButton variant="primary" onClick={handleRefresh}>
                                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                         Try Again
-                                    </Button>
+                                    </AppButton>
                                 </CardBody>
                             </Card>
                         </Col>
@@ -3068,7 +3069,7 @@ const HRDashboardPage = () => {
 
                                 <div className="d-flex gap-2">
                                     {uiPermissions.canExportAttendance && filters.company_id && <AttendanceExportDropdown />}
-                                    <Button
+                                    <AppButton
                                         variant="primary"
                                         size="sm"
                                         onClick={handleRefresh}
@@ -3086,7 +3087,7 @@ const HRDashboardPage = () => {
                                                 Refresh
                                             </>
                                         )}
-                                    </Button>
+                                    </AppButton>
                                 </div>
                             </div>
                         </div>
@@ -3486,14 +3487,14 @@ const HRDashboardPage = () => {
 
                                         {holidaysData.holidays.length > 5 && (
                                             <div className="text-center mt-3">
-                                                <Button
+                                                <AppButton
                                                     variant="outline-primary"
                                                     size="sm"
                                                     onClick={() => setShowHolidaysModal(true)}
                                                 >
                                                     <IconifyIcon icon="solar:eye-broken" className="me-1" />
                                                     View All ({holidaysData.holidays.length})
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         )}
                                     </div>
@@ -3666,9 +3667,9 @@ const HRDashboardPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAttendanceReportSelectionModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAttendanceReportSelectionModal(false)}>
                             Cancel
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -4004,18 +4005,18 @@ const HRDashboardPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => {
+                        <AppButton variant="secondary" onClick={() => {
                             setShowAttendanceReportModal(false);
                             setAttendanceReportData(null);
                         }}>
                             Close
-                        </Button>
+                        </AppButton>
 
                         {/* Export Buttons */}
                         {attendanceReportData && uiPermissions.canExportAttendance && (
                             <>
                                 {/* PDF Export */}
-                                <Button
+                                <AppButton
                                     variant="outline-danger"
                                     onClick={() => {
                                         const employeeId = attendanceReportData.employee_info.employee_id;
@@ -4026,11 +4027,11 @@ const HRDashboardPage = () => {
                                 >
                                     <IconifyIcon icon="solar:file-text-broken" className="me-1" />
                                     Export PDF
-                                </Button>
+                                </AppButton>
 
                                 {/* Excel Export */}
                                 {uiPermissions.canExcelExport && (
-                                    <Button
+                                    <AppButton
                                         variant="outline-success"
                                         onClick={() => {
                                             const employeeId = attendanceReportData.employee_info.employee_id;
@@ -4041,14 +4042,14 @@ const HRDashboardPage = () => {
                                     >
                                         <IconifyIcon icon="solar:file-excel-broken" className="me-1" />
                                         Export Excel
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </>
                         )}
 
                         {/* Refresh Button */}
                         {attendanceReportData && uiPermissions.canViewAttendance && (
-                            <Button
+                            <AppButton
                                 variant="outline-primary"
                                 onClick={() => {
                                     const employeeId = attendanceReportData.employee_info.employee_id;
@@ -4065,7 +4066,7 @@ const HRDashboardPage = () => {
                             >
                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                 Refresh Data
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -4139,17 +4140,17 @@ const HRDashboardPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCompanyAttendanceExportModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowCompanyAttendanceExportModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={exportCompanyAttendanceReport}
                             disabled={attendanceExportLoading}
                         >
                             <IconifyIcon icon="solar:file-text-broken" className="me-2" />
                             Export {attendanceExportType === 'daily' ? 'Daily' : attendanceExportType === 'monthly-summarized' ? 'Monthly Summarized' : 'Monthly Calendar'} PDF
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -4258,9 +4259,9 @@ const HRDashboardPage = () => {
                     </Modal.Body>
 
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowHolidaysModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowHolidaysModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

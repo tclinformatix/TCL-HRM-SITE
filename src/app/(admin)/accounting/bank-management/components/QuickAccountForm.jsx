@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Form, Row, Col, Alert } from 'react-bootstrap'
+import { Form, Row, Col, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AssetAccountPicker from './AssetAccountPicker'
 import { accountApi } from '../../chart-of-accounts/utils/accountApi'
@@ -71,9 +72,9 @@ const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
         <span className="fw-semibold d-inline-flex align-items-center gap-1">
           <IconifyIcon icon="solar:add-square-broken" className="text-primary" /> New Cash / Ledger Account
         </span>
-        <Button variant="link" size="sm" className="text-muted p-0" onClick={onCancel} title="Cancel">
+        <AppButton variant="link" size="sm" className="text-muted p-0" onClick={onCancel} title="Cancel">
           <IconifyIcon icon="solar:close-circle-broken" />
-        </Button>
+        </AppButton>
       </div>
 
       {error && <Alert variant="danger" className="py-2">{error}</Alert>}
@@ -123,12 +124,12 @@ const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
       </Row>
 
       <div className="d-flex justify-content-end gap-2 mt-3">
-        <Button variant="light" size="sm" type="button" onClick={onCancel} disabled={submitting} className="d-inline-flex align-items-center gap-1">
+        <AppButton variant="light" size="sm" type="button" onClick={onCancel} disabled={submitting} className="d-inline-flex align-items-center gap-1">
           <IconifyIcon icon="solar:close-circle-broken" className="fs-14" /> Cancel
-        </Button>
-        <Button variant="primary" size="sm" type="button" onClick={handleCreate} disabled={!canSubmit} className="d-inline-flex align-items-center gap-1">
+        </AppButton>
+        <AppButton variant="primary" size="sm" type="button" onClick={handleCreate} disabled={!canSubmit} className="d-inline-flex align-items-center gap-1">
           <IconifyIcon icon="solar:diskette-broken" className="fs-14" /> {submitting ? 'Creating…' : 'Create & Select'}
-        </Button>
+        </AppButton>
       </div>
     </div>
   )

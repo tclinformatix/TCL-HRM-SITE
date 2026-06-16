@@ -2,24 +2,8 @@
 
 import PageTitle from '@/components/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import {
-  Button,
-  Card,
-  CardBody,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-  Col,
-  Row,
-  Form,
-  Modal,
-  InputGroup,
-  Alert,
-  Badge,
-  Spinner,
-  ProgressBar,
-  Nav,
-} from 'react-bootstrap'
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, ProgressBar, Nav } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import BaseURL from '@/components/BaseURL'
 import { usePagePermissions } from '@/hooks/usePermissions'
@@ -688,7 +672,7 @@ const MyLoanRequestPage = () => {
                   </CardTitle>
                   <div className="d-flex gap-2">
                     {uiPermissions.canCreate && (
-                      <Button variant="primary" onClick={handleRequestClick} disabled={eligibilityLoading}>
+                      <AppButton variant="primary" onClick={handleRequestClick} disabled={eligibilityLoading}>
                         {eligibilityLoading ? (
                           <>
                             <Spinner animation="border" size="sm" className="me-1" />
@@ -700,7 +684,7 @@ const MyLoanRequestPage = () => {
                             Request Loan
                           </>
                         )}
-                      </Button>
+                      </AppButton>
                     )}
                   </div>
                 </div>
@@ -763,10 +747,10 @@ const MyLoanRequestPage = () => {
                   <Col md={2}>
                     <Form.Group>
                       <Form.Label>&nbsp;</Form.Label>
-                      <Button variant="outline-secondary" className="w-100" onClick={clearFilters} disabled={!searchTerm && !statusFilter}>
+                      <AppButton variant="outline-secondary" className="w-100" onClick={clearFilters} disabled={!searchTerm && !statusFilter}>
                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                         Clear
-                      </Button>
+                      </AppButton>
                     </Form.Group>
                   </Col>
                 </Row>
@@ -933,14 +917,14 @@ const MyLoanRequestPage = () => {
                           : "You haven't requested any loans yet"}
                     </p>
                     {currentData.length === 0 && (activeTab === 'pending-requests' ? pendingRequests.length : myLoans.length) > 0 ? (
-                      <Button variant="outline-primary" onClick={clearFilters}>
+                      <AppButton variant="outline-primary" onClick={clearFilters}>
                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                         Clear Filters
-                      </Button>
+                      </AppButton>
                     ) : (
                       <>
                         {uiPermissions.canCreate && (
-                          <Button variant="primary" onClick={handleRequestClick} disabled={eligibilityLoading}>
+                          <AppButton variant="primary" onClick={handleRequestClick} disabled={eligibilityLoading}>
                             {eligibilityLoading ? (
                               <>
                                 <Spinner animation="border" size="sm" className="me-1" />
@@ -952,7 +936,7 @@ const MyLoanRequestPage = () => {
                                 Request Loan
                               </>
                             )}
-                          </Button>
+                          </AppButton>
                         )}
                       </>
                     )}
@@ -1024,20 +1008,20 @@ const MyLoanRequestPage = () => {
                             <td>{getStatusBadge(loan.status)}</td>
                             <td>
                               <div className="d-flex gap-1 flex-wrap">
-                                <Button variant="soft-primary" onClick={() => handleViewClick(loan)} title="View loan details">
+                                <AppButton variant="soft-primary" onClick={() => handleViewClick(loan)} title="View loan details">
                                   <IconifyIcon icon="solar:eye-broken" />
-                                </Button>
+                                </AppButton>
 
                                 {loan.status === 'PENDING' && uiPermissions.canUpdate && (
-                                  <Button variant="soft-info" onClick={() => handleEditClick(loan)} title="Edit request">
+                                  <AppButton variant="soft-info" onClick={() => handleEditClick(loan)} title="Edit request">
                                     <IconifyIcon icon="solar:pen-2-broken" />
-                                  </Button>
+                                  </AppButton>
                                 )}
 
                                 {loan.status === 'PENDING' && uiPermissions.canDelete && (
-                                  <Button variant="soft-danger" onClick={() => handleCancelClick(loan)} title="Cancel request">
+                                  <AppButton variant="soft-danger" onClick={() => handleCancelClick(loan)} title="Cancel request">
                                     <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                  </Button>
+                                  </AppButton>
                                 )}
                               </div>
                             </td>
@@ -1059,9 +1043,9 @@ const MyLoanRequestPage = () => {
                     <nav aria-label="Page navigation">
                       <ul className="pagination justify-content-end mb-0">
                         <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                          <Button className="page-link" variant="link" onClick={() => setCurrentPage(currentPage - 1)} disabled={currentPage === 1}>
+                          <AppButton className="page-link" variant="link" onClick={() => setCurrentPage(currentPage - 1)} disabled={currentPage === 1}>
                             Previous
-                          </Button>
+                          </AppButton>
                         </li>
 
                         {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1078,21 +1062,21 @@ const MyLoanRequestPage = () => {
 
                           return (
                             <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                              <Button className="page-link" variant="link" onClick={() => setCurrentPage(pageNum)}>
+                              <AppButton className="page-link" variant="link" onClick={() => setCurrentPage(pageNum)}>
                                 {pageNum}
-                              </Button>
+                              </AppButton>
                             </li>
                           )
                         })}
 
                         <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                          <Button
+                          <AppButton
                             className="page-link"
                             variant="link"
                             onClick={() => setCurrentPage(currentPage + 1)}
                             disabled={currentPage === totalPages}>
                             Next
-                          </Button>
+                          </AppButton>
                         </li>
                       </ul>
                     </nav>
@@ -1288,10 +1272,10 @@ const MyLoanRequestPage = () => {
             </Row>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowRequestModal(false)} disabled={submitLoading}>
+            <AppButton variant="secondary" onClick={() => setShowRequestModal(false)} disabled={submitLoading}>
               Cancel
-            </Button>
-            <Button variant="primary" onClick={handleRequestSubmit} disabled={submitLoading || !formData.loan_type}>
+            </AppButton>
+            <AppButton variant="primary" onClick={handleRequestSubmit} disabled={submitLoading || !formData.loan_type}>
               {submitLoading ? (
                 <>
                   <Spinner animation="border" className="me-2" />
@@ -1303,7 +1287,7 @@ const MyLoanRequestPage = () => {
                   Submit Request
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -1459,10 +1443,10 @@ const MyLoanRequestPage = () => {
             </Row>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+            <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
               Cancel
-            </Button>
-            <Button variant="primary" onClick={handleEditSubmit} disabled={submitLoading}>
+            </AppButton>
+            <AppButton variant="primary" onClick={handleEditSubmit} disabled={submitLoading}>
               {submitLoading ? (
                 <>
                   <Spinner animation="border" className="me-2" />
@@ -1474,7 +1458,7 @@ const MyLoanRequestPage = () => {
                   Update Request
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -1770,9 +1754,9 @@ const MyLoanRequestPage = () => {
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+            <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
               Close
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -1816,10 +1800,10 @@ const MyLoanRequestPage = () => {
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowCancelModal(false)}>
+            <AppButton variant="secondary" onClick={() => setShowCancelModal(false)}>
               Keep Request
-            </Button>
-            <Button variant="danger" onClick={handleCancelConfirm} disabled={submitLoading}>
+            </AppButton>
+            <AppButton variant="danger" onClick={handleCancelConfirm} disabled={submitLoading}>
               {submitLoading ? (
                 <>
                   <Spinner animation="border" className="me-2" />
@@ -1831,7 +1815,7 @@ const MyLoanRequestPage = () => {
                   Cancel Request
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 

@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Button, Card, CardBody, CardHeader, Col, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Row, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -167,10 +168,10 @@ const AllAssetRequestDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/all-asset-requests')}>
+                <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/all-asset-requests')}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
-                </Button>
+                </AppButton>
                 <div>
                   <h5 className="mb-0">{request?.request_code || (request?.id ? `#${request.id}` : 'Asset Request')}</h5>
                   <Badge bg={getStatusBadgeVariant(request?.status)} className="mt-1">
@@ -181,18 +182,18 @@ const AllAssetRequestDetailsPage = () => {
 
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {canAssign && request?.status === 'APPROVED' && (
-                  <Button variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={assignModal.show}>
+                  <AppButton variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={assignModal.show}>
                     <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
                     Assign Asset
-                  </Button>
+                  </AppButton>
                 )}
 
 
 
-                <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
+                <AppButton variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
                   <IconifyIcon icon="solar:history-broken" className="me-1" />
                   History
-                </Button>
+                </AppButton>
               </div>
             </div>
           </Col>
@@ -312,7 +313,7 @@ const AllAssetRequestDetailsPage = () => {
                   <CardHeader className="py-2 bg-primary bg-opacity-10 d-flex align-items-center justify-content-between">
                     <h6 className="mb-0 text-primary">Assignment Details</h6>
                     {request?.can_remove_assignment && can.removeAssignment && (
-                      <Button
+                      <AppButton
                         variant="link"
                         size="sm"
                         className="p-0 text-danger text-decoration-none d-inline-flex align-items-center"
@@ -324,7 +325,7 @@ const AllAssetRequestDetailsPage = () => {
                           <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
                         )}
                         Remove
-                      </Button>
+                      </AppButton>
                     )}
                   </CardHeader>
                   <CardBody>

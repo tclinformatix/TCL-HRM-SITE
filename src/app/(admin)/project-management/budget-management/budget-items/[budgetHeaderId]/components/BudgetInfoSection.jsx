@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, Card, CardBody, CardHeader, Col, Collapse, Row, Table } from 'react-bootstrap';
+import { Badge, Card, CardBody, CardHeader, Col, Collapse, Row, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon        from '@/components/wrappers/IconifyIcon';
 import { useModal }       from '@/hooks/useModalView';
 import { boqBudgetingApi } from '../../../utils/budgetApi';
@@ -67,10 +68,10 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
                         <div className="d-flex gap-2">
 
                             {uiPermissions.canUpdate && isEditable && (
-                                <Button variant="soft-warning" size="sm"
+                                <AppButton variant="soft-warning" size="sm"
                                     onClick={() => { setModalError(''); editModal.show(); }}>
                                     <IconifyIcon icon="solar:pen-2-broken" className="me-1" /> Edit
-                                </Button>
+                                </AppButton>
                             )}
                         </div>
                     </div>

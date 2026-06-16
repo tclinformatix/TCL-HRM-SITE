@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Modal, Button, Form, Row, Col, Alert } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { BANK_STATUS_OPTIONS } from '../utils/helper'
 
@@ -74,12 +75,12 @@ const BankModal = ({ show, mode = 'create', bank, companyId, onHide, onSave, sub
           </Row>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="light" onClick={onHide} disabled={submitting} className="d-inline-flex align-items-center gap-1">
+          <AppButton variant="light" onClick={onHide} disabled={submitting} className="d-inline-flex align-items-center gap-1">
             <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Cancel
-          </Button>
-          <Button type="submit" variant="primary" disabled={submitting || !form.name || !form.short_name} className="d-inline-flex align-items-center gap-1">
+          </AppButton>
+          <AppButton type="submit" variant="primary" disabled={submitting || !form.name || !form.short_name} className="d-inline-flex align-items-center gap-1">
             <IconifyIcon icon="solar:diskette-broken" className="fs-16" /> {submitting ? 'Saving…' : mode === 'edit' ? 'Save Changes' : 'Create Bank'}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

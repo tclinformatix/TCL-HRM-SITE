@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Button, Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
+import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 
@@ -115,13 +116,13 @@ const AssetAssignModal = ({
           </Row>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="light" onClick={onHide} disabled={submitting}>
+          <AppButton variant="light" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={submitting || !formData.asset || !formData.location}>
+          </AppButton>
+          <AppButton variant="primary" type="submit" disabled={submitting || !formData.asset || !formData.location}>
             {submitting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
             Process Assignment
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

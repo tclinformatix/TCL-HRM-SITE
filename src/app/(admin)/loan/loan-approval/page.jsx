@@ -3,10 +3,8 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -548,9 +546,9 @@ const LoanApprovalPage = () => {
                         <Alert variant="warning" className="text-center">
                             <h4>Approval Not Found</h4>
                             <p>The requested approval could not be found.</p>
-                            <Button variant="primary" onClick={() => router.push('/loan/loan-approval')}>
+                            <AppButton variant="primary" onClick={() => router.push('/loan/loan-approval')}>
                                 Back to All Approvals
-                            </Button>
+                            </AppButton>
                         </Alert>
                     </div>
                 </PageAccessGuard>
@@ -575,10 +573,10 @@ const LoanApprovalPage = () => {
 
                     <Row className="mb-3">
                         <Col>
-                            <Button variant="secondary" onClick={() => router.push('/loan/loan-approval')}>
+                            <AppButton variant="secondary" onClick={() => router.push('/loan/loan-approval')}>
                                 <IconifyIcon icon="solar:arrow-left-line-duotone" className="me-2" />
                                 Back to All Approvals
-                            </Button>
+                            </AppButton>
                         </Col>
                     </Row>
 
@@ -727,33 +725,33 @@ const LoanApprovalPage = () => {
                                 <Col className="d-flex gap-2 justify-content-end">
                                     {/* Edit Button */}
                                     {(approvalPermissions[singleApprovalData.id]?.canUpdate || approvalPermissions[singleApprovalData.id]?.canOverride) && (
-                                        <Button
+                                        <AppButton
                                             variant="info"
                                             onClick={() => handleEditAction(singleApprovalData)}
                                         >
                                             <IconifyIcon icon="solar:pen-bold-duotone" className="me-2" />
                                             Edit
-                                        </Button>
+                                        </AppButton>
                                     )}
 
                                     {/* Normal Approve/Reject */}
                                     {uiPermissions.canApprove && approvalPermissions[singleApprovalData.id]?.canApproveReject && singleApprovalData.status === 'Pending' && (
-                                        <Button
+                                        <AppButton
                                             variant="success"
                                             onClick={() => handleApprovalAction(singleApprovalData, 'approve')}
                                         >
                                             <IconifyIcon icon="solar:check-circle-bold-duotone" className="me-2" />
                                             Approve
-                                        </Button>
+                                        </AppButton>
                                     )}
                                     {uiPermissions.canReject && approvalPermissions[singleApprovalData.id]?.canApproveReject && singleApprovalData.status === 'Pending' && (
-                                        <Button
+                                        <AppButton
                                             variant="danger"
                                             onClick={() => handleApprovalAction(singleApprovalData, 'reject')}
                                         >
                                             <IconifyIcon icon="solar:close-circle-bold-duotone" className="me-2" />
                                             Reject
-                                        </Button>
+                                        </AppButton>
                                     )}
 
                                     {/* Override Buttons */}
@@ -763,22 +761,22 @@ const LoanApprovalPage = () => {
                                             return (
                                                 <>
                                                     {currentStatus !== 'APPROVED' && (
-                                                        <Button
+                                                        <AppButton
                                                             variant="warning"
                                                             onClick={() => handleOverrideAction(singleApprovalData, 'approve')}
                                                         >
                                                             <IconifyIcon icon="solar:shield-check-bold-duotone" className="me-2" />
                                                             Override Approve
-                                                        </Button>
+                                                        </AppButton>
                                                     )}
                                                     {currentStatus !== 'REJECTED' && (
-                                                        <Button
+                                                        <AppButton
                                                             variant="outline-danger"
                                                             onClick={() => handleOverrideAction(singleApprovalData, 'reject')}
                                                         >
                                                             <IconifyIcon icon="solar:shield-warning-bold-duotone" className="me-2" />
                                                             Override Reject
-                                                        </Button>
+                                                        </AppButton>
                                                     )}
                                                 </>
                                             );
@@ -894,7 +892,7 @@ const LoanApprovalPage = () => {
 
                                     {/* Reset Button */}
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             size="sm"
                                             variant="outline-secondary"
                                             className="w-100"
@@ -905,7 +903,7 @@ const LoanApprovalPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-linear" className="me-1" />
                                             Reset
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
                             </Col>
@@ -963,25 +961,25 @@ const LoanApprovalPage = () => {
                                                 <td>
                                                     <div className="d-flex gap-1 flex-wrap">
                                                         {/* View Details Button */}
-                                                        <Button
+                                                        <AppButton
                                                             size="sm"
                                                             variant="outline-primary"
                                                             onClick={() => handleViewDetails(approval)}
                                                             title="View Details"
                                                         >
                                                             <IconifyIcon icon="solar:eye-linear" />
-                                                        </Button>
+                                                        </AppButton>
 
                                                         {/* Edit Button */}
                                                         {(approvalPermissions[approval.id]?.canUpdate || approvalPermissions[approval.id]?.canOverride) && (
-                                                            <Button
+                                                            <AppButton
                                                                 size="sm"
                                                                 variant="outline-info"
                                                                 onClick={() => handleEditAction(approval)}
                                                                 title="Edit"
                                                             >
                                                                 <IconifyIcon icon="solar:pen-linear" />
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
 
                                                         {/* Approve Button */}
@@ -989,14 +987,14 @@ const LoanApprovalPage = () => {
                                                             approvalPermissions[approval.id]?.canApproveReject &&
                                                             approval.status === 'Pending' && 
                                                             approval.status_display === 'Pending' && (
-                                                                <Button
+                                                                <AppButton
                                                                     size="sm"
                                                                     variant="outline-success"
                                                                     onClick={() => handleApprovalAction(approval, 'approve')}
                                                                     title="Approve"
                                                                 >
                                                                     <IconifyIcon icon="solar:check-circle-linear" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
 
                                                         {/* Reject Button */}
@@ -1004,14 +1002,14 @@ const LoanApprovalPage = () => {
                                                             approvalPermissions[approval.id]?.canApproveReject &&
                                                             approval.status === 'Pending' && 
                                                             approval.status_display === 'Pending' && (
-                                                                <Button
+                                                                <AppButton
                                                                     size="sm"
                                                                     variant="outline-danger"
                                                                     onClick={() => handleApprovalAction(approval, 'reject')}
                                                                     title="Reject"
                                                                 >
                                                                     <IconifyIcon icon="solar:close-circle-linear" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
 
                                                         {/* Override Buttons */}
@@ -1021,24 +1019,24 @@ const LoanApprovalPage = () => {
                                                                 return (
                                                                     <>
                                                                         {currentStatus !== 'APPROVED' && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 size="sm"
                                                                                 variant="outline-success"
                                                                                 onClick={() => handleOverrideAction(approval, 'approve')}
                                                                                 title="Override: Approve"
                                                                             >
                                                                                 <IconifyIcon icon="solar:shield-check-linear" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                         {currentStatus !== 'REJECTED' && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 size="sm"
                                                                                 variant="outline-danger"
                                                                                 onClick={() => handleOverrideAction(approval, 'reject')}
                                                                                 title="Override: Reject"
                                                                             >
                                                                                 <IconifyIcon icon="solar:shield-warning-linear" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                     </>
                                                                 );
@@ -1071,14 +1069,14 @@ const LoanApprovalPage = () => {
                                 </Col>
                                 <Col md={6}>
                                     <div className="d-flex justify-content-end gap-2">
-                                        <Button
+                                        <AppButton
                                             size="sm"
                                             variant="outline-primary"
                                             disabled={currentPage === 1}
                                             onClick={() => setCurrentPage(prev => prev - 1)}
                                         >
                                             Previous
-                                        </Button>
+                                        </AppButton>
                                         {[...Array(Math.min(5, totalPages))].map((_, idx) => {
                                             let pageNum;
                                             if (totalPages <= 5) {
@@ -1091,24 +1089,24 @@ const LoanApprovalPage = () => {
                                                 pageNum = currentPage - 2 + idx;
                                             }
                                             return (
-                                                <Button
+                                                <AppButton
                                                     key={pageNum}
                                                     size="sm"
                                                     variant={currentPage === pageNum ? 'primary' : 'outline-primary'}
                                                     onClick={() => setCurrentPage(pageNum)}
                                                 >
                                                     {pageNum}
-                                                </Button>
+                                                </AppButton>
                                             );
                                         })}
-                                        <Button
+                                        <AppButton
                                             size="sm"
                                             variant="outline-primary"
                                             disabled={currentPage === totalPages}
                                             onClick={() => setCurrentPage(prev => prev + 1)}
                                         >
                                             Next
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 </Col>
                             </Row>

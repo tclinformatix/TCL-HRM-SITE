@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Alert, Row, Col, Badge } from 'react-bootstrap';
+import { Modal, Form, Alert, Row, Col, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 // ─── Status options (reused from WorksSection) ────────────────────────────────
@@ -201,10 +202,10 @@ const WorkModal = ({
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
                         Cancel
-                    </Button>
-                    <Button
+                    </AppButton>
+                    <AppButton
                         variant="primary" type="submit"
                         disabled={submitting || !formData.project_work_name.trim()}
                     >
@@ -212,7 +213,7 @@ const WorkModal = ({
                             ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Saving…</>
                             : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />{isEdit ? 'Save Changes' : 'Add Work'}</>
                         }
-                    </Button>
+                    </AppButton>
                 </Modal.Footer>
             </Form>
         </Modal>

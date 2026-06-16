@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Alert, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap';
+import { Alert, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 /**
  * CreateSignatoryModal Component
@@ -142,14 +143,14 @@ const CreateSignatoryModal = ({
                 </Form>
             </Modal.Body>
             <Modal.Footer>
-                <Button 
+                <AppButton 
                     variant="secondary" 
                     onClick={() => setShowCreateModal(false)} 
                     disabled={submitting}
                 >
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="primary"
                     onClick={createSignatoryLayer}
                     disabled={
@@ -170,7 +171,7 @@ const CreateSignatoryModal = ({
                             Create Layer
                         </>
                     )}
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );

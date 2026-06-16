@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, ListGroup, Form, Modal, Spinner, Table } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Badge, ListGroup, Form, Modal, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import PageTitle from '@/components/PageTitle';
@@ -1120,7 +1121,7 @@ import Image from 'next/image';
             </div>
           </Modal.Body>
           <Modal.Footer>
-            <Button
+            <AppButton
               variant="outline-secondary"
               onClick={() => {
                 setShowMonthYearPicker(false);
@@ -1132,15 +1133,15 @@ import Image from 'next/image';
             >
               <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
               Cancel
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant="primary"
               onClick={applyFilters}
               disabled={calendarLoading}
             >
               <IconifyIcon icon={calendarLoading ? "solar:refresh-broken" : "solar:check-circle-broken"} className="me-1" />
               {calendarLoading ? 'Loading Calendar...' : 'Apply Changes'}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
       </CardBody>
@@ -2163,10 +2164,10 @@ import Image from 'next/image';
           </Row>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowEmployeeModal(false)}>
+          <AppButton variant="secondary" onClick={() => setShowEmployeeModal(false)}>
             <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
             Close
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Modal>
     );
@@ -2524,10 +2525,10 @@ import Image from 'next/image';
         <Alert variant="danger" className="m-4">
           <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
           {userError || 'Error loading dashboard data'}
-          <Button variant="outline-danger" size="sm" className="ms-2" onClick={handleRetry}>
+          <AppButton variant="outline-danger" size="sm" className="ms-2" onClick={handleRetry}>
             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
             Try Again
-          </Button>
+          </AppButton>
         </Alert>
       </>
     );
@@ -2592,7 +2593,7 @@ import Image from 'next/image';
               </Col>
               <Col md={2}>
                 <div className="d-grid">
-                  <Button
+                  <AppButton
                     variant="outline-warning"
                     size="sm"
                     onClick={handlePayrollExportModalOpen}
@@ -2600,7 +2601,7 @@ import Image from 'next/image';
                   >
                     <IconifyIcon icon="solar:document-broken" className="me-1" />
                     {payrollExportLoading ? 'Exporting...' : 'Export Payroll Statement'}
-                  </Button>
+                  </AppButton>
                 </div>
               </Col>
             </Row>
@@ -2672,10 +2673,10 @@ import Image from 'next/image';
                   </CardTitle>
                 </div>
                 {error && (
-                  <Button variant="outline-primary" size="sm" onClick={handleRetry}>
+                  <AppButton variant="outline-primary" size="sm" onClick={handleRetry}>
                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                     Retry
-                  </Button>
+                  </AppButton>
                 )}
               </CardHeader>
               <CardBody>
@@ -2707,7 +2708,7 @@ import Image from 'next/image';
                   <IconifyIcon icon="solar:calendar-date-broken" className="me-2" />
                   Calendar
                 </CardTitle>
-                <Button
+                <AppButton
                   variant="outline-primary"
                   size="sm"
                   onClick={() => fetchEmployeeCalendarWithFilters()}
@@ -2715,7 +2716,7 @@ import Image from 'next/image';
                 >
                   <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                   {calendarLoading ? 'Loading...' : 'Refresh'}
-                </Button>
+                </AppButton>
               </CardHeader>
               <CardBody>
                 {calendarLoading ? (
@@ -2853,9 +2854,9 @@ import Image from 'next/image';
             </div>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowReportSelectionModal(false)}>
+            <AppButton variant="secondary" onClick={() => setShowReportSelectionModal(false)}>
               Cancel
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -2883,9 +2884,9 @@ import Image from 'next/image';
                 <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
                 <h5 className="text-danger">Error Loading Report</h5>
                 <p className="text-muted mb-3">{reportError}</p>
-                <Button variant="outline-primary" onClick={() => setShowEmployeeReportModal(false)}>
+                <AppButton variant="outline-primary" onClick={() => setShowEmployeeReportModal(false)}>
                   Close
-                </Button>
+                </AppButton>
               </div>
             ) : reportData ? (
               <div>
@@ -3180,17 +3181,17 @@ import Image from 'next/image';
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => {
+            <AppButton variant="secondary" onClick={() => {
               setShowEmployeeReportModal(false);
               setReportData(null);
               setReportError(null);
             }}>
               Close
-            </Button>
+            </AppButton>
 
             {/* Refresh Button */}
             {reportData && profileData?.employee_id && (
-              <Button
+              <AppButton
                 variant="outline-primary"
                 onClick={() => {
                   const currentDate = new Date().toISOString().split('T')[0];
@@ -3206,7 +3207,7 @@ import Image from 'next/image';
               >
                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                 Refresh Data
-              </Button>
+              </AppButton>
             )}
           </Modal.Footer>
         </Modal>
@@ -3377,10 +3378,10 @@ import Image from 'next/image';
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={handlePayrollExportModalClose}>
+            <AppButton variant="secondary" onClick={handlePayrollExportModalClose}>
               Cancel
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant="primary"
               onClick={handlePayrollExportDownload}
               disabled={
@@ -3402,7 +3403,7 @@ import Image from 'next/image';
                   Export Statement
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 

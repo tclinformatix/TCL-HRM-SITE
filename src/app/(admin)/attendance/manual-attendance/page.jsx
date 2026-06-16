@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -1339,7 +1337,7 @@ const ManualAttendancePage = () => {
                                                                     </a>
                                                                 </div>
                                                             )}
-                                                            <Button
+                                                            <AppButton
                                                                 variant={`outline-${getStatusColor(employee.status)}`}
                                                                 size="sm"
                                                                 onClick={() => handleStatusCycle(employee.employee_id)}
@@ -1348,7 +1346,7 @@ const ManualAttendancePage = () => {
                                                                 title={uiPermissions.isReadOnly ? "Read-only access" : "Click to cycle status"}
                                                             >
                                                                 {employee.status}
-                                                            </Button>
+                                                            </AppButton>
                                                         </td>
 
                                                         {/* NEW: Leave Type Selection Column - conditionally render */}
@@ -1454,18 +1452,18 @@ const ManualAttendancePage = () => {
                                                                             }
                                                                         </small>
                                                                         {employee.manually_attendance_notes.length > 15 && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="link"
                                                                                 size="sm"
                                                                                 className="p-0 ms-1 text-decoration-none"
                                                                                 onClick={() => handleNotesView(employee.manually_attendance_notes)}
                                                                             >
                                                                                 <small>View More</small>
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                         <br />
                                                                         {!uiPermissions.isReadOnly && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="link"
                                                                                 size="sm"
                                                                                 className="p-0 text-decoration-none"
@@ -1476,7 +1474,7 @@ const ManualAttendancePage = () => {
                                                                                     <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                                                                     Edit
                                                                                 </small>
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                     </div>
                                                                 ) : (
@@ -1484,7 +1482,7 @@ const ManualAttendancePage = () => {
                                                                         <small className="text-muted">No remarks</small>
                                                                         <br />
                                                                         {!uiPermissions.isReadOnly && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="link"
                                                                                 size="sm"
                                                                                 className="p-0 text-decoration-none"
@@ -1495,7 +1493,7 @@ const ManualAttendancePage = () => {
                                                                                     <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                                                                     Add Remarks
                                                                                 </small>
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                     </div>
                                                                 )}
@@ -1537,20 +1535,20 @@ const ManualAttendancePage = () => {
                                     </div>
                                     <div className="d-flex gap-2">
                                         {hasChanges && uiPermissions.canManage && (
-                                            <Button
+                                            <AppButton
                                                 variant="outline-secondary"
                                                 onClick={handleCancel}
                                                 disabled={submitting}
                                             >
                                                 <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                                                 Cancel Changes
-                                            </Button>
+                                            </AppButton>
                                         )}
 
                                         {/* PERMISSIONS: Only show save button if user can manage */}
                                         {((operationMode === 'create' && uiPermissions.canCreate) ||
                                             (operationMode === 'update' && uiPermissions.canUpdate)) && (
-                                                <Button
+                                                <AppButton
                                                     variant="primary"
                                                     onClick={createManualAttendance}
                                                     disabled={submitting || allFilteredRecords.length === 0}
@@ -1566,7 +1564,7 @@ const ManualAttendancePage = () => {
                                                             {operationMode === 'create' ? 'Create Attendance' : 'Update Attendance'}
                                                         </>
                                                     )}
-                                                </Button>
+                                                </AppButton>
                                             )}
                                     </div>
                                 </div>
@@ -1593,9 +1591,9 @@ const ManualAttendancePage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowNotesModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1626,10 +1624,10 @@ const ManualAttendancePage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleNotesCancel} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleNotesCancel} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleNotesSave}
                             disabled={submitting || uiPermissions.isReadOnly}
@@ -1645,7 +1643,7 @@ const ManualAttendancePage = () => {
                                     Save Remarks
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
                 {/* Error Response Modal */}
@@ -1681,9 +1679,9 @@ const ManualAttendancePage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowErrorModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowErrorModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

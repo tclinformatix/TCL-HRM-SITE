@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Badge, Button, Card, CardBody, Form, InputGroup, Spinner, Dropdown } from 'react-bootstrap'
+import { Badge, Card, CardBody, Form, InputGroup, Spinner, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmt } from '../../../requisition-list/utils/helper'
 
@@ -86,9 +87,9 @@ const DataRow = ({
         </div>
 
         {canViewRequisitionList && (
-          <Button variant="soft-info" size="sm" title="Item Requisition History" onClick={() => onItemHistory(item)}>
+          <AppButton variant="soft-info" size="sm" title="Item Requisition History" onClick={() => onItemHistory(item)}>
             <IconifyIcon icon="solar:info-circle-broken" className="fs-16" />
-          </Button>
+          </AppButton>
         )}
       </div>
     </td>
@@ -128,7 +129,7 @@ const DataRow = ({
       <div className="d-flex gap-1 justify-content-center">
         {canEdit && (
           <>
-            <Button
+            <AppButton
               variant="soft-primary"
               size="sm"
               title="Edit"
@@ -136,8 +137,8 @@ const DataRow = ({
               className="d-inline-flex align-items-center justify-content-center"
               style={{ width: 32, height: 32, padding: 0 }}>
               <IconifyIcon icon="solar:pen-2-broken" className="fs-18" />
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant="soft-danger"
               size="sm"
               title="Delete"
@@ -145,11 +146,11 @@ const DataRow = ({
               className="d-inline-flex align-items-center justify-content-center"
               style={{ width: 32, height: 32, padding: 0 }}>
               <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-18" />
-            </Button>
+            </AppButton>
           </>
         )}
         {canAuditView && (
-          <Button
+          <AppButton
             variant="soft-secondary"
             size="sm"
             title="History"
@@ -157,7 +158,7 @@ const DataRow = ({
             className="d-inline-flex align-items-center justify-content-center"
             style={{ width: 32, height: 32, padding: 0 }}>
             <IconifyIcon icon="solar:history-broken" className="fs-18" />
-          </Button>
+          </AppButton>
         )}
       </div>
     </td>
@@ -226,9 +227,9 @@ const LineItemsSection = ({
                 onChange={(e) => onSearchChange(e.target.value)}
               />
               {searchText && (
-                <Button variant="outline-secondary" onClick={onClearSearch}>
+                <AppButton variant="outline-secondary" onClick={onClearSearch}>
                   <IconifyIcon icon="solar:close-circle-broken" />
-                </Button>
+                </AppButton>
               )}
             </InputGroup>
 
@@ -258,31 +259,31 @@ const LineItemsSection = ({
                 )}
 
                 {canEdit && (
-                  <Button variant="primary" size="sm" onClick={onAddItem} style={{ whiteSpace: 'nowrap' }}>
+                  <AppButton variant="primary" size="sm" onClick={onAddItem} style={{ whiteSpace: 'nowrap' }}>
                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                     Add Item
-                  </Button>
+                  </AppButton>
                 )}
               </>
             ) : selectionMode === 'summary' ? (
               <>
-                <Button variant="outline-secondary" size="sm" onClick={() => setSelectionMode(null)} style={{ whiteSpace: 'nowrap' }}>
+                <AppButton variant="outline-secondary" size="sm" onClick={() => setSelectionMode(null)} style={{ whiteSpace: 'nowrap' }}>
                   Cancel Selection
-                </Button>
-                <Button variant="primary" size="sm" onClick={onOpenSummary} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
+                </AppButton>
+                <AppButton variant="primary" size="sm" onClick={onOpenSummary} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
                   <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                   Confirm Summary ({selectedLineIds.length})
-                </Button>
+                </AppButton>
               </>
             ) : selectionMode === 'po' ? (
               <>
-                <Button variant="outline-secondary" size="sm" onClick={() => setSelectionMode(null)} style={{ whiteSpace: 'nowrap' }}>
+                <AppButton variant="outline-secondary" size="sm" onClick={() => setSelectionMode(null)} style={{ whiteSpace: 'nowrap' }}>
                   Cancel Selection
-                </Button>
-                <Button variant="primary" size="sm" onClick={onOpenRaiseForPo} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
+                </AppButton>
+                <AppButton variant="primary" size="sm" onClick={onOpenRaiseForPo} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
                   <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                   Confirm Raise for PO ({selectedLineIds.length})
-                </Button>
+                </AppButton>
               </>
             ) : null}
           </div>
@@ -352,10 +353,10 @@ const LineItemsSection = ({
                     {searchText ? `No items match "${searchText}".` : 'No line items yet. Add an item to get started.'}
                     {canEdit && !searchText && (
                       <div className="mt-2">
-                        <Button variant="primary" size="sm" onClick={onAddItem}>
+                        <AppButton variant="primary" size="sm" onClick={onAddItem}>
                           <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                           Add Item
-                        </Button>
+                        </AppButton>
                       </div>
                     )}
                   </td>

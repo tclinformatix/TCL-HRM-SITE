@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Alert, Row, Col, Badge, Spinner, Table } from 'react-bootstrap';
+import { Modal, Form, Alert, Row, Col, Badge, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { projectTypeApi } from '../utils/projectTypeApi';
 import { useRouter } from 'next/navigation';
@@ -320,12 +321,12 @@ const ProjectTypeModal = ({
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
                         {isReadOnly ? 'Close' : 'Cancel'}
-                    </Button>
+                    </AppButton>
 
                     {!isReadOnly && (
-                        <Button
+                        <AppButton
                             variant="primary"
                             type="submit"
                             disabled={submitting || utilsLoading}
@@ -341,7 +342,7 @@ const ProjectTypeModal = ({
                                     {mode === 'create' ? 'Create Project Type' : 'Save Changes'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     )}
                 </Modal.Footer>
             </Form>

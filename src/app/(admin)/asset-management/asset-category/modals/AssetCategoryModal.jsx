@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Modal, Button, Form, Alert, Row, Col, Spinner } from 'react-bootstrap'
+import { Modal, Form, Alert, Row, Col, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useTimedState from '@/hooks/useTimedState'
 import { assetCategoryApi } from '../utils/assetCategoryApi'
@@ -324,11 +325,11 @@ const AssetCategoryModal = ({
           </Modal.Body>
 
           <Modal.Footer>
-            <Button variant="secondary" onClick={onHide} disabled={submitting}>
+            <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
               {isView ? 'Close' : 'Cancel'}
-            </Button>
+            </AppButton>
             {!isView && (
-              <Button variant="primary" type="submit" disabled={submitting}>
+              <AppButton variant="primary" type="submit" disabled={submitting}>
                 {submitting ? (
                   <>
                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
@@ -340,7 +341,7 @@ const AssetCategoryModal = ({
                     {isEdit ? 'Save Changes' : 'Create'}
                   </>
                 )}
-              </Button>
+              </AppButton>
             )}
           </Modal.Footer>
         </Form>
@@ -349,9 +350,9 @@ const AssetCategoryModal = ({
       {/* View mode footer when no form is shown (load error case) */}
       {!loading && loadError && (
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide}>
+          <AppButton variant="secondary" onClick={onHide}>
             Close
-          </Button>
+          </AppButton>
         </Modal.Footer>
       )}
     </Modal>

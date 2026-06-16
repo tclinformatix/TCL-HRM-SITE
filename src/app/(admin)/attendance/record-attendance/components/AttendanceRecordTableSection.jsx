@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { Card, CardHeader, CardTitle, CardBody, CardFooter, Spinner, Badge, Button, Dropdown, InputGroup, Form } from 'react-bootstrap'
+import { Card, CardHeader, CardTitle, CardBody, CardFooter, Spinner, Badge, Dropdown, InputGroup, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
@@ -66,31 +67,31 @@ const AttendanceRecordTableSection = ({
           <div className="d-flex gap-2 align-items-center flex-wrap">
             {/* ✅ PERMISSIONS: Protected Lock/Unlock Button */}
             {uiPermissions.canLockUnlockAttendance && (
-              <Button
+              <AppButton
                 variant={isAttendanceLocked ? 'outline-warning' : 'outline-danger'}
                 size="sm"
                 onClick={onLockClick}
                 disabled={!selectedCompany || !selectedDate || loadingStates.sync}>
                 <IconifyIcon icon={isAttendanceLocked ? 'solar:lock-unlocked-broken' : 'solar:lock-broken'} className="me-1" />
                 {isAttendanceLocked ? 'Unlock' : 'Lock'} Attendance
-              </Button>
+              </AppButton>
             )}
 
             {/* ✅ PERMISSIONS: Protected Sync Button */}
             {uiPermissions.canSync && (
-              <Button variant="outline-info" size="sm" onClick={onSyncClick} disabled={!selectedCompany || !selectedDate || loadingStates.sync}>
+              <AppButton variant="outline-info" size="sm" onClick={onSyncClick} disabled={!selectedCompany || !selectedDate || loadingStates.sync}>
                 {loadingStates.sync ? (
                   <Spinner animation="border" size="sm" className="me-1" />
                 ) : (
                   <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                 )}
                 Sync BioTime
-              </Button>
+              </AppButton>
             )}
 
             {/* ✅ PERMISSIONS: Protected Company Report Button */}
             {uiPermissions.canReport && (
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={onCompanyReportClick}
@@ -101,7 +102,7 @@ const AttendanceRecordTableSection = ({
                   <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
                 )}
                 Company Statistics
-              </Button>
+              </AppButton>
             )}
 
             {/* ✅ PERMISSIONS: Protected Export Button Dropdown */}
@@ -173,9 +174,9 @@ const AttendanceRecordTableSection = ({
                 style={{ height: '31px' }}
               />
               {searchInput && (
-                <Button variant="outline-secondary" onClick={() => setSearchInput('')} style={{ padding: '2px 6px', height: '31px', borderLeft: 0 }}>
+                <AppButton variant="outline-secondary" onClick={() => setSearchInput('')} style={{ padding: '2px 6px', height: '31px', borderLeft: 0 }}>
                   <IconifyIcon icon="solar:close-circle-broken" className="fs-14" />
-                </Button>
+                </AppButton>
               )}
             </InputGroup>
           </div>
@@ -203,10 +204,10 @@ const AttendanceRecordTableSection = ({
               {records.length === 0 && totalRecords > 0 ? 'Try adjusting your search criteria' : 'No records found for the selected date and filters'}
             </p>
             {!records.length && uiPermissions.canSync && (
-              <Button variant="primary" size="sm" onClick={onSyncClick} disabled={loadingStates.sync}>
+              <AppButton variant="primary" size="sm" onClick={onSyncClick} disabled={loadingStates.sync}>
                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                 Sync from BioTime
-              </Button>
+              </AppButton>
             )}
           </div>
         ) : (

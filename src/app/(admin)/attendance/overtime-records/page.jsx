@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -930,7 +931,7 @@ const OvertimeRecordPage = () => {
                 {singleRecordMode && !selectedPayPeriod && (
                     <Row className="mb-3">
                         <Col xl={12}>
-                            <Button
+                            <AppButton
                                 variant="outline-primary"
                                 onClick={() => {
                                     setSingleRecordMode(false);
@@ -941,7 +942,7 @@ const OvertimeRecordPage = () => {
                             >
                                 <IconifyIcon icon="solar:list-broken" className="me-1" />
                                 View All Records
-                            </Button>
+                            </AppButton>
                         </Col>
                     </Row>
                 )}
@@ -950,7 +951,7 @@ const OvertimeRecordPage = () => {
                 {selectedPayPeriod && (
                     <Row className="mb-3">
                         <Col xl={12}>
-                            <Button
+                            <AppButton
                                 variant="outline-primary"
                                 onClick={() => {
                                     setSelectedPayPeriod(null);
@@ -960,7 +961,7 @@ const OvertimeRecordPage = () => {
                             >
                                 <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                 Back to Pay Periods
-                            </Button>
+                            </AppButton>
                         </Col>
                     </Row>
                 )}
@@ -1106,10 +1107,10 @@ const OvertimeRecordPage = () => {
                                         </div>
                                         <div className="d-flex gap-2">
                                             {uiPermissions.canCreate && (
-                                                <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                                <AppButton variant="primary" size="sm" onClick={handleCreateClick}>
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Create Overtime Record
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </div>
                                     </div>
@@ -1172,7 +1173,7 @@ const OvertimeRecordPage = () => {
                                                             size="sm"
                                                         />
                                                         {employeeFilterSearch && (
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-secondary"
                                                                 size="sm"
                                                                 onClick={() => {
@@ -1183,7 +1184,7 @@ const OvertimeRecordPage = () => {
                                                                 style={{ padding: '0.25rem 0.5rem' }}
                                                             >
                                                                 <IconifyIcon icon="solar:close-circle-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                     </InputGroup>
 
@@ -1272,7 +1273,7 @@ const OvertimeRecordPage = () => {
                                                                         {employees.find(e => e.employee_id === employeeFilter)?.employee_full_name}
                                                                     </div>
                                                                 </div>
-                                                                <Button
+                                                                <AppButton
                                                                     variant="link"
                                                                     size="sm"
                                                                     className="text-danger p-0"
@@ -1283,7 +1284,7 @@ const OvertimeRecordPage = () => {
                                                                     style={{ fontSize: '14px' }}
                                                                 >
                                                                     <IconifyIcon icon="solar:close-circle-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                             </div>
                                                         </div>
                                                     )}
@@ -1319,7 +1320,7 @@ const OvertimeRecordPage = () => {
                                             </Col>
 
                                             <Col md={2}>
-                                                <Button
+                                                <AppButton
                                                     variant="outline-secondary"
                                                     className="w-100"
                                                     onClick={clearFilters}
@@ -1328,7 +1329,7 @@ const OvertimeRecordPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                     Clear
-                                                </Button>
+                                                </AppButton>
                                             </Col>
                                         </Row>
                                     )}
@@ -1367,7 +1368,7 @@ const OvertimeRecordPage = () => {
                                             </p>
 
                                             {singleRecordMode ? (
-                                                <Button variant="outline-primary" onClick={() => {
+                                                <AppButton variant="outline-primary" onClick={() => {
                                                     setSingleRecordMode(false);
                                                     setSingleRecordId(null);
                                                     router.push('/attendance/overtime-records');
@@ -1375,21 +1376,21 @@ const OvertimeRecordPage = () => {
                                                 }}>
                                                     <IconifyIcon icon="solar:list-broken" className="me-1" />
                                                     View All Records
-                                                </Button>
+                                                </AppButton>
                                             ) : (
                                                 <>
                                                     {filteredOvertimeRecords.length === 0 && overtimeRecords.filter(r => findPayPeriodIdByName(r.pay_period_name) === findPayPeriodIdByName(selectedPayPeriod.period_name)).length > 0 ? (
-                                                        <Button variant="outline-primary" onClick={clearFilters}>
+                                                        <AppButton variant="outline-primary" onClick={clearFilters}>
                                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                             Clear Filters
-                                                        </Button>
+                                                        </AppButton>
                                                     ) : (
                                                         <>
                                                             {uiPermissions.canCreate && (
-                                                                <Button variant="primary" onClick={handleCreateClick}>
+                                                                <AppButton variant="primary" onClick={handleCreateClick}>
                                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                                     Create Overtime Record
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                         </>
                                                     )}
@@ -1461,53 +1462,53 @@ const OvertimeRecordPage = () => {
                                                             </td>
                                                             <td>
                                                                 <div className="d-flex gap-1 flex-wrap align-items-center">
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="light"
                                                                         onClick={() => handleViewClick(record)}
                                                                         className="d-flex align-items-center"
                                                                         title="View record"
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                     {uiPermissions.canApprove && record.status === 'PENDING' && (
                                                                         <>
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="soft-success"
                                                                                 onClick={() => handleApproveClick(record)}
                                                                                 className="d-flex align-items-center"
                                                                                 title="Approve"
                                                                             >
                                                                                 <IconifyIcon icon="solar:check-circle-broken" />
-                                                                            </Button>
-                                                                            <Button
+                                                                            </AppButton>
+                                                                            <AppButton
                                                                                 variant="soft-danger"
                                                                                 onClick={() => handleRejectClick(record)}
                                                                                 className="d-flex align-items-center"
                                                                                 title="Reject"
                                                                             >
                                                                                 <IconifyIcon icon="solar:close-circle-broken" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         </>
                                                                     )}
                                                                     {uiPermissions.canUpdate && record.status !== 'PAID' && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             onClick={() => handleEditClick(record)}
                                                                             className="d-flex align-items-center"
                                                                             title="Edit record"
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-2-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {uiPermissions.canDelete && !['APPROVED', 'PAID'].includes(record.status) && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-danger"
                                                                             onClick={() => handleDeleteClick(record)}
                                                                             className="d-flex align-items-center"
                                                                             title="Delete record"
                                                                         >
                                                                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -1529,14 +1530,14 @@ const OvertimeRecordPage = () => {
                                             <nav aria-label="Page navigation">
                                                 <ul className="pagination justify-content-end mb-0">
                                                     <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                        <Button
+                                                        <AppButton
                                                             className="page-link"
                                                             variant="link"
                                                             onClick={() => setCurrentPage(currentPage - 1)}
                                                             disabled={currentPage === 1}
                                                         >
                                                             Previous
-                                                        </Button>
+                                                        </AppButton>
                                                     </li>
 
                                                     {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1553,26 +1554,26 @@ const OvertimeRecordPage = () => {
 
                                                         return (
                                                             <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                                <Button
+                                                                <AppButton
                                                                     className="page-link"
                                                                     variant="link"
                                                                     onClick={() => setCurrentPage(pageNum)}
                                                                 >
                                                                     {pageNum}
-                                                                </Button>
+                                                                </AppButton>
                                                             </li>
                                                         );
                                                     })}
 
                                                     <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                        <Button
+                                                        <AppButton
                                                             className="page-link"
                                                             variant="link"
                                                             onClick={() => setCurrentPage(currentPage + 1)}
                                                             disabled={currentPage === totalPages}
                                                         >
                                                             Next
-                                                        </Button>
+                                                        </AppButton>
                                                     </li>
                                                 </ul>
                                             </nav>
@@ -1647,7 +1648,7 @@ const OvertimeRecordPage = () => {
                                                     autoComplete="off"
                                                 />
                                                 {employeeSearch && (
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-secondary"
                                                         onClick={() => {
                                                             setEmployeeSearch('');
@@ -1656,7 +1657,7 @@ const OvertimeRecordPage = () => {
                                                         }}
                                                     >
                                                         <IconifyIcon icon="solar:close-circle-broken" />
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </InputGroup>
                                             <Form.Control.Feedback type="invalid">
@@ -1736,7 +1737,7 @@ const OvertimeRecordPage = () => {
                                                             ID: {formData.employee}
                                                         </small>
                                                     </div>
-                                                    <Button
+                                                    <AppButton
                                                         variant="link"
                                                         size="sm"
                                                         className="text-danger p-0"
@@ -1746,7 +1747,7 @@ const OvertimeRecordPage = () => {
                                                         }}
                                                     >
                                                         <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
-                                                    </Button>
+                                                    </AppButton>
                                                 </div>
                                             )}
                                         </div>
@@ -1923,13 +1924,13 @@ const OvertimeRecordPage = () => {
                     )}
 
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => {
+                        <AppButton variant="secondary" onClick={() => {
                             setShowCreateModal(false);
                             setApiErrors({});
                         }} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleCreateSubmit}
                             disabled={submitLoading}
@@ -1945,7 +1946,7 @@ const OvertimeRecordPage = () => {
                                     Create Overtime Record
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2024,17 +2025,17 @@ const OvertimeRecordPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && selectedOvertimeRecord?.status !== 'PAID' && (
-                            <Button variant="primary" onClick={() => {
+                            <AppButton variant="primary" onClick={() => {
                                 setShowViewModal(false);
                                 handleEditClick(selectedOvertimeRecord);
                             }}>
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Record
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -2073,10 +2074,10 @@ const OvertimeRecordPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowApproveModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowApproveModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="success"
                             onClick={handleApproveSubmit}
                             disabled={submitLoading}
@@ -2092,7 +2093,7 @@ const OvertimeRecordPage = () => {
                                     Approve Record
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2130,10 +2131,10 @@ const OvertimeRecordPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowRejectModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowRejectModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleRejectSubmit}
                             disabled={submitLoading}
@@ -2149,7 +2150,7 @@ const OvertimeRecordPage = () => {
                                     Reject Record
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2197,10 +2198,10 @@ const OvertimeRecordPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -2216,7 +2217,7 @@ const OvertimeRecordPage = () => {
                                     Delete Record
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2280,7 +2281,7 @@ const OvertimeRecordPage = () => {
                                                     autoComplete="off"
                                                 />
                                                 {employeeSearch && (
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-secondary"
                                                         onClick={() => {
                                                             setEmployeeSearch('');
@@ -2289,7 +2290,7 @@ const OvertimeRecordPage = () => {
                                                         }}
                                                     >
                                                         <IconifyIcon icon="solar:close-circle-broken" />
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </InputGroup>
                                             <Form.Control.Feedback type="invalid">
@@ -2369,7 +2370,7 @@ const OvertimeRecordPage = () => {
                                                             ID: {formData.employee}
                                                         </small>
                                                     </div>
-                                                    <Button
+                                                    <AppButton
                                                         variant="link"
                                                         size="sm"
                                                         className="text-danger p-0"
@@ -2379,7 +2380,7 @@ const OvertimeRecordPage = () => {
                                                         }}
                                                     >
                                                         <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
-                                                    </Button>
+                                                    </AppButton>
                                                 </div>
                                             )}
                                         </div>
@@ -2556,13 +2557,13 @@ const OvertimeRecordPage = () => {
                     )}
 
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => {
+                        <AppButton variant="secondary" onClick={() => {
                             setShowEditModal(false);
                             setApiErrors({});
                         }} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -2578,7 +2579,7 @@ const OvertimeRecordPage = () => {
                                     Update Overtime Record
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

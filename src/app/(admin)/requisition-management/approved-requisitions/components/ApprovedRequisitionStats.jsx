@@ -1,6 +1,7 @@
 'use client'
 
-import { Row, Col, Button, Collapse } from 'react-bootstrap'
+import { Row, Col, Collapse } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useState, useEffect } from 'react'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -70,14 +71,14 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
         ) : (
           <span />
         )}
-        <Button
+        <AppButton
           variant="link"
           className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
           onClick={handleToggle}
           aria-expanded={isOpen}>
           <IconifyIcon icon={isOpen ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
           {isOpen ? 'Hide Analytics' : 'Show Analytics'}
-        </Button>
+        </AppButton>
       </div>
 
       {/* ── Collapsible Dashboard ───────────────────────────────────────── */}

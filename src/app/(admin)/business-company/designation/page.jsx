@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -1811,21 +1812,21 @@ const DesignationManagementPage = () => {
                                     <CardTitle as={'h4'} className="mb-0">Designation List</CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canAssign && (
-                                            <Button variant="success" size="sm" onClick={handleBulkAssignClick}>
+                                            <AppButton variant="success" size="sm" onClick={handleBulkAssignClick}>
                                                 <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
                                                 Bulk Assign
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canCreate && (
                                             <>
-                                                <Button variant="info" size="sm" onClick={handleBulkAddClick}>
+                                                <AppButton variant="info" size="sm" onClick={handleBulkAddClick}>
                                                     <IconifyIcon icon="solar:add-square-broken" className="me-1" />
                                                     Bulk Add Designation
-                                                </Button>
-                                                <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                </AppButton>
+                                                <AppButton variant="primary" size="sm" onClick={handleAddClick}>
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Add Designation
-                                                </Button>
+                                                </AppButton>
                                             </>
                                         )}
                                     </div>
@@ -1897,7 +1898,7 @@ const DesignationManagementPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
@@ -1905,7 +1906,7 @@ const DesignationManagementPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear Filters
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -1956,17 +1957,17 @@ const DesignationManagementPage = () => {
                                             }
                                         </p>
                                         {filteredDesignations.length === 0 && designations.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleAddClick}>
+                                                    <AppButton variant="primary" onClick={handleAddClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Add Designation
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </>
 
@@ -2053,43 +2054,43 @@ const DesignationManagementPage = () => {
                                                             <td>
                                                                 {/* Actions remain the same */}
                                                                 <div className="d-flex gap-1">
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="light"
                                                                         size="sm"
                                                                         title="View Designation"
                                                                         onClick={() => handleViewClick(designation)}
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                     {uiPermissions.canAssign && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-success"
                                                                             size="sm"
                                                                             title="Assign Employees"
                                                                             onClick={() => handleAssignClick(designation)}
                                                                         >
                                                                             <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {uiPermissions.canUpdate && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             size="sm"
                                                                             title="Edit Designation"
                                                                             onClick={() => handleEditClick(designation)}
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {uiPermissions.canDelete && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-danger"
                                                                             size="sm"
                                                                             title="Delete Designation"
                                                                             onClick={() => handleDeleteClick(designation)}
                                                                         >
                                                                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -2139,14 +2140,14 @@ const DesignationManagementPage = () => {
                                                 <nav aria-label="Page navigation">
                                                     <ul className="pagination justify-content-end mb-0">
                                                         <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(currentPage - 1)}
                                                                 disabled={currentPage === 1}
                                                             >
                                                                 Previous
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
 
                                                         {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -2163,26 +2164,26 @@ const DesignationManagementPage = () => {
 
                                                             return (
                                                                 <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                                    <Button
+                                                                    <AppButton
                                                                         className="page-link"
                                                                         variant="link"
                                                                         onClick={() => setCurrentPage(pageNum)}
                                                                     >
                                                                         {pageNum}
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 </li>
                                                             );
                                                         })}
 
                                                         <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(currentPage + 1)}
                                                                 disabled={currentPage === totalPages}
                                                             >
                                                                 Next
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     </ul>
                                                 </nav>
@@ -2371,10 +2372,10 @@ const DesignationManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAddModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAddSubmit}
                             disabled={submitLoading}
@@ -2392,7 +2393,7 @@ const DesignationManagementPage = () => {
                                     Create Designation
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2573,10 +2574,10 @@ const DesignationManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -2594,7 +2595,7 @@ const DesignationManagementPage = () => {
                                     Update Designation
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2649,7 +2650,7 @@ const DesignationManagementPage = () => {
                                     )}
                                 </span>
                                 {filteredEmployeesForAssignment.length > 0 && (
-                                    <Button
+                                    <AppButton
                                         variant="outline-primary"
                                         size="sm"
                                         onClick={() => handleSelectAllEmployees(filteredEmployeesForAssignment)}
@@ -2659,7 +2660,7 @@ const DesignationManagementPage = () => {
                                             .every(emp => selectedEmployees.includes(emp.employee_id))
                                             ? 'Deselect All' : 'Select All Available'
                                         }
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </div>
                         </div>
@@ -2732,14 +2733,14 @@ const DesignationManagementPage = () => {
                                                                 <td>
                                                                     <div className="d-flex gap-1">
                                                                         {uiPermissions.canAssign && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="outline-danger"
                                                                                 size="sm"
                                                                                 title="Remove Designation"
                                                                                 onClick={() => openRemoveEmployeeModal(emp, selectedDesignationForAssign.id, 'assign')}
                                                                             >
                                                                                 <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="fs-12" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                     </div>
                                                                 </td>
@@ -2894,10 +2895,10 @@ const DesignationManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAssignModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAssignSubmit}
                             disabled={assignmentLoading || selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length === 0}
@@ -2915,7 +2916,7 @@ const DesignationManagementPage = () => {
                                     Assign {selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length} Employee{selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length !== 1 ? 's' : ''}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3015,7 +3016,7 @@ const DesignationManagementPage = () => {
                                         </div>
                                         <div className="col-md-4 text-end">
                                             {filteredEmployeesForAssignment.length > 0 && (
-                                                <Button
+                                                <AppButton
                                                     variant="outline-primary"
                                                     size="sm"
                                                     onClick={() => handleSelectAllEmployees(filteredEmployeesForAssignment)}
@@ -3025,7 +3026,7 @@ const DesignationManagementPage = () => {
                                                         .every(emp => selectedEmployees.includes(emp.employee_id))
                                                         ? 'Deselect All Available' : 'Select All Available'
                                                     }
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </div>
                                     </div>
@@ -3142,10 +3143,10 @@ const DesignationManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkAssignModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkAssignModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkAssignSubmit}
                             disabled={bulkAssignmentLoading || bulkSelectedEmployees.length === 0 || Object.keys(bulkEmployeeAssignments).length === 0}
@@ -3163,7 +3164,7 @@ const DesignationManagementPage = () => {
                                     Assign {Object.keys(bulkEmployeeAssignments).length} Employees
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3265,7 +3266,7 @@ const DesignationManagementPage = () => {
                                     <CardHeader className="d-flex justify-content-between align-items-center">
                                         <h6 className="mb-0">Employees with this Designation ({designationEmployees.length})</h6>
                                         {uiPermissions.canAssign && (
-                                            <Button
+                                            <AppButton
                                                 variant="outline-primary"
                                                 size="sm"
                                                 onClick={() => {
@@ -3275,7 +3276,7 @@ const DesignationManagementPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
                                                 Assign More Employees
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </CardHeader>
                                     <CardBody>
@@ -3334,14 +3335,14 @@ const DesignationManagementPage = () => {
                                                                 <td>
                                                                     <div className="d-flex gap-1">
                                                                         {uiPermissions.canAssign && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="outline-danger"
                                                                                 size="sm"
                                                                                 title="Remove Designation"
                                                                                 onClick={() => openRemoveEmployeeModal(emp, selectedDesignation.id, 'view')}
                                                                             >
                                                                                 <IconifyIcon icon="solar:minus-circle-broken" className="fs-12" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                     </div>
                                                                 </td>
@@ -3355,7 +3356,7 @@ const DesignationManagementPage = () => {
                                                 <IconifyIcon icon="solar:user-id-broken" className="fs-32 text-muted mb-2" />
                                                 <p className="text-muted mb-2">No employees assigned to this designation</p>
                                                 {uiPermissions.canAssign && (
-                                                    <Button
+                                                    <AppButton
                                                         variant="primary"
                                                         size="sm"
                                                         onClick={() => {
@@ -3365,7 +3366,7 @@ const DesignationManagementPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
                                                         Assign Employees
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </div>
                                         )}
@@ -3375,12 +3376,12 @@ const DesignationManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
                             <>
-                                <Button
+                                <AppButton
                                     variant="success"
                                     onClick={() => {
                                         setShowViewModal(false);
@@ -3390,8 +3391,8 @@ const DesignationManagementPage = () => {
                                 >
                                     <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
                                     Assign Employees
-                                </Button>
-                                <Button
+                                </AppButton>
+                                <AppButton
                                     variant="primary"
                                     onClick={() => {
                                         setShowViewModal(false);
@@ -3400,7 +3401,7 @@ const DesignationManagementPage = () => {
                                 >
                                     <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                     Edit Designation
-                                </Button>
+                                </AppButton>
                             </>
                         )}
                     </Modal.Footer>
@@ -3436,10 +3437,10 @@ const DesignationManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -3457,7 +3458,7 @@ const DesignationManagementPage = () => {
                                     Delete Designation
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3498,11 +3499,11 @@ const DesignationManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={cancelRemoveEmployee}>
+                        <AppButton variant="secondary" onClick={cancelRemoveEmployee}>
                             <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleRemoveEmployeeFromDesignation}
                             disabled={loadingDesignationEmployees}
@@ -3520,7 +3521,7 @@ const DesignationManagementPage = () => {
                                     Remove Designation
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3661,14 +3662,14 @@ const DesignationManagementPage = () => {
                                         <CardHeader>
                                             <div className="d-flex justify-content-between align-items-center">
                                                 <h6 className="mb-0">Upload Excel File</h6>
-                                                <Button
+                                                <AppButton
                                                     variant="outline-info"
                                                     size="sm"
                                                     onClick={exportExcelTemplate}
                                                 >
                                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                     Download Template
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </CardHeader>
                                         <CardBody>
@@ -3829,14 +3830,14 @@ const DesignationManagementPage = () => {
                                                                         Designation #{index + 1}
                                                                     </h6>
                                                                     {bulkDesignations.length > 1 && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="outline-danger"
                                                                             size="sm"
                                                                             onClick={() => removeDesignationRow(index)}
                                                                             title="Remove this designation"
                                                                         >
                                                                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </div>
                                                             </CardHeader>
@@ -3961,16 +3962,16 @@ const DesignationManagementPage = () => {
                                                         </small>
                                                     </div>
                                                     <div className="d-flex gap-2">
-                                                        <Button
+                                                        <AppButton
                                                             variant="outline-primary"
                                                             size="sm"
                                                             onClick={addDesignationRow}
                                                         >
                                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                             Add Another
-                                                        </Button>
+                                                        </AppButton>
                                                         {bulkDesignations.length > 1 && (
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-secondary"
                                                                 size="sm"
                                                                 onClick={() => {
@@ -3987,7 +3988,7 @@ const DesignationManagementPage = () => {
                                                             >
                                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                                 Reset All
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                     </div>
                                                 </div>
@@ -4051,10 +4052,10 @@ const DesignationManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkAddModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkAddModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkSubmit}
                             disabled={isSubmitDisabled()}
@@ -4072,7 +4073,7 @@ const DesignationManagementPage = () => {
                                     Create {getSubmissionSummary().count} Designation{getSubmissionSummary().count !== 1 ? 's' : ''}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

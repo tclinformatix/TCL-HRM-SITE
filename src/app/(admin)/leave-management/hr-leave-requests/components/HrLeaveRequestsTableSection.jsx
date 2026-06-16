@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Card, CardBody, CardHeader, CardFooter, Button, InputGroup, Form } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardFooter, InputGroup, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/TableView';
 import PaginationBar from '@/components/PaginationBar';
@@ -62,13 +63,13 @@ const HrLeaveRequestsTableSection = ({
                                         autoComplete="off"
                                     />
                                     {searchInput && (
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="border-start-0 bg-light"
                                             onClick={onClearSearch}
                                         >
                                             <IconifyIcon icon="solar:close-circle-broken" />
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </InputGroup>
                             </div>

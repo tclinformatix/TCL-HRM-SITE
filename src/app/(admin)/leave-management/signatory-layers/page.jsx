@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardHeader, Col, Row,
-    Alert, Badge, Table, Spinner, Modal, Form
-} from 'react-bootstrap';
+import { Card, CardBody, CardHeader, Col, Row, Alert, Badge, Table, Spinner, Modal, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -743,7 +741,7 @@ const SignatoryLayersPage = () => {
     const renderLocationSelection = () => (
         <div>
             <div className="mb-4 d-flex align-items-center">
-                <Button
+                <AppButton
                     variant="outline-primary"
                     size="sm"
                     onClick={handleBack}
@@ -751,7 +749,7 @@ const SignatoryLayersPage = () => {
                 >
                     <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
                     Back
-                </Button>
+                </AppButton>
                 <div>
                     <h4 className="mb-1">Locations for {selectedCompany?.name}</h4>
                     <p className="text-muted mb-0">Select a location to view its leave policies</p>
@@ -820,7 +818,7 @@ const SignatoryLayersPage = () => {
     const renderPolicySelection = () => (
         <div>
             <div className="mb-4 d-flex align-items-center">
-                <Button
+                <AppButton
                     variant="outline-primary"
                     size="sm"
                     onClick={handleBack}
@@ -828,7 +826,7 @@ const SignatoryLayersPage = () => {
                 >
                     <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
                     Back
-                </Button>
+                </AppButton>
                 <div>
                     <h4 className="mb-1">Leave Policies</h4>
                     <p className="text-muted mb-0">
@@ -914,7 +912,7 @@ const SignatoryLayersPage = () => {
             <Card>
                 <CardHeader className="border-bottom">
                     <div className="d-flex align-items-center">
-                        <Button
+                        <AppButton
                             variant="outline-primary"
                             size="sm"
                             onClick={handleBack}
@@ -922,7 +920,7 @@ const SignatoryLayersPage = () => {
                         >
                             <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
                             Back
-                        </Button>
+                        </AppButton>
                         <div className="flex-grow-1">
                             <h4 className="mb-1">Signatory Layers for {selectedPolicy?.leave_type}</h4>
                             <p className="text-muted mb-0 small">
@@ -933,14 +931,14 @@ const SignatoryLayersPage = () => {
                             {policySignatories.length} {policySignatories.length === 1 ? 'Layer' : 'Layers'}
                         </Badge>
                         {uiPermissions.canCreate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 size="sm"
                                 onClick={() => handleShowModal('create')}
                             >
                                 <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                 Add Layer
-                            </Button>
+                            </AppButton>
                         )}
                     </div>
                 </CardHeader>
@@ -961,10 +959,10 @@ const SignatoryLayersPage = () => {
                             <h5 className="text-muted">No Signatory Layers</h5>
                             <p className="text-muted mb-3">This leave policy has no signatory layers configured</p>
                             {uiPermissions.canCreate && (
-                                <Button variant="primary" onClick={() => handleShowModal('create')}>
+                                <AppButton variant="primary" onClick={() => handleShowModal('create')}>
                                     <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                     Add First Layer
-                                </Button>
+                                </AppButton>
                             )}
                         </div>
                     ) : (
@@ -1038,7 +1036,7 @@ const SignatoryLayersPage = () => {
                                             </td>
                                             <td>
                                                 <div className="d-flex gap-2">
-                                                    <Button
+                                                    <AppButton
                                                         variant="soft-primary"
                                                         onClick={() => {
                                                             setSelectedLayer(layer);
@@ -1047,18 +1045,18 @@ const SignatoryLayersPage = () => {
                                                         title="View Details"
                                                     >
                                                         <IconifyIcon icon="solar:eye-broken" />
-                                                    </Button>
+                                                    </AppButton>
                                                     {uiPermissions.canUpdate && (
-                                                        <Button
+                                                        <AppButton
                                                             variant="soft-info"
                                                             onClick={() => handleShowModal('edit', layer)}
                                                             title="Edit Layer"
                                                         >
                                                             <IconifyIcon icon="solar:pen-2-broken" />
-                                                        </Button>
+                                                        </AppButton>
                                                     )}
                                                     {uiPermissions.canDelete && (
-                                                        <Button
+                                                        <AppButton
                                                             variant="soft-danger"
                                                             onClick={() => {
                                                                 setSelectedLayer(layer);
@@ -1067,7 +1065,7 @@ const SignatoryLayersPage = () => {
                                                             title="Delete Layer"
                                                         >
                                                             <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                        </Button>
+                                                        </AppButton>
                                                     )}
                                                 </div>
                                             </td>
@@ -1294,10 +1292,10 @@ const SignatoryLayersPage = () => {
                             </Row>
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={handleCloseModal}>
+                            <AppButton variant="secondary" onClick={handleCloseModal}>
                                 Cancel
-                            </Button>
-                            <Button
+                            </AppButton>
+                            <AppButton
                                 variant="primary"
                                 type="submit"
                                 disabled={submitting || !formData.signatory_layer}
@@ -1316,7 +1314,7 @@ const SignatoryLayersPage = () => {
                                         {modalMode === 'create' ? 'Create' : 'Update'} Layer
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     </Form>
                 </Modal>
@@ -1404,11 +1402,11 @@ const SignatoryLayersPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && selectedLayer && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1417,7 +1415,7 @@ const SignatoryLayersPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Layer
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1455,10 +1453,10 @@ const SignatoryLayersPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={deleteLayer}
                             disabled={submitting}
@@ -1474,7 +1472,7 @@ const SignatoryLayersPage = () => {
                                     Delete Layer
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

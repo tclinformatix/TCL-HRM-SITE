@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Modal, Button, Form, Spinner, Row, Col } from 'react-bootstrap'
+import { Modal, Form, Spinner, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import { bankApi } from '../utils/bankApi'
@@ -129,9 +130,9 @@ const AccountDetailsModal = ({ show, account, onHide, showAlert }) => {
           <small className="text-muted">
             Opening is the carried-forward balance before the date; closing includes that date&apos;s postings. Figures cover POSTED entries only.
           </small>
-          <Button variant="soft-primary" size="sm" onClick={openLedger} disabled={!hasTagged} className="flex-shrink-0 ms-2">
+          <AppButton variant="soft-primary" size="sm" onClick={openLedger} disabled={!hasTagged} className="flex-shrink-0 ms-2">
             <IconifyIcon icon="solar:book-broken" className="me-1" /> View Ledger
-          </Button>
+          </AppButton>
         </div>
 
         <hr />
@@ -139,9 +140,9 @@ const AccountDetailsModal = ({ show, account, onHide, showAlert }) => {
         <TableView data={history} columns={columns} loading={histLoading} bordered showSerial={false} emptyText="No status changes recorded." />
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="light" onClick={onHide} className="d-inline-flex align-items-center gap-1">
+        <AppButton variant="light" onClick={onHide} className="d-inline-flex align-items-center gap-1">
           <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Close
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

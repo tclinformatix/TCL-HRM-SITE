@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
-import { Button, Col, Row } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
@@ -72,7 +73,7 @@ const AssetSubCategorySignatoryFilters = ({
       <Row className="mt-2">
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
           {canCreate && (
-            <Button
+            <AppButton
               variant="primary"
               size="sm"
               className="d-inline-flex align-items-center gap-1"
@@ -81,7 +82,7 @@ const AssetSubCategorySignatoryFilters = ({
               style={{ height: 38 }}
             >
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Layer
-            </Button>
+            </AppButton>
           )}
           <ModelHistoryButton
             show={canAuditViewModel}

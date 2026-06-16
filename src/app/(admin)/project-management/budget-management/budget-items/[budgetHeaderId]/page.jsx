@@ -2,7 +2,8 @@
 
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Alert, Button, Col, Row } from 'react-bootstrap';
+import { Alert, Col, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon         from '@/components/wrappers/IconifyIcon';
 import PageTitle           from '@/components/PageTitle';
 import PageAccessGuard     from '@/components/PageAccessGuard';
@@ -167,7 +168,7 @@ const BudgetItemsPage = () => {
                         {/* ── Page Header ────────────────────────────────────────── */}
                         <section className="d-flex align-items-center justify-content-between mb-3 px-1">
                             <div className="d-flex align-items-center gap-3">
-                                <Button variant="outline-secondary" size="sm" onClick={() => {
+                                <AppButton variant="outline-secondary" size="sm" onClick={() => {
                                     const fromParam = searchParams.get('from');
                                     const boqHeaderIdParam = searchParams.get('boq_header_id');
                                     if (fromParam === 'boq-items') {
@@ -181,22 +182,22 @@ const BudgetItemsPage = () => {
                                     }
                                 }}>
                                     <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
-                                </Button>
+                                </AppButton>
                                 <h5 className="mb-0 fw-bold">Budget: {data.title}</h5>
                             </div>
                             {(data.can_submit || data.can_resubmit) && (
                                 <div className="d-flex align-items-center gap-2">
                                     {data.can_submit && uiPermissions.canSubmit && (
-                                        <Button variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
+                                        <AppButton variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
                                             <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                             {submitting ? 'Submitting...' : 'Submit'}
-                                        </Button>
+                                        </AppButton>
                                     )}
                                     {data.can_resubmit && uiPermissions.canResubmit && (
-                                        <Button variant="primary" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('resubmit')}>
+                                        <AppButton variant="primary" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('resubmit')}>
                                             <IconifyIcon icon="solar:restart-broken" className="me-1" />
                                             {submitting ? 'Resubmitting...' : 'Resubmit'}
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
                             )}

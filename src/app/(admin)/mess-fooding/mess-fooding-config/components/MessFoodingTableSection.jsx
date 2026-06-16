@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { Card, CardBody, CardHeader, Button, InputGroup, Form } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, InputGroup, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
@@ -55,9 +56,9 @@ function MessFoodingTableSection({
                   autoComplete="off"
                 />
                 {searchText && (
-                  <Button variant="outline-secondary" onClick={onClearSearch}>
+                  <AppButton variant="outline-secondary" onClick={onClearSearch}>
                     <IconifyIcon icon="solar:close-circle-broken" />
-                  </Button>
+                  </AppButton>
                 )}
               </InputGroup>
             </div>

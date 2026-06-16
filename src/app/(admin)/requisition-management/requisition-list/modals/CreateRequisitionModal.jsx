@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Alert, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Alert, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { PRIORITY_OPTIONS } from '../utils/helper'
 import { requisitionApi } from '../utils/requisitionApi'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -328,10 +329,10 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="light" onClick={onHide} disabled={submitting}>
+          <AppButton variant="light" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button type="submit" variant="primary" disabled={disabled || !form.project || !form.from_store || !form.to_store || !form.requested_by}>
+          </AppButton>
+          <AppButton type="submit" variant="primary" disabled={disabled || !form.project || !form.from_store || !form.to_store || !form.requested_by}>
             {submitting ? (
               <>
                 <Spinner size="sm" className="me-1" />
@@ -340,7 +341,7 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
             ) : (
               'Create Requisition'
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Badge, Button } from 'react-bootstrap';
+import { Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import DataTablePanel from '../../shared/DataTablePanel';
@@ -146,15 +147,15 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
             render: (r) => (
                 <div className="d-flex gap-1">
                     {uiPermissions.canUpdate && (
-                        <Button variant="soft-primary" size="sm" title="Edit" onClick={() => openEdit(r)}>
+                        <AppButton variant="soft-primary" size="sm" title="Edit" onClick={() => openEdit(r)}>
                             <IconifyIcon icon="solar:pen-2-broken" />
-                        </Button>
+                        </AppButton>
                     )}
                     {uiPermissions.canDelete && r.is_active && (
-                        <Button variant="soft-danger" size="sm" title="Deactivate"
+                        <AppButton variant="soft-danger" size="sm" title="Deactivate"
                             onClick={() => { setToDelete(r); setDeleteError(''); setShowDelete(true); }}>
                             <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                        </Button>
+                        </AppButton>
                     )}
                 </div>
             ),

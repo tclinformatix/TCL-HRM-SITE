@@ -1,4 +1,5 @@
-import { Button, Col, Form, Row } from 'react-bootstrap'
+import { Col, Form, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
@@ -80,7 +81,7 @@ const ReportFilters = ({
       <Row className="mt-2">
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
           {canExport && (
-            <Button
+            <AppButton
               variant="success"
               size="sm"
               onClick={onExport}
@@ -90,7 +91,7 @@ const ReportFilters = ({
             >
               <IconifyIcon icon={exporting ? 'solar:refresh-broken' : 'solar:download-broken'} className={exporting ? 'spin' : ''} />
               {exporting ? 'Preparing…' : 'Export PDF'}
-            </Button>
+            </AppButton>
           )}
         </Col>
       </Row>

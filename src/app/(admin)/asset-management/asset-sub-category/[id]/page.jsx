@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -609,10 +610,10 @@ const AssetSubCategoryDetailsPage = (props) => {
             <Card>
               <CardHeader className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
                 <div className="d-flex align-items-center gap-3 flex-wrap">
-                  <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset-sub-category')}>
+                  <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset-sub-category')}>
                     <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                     Back
-                  </Button>
+                  </AppButton>
                   <div>
                     <h5 className="mb-0">{subCategory?.name || '-'}</h5>
                     <small className="text-muted">Code: {subCategory?.code_prefix || '-'}</small>
@@ -620,24 +621,24 @@ const AssetSubCategoryDetailsPage = (props) => {
                 </div>
                 <div className="d-flex gap-2">
                   {can.update && !editMode && (
-                    <Button variant="warning" onClick={() => setEditMode(true)}>
+                    <AppButton variant="warning" onClick={() => setEditMode(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                       Edit Sub Category
-                    </Button>
+                    </AppButton>
                   )}
                   {can.update && editMode && (
                     <>
-                      <Button variant="light" onClick={handleCancelEdit} disabled={savingEdit}>
+                      <AppButton variant="light" onClick={handleCancelEdit} disabled={savingEdit}>
                         Cancel
-                      </Button>
-                      <Button variant="primary" onClick={handleSaveInlineEdit} disabled={savingEdit}>
+                      </AppButton>
+                      <AppButton variant="primary" onClick={handleSaveInlineEdit} disabled={savingEdit}>
                         {savingEdit ? (
                           <Spinner animation="border" size="sm" className="me-1" />
                         ) : (
                           <IconifyIcon icon="solar:diskette-broken" className="me-1" />
                         )}
                         Save
-                      </Button>
+                      </AppButton>
                     </>
                   )}
                 </div>
@@ -707,7 +708,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                           <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
                             <small className="text-muted mb-0">Inherited From Category:</small>
                             {parentCategoryForRequirements && (
-                              <Button
+                              <AppButton
                                 as="a"
                                 variant="link"
                                 size="sm"
@@ -720,7 +721,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                                 title={`Open category: ${parentCategoryForRequirements.name}`}>
                                 {parentCategoryForRequirements.name}
                                 <IconifyIcon icon="solar:arrow-right-up-linear" className="ms-1" />
-                              </Button>
+                              </AppButton>
                             )}
                           </div>
                           {inheritedRequirements.length === 0 ? (
@@ -786,16 +787,16 @@ const AssetSubCategoryDetailsPage = (props) => {
                                     <td>
                                       <div className="d-flex align-items-center justify-content-center gap-1">
                                         {fieldReqCan.auditView && (
-                                          <Button
+                                          <AppButton
                                             variant="soft-secondary"
                                             size="sm"
                                             onClick={() => handleOpenHistory(item)}
                                             title="View requirement history">
                                             <IconifyIcon icon="solar:history-broken" />
-                                          </Button>
+                                          </AppButton>
                                         )}
                                         {fieldReqCan.delete && (
-                                          <Button
+                                          <AppButton
                                             variant="soft-danger"
                                             size="sm"
                                             onClick={() => confirmDeleteRequirement(item)}
@@ -806,7 +807,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                                             ) : (
                                               <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
                                             )}
-                                          </Button>
+                                          </AppButton>
                                         )}
                                       </div>
                                     </td>
@@ -840,14 +841,14 @@ const AssetSubCategoryDetailsPage = (props) => {
                                   </td>
                                   <td>
                                     <div className="d-flex align-items-center justify-content-center">
-                                      <Button
+                                      <AppButton
                                         variant="soft-primary"
                                         size="sm"
                                         className="w-100"
                                         onClick={handleAddRequirementInline}
                                         disabled={addingRequirement || !newRequirement.field_name || deletingRequirementId !== null}>
                                         {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                                      </Button>
+                                      </AppButton>
                                     </div>
                                   </td>
                                 </tr>

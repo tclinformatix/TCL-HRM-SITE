@@ -1,4 +1,4 @@
-import { Button } from 'react-bootstrap';
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 /**
@@ -16,10 +16,10 @@ const EmptyState = ({
         <h5 className="text-muted">{title}</h5>
         {subtitle && <p className="text-muted mb-3">{subtitle}</p>}
         {actionLabel && onAction && (
-            <Button variant="primary" onClick={onAction}>
+            <AppButton variant="primary" onClick={onAction}>
                 <IconifyIcon icon="solar:plus-broken" className="me-1" />
                 {actionLabel}
-            </Button>
+            </AppButton>
         )}
     </div>
 );

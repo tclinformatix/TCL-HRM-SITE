@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Modal, Button, Spinner, Badge, Row, Col, Table } from 'react-bootstrap'
+import { Modal, Spinner, Badge, Row, Col, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatAmount } from '@/utils/numberFormatter'
 import { toArray } from '../../accounting-configuration/shared/normalize'
@@ -55,7 +56,7 @@ const EFTDetailModal = ({ eftId, onHide, showAlert }) => {
           </>
         )}
       </Modal.Body>
-      <Modal.Footer><Button variant="secondary" onClick={onHide}>Close</Button></Modal.Footer>
+      <Modal.Footer><AppButton variant="secondary" onClick={onHide}>Close</AppButton></Modal.Footer>
     </Modal>
   )
 }

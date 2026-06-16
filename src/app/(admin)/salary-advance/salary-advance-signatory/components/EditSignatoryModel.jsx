@@ -1,5 +1,6 @@
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import { Modal, Row, Col, Spinner, Alert, Button, Form } from "react-bootstrap";
+import { Modal, Row, Col, Spinner, Alert, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 const EditSignatoryModel = ({
     showEditModal,
@@ -114,10 +115,10 @@ const EditSignatoryModel = ({
                 )}
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
+                <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitting}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="primary"
                     onClick={handleUpdateSignatoryLayer}
                     disabled={submitting || !formData.signatory_layer || formData.employee_ids.length === 0}
@@ -133,7 +134,7 @@ const EditSignatoryModel = ({
                             Update Layer
                         </>
                     )}
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     )

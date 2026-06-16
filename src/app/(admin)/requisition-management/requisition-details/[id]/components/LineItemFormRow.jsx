@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Form, Spinner } from 'react-bootstrap'
+import { Form, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { detailsApi } from '../utils/detailsApi'
 import { fmt } from '../../../requisition-list/utils/helper'
@@ -305,15 +306,15 @@ const LineItemFormRow = ({
         {/* Spec toggle + Save/Cancel actions */}
         <td style={{ whiteSpace: 'nowrap', minWidth: 110 }}>
           <div className="d-flex gap-1 align-items-center">
-            <Button
+            <AppButton
               variant="outline-secondary"
               size="sm"
               title={showSpec ? 'Hide specification' : 'Add specification'}
               onClick={() => setShowSpec((s) => !s)}
               style={{ width: 28, height: 28, padding: 0 }}>
               <IconifyIcon icon={showSpec ? 'solar:eye-closed-broken' : 'solar:document-add-broken'} className="fs-16" />
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant="soft-success"
               size="sm"
               title="Save line item"
@@ -323,8 +324,8 @@ const LineItemFormRow = ({
               {submitting
                 ? <Spinner size="sm" style={{ width: 12, height: 12 }} />
                 : <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />}
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant="soft-danger"
               size="sm"
               title="Cancel"
@@ -332,7 +333,7 @@ const LineItemFormRow = ({
               disabled={submitting}
               style={{ width: 28, height: 28, padding: 0 }}>
               <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-            </Button>
+            </AppButton>
           </div>
         </td>
       </tr>

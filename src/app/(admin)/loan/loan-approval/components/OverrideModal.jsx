@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Modal, Alert, Card, CardBody, Row, Col, Table, Badge, Form, Button, Spinner } from 'react-bootstrap';
+import { Modal, Alert, Card, CardBody, Row, Col, Table, Badge, Form, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 /**
  * OverrideModal Component
@@ -128,10 +129,10 @@ const OverrideModal = ({
 
             {/* Footer */}
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant={overrideAction === 'approve' ? 'success' : 'danger'}
                     onClick={onSubmit}
                     disabled={submitting || !comments.trim()}
@@ -147,7 +148,7 @@ const OverrideModal = ({
                             {overrideAction === 'approve' ? 'Override & Approve' : 'Override & Reject'}
                         </>
                     )}
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );

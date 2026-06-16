@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Collapse, Form, InputGroup, Row, Spinner } from 'react-bootstrap';
+import { Alert, Badge, Card, CardBody, CardHeader, Col, Collapse, Form, InputGroup, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import useUrlFilter    from '@/hooks/useUrlFilter';
 import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
@@ -582,14 +583,14 @@ const BudgetItemsAllPage = () => {
                                     </Col>
                                     <Col className="d-flex justify-content-end gap-2 pb-1">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading || !selectedCompanyId}>
+                                            <AppButton variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading || !selectedCompanyId}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Budget Item
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canAuditViewModel && (
-                                            <Button variant="secondary" size="sm" onClick={historyModal.show}>
+                                            <AppButton variant="secondary" size="sm" onClick={historyModal.show}>
                                                 <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </Col>
                                 </Row>
@@ -605,9 +606,9 @@ const BudgetItemsAllPage = () => {
                                         {activeFilterCount > 0 && <Badge bg="primary" pill>{activeFilterCount}</Badge>}
                                     </span>
                                     {activeFilterCount > 0 && (
-                                        <Button variant="outline-secondary" size="sm" onClick={clearFilters}>
+                                        <AppButton variant="outline-secondary" size="sm" onClick={clearFilters}>
                                             <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
                             </CardHeader>
@@ -721,9 +722,9 @@ const BudgetItemsAllPage = () => {
                                                 disabled={!selectedCompanyId}
                                             />
                                             {searchText && (
-                                                <Button variant="outline-secondary" onClick={() => setSearchText('')}>
+                                                <AppButton variant="outline-secondary" onClick={() => setSearchText('')}>
                                                     <IconifyIcon icon="solar:close-circle-broken" />
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </InputGroup>
                                     </div>

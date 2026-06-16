@@ -33,7 +33,8 @@ import {
   updateEmployeeWorkSchedule,
 } from '@/helpers/employeeData'
 import { yupResolver } from '@hookform/resolvers/yup'
-import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, Badge } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import Image from 'next/image'
 import * as yup from 'yup'
 import BaseURL from '@/components/BaseURL'
@@ -2273,10 +2274,10 @@ const EditEmployee = ({
               Emergency Contacts
             </h6>
             {!uiPermissions.isReadOnly && (
-              <Button variant="outline-primary" size="sm" onClick={addEmergencyContact}>
+              <AppButton variant="outline-primary" size="sm" onClick={addEmergencyContact}>
                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                 Add Contact
-              </Button>
+              </AppButton>
             )}
           </div>
 
@@ -2307,9 +2308,9 @@ const EditEmployee = ({
                       )}
                     </h6>
                     {!uiPermissions.isReadOnly && (
-                      <Button variant="outline-danger" size="sm" onClick={() => removeEmergencyContact(contact.id)}>
+                      <AppButton variant="outline-danger" size="sm" onClick={() => removeEmergencyContact(contact.id)}>
                         <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                      </Button>
+                      </AppButton>
                     )}
                   </div>
 
@@ -2441,13 +2442,13 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_psc_certificate)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleViewFile(originalEmployee.educational_information.employee_psc_certificate, 'PSC Certificate')}>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -2468,13 +2469,13 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_jsc_certificate)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleViewFile(originalEmployee.educational_information.employee_jsc_certificate, 'JSC Certificate')}>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -2495,13 +2496,13 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_ssc_certificate)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleViewFile(originalEmployee.educational_information.employee_ssc_certificate, 'SSC Certificate')}>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -2522,13 +2523,13 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_hsc_certificate)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleViewFile(originalEmployee.educational_information.employee_hsc_certificate, 'HSC Certificate')}>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -2549,13 +2550,13 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_diploma_certificate)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleViewFile(originalEmployee.educational_information.employee_diploma_certificate, 'Diploma Certificate')}>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -2576,13 +2577,13 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_bachelor_certificate)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleViewFile(originalEmployee.educational_information.employee_bachelor_certificate, 'Bachelor Certificate')}>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -2603,13 +2604,13 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_master_certificate)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleViewFile(originalEmployee.educational_information.employee_master_certificate, 'Master Certificate')}>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -2630,13 +2631,13 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_phd_certificate)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleViewFile(originalEmployee.educational_information.employee_phd_certificate, 'PhD Certificate')}>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -2698,7 +2699,7 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.work_experience.employee_previous_organization_experience_certificate)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() =>
@@ -2706,7 +2707,7 @@ const EditEmployee = ({
                 }>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -2782,13 +2783,13 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.nationality_information.employee_national_id_scanned_copy)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleViewFile(originalEmployee.nationality_information.employee_national_id_scanned_copy, 'National ID Copy')}>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -2809,13 +2810,13 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.nationality_information.employee_passport_scanned_copy)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleViewFile(originalEmployee.nationality_information.employee_passport_scanned_copy, 'Passport Copy')}>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -2836,13 +2837,13 @@ const EditEmployee = ({
               <Form.Text className="text-success d-block">
                 Current: {getFileNameFromUrl(originalEmployee.nationality_information.employee_other_nationality_document)}
               </Form.Text>
-              <Button
+              <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={() => handleViewFile(originalEmployee.nationality_information.employee_other_nationality_document, 'Other Document')}>
                 <IconifyIcon icon="solar:eye-broken" className="me-1" />
                 View
-              </Button>
+              </AppButton>
             </div>
           )}
         </div>
@@ -3449,7 +3450,7 @@ const EditEmployee = ({
       <div className="mb-3 rounded">
         <Row className="justify-content-end g-2">
           <Col lg={2}>
-            <Button variant="outline-primary" type="submit" className="w-100" disabled={loading}>
+            <AppButton variant="outline-primary" type="submit" className="w-100" disabled={loading}>
               {loading ? (
                 <>
                   <div className="spinner-border spinner-border-sm me-2" role="status" />
@@ -3461,13 +3462,13 @@ const EditEmployee = ({
                   Update {tabs.find((t) => t.key === activeTab)?.label || 'Employee'}
                 </>
               )}
-            </Button>
+            </AppButton>
           </Col>
           <Col lg={2}>
-            <Button variant="danger" className="w-100" type="button" onClick={handleCancel} disabled={loading}>
+            <AppButton variant="danger" className="w-100" type="button" onClick={handleCancel} disabled={loading}>
               <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
               Cancel
-            </Button>
+            </AppButton>
           </Col>
         </Row>
       </div>

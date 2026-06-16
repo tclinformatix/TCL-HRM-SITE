@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -577,10 +578,10 @@ const AssetCategoryDetailsPage = () => {
             <Card>
               <CardHeader className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
                 <div className="d-flex align-items-center gap-3 flex-wrap">
-                  <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset-category')}>
+                  <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset-category')}>
                     <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                     Back
-                  </Button>
+                  </AppButton>
                   <div>
                     <h5 className="mb-0">{category?.name || '-'}</h5>
                     <small className="text-muted">Code: {category?.code_prefix || '-'}</small>
@@ -588,24 +589,24 @@ const AssetCategoryDetailsPage = () => {
                 </div>
                 <div className="d-flex gap-2">
                   {can.update && !editMode && (
-                    <Button variant="warning" onClick={() => setEditMode(true)}>
+                    <AppButton variant="warning" onClick={() => setEditMode(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                       Edit Category
-                    </Button>
+                    </AppButton>
                   )}
                   {can.update && editMode && (
                     <>
-                      <Button variant="light" onClick={handleCancelEdit} disabled={savingEdit}>
+                      <AppButton variant="light" onClick={handleCancelEdit} disabled={savingEdit}>
                         Cancel
-                      </Button>
-                      <Button variant="primary" onClick={handleSaveEdit} disabled={savingEdit}>
+                      </AppButton>
+                      <AppButton variant="primary" onClick={handleSaveEdit} disabled={savingEdit}>
                         {savingEdit ? (
                           <Spinner animation="border" size="sm" className="me-1" />
                         ) : (
                           <IconifyIcon icon="solar:diskette-broken" className="me-1" />
                         )}
                         Save
-                      </Button>
+                      </AppButton>
                     </>
                   )}
                 </div>
@@ -819,17 +820,17 @@ const AssetCategoryDetailsPage = () => {
                                     <td>
                                       <div className="d-flex align-items-center gap-1">
                                         {fieldReqCan.auditView && (
-                                          <Button
+                                          <AppButton
                                             variant="soft-secondary"
                                             size="sm"
                                             onClick={() => handleOpenHistory(item)}
                                             disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
                                             title="View requirement history">
                                             <IconifyIcon icon="solar:history-broken" />
-                                          </Button>
+                                          </AppButton>
                                         )}
                                         {fieldReqCan.delete && (
-                                          <Button
+                                          <AppButton
                                             variant="soft-danger"
                                             size="sm"
                                             onClick={() => confirmDeleteRequirement(item)}
@@ -840,7 +841,7 @@ const AssetCategoryDetailsPage = () => {
                                             ) : (
                                               <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
                                             )}
-                                          </Button>
+                                          </AppButton>
                                         )}
                                       </div>
                                     </td>
@@ -873,14 +874,14 @@ const AssetCategoryDetailsPage = () => {
                                     </Form.Select>
                                   </td>
                                   <td>
-                                    <Button
+                                    <AppButton
                                       variant="soft-primary"
                                       size="sm"
                                       className="w-100"
                                       onClick={handleAddRequirementInline}
                                       disabled={addingRequirement || !newRequirement.field_name}>
                                       {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                                    </Button>
+                                    </AppButton>
                                   </td>
                                 </tr>
                               )}

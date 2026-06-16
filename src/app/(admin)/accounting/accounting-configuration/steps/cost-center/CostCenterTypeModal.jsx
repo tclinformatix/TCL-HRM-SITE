@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Table, Spinner, Alert, InputGroup } from 'react-bootstrap';
+import { Modal, Form, Table, Spinner, Alert, InputGroup } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { costCenterApi } from '../../utils/costCenterApi';
 import { toArray } from '../../shared/normalize';
@@ -87,11 +88,11 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                             />
-                            <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
+                            <AppButton type="submit" variant="primary" disabled={busy || !name.trim()}>
                                 {busy ? <Spinner animation="border" size="sm" /> : (editing ? 'Update' : 'Add')}
-                            </Button>
+                            </AppButton>
                             {editing && (
-                                <Button variant="secondary" onClick={() => { setEditing(null); setName(''); }}>Cancel</Button>
+                                <AppButton variant="secondary" onClick={() => { setEditing(null); setName(''); }}>Cancel</AppButton>
                             )}
                         </InputGroup>
                     </Form>
@@ -108,14 +109,14 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
                                     <td>{t.type_name}</td>
                                     {canEdit && (
                                         <td className="text-end" style={{ width: 90 }}>
-                                            <Button variant="soft-primary" size="sm" className="me-1"
+                                            <AppButton variant="soft-primary" size="sm" className="me-1"
                                                 onClick={() => { setEditing(t); setName(t.type_name); }}>
                                                 <IconifyIcon icon="solar:pen-2-broken" />
-                                            </Button>
-                                            <Button variant="soft-danger" size="sm" disabled={busy}
+                                            </AppButton>
+                                            <AppButton variant="soft-danger" size="sm" disabled={busy}
                                                 onClick={() => remove(t)}>
                                                 <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                            </Button>
+                                            </AppButton>
                                         </td>
                                     )}
                                 </tr>
@@ -125,7 +126,7 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
                 )}
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide}>Close</Button>
+                <AppButton variant="secondary" onClick={onHide}>Close</AppButton>
             </Modal.Footer>
         </Modal>
     );

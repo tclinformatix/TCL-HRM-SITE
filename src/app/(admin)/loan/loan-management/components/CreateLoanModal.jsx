@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Modal, Form, Row, Col, InputGroup, Button, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Form, Row, Col, InputGroup, Spinner, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import SearchableEmployeeDropdown from './SearchableEmployeeDropdown';
 import { useState } from 'react';
 
@@ -217,10 +218,10 @@ const CreateLoanModal = ({
                 </Form>
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide}>
+                <AppButton variant="secondary" onClick={onHide}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="primary"
                     onClick={onSubmit}
                     disabled={submitting || !formData.employee || !formData.loan_type || !formData.loan_amount || !formData.total_installments || !formData.repayment_start_date}
@@ -236,7 +237,7 @@ const CreateLoanModal = ({
                             Create Loan
                         </>
                     )}
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );

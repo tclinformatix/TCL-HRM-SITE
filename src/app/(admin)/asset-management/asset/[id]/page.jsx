@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Dropdown, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Card, CardBody, CardHeader, Col, Dropdown, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, usePathname, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -1478,10 +1479,10 @@ const AssetDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset')}>
+                <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset')}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
-                </Button>
+                </AppButton>
                 <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
               </div>
 
@@ -1502,7 +1503,7 @@ const AssetDetailsPage = () => {
                       ))}
                     </Form.Select>
 
-                    <Button
+                    <AppButton
                       variant="primary"
                       size="sm"
                       className="status-action-btn d-inline-flex align-items-center text-nowrap"
@@ -1519,23 +1520,23 @@ const AssetDetailsPage = () => {
                           Change Status
                         </>
                       )}
-                    </Button>
+                    </AppButton>
                   </>
                 )}
 
                 {can.update && !editMode && (
-                  <Button variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
+                  <AppButton variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
                     <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                     Update Asset
-                  </Button>
+                  </AppButton>
                 )}
 
                 {can.update && editMode && (
                   <>
-                    <Button variant="light" size="sm" className="action-btn text-nowrap" onClick={handleCancelEdit} disabled={updatingAsset}>
+                    <AppButton variant="light" size="sm" className="action-btn text-nowrap" onClick={handleCancelEdit} disabled={updatingAsset}>
                       Cancel
-                    </Button>
-                    <Button
+                    </AppButton>
+                    <AppButton
                       variant="primary"
                       size="sm"
                       className="action-btn d-inline-flex align-items-center text-nowrap"
@@ -1552,7 +1553,7 @@ const AssetDetailsPage = () => {
                           Save
                         </>
                       )}
-                    </Button>
+                    </AppButton>
                   </>
                 )}
                 {!editMode && (
@@ -1679,10 +1680,10 @@ const AssetDetailsPage = () => {
                 <CardBody>
                   {error && !asset ? (
                     <div className="text-center py-4">
-                      <Button variant="primary" onClick={loadAsset}>
+                      <AppButton variant="primary" onClick={loadAsset}>
                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                         Retry
-                      </Button>
+                      </AppButton>
                     </div>
                   ) : (
                     <Table size="sm" responsive className="mb-0 align-middle">
@@ -1808,10 +1809,10 @@ const AssetDetailsPage = () => {
                 <CardHeader className="py-2 d-flex align-items-center justify-content-between">
                   <h6 className="mb-0">Asset Work Logs</h6>
                   {workLogCan.create && (
-                    <Button variant="primary" size="sm" onClick={handleOpenCreateModal}>
+                    <AppButton variant="primary" size="sm" onClick={handleOpenCreateModal}>
                       <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                       Create Work Log
-                    </Button>
+                    </AppButton>
                   )}
                 </CardHeader>
                 <CardBody className="p-0">
@@ -1857,10 +1858,10 @@ const AssetDetailsPage = () => {
                 <CardHeader className="py-2 d-flex align-items-center justify-content-between">
                   <h6 className="mb-0">Meter Readings</h6>
                   {meterCan.create && (
-                    <Button variant="primary" size="sm" onClick={handleOpenMeterCreateModal}>
+                    <AppButton variant="primary" size="sm" onClick={handleOpenMeterCreateModal}>
                       <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                       Create Reading
-                    </Button>
+                    </AppButton>
                   )}
                 </CardHeader>
                 <CardBody className="p-0">
@@ -1906,10 +1907,10 @@ const AssetDetailsPage = () => {
                 <CardHeader className="py-2 d-flex align-items-center justify-content-between">
                   <h6 className="mb-0">Fuel Logs</h6>
                   {fuelCan.create && (
-                    <Button variant="primary" size="sm" onClick={handleOpenFuelCreateModal}>
+                    <AppButton variant="primary" size="sm" onClick={handleOpenFuelCreateModal}>
                       <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                       Create Fuel Log
-                    </Button>
+                    </AppButton>
                   )}
                 </CardHeader>
                 <CardBody className="p-0">
@@ -1955,10 +1956,10 @@ const AssetDetailsPage = () => {
                 <CardHeader className="py-2 d-flex align-items-center justify-content-between">
                   <h6 className="mb-0">Maintenance Plans</h6>
                   {maintCan.create && (
-                    <Button variant="primary" size="sm" onClick={handleOpenMaintCreateModal}>
+                    <AppButton variant="primary" size="sm" onClick={handleOpenMaintCreateModal}>
                       <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                       Create Plan
-                    </Button>
+                    </AppButton>
                   )}
                 </CardHeader>
                 <CardBody className="p-0">

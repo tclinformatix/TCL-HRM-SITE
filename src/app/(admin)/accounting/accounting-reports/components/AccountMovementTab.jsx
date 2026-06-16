@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Card, CardBody, Button } from 'react-bootstrap'
+import { Card, CardBody } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -211,7 +212,7 @@ const AccountMovementTab = ({ uiPermissions }) => {
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
             <div className="d-flex align-items-center gap-2 flex-wrap">
               {stack.length > 1 && (
-                <Button
+                <AppButton
                   variant="outline-secondary"
                   size="sm"
                   onClick={() => goTo(stack.length - 2)}
@@ -220,7 +221,7 @@ const AccountMovementTab = ({ uiPermissions }) => {
                 >
                   <IconifyIcon icon="solar:alt-arrow-left-broken" className="fs-16" />
                   Back
-                </Button>
+                </AppButton>
               )}
               <div className="d-flex align-items-center gap-1 text-muted fs-14 bg-light px-2 py-1 rounded border flex-wrap">
                 <IconifyIcon icon="solar:folder-with-files-broken" className="text-primary fs-16 flex-shrink-0" />

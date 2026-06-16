@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import { Badge, Button, Card, CardHeader, CardBody, Dropdown, Form, InputGroup, Row, Col } from 'react-bootstrap'
+import { Badge, Card, CardHeader, CardBody, Dropdown, Form, InputGroup, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'

@@ -3,7 +3,8 @@
 import PageTitle from '@/components/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import Image from 'next/image'
-import { Button, Card, CardBody, CardHeader, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -860,7 +861,7 @@ const DocumentTemplatesPage = () => {
                       </Alert>
                     )}
 
-                    <Button
+                    <AppButton
                       variant="outline-secondary"
                       size="sm"
                       onClick={() => {
@@ -870,7 +871,7 @@ const DocumentTemplatesPage = () => {
                       className="mb-3">
                       <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                       Back
-                    </Button>
+                    </AppButton>
 
                     <div className="mb-3 d-flex justify-content-between align-items-center">
                       <h6 className="mb-0">
@@ -880,12 +881,12 @@ const DocumentTemplatesPage = () => {
                         </Badge>
                       </h6>
                       <div>
-                        <Button variant="outline-primary" size="sm" onClick={handleSelectAll} className="me-2">
+                        <AppButton variant="outline-primary" size="sm" onClick={handleSelectAll} className="me-2">
                           Select All ({filteredEmployees.length})
-                        </Button>
-                        <Button variant="outline-secondary" size="sm" onClick={handleDeselectAll}>
+                        </AppButton>
+                        <AppButton variant="outline-secondary" size="sm" onClick={handleDeselectAll}>
                           Deselect All
-                        </Button>
+                        </AppButton>
                       </div>
                     </div>
 
@@ -1015,10 +1016,10 @@ const DocumentTemplatesPage = () => {
                       </Alert>
                     )}
 
-                    <Button variant="outline-secondary" size="sm" onClick={() => setGenerationStep('type')} className="mb-3">
+                    <AppButton variant="outline-secondary" size="sm" onClick={() => setGenerationStep('type')} className="mb-3">
                       <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                       Back
-                    </Button>
+                    </AppButton>
 
                     <h6 className="mb-3">New Employee Details</h6>
 
@@ -1540,19 +1541,19 @@ const DocumentTemplatesPage = () => {
                 )}
 
                 <div className="text-center mt-3">
-                  <Button variant="primary" onClick={handleModalClose}>
+                  <AppButton variant="primary" onClick={handleModalClose}>
                     Close
-                  </Button>
+                  </AppButton>
                 </div>
               </div>
             )}
           </Modal.Body>
           {!generationSuccess && generationStep === 'selection' && (
             <Modal.Footer>
-              <Button variant="secondary" onClick={handleModalClose}>
+              <AppButton variant="secondary" onClick={handleModalClose}>
                 Cancel
-              </Button>
-              <Button
+              </AppButton>
+              <AppButton
                 variant="primary"
                 onClick={handleGenerateDocuments}
                 disabled={
@@ -1576,7 +1577,7 @@ const DocumentTemplatesPage = () => {
                     Generate & Download ({selectedEmployeeIds.length})
                   </>
                 )}
-              </Button>
+              </AppButton>
             </Modal.Footer>
           )}
         </Modal>
