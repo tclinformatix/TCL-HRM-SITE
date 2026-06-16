@@ -90,23 +90,27 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
               )}
             </div>
 
-            <h6 
-              className="mt-4 mb-3 d-flex align-items-center gap-2 user-select-none" 
-              style={{ cursor: 'pointer' }}
+            <button 
+              type="button"
+              className="btn btn-light w-100 d-flex align-items-center justify-content-between text-start mt-4 mb-3 py-2 px-3 border shadow-none"
               onClick={() => setStatusExpanded(!statusExpanded)}
             >
-              <IconifyIcon icon="solar:history-broken" className="text-primary" />
-              <span>Status History</span>
+              <div className="d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:history-broken" className="text-primary fs-18" />
+                <span className="fw-semibold text-dark">Status History</span>
+                <Badge bg="secondary-subtle" text="dark" className="ms-1 px-2 py-0.5 font-11">
+                  {(cheque.status_history || []).length}
+                </Badge>
+              </div>
               <IconifyIcon 
                 icon={statusExpanded ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} 
-                className="ms-auto text-muted" 
-                style={{ fontSize: '16px' }}
+                className="text-muted fs-18" 
               />
-            </h6>
+            </button>
             <Collapse in={statusExpanded}>
               <div>
                 {(cheque.status_history || []).length === 0 ? (
-                  <p className="text-muted small mb-0 ps-3">No history.</p>
+                  <p className="text-muted small mb-0 ps-3 pb-2">No history.</p>
                 ) : (
                   <div className="position-relative ps-2">
                     {cheque.status_history.map((h, i) => {
@@ -156,19 +160,23 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
 
             {printLogs.length > 0 && (
               <>
-                <h6 
-                  className="mt-4 mb-3 d-flex align-items-center gap-2 user-select-none" 
-                  style={{ cursor: 'pointer' }}
+                <button 
+                  type="button"
+                  className="btn btn-light w-100 d-flex align-items-center justify-content-between text-start mt-4 mb-3 py-2 px-3 border shadow-none"
                   onClick={() => setPrintExpanded(!printExpanded)}
                 >
-                  <IconifyIcon icon="solar:printer-broken" className="text-info" />
-                  <span>Print History</span>
+                  <div className="d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:printer-broken" className="text-info fs-18" />
+                    <span className="fw-semibold text-dark">Print History</span>
+                    <Badge bg="secondary-subtle" text="dark" className="ms-1 px-2 py-0.5 font-11">
+                      {printLogs.length}
+                    </Badge>
+                  </div>
                   <IconifyIcon 
                     icon={printExpanded ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} 
-                    className="ms-auto text-muted" 
-                    style={{ fontSize: '16px' }}
+                    className="text-muted fs-18" 
                   />
-                </h6>
+                </button>
                 <Collapse in={printExpanded}>
                   <div>
                     <div className="position-relative ps-2">
