@@ -41,6 +41,13 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
   const [books, setBooks] = useState([])
   const [loadingLookups, setLoadingLookups] = useState(false)
   const [isFirstLoad, setIsFirstLoad] = useState(false)
+  const [leaves, setLeaves] = useState([])
+  const [loadingLeaves, setLoadingLeaves] = useState(false)
+
+  const change = (field, value) => {
+    setForm((p) => ({ ...p, [field]: value }))
+    if (errors[field]) setErrors((p) => { const n = { ...p }; delete n[field]; return n })
+  }
 
   useEffect(() => {
     if (!show) {
@@ -90,7 +97,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
           create: true,
           bank_account_pk: form.bank_account,
         })
-        setBooks(toArray(res?.cheque_books).filter((b) => b.status === 'ACTIVE'))
+        setBooks(toArray(res?.cheque_books).filter((b) => !b.status || b.status === 'ACTIVE'))
         setLookups({
           accounts: flattenAccounts(res?.accounts).filter((a) => a.is_active !== false && !a.is_header),
           journals: toArray(res?.journals ?? res?.journal_types ?? res?.journal),
@@ -107,10 +114,39 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
     })()
   }, [show, companyId, form.bank_account, isEdit])
 
-  const change = (field, value) => {
-    setForm((p) => ({ ...p, [field]: value }))
-    if (errors[field]) setErrors((p) => { const n = { ...p }; delete n[field]; return n })
-  }
+  // Load cheque leaves when a cheque book is selected
+  useEffect(() => {
+    if (!show || !companyId || !form.bank_account || !form.cheque_book) {
+      setLeaves([])
+      return
+    }
+    ;(async () => {
+      try {
+        setLoadingLeaves(true)
+        const res = await chequeApi.lookups.chequeUtils({
+          company_id: companyId,
+          create: true,
+          bank_account_pk: form.bank_account,
+          cheque_book_id: form.cheque_book,
+        })
+        const leafList = toArray(res?.cheque_leafs)
+        setLeaves(leafList)
+
+        if (leafList.length > 0) {
+          const match = leafList.find((l) => l.cheque_page_number === form.cheque_number)
+          if (!match) {
+            change('cheque_number', leafList[0].cheque_page_number)
+          }
+        } else {
+          change('cheque_number', '')
+        }
+      } catch (e) {
+        showToast(e.message || 'Failed to load cheque leaves', 'danger')
+      } finally {
+        setLoadingLeaves(false)
+      }
+    })()
+  }, [show, companyId, form.bank_account, form.cheque_book])
 
   const validate = () => {
     const e = {}
@@ -119,7 +155,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
     if (!form.journal_type) e.journal_type = 'Required'
     if (!form.cost_center) e.cost_center = 'Required'
     if (!form.project) e.project = 'Required'
-    if (!form.cheque_number && !form.cheque_book) e.cheque_number = 'Enter a number or pick a cheque book'
+    if (!form.cheque_number) e.cheque_number = 'Required'
     if (form.amount === '' || Number(form.amount) <= 0) e.amount = 'Enter a positive amount'
     if (!form.cheque_date) e.cheque_date = 'Required'
     setErrors(e)
@@ -176,7 +212,12 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
   const bookOpts = useOpt(
     books,
     'id',
-    (b) => `${b.cheque_book_no} (${b.available_count} left)`
+    (b) => `${b.cheque_book_no}${b.cheque_book_name ? ` — ${b.cheque_book_name}` : ''}${b.available_count !== undefined && b.available_count !== null ? ` (${b.available_count} left)` : ''}`
+  )
+  const leafOpts = useOpt(
+    leaves,
+    'cheque_page_number',
+    (l) => `${l.cheque_page_number} (#${l.numeric_number})`
   )
   const accountOpts = useOpt(
     lookups.accounts,
@@ -230,7 +271,22 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                       required
                       options={bankAccountOpts}
                       value={form.bank_account}
-                      onChange={(e) => change('bank_account', e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        setForm((p) => ({
+                          ...p,
+                          bank_account: val,
+                          cheque_book: '',
+                          cheque_number: '',
+                        }))
+                        if (errors.bank_account) {
+                          setErrors((p) => {
+                            const n = { ...p }
+                            delete n.bank_account
+                            return n
+                          })
+                        }
+                      }}
                       placeholder="Select bank account..."
                       showIcon={false}
                       isInvalid={!!errors.bank_account}
@@ -245,9 +301,16 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                         label="Cheque Book"
                         options={bookOpts}
                         value={form.cheque_book}
-                        onChange={(e) => change('cheque_book', e.target.value)}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          change('cheque_book', val)
+                          if (!val) {
+                            change('cheque_number', '')
+                          }
+                        }}
                         placeholder="-- Manual number --"
                         showIcon={false}
+                        disabled={!form.bank_account}
                         loading={loadingLookups}
                       />
                       <Form.Text className="text-muted">Picking a book auto-draws the next available leaf.</Form.Text>
@@ -259,9 +322,40 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
               <Row>
                 <Col md={4}>
                   <Form.Group className="mb-3">
-                    <Form.Label>Cheque Number {!form.cheque_book && <span className="text-danger">*</span>}</Form.Label>
-                    <Form.Control value={form.cheque_number} onChange={(e) => change('cheque_number', e.target.value)} isInvalid={!!errors.cheque_number} placeholder="e.g., 000123" />
-                    <Form.Control.Feedback type="invalid">{errors.cheque_number}</Form.Control.Feedback>
+                    {issued && form.cheque_book ? (
+                      <UniversalSearchableDropdown
+                        label="Cheque Number"
+                        required
+                        options={leafOpts}
+                        value={form.cheque_number}
+                        onChange={(e) => change('cheque_number', e.target.value)}
+                        placeholder="Select cheque leaf..."
+                        showIcon={false}
+                        isInvalid={!!errors.cheque_number}
+                        disabled={loadingLeaves}
+                        loading={loadingLeaves}
+                      />
+                    ) : (
+                      <>
+                        <Form.Label>
+                          Cheque Number <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                          value={form.cheque_number}
+                          onChange={(e) => change('cheque_number', e.target.value)}
+                          isInvalid={!!errors.cheque_number}
+                          placeholder={
+                            !form.bank_account
+                              ? 'Select bank account first'
+                              : issued
+                              ? 'Select a cheque book first'
+                              : 'e.g., 000123'
+                          }
+                          disabled={!form.bank_account || (issued && !form.cheque_book)}
+                        />
+                      </>
+                    )}
+                    {errors.cheque_number && <div className="text-danger small mt-1">{errors.cheque_number}</div>}
                   </Form.Group>
                 </Col>
                 <Col md={4}>
@@ -275,6 +369,8 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                   <Form.Group className="mb-3">
                     <Form.Label>{issued ? 'Payee Name' : 'Drawer Name'}</Form.Label>
                     <Form.Control
+                      as="textarea"
+                      rows={1}
                       value={issued ? form.payee_name : form.drawer_name}
                       onChange={(e) => change(issued ? 'payee_name' : 'drawer_name', e.target.value)}
                       placeholder={issued ? 'Pay to…' : 'Received from…'}
