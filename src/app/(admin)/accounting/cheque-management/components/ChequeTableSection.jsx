@@ -199,15 +199,12 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
               {!isPdc && uiPermissions.canCreate && (
                 <Dropdown>
                   <Dropdown.Toggle
+                    as={AppButton}
                     variant="primary"
-                    size="sm"
-                    className="d-inline-flex align-items-center justify-content-center"
                     style={{ height: '38px' }}
                   >
-                   <div className="d-flex align-items-center gap-1">
-                      <span className="fw-medium">New Cheque</span>
-                      <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-5" /> 
-                    </div>
+                    New Cheque
+                    <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-5" />
                   </Dropdown.Toggle>
                   <Dropdown.Menu align="end">
                     <Dropdown.Item onClick={() => openCreate('ISSUED')}>
