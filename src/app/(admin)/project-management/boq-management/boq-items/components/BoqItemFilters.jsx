@@ -4,6 +4,7 @@ import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import FilterContainer from '@/components/FilterContainer';
+import ModelHistoryButton from '@/components/ModelHistoryButton';
 
 const BoqItemFilters = ({
     companyOptions = [],
@@ -92,17 +93,11 @@ const BoqItemFilters = ({
                         <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
                     </AppButton>
 
-                    {canAuditViewModel && (
-                        <AppButton
-                            variant="secondary"
-                            size="sm"
-                            style={{ height: 38 }}
-                            className="d-inline-flex align-items-center gap-1 text-nowrap"
-                            onClick={onHistoryClick}
-                        >
-                            <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
-                        </AppButton>
-                    )}
+                    <ModelHistoryButton
+                        show={canAuditViewModel}
+                        onClick={onHistoryClick}
+                        style={{ height: 38 }}
+                    />
                 </Col>
             </Row>
         </FilterContainer>

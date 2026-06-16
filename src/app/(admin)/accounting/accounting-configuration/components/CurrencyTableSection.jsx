@@ -7,6 +7,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/TableView';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import PaginationBar from '@/components/PaginationBar';
+import ModelHistoryButton from '@/components/ModelHistoryButton';
 
 const CurrencyTableSection = ({
     data = [],
@@ -91,18 +92,12 @@ const CurrencyTableSection = ({
                             >
                                 <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
                             </Button>
-                            {uiPermissions.canAuditViewModel && (
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={onHistoryClick}
-                                    disabled={submitting || !companyId}
-                                    style={{ height: 38 }}
-                                    className="d-inline-flex align-items-center"
-                                >
-                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                </Button>
-                            )}
+                            <ModelHistoryButton
+                                show={uiPermissions.canAuditViewModel}
+                                onClick={onHistoryClick}
+                                disabled={submitting || !companyId}
+                                style={{ height: 38 }}
+                            />
                         </Col>
                     </Row>
                 </CardBody>

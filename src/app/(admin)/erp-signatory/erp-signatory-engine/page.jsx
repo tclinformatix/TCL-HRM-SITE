@@ -15,6 +15,7 @@ import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
 import SignatoryEngineModal from "./components/SignatoryEngineModal";
 import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
+import ModelHistoryButton from "@/components/ModelHistoryButton";
 
 const EMPTY_MESSAGE = { show: false, text: "", variant: "success" };
 
@@ -421,15 +422,10 @@ const SignatoryEngine = () => {
                                                     Create Engine
                                                 </AppButton>
                                             )}
-                                            {uiPermissions.canAuditViewModel && (
-                                                <AppButton
-                                                    variant="secondary"
-                                                    onClick={handleShowHistoryModal}
-                                                >
-                                                    <IconifyIcon icon="solar:history-broken" className="me-1 fs-16" />
-                                                    Audit History
-                                                </AppButton>
-                                            )}
+                                            <ModelHistoryButton
+                                                show={uiPermissions.canAuditViewModel}
+                                                onClick={handleShowHistoryModal}
+                                            />
                                         </div>
                                     </Col>
                                 </Row>

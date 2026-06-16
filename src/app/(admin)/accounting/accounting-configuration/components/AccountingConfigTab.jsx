@@ -8,6 +8,7 @@ import { accountingConfigApi } from '../utils/accountingConfigApi';
 import AccountingConfigModal from '../modals/AccountingConfigModal';
 import DeleteConfirmModal from '../../../../../components/modals/DeleteConfirmModal';
 import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
+import ModelHistoryButton from '@/components/ModelHistoryButton';
 import formatDate from '@/utils/formatDate';
 
 const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
@@ -216,18 +217,12 @@ const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {
                             Delete
                         </Button>
                     )}
-                    {uiPermissions.canAuditViewModel && (
-                        <Button
-                            variant="secondary"
-                            onClick={handleShowHistoryModal}
-                            disabled={submitting}
-                            className="d-inline-flex align-items-center gap-1"
-                            style={{ height: 38 }}
-                        >
-                            <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" />
-                            History
-                        </Button>
-                    )}
+                    <ModelHistoryButton
+                        show={uiPermissions.canAuditViewModel}
+                        onClick={handleShowHistoryModal}
+                        disabled={submitting}
+                        style={{ height: 38 }}
+                    />
                 </div>
 
                 <Row>

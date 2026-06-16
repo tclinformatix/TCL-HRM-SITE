@@ -12,6 +12,7 @@ import FiscalYearModal from '../modals/FiscalYearModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import ModelHistoryButton from '@/components/ModelHistoryButton';
 import { useFiscalYearTableConfig } from '../hooks/useFiscalYearTableConfig';
 import PaginationBar from '@/components/PaginationBar';
 
@@ -301,18 +302,12 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                             >
                                 <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
                             </Button>
-                            {uiPermissions.canAuditViewModel && (
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={handleShowHistoryModal}
-                                    disabled={submitting || !companyId}
-                                    style={{ height: 38 }}
-                                    className="d-inline-flex align-items-center"
-                                >
-                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                </Button>
-                            )}
+                            <ModelHistoryButton
+                                show={uiPermissions.canAuditViewModel}
+                                onClick={handleShowHistoryModal}
+                                disabled={submitting || !companyId}
+                                style={{ height: 38 }}
+                            />
                         </Col>
                     </Row>
                 </CardBody>

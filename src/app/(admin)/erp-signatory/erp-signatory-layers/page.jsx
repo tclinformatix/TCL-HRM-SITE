@@ -18,6 +18,7 @@ import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
 import CreateLayerModal from "./components/CreateLayerModal";
 import EditLayerModal from "./components/EditLayerModal";
 import ViewLayerModal from "./components/ViewLayerModal";
+import ModelHistoryButton from "@/components/ModelHistoryButton";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -496,12 +497,10 @@ const SignatoryLayersPage = () => {
                                                     Create Layer
                                                 </AppButton>
                                             )}
-                                            {uiPermissions.canAuditViewModel && (
-                                                <AppButton variant="soft-secondary" onClick={() => setShowHistory(true)}>
-                                                    <IconifyIcon icon="solar:history-broken" className="me-1 fs-16" />
-                                                    Audit History
-                                                </AppButton>
-                                            )}
+                                            <ModelHistoryButton
+                                                show={uiPermissions.canAuditViewModel}
+                                                onClick={() => setShowHistory(true)}
+                                            />
                                         </div>
                                     </Col>
                                 </Row>

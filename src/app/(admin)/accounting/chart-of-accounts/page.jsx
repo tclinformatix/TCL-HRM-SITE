@@ -21,6 +21,7 @@ import AccountTreeNode from './components/AccountTreeNode';
 import DeleteConfirmModal from '../../../../components/modals/DeleteConfirmModal';
 import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
+import ModelHistoryButton from '@/components/ModelHistoryButton';
 
 const ChartOfAccountsPage = () => {
     const searchParams = useSearchParams();
@@ -603,17 +604,11 @@ const ChartOfAccountsPage = () => {
                                     >
                                         <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
                                     </Button>
-                                    {uiPermissions.canAuditViewModel && (
-                                        <Button
-                                            variant="secondary"
-                                            onClick={handleShowHistoryModal}
-                                            disabled={loading}
-                                            className="gap-1"
-                                        >
-                                            <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                                            History
-                                        </Button>
-                                    )}
+                                    <ModelHistoryButton
+                                        show={uiPermissions.canAuditViewModel}
+                                        onClick={handleShowHistoryModal}
+                                        disabled={loading}
+                                    />
                                 </Col>
                             </Row>
                         )}
