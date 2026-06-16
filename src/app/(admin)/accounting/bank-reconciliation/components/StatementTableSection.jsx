@@ -1,76 +1,118 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Badge, Button } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
-import DataTablePanel from '../../accounting-configuration/shared/DataTablePanel'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import useOpt from '@/hooks/useOpt'
+import StatementFilters from './StatementFilters'
+import StatementTable from './StatementTable'
 import ImportStatementModal from '../modals/ImportStatementModal'
 import StatementDetailModal from '../modals/StatementDetailModal'
-import { reconciliationApi, STATEMENT_STATUSES, STATEMENT_STATUS_COLORS } from '../utils/reconciliationApi'
+import { reconciliationApi } from '../utils/reconciliationApi'
+import { useStatementTableConfig } from '../hooks/useStatementTableConfig'
 import { toArray } from '../../accounting-configuration/shared/normalize'
+import { showToast } from '@/utils/toast'
 
 /** Bank statements: import (file upload), list, and open the matching workbench. */
-const StatementTableSection = ({ bankAccount, bankAccounts, uiPermissions, showAlert }) => {
+const StatementTableSection = ({ companyId, bankAccount, bankAccounts, bankStatementStatuses, uiPermissions }) => {
+  const can = uiPermissions.bankStatements
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+
+  const pageNo = Number(searchParams.get('page') || '1')
+  const pageSize = Number(searchParams.get('page_size') || '10')
+  const searchParam = searchParams.get('search') || ''
+
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
+  const [page, setPage] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalData: 0 })
   const [status, setStatus] = useState('')
-  const [search, setSearch] = useState('')
+  const [searchText, setSearchText] = useState(searchParam)
   const [showImport, setShowImport] = useState(false)
   const [detailId, setDetailId] = useState(null)
 
-  const fetchData = useCallback(async () => {
+  const statusOptions = useOpt(bankStatementStatuses)
+
+  const fetchData = useCallback(async (pNum = 1, pSize = 10) => {
     try {
       setLoading(true)
-      const res = await reconciliationApi.statements.fetch({ bankAccount: bankAccount || undefined, status })
+      const res = await reconciliationApi.statements.fetch({
+        bankAccount: bankAccount || undefined,
+        status: status || undefined,
+        page: pNum,
+        pageSize: pSize,
+      })
       setItems(toArray(res?.results ?? res?.data ?? res))
-    } catch (e) { showAlert(`Failed to load statements: ${e.message}`, 'danger') } finally { setLoading(false) }
-  }, [bankAccount, status]) // eslint-disable-line react-hooks/exhaustive-deps
+      const p = res?.pagination || {}
+      setPage({
+        currentPage: p.current_page ?? 1,
+        totalPage: p.total_pages ?? 1,
+        previousPage: p.previous_page ?? null,
+        nextPage: p.next_page ?? null,
+        totalData: p.total_count ?? 0,
+      })
+    } catch (e) {
+      showToast(`Failed to load statements: ${e.message}`, 'danger')
+    } finally {
+      setLoading(false)
+    }
+  }, [bankAccount, status])
 
-  useEffect(() => { if (uiPermissions.canView) fetchData() }, [fetchData, uiPermissions.canView])
+  useEffect(() => {
+    if (can.view) {
+      fetchData(pageNo, pageSize)
+    }
+  }, [fetchData, pageNo, pageSize, can])
 
-  const filtered = search.trim()
-    ? items.filter((s) => [s.bank_account_number, s.import_ref].some((v) => v?.toLowerCase?.().includes(search.trim().toLowerCase())))
+  // Sync search input with URL search param
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
+
+  const filtered = searchParam.trim()
+    ? items.filter((s) => [s.bank_account_number, s.import_ref].some((v) => v?.toLowerCase?.().includes(searchParam.trim().toLowerCase())))
     : items
 
-  const columns = [
-    { key: 'statement_date', header: 'Statement Date' },
-    { key: 'bank_account_number', header: 'Bank A/C', render: (r) => r.bank_account_number || '—' },
-    { key: 'period', header: 'Period', render: (r) => `${r.period_start || '—'} → ${r.period_end || '—'}` },
-    { key: 'opening_balance', header: 'Opening', render: (r) => formatAmount(r.opening_balance) },
-    { key: 'closing_balance', header: 'Closing', render: (r) => formatAmount(r.closing_balance) },
-    { key: 'line_count', header: 'Lines', render: (r) => <Badge bg="info">{r.line_count}</Badge> },
-    { key: 'status', header: 'Status', render: (r) => <Badge bg={STATEMENT_STATUS_COLORS[r.status] || 'secondary'}>{r.status}</Badge> },
-    {
-      key: 'actions', header: 'Actions', style: { width: 120 },
-      render: (r) => (
-        <Button variant="soft-primary" size="sm" onClick={() => setDetailId(r.id)}>
-          <IconifyIcon icon="solar:tuning-square-broken" className="me-1" />Match
-        </Button>
-      ),
-    },
-  ]
+  const { columns, actions } = useStatementTableConfig({ setDetailId })
+
+  if (!companyId) {
+    return (
+      <div className="p-3">
+        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
+          <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
+          <span>Select a company to view bank statements.</span>
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <>
-      <div className="px-3 pt-3">
-        <select className="form-select form-select-sm w-auto" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">All statuses</option>
-          {STATEMENT_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </select>
-      </div>
-      <DataTablePanel
-        loading={loading}
-        items={filtered}
-        columns={columns}
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Search by bank A/C or import ref…"
-        canCreate={uiPermissions.canCreate}
+    <div className="p-3">
+      <StatementFilters
+        status={status}
+        onStatusChange={(val) => { setStatus(val); patchUrl({ page: '1' }) }}
+        statusOptions={statusOptions}
         onCreate={() => setShowImport(true)}
-        createLabel="Import Statement"
-        emptyIcon="solar:document-text-broken"
-        emptyTitle="No bank statements"
-        emptySubtitle="Import a bank statement file (CSV / Excel / OFX) to start reconciling."
-        footerNote={`Showing ${filtered.length} statement(s)`}
+        canCreate={can.create}
+        activeFilterCount={status ? 1 : 0}
+      />
+
+      <StatementTable
+        data={filtered}
+        columns={columns}
+        actions={actions}
+        pagination={page}
+        tableLoading={loading}
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        onClearSearch={() => setSearchText('')}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
       />
 
       <ImportStatementModal
@@ -79,17 +121,19 @@ const StatementTableSection = ({ bankAccount, bankAccounts, uiPermissions, showA
         defaultBankAccount={bankAccount}
         onHide={() => setShowImport(false)}
         onSaved={() => { setShowImport(false); fetchData() }}
-        showAlert={showAlert}
+        showAlert={showToast}
       />
 
       <StatementDetailModal
         statementId={detailId}
         onHide={() => setDetailId(null)}
         onChanged={fetchData}
-        showAlert={showAlert}
+        showAlert={showToast}
       />
-    </>
+    </div>
   )
 }
 
 export default StatementTableSection
+
+

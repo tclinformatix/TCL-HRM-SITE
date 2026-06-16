@@ -1,12 +1,30 @@
-import { useMemo, useCallback } from 'react';
-import { showToast } from '@/utils/toast';
+import { useMemo } from 'react';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 
-/** Permissions + toast helper for Bank Reconciliation (dev-stubbed gating). */
-export const usePageSetup = () => {
-    const permissionsLoading = false;
-    const uiPermissions = useMemo(() => ({
-        canView: true, canCreate: true, canUpdate: true, canDelete: true, isSuperUser: true,
+/** Permissions helper for Bank Reconciliation using bulk permission checker. */
+export const usePageSetup = (companyId = null) => {
+    const featuresConfig = useMemo(() => ({
+        'reconcile-entry': ['view', 'create', 'update', 'delete'],
+        'bank-statements': ['view', 'create', 'update', 'delete'],
+        'reconciliations': ['view', 'create', 'update', 'delete']
     }), []);
-    const showAlert = useCallback((message, type = 'success') => showToast(message, type), []);
-    return { uiPermissions, permissionsLoading, showAlert };
+
+    const { loading, hasPermission } = useBulkPagePermissions(featuresConfig, companyId);
+
+    const uiPermissions = useMemo(() => {
+        const getCan = (feature) => ({
+            view: hasPermission(feature, 'view'),
+            create: hasPermission(feature, 'create'),
+            update: hasPermission(feature, 'update'),
+            delete: hasPermission(feature, 'delete'),
+        });
+
+        return {
+            reconcileEntry: getCan('reconcile-entry'),
+            bankStatements: getCan('bank-statements'),
+            reconciliations: getCan('reconciliations'),
+        };
+    }, [hasPermission]);
+
+    return { uiPermissions, permissionsLoading: loading };
 };

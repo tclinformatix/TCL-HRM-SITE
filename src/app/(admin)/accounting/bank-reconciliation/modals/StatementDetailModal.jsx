@@ -1,19 +1,20 @@
 import { useState, useEffect, useCallback, Fragment } from 'react'
-import { Modal, Button, Spinner, Badge, Table, Row, Col, Alert } from 'react-bootstrap'
+import { Modal, Spinner, Badge, Table, Row, Col } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatAmount } from '@/utils/numberFormatter'
 import { reconciliationApi, LINE_MATCH_COLORS, STATEMENT_STATUS_COLORS } from '../utils/reconciliationApi'
 import { toArray } from '../../accounting-configuration/shared/normalize'
+import { showToast } from '@/utils/toast'
 
 /**
  * Matching workbench for a single statement: auto-match the whole statement, or
  * per-line fetch suggestions → manual match / unmatch.
  */
-const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => {
+const StatementDetailModal = ({ statementId, onHide, onChanged }) => {
   const [stmt, setStmt] = useState(null)
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
   const [suggestions, setSuggestions] = useState({}) // lineId -> [suggestion]
   const [openLine, setOpenLine] = useState(null)
   const [splits, setSplits] = useState({}) // lineId -> [combo]
@@ -24,9 +25,9 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
   const load = useCallback(async () => {
     if (!statementId) { setStmt(null); return }
     try {
-      setLoading(true); setError('')
+      setLoading(true)
       setStmt(await reconciliationApi.statements.get(statementId))
-    } catch (e) { setError(e.message) } finally { setLoading(false) }
+    } catch (e) { showToast(e.message, 'danger') } finally { setLoading(false) }
   }, [statementId])
 
   useEffect(() => { load() }, [load])
@@ -35,9 +36,9 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
     try {
       setBusy(true)
       const res = await reconciliationApi.statements.autoMatch(statementId)
-      showAlert?.(res?.message || 'Auto-match complete', 'success')
+      showToast(res?.message || 'Auto-match complete', 'success')
       await load(); onChanged?.()
-    } catch (e) { showAlert?.(e.message, 'danger') } finally { setBusy(false) }
+    } catch (e) { showToast(e.message, 'danger') } finally { setBusy(false) }
   }
 
   const suggest = async (line) => {
@@ -47,26 +48,26 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
     try {
       const res = await reconciliationApi.matching.suggest(line.id)
       setSuggestions((p) => ({ ...p, [line.id]: toArray(res?.suggestions ?? res) }))
-    } catch (e) { showAlert?.(e.message, 'danger') }
+    } catch (e) { showToast(e.message, 'danger') }
   }
 
   const manualMatch = async (line, s) => {
     try {
       setBusy(true)
       await reconciliationApi.matching.manualMatch(line.id, s.journal_line || s.id)
-      showAlert?.('Matched', 'success')
+      showToast('Matched', 'success')
       setOpenLine(null)
       await load(); onChanged?.()
-    } catch (e) { showAlert?.(e.message, 'danger') } finally { setBusy(false) }
+    } catch (e) { showToast(e.message, 'danger') } finally { setBusy(false) }
   }
 
   const unmatch = async (line) => {
     try {
       setBusy(true)
       await reconciliationApi.matching.unmatch(line.id)
-      showAlert?.('Unmatched', 'success')
+      showToast('Unmatched', 'success')
       await load(); onChanged?.()
-    } catch (e) { showAlert?.(e.message, 'danger') } finally { setBusy(false) }
+    } catch (e) { showToast(e.message, 'danger') } finally { setBusy(false) }
   }
 
   const suggestSplit = async (line) => {
@@ -76,17 +77,17 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
     try {
       const res = await reconciliationApi.matching.suggestSplit(line.id)
       setSplits((p) => ({ ...p, [line.id]: toArray(res?.combinations ?? res) }))
-    } catch (e) { showAlert?.(e.message, 'danger') }
+    } catch (e) { showToast(e.message, 'danger') }
   }
 
   const applySplit = async (line, combo) => {
     try {
       setBusy(true)
       await reconciliationApi.matching.splitMatch(line.id, combo.lines.map((l) => l.journal_line))
-      showAlert?.('Split matched', 'success')
+      showToast('Split matched', 'success')
       setOpenSplit(null)
       await load(); onChanged?.()
-    } catch (e) { showAlert?.(e.message, 'danger') } finally { setBusy(false) }
+    } catch (e) { showToast(e.message, 'danger') } finally { setBusy(false) }
   }
 
   const suggestGroup = async (line) => {
@@ -96,24 +97,24 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
     try {
       const res = await reconciliationApi.matching.suggestGroup(line.id)
       setGroups((p) => ({ ...p, [line.id]: toArray(res?.combinations ?? res) }))
-    } catch (e) { showAlert?.(e.message, 'danger') }
+    } catch (e) { showToast(e.message, 'danger') }
   }
 
   const applyGroup = async (combo) => {
     try {
       setBusy(true)
       await reconciliationApi.matching.groupMatch(combo.statement_lines.map((s) => s.id), combo.journal_line)
-      showAlert?.('Grouped & matched', 'success')
+      showToast('Grouped & matched', 'success')
       setOpenGroup(null)
       await load(); onChanged?.()
-    } catch (e) { showAlert?.(e.message, 'danger') } finally { setBusy(false) }
+    } catch (e) { showToast(e.message, 'danger') } finally { setBusy(false) }
   }
 
   const exportStatement = async (format) => {
     try {
       setBusy(true)
       await reconciliationApi.statements.export(statementId, format)
-    } catch (e) { showAlert?.(e.message, 'danger') } finally { setBusy(false) }
+    } catch (e) { showToast(e.message, 'danger') } finally { setBusy(false) }
   }
 
   const lines = toArray(stmt?.lines)
@@ -124,7 +125,6 @@ const StatementDetailModal = ({ statementId, onHide, onChanged, showAlert }) => 
         <Modal.Title><IconifyIcon icon="solar:tuning-square-broken" className="me-2" />Matching Workbench</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        {error && <Alert variant="danger">{error}</Alert>}
         {loading || !stmt ? (
           <div className="text-center py-4"><Spinner animation="border" variant="primary" /></div>
         ) : (

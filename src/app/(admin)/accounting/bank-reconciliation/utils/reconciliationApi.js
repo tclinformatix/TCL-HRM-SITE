@@ -45,8 +45,10 @@ const download = async (url, filename) => {
 
 export const reconciliationApi = {
     lookups: {
-        companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
-        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
+        utils: (companyId = null) => {
+            const query = companyId ? `?company_id=${companyId}` : '';
+            return get(`${ACC}/reconciliation/utils/${query}`);
+        },
     },
 
     statements: {

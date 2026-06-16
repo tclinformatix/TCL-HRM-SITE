@@ -1,85 +1,158 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Badge, Button } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
-import DataTablePanel from '../../accounting-configuration/shared/DataTablePanel'
-import { reconciliationApi, RECON_STATUS_COLORS } from '../utils/reconciliationApi'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import useOpt from '@/hooks/useOpt'
+import ReconciliationFilters from './ReconciliationFilters'
+import ReconciliationTable from './ReconciliationTable'
+import { reconciliationApi } from '../utils/reconciliationApi'
+import { useReconciliationTableConfig } from '../hooks/useReconciliationTableConfig'
 import { toArray } from '../../accounting-configuration/shared/normalize'
+import { showToast } from '@/utils/toast'
 
 /** Reconciliations: GL vs statement balance, close when matched. */
-const ReconciliationTableSection = ({ bankAccount, uiPermissions, showAlert }) => {
+const ReconciliationTableSection = ({ companyId, bankAccount, uiPermissions }) => {
+  const can = uiPermissions.reconciliations
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+
+  const pageNo = Number(searchParams.get('page') || '1')
+  const pageSize = Number(searchParams.get('page_size') || '10')
+  const searchParam = searchParams.get('search') || ''
+
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
-  const [search, setSearch] = useState('')
+  const [page, setPage] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalData: 0 })
+  const [status, setStatus] = useState('')
+  const [searchText, setSearchText] = useState(searchParam)
   const [busy, setBusy] = useState(false)
 
-  const fetchData = useCallback(async () => {
+  const statusOptions = useOpt({
+    PENDING: 'Pending',
+    PARTIALLY_MATCHED: 'Partially Matched',
+    MATCHED: 'Matched',
+    EXCEPTION: 'Exception',
+    CLOSED: 'Closed',
+  })
+
+  const fetchData = useCallback(async (pNum = 1, pSize = 10) => {
     try {
       setLoading(true)
-      const res = await reconciliationApi.recons.fetch({ bankAccount: bankAccount || undefined })
+      const res = await reconciliationApi.recons.fetch({
+        bankAccount: bankAccount || undefined,
+        status: status || undefined,
+        page: pNum,
+        pageSize: pSize,
+      })
       setItems(toArray(res?.results ?? res?.data ?? res))
-    } catch (e) { showAlert(`Failed to load reconciliations: ${e.message}`, 'danger') } finally { setLoading(false) }
-  }, [bankAccount]) // eslint-disable-line react-hooks/exhaustive-deps
+      const p = res?.pagination || {}
+      setPage({
+        currentPage: p.current_page ?? 1,
+        totalPage: p.total_pages ?? 1,
+        previousPage: p.previous_page ?? null,
+        nextPage: p.next_page ?? null,
+        totalData: p.total_count ?? 0,
+      })
+    } catch (e) {
+      showToast(`Failed to load reconciliations: ${e.message}`, 'danger')
+    } finally {
+      setLoading(false)
+    }
+  }, [bankAccount, status])
 
-  useEffect(() => { if (uiPermissions.canView) fetchData() }, [fetchData, uiPermissions.canView])
+  useEffect(() => {
+    if (can.view) {
+      fetchData(pageNo, pageSize)
+    }
+  }, [fetchData, pageNo, pageSize, can])
 
-  const filtered = items
+  // Sync search input with URL search param
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
 
   const close = async (r) => {
-    try { setBusy(true); await reconciliationApi.recons.close(r.id); showAlert('Reconciliation closed', 'success'); await fetchData() }
-    catch (e) { showAlert(e.message, 'danger') } finally { setBusy(false) }
+    try {
+      setBusy(true)
+      await reconciliationApi.recons.close(r.id)
+      showToast('Reconciliation closed', 'success')
+      await fetchData(pageNo, pageSize)
+    } catch (e) {
+      showToast(e.message, 'danger')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const reopen = async (r) => {
     if (!window.confirm('Re-open this reconciliation? It will become editable again and matching can resume.')) return
-    try { setBusy(true); await reconciliationApi.recons.reopen(r.id); showAlert('Reconciliation re-opened', 'success'); await fetchData() }
-    catch (e) { showAlert(e.message, 'danger') } finally { setBusy(false) }
+    try {
+      setBusy(true)
+      await reconciliationApi.recons.reopen(r.id)
+      showToast('Reconciliation re-opened', 'success')
+      await fetchData(pageNo, pageSize)
+    } catch (e) {
+      showToast(e.message, 'danger')
+    } finally {
+      setBusy(false)
+    }
   }
 
-  const columns = [
-    { key: 'created_at', header: 'Created', render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString() : '—' },
-    { key: 'gl_balance', header: 'GL Balance', render: (r) => formatAmount(r.gl_balance) },
-    { key: 'statement_balance', header: 'Statement', render: (r) => formatAmount(r.statement_balance) },
-    { key: 'reconciled_balance', header: 'Reconciled', render: (r) => formatAmount(r.reconciled_balance) },
-    {
-      key: 'diff', header: 'Difference',
-      render: (r) => {
-        const d = Number(r.statement_balance || 0) - Number(r.gl_balance || 0)
-        return <span className={d === 0 ? 'text-success' : 'text-danger'}>{formatAmount(d)}</span>
-      },
-    },
-    { key: 'status', header: 'Status', render: (r) => <Badge bg={RECON_STATUS_COLORS[r.status] || 'secondary'}>{r.status}</Badge> },
-    {
-      key: 'actions', header: 'Actions', style: { width: 130 },
-      render: (r) => {
-        if (!uiPermissions.canUpdate) return null
-        return r.status === 'CLOSED' ? (
-          <Button variant="soft-secondary" size="sm" disabled={busy} onClick={() => reopen(r)}>
-            <IconifyIcon icon="solar:lock-keyhole-unlocked-broken" className="me-1" />Re-open
-          </Button>
-        ) : (
-          <Button variant="soft-success" size="sm" disabled={busy} onClick={() => close(r)}>
-            <IconifyIcon icon="solar:lock-keyhole-broken" className="me-1" />Close
-          </Button>
-        )
-      },
-    },
-  ]
+  const filtered = searchParam.trim()
+    ? items.filter((item) =>
+        [item.status].some((v) => v?.toLowerCase?.().includes(searchParam.trim().toLowerCase()))
+      )
+    : items
+
+  const { columns, actions } = useReconciliationTableConfig({
+    onReopen: reopen,
+    onClose: close,
+    busy,
+    canUpdate: can.update,
+  })
+
+  if (!companyId) {
+    return (
+      <div className="p-3">
+        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
+          <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
+          <span>Select a company to view reconciliations.</span>
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <DataTablePanel
-      loading={loading}
-      items={filtered}
-      columns={columns}
-      search={search}
-      onSearch={setSearch}
-      searchPlaceholder="Search reconciliations…"
-      emptyIcon="solar:checklist-minimalistic-broken"
-      emptyTitle="No reconciliations"
-      emptySubtitle="Reconciliations are created from matched statements; close them when the difference is zero."
-      footerNote={`Showing ${filtered.length} reconciliation(s)`}
-    />
+    <div className="p-3">
+      <ReconciliationFilters
+        status={status}
+        onStatusChange={(val) => { setStatus(val); patchUrl({ page: '1' }) }}
+        statusOptions={statusOptions}
+        activeFilterCount={status ? 1 : 0}
+      />
+
+      <ReconciliationTable
+        data={filtered}
+        columns={columns}
+        actions={actions}
+        pagination={page}
+        tableLoading={loading}
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        onClearSearch={() => setSearchText('')}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+      />
+    </div>
   )
 }
 
 export default ReconciliationTableSection
+
+

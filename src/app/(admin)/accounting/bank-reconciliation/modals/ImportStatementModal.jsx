@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react'
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import useOpt from '@/hooks/useOpt'
 import { reconciliationApi, SOURCE_FORMATS } from '../utils/reconciliationApi'
+import { showToast } from '@/utils/toast'
 
 const empty = (bankAccount = '') => ({
   bank_account: bankAccount || '',
@@ -12,14 +16,16 @@ const empty = (bankAccount = '') => ({
 })
 
 /** Import a bank statement file (multipart). */
-const ImportStatementModal = ({ show, bankAccounts = [], defaultBankAccount = '', onHide, onSaved, showAlert }) => {
+const ImportStatementModal = ({ show, bankAccounts = [], defaultBankAccount = '', onHide, onSaved }) => {
   const [form, setForm] = useState(empty(defaultBankAccount))
   const [file, setFile] = useState(null)
   const [errors, setErrors] = useState({})
-  const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  useEffect(() => { if (show) { setForm(empty(defaultBankAccount)); setFile(null); setErrors({}); setError('') } }, [show, defaultBankAccount])
+  useEffect(() => { if (show) { setForm(empty(defaultBankAccount)); setFile(null); setErrors({}) } }, [show, defaultBankAccount])
+
+  const bankOptions = useOpt(bankAccounts, 'id', (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`)
+  const formatOptions = useOpt(SOURCE_FORMATS)
 
   const change = (f, v) => {
     setForm((p) => ({ ...p, [f]: v }))
@@ -35,11 +41,11 @@ const ImportStatementModal = ({ show, bankAccounts = [], defaultBankAccount = ''
     setErrors(er)
     if (Object.keys(er).length) return
     try {
-      setSubmitting(true); setError('')
+      setSubmitting(true)
       await reconciliationApi.statements.import(form, file)
-      showAlert?.('Statement imported', 'success')
+      showToast('Statement imported', 'success')
       onSaved?.()
-    } catch (err) { setError(err.message) } finally { setSubmitting(false) }
+    } catch (err) { showToast(err.message, 'danger') } finally { setSubmitting(false) }
   }
 
   return (
@@ -49,18 +55,18 @@ const ImportStatementModal = ({ show, bankAccounts = [], defaultBankAccount = ''
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
           <Form.Group className="mb-3">
             <Form.Label>Bank Account <span className="text-danger">*</span></Form.Label>
-            <Form.Select value={form.bank_account} onChange={(e) => change('bank_account', e.target.value)} isInvalid={!!errors.bank_account}>
-              <option value="">-- Select --</option>
-              {bankAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.account_number || a.id}{a.bank_name ? ` — ${a.bank_name}` : ''}
-                </option>
-              ))}
-            </Form.Select>
-            <Form.Control.Feedback type="invalid">{errors.bank_account}</Form.Control.Feedback>
+            <UniversalSearchableDropdown
+              options={bankOptions}
+              value={form.bank_account}
+              onChange={(e) => change('bank_account', e.target.value)}
+              placeholder="Select Bank Account"
+              isInvalid={!!errors.bank_account}
+              showIcon={false}
+              compact
+            />
+            {errors.bank_account && <div className="text-danger small mt-1">{errors.bank_account}</div>}
           </Form.Group>
           <Row>
             <Col md={6}>
@@ -73,9 +79,14 @@ const ImportStatementModal = ({ show, bankAccounts = [], defaultBankAccount = ''
             <Col md={6}>
               <Form.Group className="mb-3">
                 <Form.Label>Format</Form.Label>
-                <Form.Select value={form.source_format} onChange={(e) => change('source_format', e.target.value)}>
-                  {SOURCE_FORMATS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-                </Form.Select>
+                <UniversalSearchableDropdown
+                  options={formatOptions}
+                  value={form.source_format}
+                  onChange={(e) => change('source_format', e.target.value)}
+                  placeholder="Select Format"
+                  showIcon={false}
+                  compact
+                />
               </Form.Group>
             </Col>
             <Col md={6}>
@@ -121,3 +132,5 @@ const ImportStatementModal = ({ show, bankAccounts = [], defaultBankAccount = ''
 }
 
 export default ImportStatementModal
+
+
