@@ -689,6 +689,11 @@ export const MENU_ITEMS = [
         parentKey: 'accounting',
       },
       {
+        key: 'bank-accounts',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
         key: 'cheque-management',
         label: 'Cheque Management',
         url: '/accounting/cheque-management',
@@ -724,6 +729,26 @@ export const MENU_ITEMS = [
       },
       {
         key: 'reconciliations',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'pdc-register',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'cheque-book',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'deposit-slip',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'print-templates',
         parentKey: 'accounting',
         hideInMenu: true,
       },

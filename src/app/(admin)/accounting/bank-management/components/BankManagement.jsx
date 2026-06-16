@@ -1,12 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Tab, Nav } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import useTabState from '@/hooks/useTabState'
 import useOpt from '@/hooks/useOpt'
 import BankTab from './BankTab'
 import BankAccountTab from './BankAccountTab'
@@ -14,6 +13,8 @@ import { bankApi } from '../utils/bankApi'
 import { toArray } from '../utils/helper'
 
 import BackButton from '@/components/BackButton'
+
+import AccessDeniedView from '@/components/AccessDeniedView'
 
 /**
  * Bank Management shell — two tabs (Banks | Bank Accounts) sharing the selected
@@ -25,7 +26,27 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
   const [companies, setCompanies] = useState([])
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
   const [initLoading, setInitLoading] = useState(true)
-  const [activeTab, setActiveTab] = useTabState('tab', 'banks')
+
+  const activeTab = useMemo(() => {
+    const tabParam = searchParams.get('tab')
+    if (tabParam) return tabParam
+
+    // Fallbacks to first authorized tab
+    if (uiPermissions.banks.canView) return 'banks'
+    if (uiPermissions.accounts.canView) return 'accounts'
+
+    return 'banks'
+  }, [searchParams, uiPermissions])
+
+  const handleTabSelect = useCallback((tabName) => {
+    const updates = {}
+    if (tabName && tabName !== 'banks') {
+      updates.tab = tabName
+    } else {
+      updates.tab = ''
+    }
+    patchUrl(updates)
+  }, [patchUrl])
 
   // Sync searchParams -> state (autofill)
   useEffect(() => {
@@ -81,44 +102,56 @@ const BankManagement = ({ uiPermissions, showAlert }) => {
   }
 
   return (
-    <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'banks')}>
-      {activeTab !== 'banks' && (
+    <Tab.Container activeKey={activeTab} onSelect={(k) => handleTabSelect(k || 'banks')}>
+      {activeTab !== 'banks' && uiPermissions.banks.canView && (
         <div className="px-3 pt-3">
-          <BackButton onClick={() => setActiveTab('banks')} text="Back to Banks" />
+          <BackButton onClick={() => handleTabSelect('banks')} text="Back to Banks" />
         </div>
       )}
       <div className="border-bottom px-3 pt-2">
         <Nav variant="tabs" className="border-bottom-0">
-          <Nav.Item>
-            <Nav.Link eventKey="banks" className="d-inline-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:buildings-2-broken" /> Banks
-            </Nav.Link>
-          </Nav.Item>
-          <Nav.Item>
-            <Nav.Link eventKey="accounts" className="d-inline-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:card-2-broken" /> Bank Accounts
-            </Nav.Link>
-          </Nav.Item>
+          {uiPermissions.banks.canView && (
+            <Nav.Item>
+              <Nav.Link eventKey="banks" className="d-inline-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:buildings-2-broken" /> Banks
+              </Nav.Link>
+            </Nav.Item>
+          )}
+          {uiPermissions.accounts.canView && (
+            <Nav.Item>
+              <Nav.Link eventKey="accounts" className="d-inline-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:card-2-broken" /> Bank Accounts
+              </Nav.Link>
+            </Nav.Item>
+          )}
         </Nav>
       </div>
       <Tab.Content>
         <Tab.Pane eventKey="banks" mountOnEnter unmountOnExit>
-          <BankTab
-            companyId={selectedCompany}
-            companyOptions={companyOptions}
-            onCompanyChange={handleCompanyChange}
-            uiPermissions={uiPermissions}
-            showAlert={showAlert}
-          />
+          {uiPermissions.banks.canView ? (
+            <BankTab
+              companyId={selectedCompany}
+              companyOptions={companyOptions}
+              onCompanyChange={handleCompanyChange}
+              uiPermissions={uiPermissions.banks}
+              showAlert={showAlert}
+            />
+          ) : (
+            <AccessDeniedView tabName="Banks" />
+          )}
         </Tab.Pane>
         <Tab.Pane eventKey="accounts" mountOnEnter unmountOnExit>
-          <BankAccountTab
-            companyId={selectedCompany}
-            companyOptions={companyOptions}
-            onCompanyChange={handleCompanyChange}
-            uiPermissions={uiPermissions}
-            showAlert={showAlert}
-          />
+          {uiPermissions.accounts.canView ? (
+            <BankAccountTab
+              companyId={selectedCompany}
+              companyOptions={companyOptions}
+              onCompanyChange={handleCompanyChange}
+              uiPermissions={uiPermissions.accounts}
+              showAlert={showAlert}
+            />
+          ) : (
+            <AccessDeniedView tabName="Bank Accounts" />
+          )}
         </Tab.Pane>
       </Tab.Content>
     </Tab.Container>

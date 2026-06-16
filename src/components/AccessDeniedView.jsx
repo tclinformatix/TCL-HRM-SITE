@@ -1,0 +1,51 @@
+import React from 'react'
+import { Card, CardBody, Button } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+
+const AccessDeniedView = ({ tabName, featureName, card = false }) => {
+  const name = tabName || featureName || 'this page'
+
+  const handleBack = () => {
+    if (typeof window !== 'undefined') {
+      window.history.back()
+    }
+  }
+
+  const content = (
+    <CardBody className="text-center py-5">
+      <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="fs-48 text-danger mb-3" />
+      <h5 className="text-danger fw-semibold">Access Denied</h5>
+      <p className="text-muted mb-3">
+        You do not have permission to view <strong>{name}</strong>.
+      </p>
+      <p className="text-muted fs-13 mb-3">
+        Contact your administrator to request access.
+      </p>
+      <Button
+        variant="outline-primary"
+        size="sm"
+        onClick={handleBack}
+        className="d-inline-flex align-items-center gap-1"
+      >
+        <IconifyIcon icon="solar:arrow-left-broken" className="fs-16" />
+        Go Back
+      </Button>
+    </CardBody>
+  )
+
+  if (card) {
+    return (
+      <Card className="w-100 my-3">
+        {content}
+      </Card>
+    )
+  }
+
+  return (
+    <div className="d-flex justify-content-center align-items-center w-100" style={{ minHeight: '350px' }}>
+      {content}
+    </div>
+  )
+}
+
+export default AccessDeniedView

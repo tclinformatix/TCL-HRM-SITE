@@ -16,6 +16,8 @@ import PrintTemplatesTab from './PrintTemplatesTab'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray } from '../utils/helper'
 
+import AccessDeniedView from '@/components/AccessDeniedView'
+
 /**
  * Cheque Management shell — a complete, self-contained treasury module.
  * Tabs: Cheque Register · PDC Register · Cheque Books · Deposit Slips.
@@ -31,14 +33,10 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
   const [initLoading, setInitLoading] = useState(true)
 
   const activeTab = useMemo(() => {
-    const tabParam = searchParams.get('tab') || 'register'
-    if (tabParam === 'register' && uiPermissions.register.canView) return 'register'
-    if (tabParam === 'pdc' && uiPermissions.pdc.canView) return 'pdc'
-    if (tabParam === 'books' && uiPermissions.books.canView) return 'books'
-    if (tabParam === 'slips' && uiPermissions.slips.canView) return 'slips'
-    if (tabParam === 'templates' && uiPermissions.templates.canView) return 'templates'
+    const tabParam = searchParams.get('tab')
+    if (tabParam) return tabParam
 
-    // Fallbacks to first authorized tab
+    // Default fallbacks to first authorized tab
     if (uiPermissions.register.canView) return 'register'
     if (uiPermissions.pdc.canView) return 'pdc'
     if (uiPermissions.books.canView) return 'books'
@@ -50,20 +48,13 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
 
   const handleTabSelect = useCallback((tabName) => {
     const updates = { direction: '', status: '' }
-    let targetTab = tabName
-    if (targetTab === 'register' && !uiPermissions.register.canView) targetTab = ''
-    if (targetTab === 'pdc' && !uiPermissions.pdc.canView) targetTab = ''
-    if (targetTab === 'books' && !uiPermissions.books.canView) targetTab = ''
-    if (targetTab === 'slips' && !uiPermissions.slips.canView) targetTab = ''
-    if (targetTab === 'templates' && !uiPermissions.templates.canView) targetTab = ''
-
-    if (targetTab && targetTab !== 'register') {
-      updates.tab = targetTab
+    if (tabName && tabName !== 'register') {
+      updates.tab = tabName
     } else {
       updates.tab = ''
     }
     patchUrl(updates)
-  }, [patchUrl, uiPermissions])
+  }, [patchUrl])
 
   const companyId = searchParams.get('company') || ''
   const bankAccount = searchParams.get('bank') || ''
@@ -186,31 +177,41 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
           )}
         </Nav>
         <Tab.Content>
-          {uiPermissions.register.canView && (
-            <Tab.Pane eventKey="register" mountOnEnter unmountOnExit>
+          <Tab.Pane eventKey="register" mountOnEnter unmountOnExit>
+            {uiPermissions.register.canView ? (
               <ChequeTableSection mode="register" {...shared} uiPermissions={uiPermissions.register} />
-            </Tab.Pane>
-          )}
-          {uiPermissions.pdc.canView && (
-            <Tab.Pane eventKey="pdc" mountOnEnter unmountOnExit>
+            ) : (
+              <AccessDeniedView tabName="Cheque Register" />
+            )}
+          </Tab.Pane>
+          <Tab.Pane eventKey="pdc" mountOnEnter unmountOnExit>
+            {uiPermissions.pdc.canView ? (
               <ChequeTableSection mode="pdc" {...shared} uiPermissions={uiPermissions.pdc} />
-            </Tab.Pane>
-          )}
-          {uiPermissions.books.canView && (
-            <Tab.Pane eventKey="books" mountOnEnter unmountOnExit>
+            ) : (
+              <AccessDeniedView tabName="PDC Register" />
+            )}
+          </Tab.Pane>
+          <Tab.Pane eventKey="books" mountOnEnter unmountOnExit>
+            {uiPermissions.books.canView ? (
               <ChequeBookTableSection {...shared} uiPermissions={uiPermissions.books} />
-            </Tab.Pane>
-          )}
-          {uiPermissions.slips.canView && (
-            <Tab.Pane eventKey="slips" mountOnEnter unmountOnExit>
+            ) : (
+              <AccessDeniedView tabName="Cheque Books" />
+            )}
+          </Tab.Pane>
+          <Tab.Pane eventKey="slips" mountOnEnter unmountOnExit>
+            {uiPermissions.slips.canView ? (
               <DepositSlipTableSection {...shared} uiPermissions={uiPermissions.slips} />
-            </Tab.Pane>
-          )}
-          {uiPermissions.templates.canView && (
-            <Tab.Pane eventKey="templates" mountOnEnter unmountOnExit>
+            ) : (
+              <AccessDeniedView tabName="Deposit Slips" />
+            )}
+          </Tab.Pane>
+          <Tab.Pane eventKey="templates" mountOnEnter unmountOnExit>
+            {uiPermissions.templates.canView ? (
               <PrintTemplatesTab companyId={companyId} uiPermissions={uiPermissions.templates} showAlert={showAlert} />
-            </Tab.Pane>
-          )}
+            ) : (
+              <AccessDeniedView tabName="Print Templates" />
+            )}
+          </Tab.Pane>
         </Tab.Content>
       </Tab.Container>
     </div>

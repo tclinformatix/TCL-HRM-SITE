@@ -3,6 +3,7 @@
 import { Suspense, useMemo, useCallback } from 'react'
 import { Card, CardBody, Col, Row, Button } from 'react-bootstrap'
 import PageTitle from '@/components/PageTitle'
+import AccessDeniedView from '@/components/AccessDeniedView'
 import LoadingComponent from '@/components/LoadingComponent'
 import ChequeManagement from './components/ChequeManagement'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
@@ -57,30 +58,7 @@ const ChequeManagementPage = () => {
     uiPermissions.templates.canView
 
   if (!hasAnyView) {
-    return (
-      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-        <Card className="w-100">
-          <CardBody className="text-center py-5">
-            <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="fs-48 text-danger mb-3" />
-            <h5 className="text-danger">Access Denied</h5>
-            <p className="text-muted mb-3">
-              You do not have permission to view any section of <strong>Cheque Management</strong>.
-            </p>
-            <p className="text-muted fs-13 mb-3">
-              Contact your administrator to request access.
-            </p>
-            <Button
-              variant="outline-primary"
-              size="sm"
-              onClick={() => window.history.back()}
-            >
-              <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-              Go Back
-            </Button>
-          </CardBody>
-        </Card>
-      </div>
-    )
+    return <AccessDeniedView featureName="Cheque Management" card />
   }
 
   return (
