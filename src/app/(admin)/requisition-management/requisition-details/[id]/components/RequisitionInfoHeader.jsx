@@ -96,7 +96,7 @@ const RequisitionInfoHeader = ({
                 <Dropdown.Toggle
                   variant="secondary"
                   size="sm"
-                  className="d-inline-flex align-items-center text-nowrap"
+                  className="d-inline-flex align-items-center text-nowrap arrow-none"
                   disabled={exportingPdf || exportingExcel}
                 >
                   {exportingPdf || exportingExcel ? (
