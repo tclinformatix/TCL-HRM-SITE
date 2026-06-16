@@ -10,6 +10,7 @@ export const useChequeTableConfig = ({
   openEdit,
   isEditable,
   handleAction,
+  handleShowRecordHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -177,8 +178,16 @@ export const useChequeTableConfig = ({
         visibleWhen: (r) => uiPermissions.canUpdate && ['ISSUED', 'PRESENTED', 'RECEIVED', 'DEPOSITED'].includes(r.status),
         onClick: (r) => handleAction(r, { key: 'bounce', label: 'Bounce', needs: 'bounce' }),
       },
+      {
+        key: 'history',
+        label: 'View History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: uiPermissions.canAuditView,
+        onClick: (r) => handleShowRecordHistory(r),
+      },
     ],
-    [uiPermissions, setDetailId, openPrint, openEdit, isEditable, handleAction]
+    [uiPermissions, setDetailId, openPrint, openEdit, isEditable, handleAction, handleShowRecordHistory]
   )
 
   const actions = useMemo(() => {

@@ -18,6 +18,7 @@ import DepositChoiceModal from '../modals/DepositChoiceModal'
 import AppButton from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, parsePagination, fmt, STATUS_COLORS, DIRECTIONS, CHEQUE_STATUSES } from '../utils/helper'
 
@@ -55,6 +56,8 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [actionLoading, setActionLoading] = useState(null) // { id, key }
   const [depositChoiceCheque, setDepositChoiceCheque] = useState(null)
   const [showModelHistory, setShowModelHistory] = useState(false)
+  const [selectedChequeForHistory, setSelectedChequeForHistory] = useState(null)
+  const [showRecordHistory, setShowRecordHistory] = useState(false)
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -153,6 +156,11 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     }
   }
 
+  const handleShowRecordHistory = useCallback((cheque) => {
+    setSelectedChequeForHistory(cheque)
+    setShowRecordHistory(true)
+  }, [])
+
   const { columns, actions } = useChequeTableConfig({
     uiPermissions,
     actionLoading,
@@ -161,6 +169,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     openEdit,
     isEditable,
     handleAction,
+    handleShowRecordHistory,
   })
 
   const activeFilters = (direction ? 1 : 0) + (status ? 1 : 0)
@@ -338,6 +347,13 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
         show={showModelHistory}
         fetchData={() => chequeApi.cheques.getModelHistory()}
         onHide={() => setShowModelHistory(false)}
+        modelName={isPdc ? 'PDC Register' : 'Cheque Register'}
+      />
+
+      <RecordHistoryModal
+        show={showRecordHistory}
+        fetchData={() => chequeApi.cheques.getHistory(selectedChequeForHistory?.id)}
+        onHide={() => { setShowRecordHistory(false); setSelectedChequeForHistory(null) }}
         modelName={isPdc ? 'PDC Register' : 'Cheque Register'}
       />
     </>
