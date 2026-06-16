@@ -121,22 +121,35 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
               />
             </Col>
           </Row>
-          {uiPermissions.canCreate && (
-            <Row className="mt-2">
-              <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+          <Row className="mt-2">
+            <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+              {uiPermissions.canCreate && (
                 <Button
                   variant="primary"
                   size="sm"
+                  style={{ height: 38 }}
                   onClick={() => {
                     setEditBook(null)
                     setShowModal(true)
                   }}
+                  className="d-inline-flex align-items-center gap-1"
                 >
                   <IconifyIcon icon="solar:plus-broken" className="me-1" /> Add Cheque Book
                 </Button>
-              </Col>
-            </Row>
-          )}
+              )}
+              {uiPermissions.canAuditViewModel && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowModelHistory(true)}
+                  style={{ height: 38 }}
+                  className="d-inline-flex align-items-center gap-1"
+                >
+                  <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
+                </Button>
+              )}
+            </Col>
+          </Row>
         </FilterContainer>
       </div>
 
@@ -159,21 +172,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
                   </>
                 )}
               </small>
-              <div className="d-flex align-items-center gap-2">
-                {uiPermissions.canAuditViewModel && (
-                  <Button
-                    variant="soft-secondary"
-                    size="sm"
-                    className="d-flex align-items-center gap-1"
-                    style={{ height: '38px' }}
-                    onClick={() => setShowModelHistory(true)}
-                  >
-                    <IconifyIcon icon="solar:history-broken" />
-                    History
-                  </Button>
-                )}
-                <TableSearch value={searchText} onChange={setSearchText} placeholder="Search by Book Number, Book Name, Prefix" />
-              </div>
+              <TableSearch value={searchText} onChange={setSearchText} placeholder="Search by Book Number, Book Name, Prefix" />
             </div>
           </CardHeader>
 

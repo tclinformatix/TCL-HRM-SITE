@@ -12,6 +12,7 @@ import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
 import AppButton from '@/components/AppButton'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import FilterContainer from '@/components/FilterContainer'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
 
@@ -97,16 +98,37 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
 
   return (
     <>
-      <div className="p-3">
-        {uiPermissions.canCreate && (
-          <Row className="mb-2">
-            <Col className="d-flex justify-content-end">
-              <Button variant="primary" size="sm" style={{ height: 32 }} className="d-inline-flex align-items-center justify-content-center" onClick={() => setShowModal(true)}>
-                <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Deposit Slip
-              </Button>
+      <div className="px-3 pt-3">
+        <FilterContainer activeFilterCount={0}>
+          <Row className="mt-2">
+            <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+              {uiPermissions.canCreate && (
+                <AppButton
+                  variant="primary"
+                  size="sm"
+                  style={{ height: 38 }}
+                  onClick={() => setShowModal(true)}
+                  className="d-inline-flex align-items-center gap-1"
+                >
+                  <IconifyIcon icon="solar:plus-broken" /> New Deposit Slip
+                </AppButton>
+              )}
+              {uiPermissions.canAuditViewModel && (
+                <AppButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowModelHistory(true)}
+                  style={{ height: 38 }}
+                  className="d-inline-flex align-items-center gap-1"
+                >
+                  <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
+                </AppButton>
+              )}
             </Col>
           </Row>
-        )}
+        </FilterContainer>
+      </div>
+      <div className="px-3 pb-3">
         <Card className="border mb-2">
           <CardHeader className="py-2 border-bottom">
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
@@ -126,25 +148,11 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
                 )}
               </small>
 
-              <div className="d-flex gap-2 align-items-center">
-                {uiPermissions.canAuditViewModel && (
-                  <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    className="d-flex align-items-center gap-1"
-                    style={{ height: '38px' }}
-                    onClick={() => setShowModelHistory(true)}
-                  >
-                    <IconifyIcon icon="solar:history-broken" />
-                    History
-                  </AppButton>
-                )}
-                <TableSearch
-                  value={searchText}
-                  onChange={setSearchText}
-                  placeholder="Search by Slip Number…"
-                />
-              </div>
+              <TableSearch
+                value={searchText}
+                onChange={setSearchText}
+                placeholder="Search by Slip Number…"
+              />
             </div>
           </CardHeader>
 

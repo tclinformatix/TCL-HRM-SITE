@@ -197,22 +197,22 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
             )}
 
           </Row>
-          {!isPdc && uiPermissions.canCreate && (
-            <Row className="mt-2 justify-content-end">
-              <Col md={2} className="text-end">
-                <Dropdown className="w-100">
+          <Row className="mt-2">
+            <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+              {!isPdc && uiPermissions.canCreate && (
+                <Dropdown>
                   <Dropdown.Toggle
                     variant="primary"
                     size="sm"
-                    className=" d-inline-flex align-items-center justify-content-center"
-                    style={{ height: '31px' }}
+                    className="d-inline-flex align-items-center justify-content-center"
+                    style={{ height: '38px' }}
                   >
                    <div className="d-flex align-items-center gap-1">
                       <span className="fw-medium">New Cheque</span>
-                      <IconifyIcon icon="solar:alt-arrow-down-linear" className=" fs-5" /> 
+                      <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-5" /> 
                     </div>
                   </Dropdown.Toggle>
-                  <Dropdown.Menu align="end" className="w-100">
+                  <Dropdown.Menu align="end">
                     <Dropdown.Item onClick={() => openCreate('ISSUED')}>
                       <IconifyIcon icon="solar:arrow-right-down-broken" className="me-2" />Issued (outgoing)
                     </Dropdown.Item>
@@ -221,9 +221,20 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                     </Dropdown.Item>
                   </Dropdown.Menu>
                 </Dropdown>
-              </Col>
-            </Row>
-          )}
+              )}
+              {uiPermissions.canAuditViewModel && (
+                <AppButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowModelHistory(true)}
+                  style={{ height: 38 }}
+                  className="d-inline-flex align-items-center gap-1"
+                >
+                  <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
+                </AppButton>
+              )}
+            </Col>
+          </Row>
         </FilterContainer>
       </div>
 
@@ -253,26 +264,12 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                 )}
               </small>
 
-              <div className="d-flex align-items-center gap-2">
-                {uiPermissions.canAuditViewModel && (
-                  <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    className="d-flex align-items-center gap-1"
-                    style={{ height: '38px' }}
-                    onClick={() => setShowModelHistory(true)}
-                  >
-                    <IconifyIcon icon="solar:history-broken" />
-                    History
-                  </AppButton>
-                )}
-                <TableSearch
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="Search by Cheque Number, Bank Account, Subsidiary Entity Display"
-                  disabled={!companyId}
-                />
-              </div>
+              <TableSearch
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by Cheque Number, Bank Account, Subsidiary Entity Display"
+                disabled={!companyId}
+              />
             </div>
           </CardHeader>
 
