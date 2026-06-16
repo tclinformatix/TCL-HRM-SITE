@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Modal, Form, Spinner, Table, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { chequeApi } from '../utils/chequeApi'
@@ -15,6 +15,16 @@ const DepositSlipChequesModal = ({ slip, companyId, onHide, onSaved, showAlert }
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState({})
   const [busy, setBusy] = useState(false)
+
+  const selectAllRef = useRef(null)
+
+  // Sync indeterminate state for Select All checkbox
+  useEffect(() => {
+    if (selectAllRef.current) {
+      const selectedCount = candidates.filter((c) => selected[c.id]).length
+      selectAllRef.current.indeterminate = selectedCount > 0 && selectedCount < candidates.length
+    }
+  }, [selected, candidates])
 
   useEffect(() => {
     if (!slip) { setCandidates([]); setSelected({}); return }
@@ -61,25 +71,68 @@ const DepositSlipChequesModal = ({ slip, companyId, onHide, onSaved, showAlert }
         ) : candidates.length === 0 ? (
           <p className="text-muted text-center mb-0">No received cheques available to deposit.</p>
         ) : (
-          <Table size="sm" className="align-middle mb-0">
-            <thead><tr><th style={{ width: 40 }} /><th>Cheque No</th><th>Drawer</th><th>Amount</th><th>Status</th></tr></thead>
-            <tbody>
-              {candidates.map((c) => (
-                <tr key={c.id}>
-                  <td>
-                    <Form.Check
-                      checked={!!selected[c.id]}
-                      onChange={(e) => setSelected((p) => ({ ...p, [c.id]: e.target.checked }))}
+          <>
+            <div className="d-flex justify-content-between align-items-center mb-2 px-1">
+              <span className="text-muted small">{candidates.length} cheque(s) available</span>
+              <AppButton 
+                variant="soft-primary" 
+                size="sm"
+                className="py-1 px-2 text-xs"
+                onClick={() => {
+                  const allSelected = candidates.length > 0 && candidates.every((c) => !!selected[c.id])
+                  const next = {}
+                  candidates.forEach((c) => {
+                    next[c.id] = !allSelected
+                  })
+                  setSelected(next)
+                }}
+              >
+                {candidates.length > 0 && candidates.every((c) => !!selected[c.id]) ? 'Deselect All' : 'Select All'}
+              </AppButton>
+            </div>
+            <Table size="sm" className="align-middle mb-0">
+              <thead>
+                <tr>
+                  <th style={{ width: 40 }}>
+                    <input
+                      type="checkbox"
+                      ref={selectAllRef}
+                      className="form-check-input"
+                      checked={candidates.length > 0 && candidates.every((c) => !!selected[c.id])}
+                      onChange={(e) => {
+                        const checked = e.target.checked
+                        const next = {}
+                        candidates.forEach((c) => {
+                          next[c.id] = checked
+                        })
+                        setSelected(next)
+                      }}
                     />
-                  </td>
-                  <td>{c.cheque_number}</td>
-                  <td>{c.drawer_name || '—'}</td>
-                  <td>{fmt(c.amount)}</td>
-                  <td><Badge bg="info">{c.status_display || c.status}</Badge></td>
+                  </th>
+                  <th>Cheque No</th>
+                  <th>Drawer</th>
+                  <th>Amount</th>
+                  <th>Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
+              </thead>
+              <tbody>
+                {candidates.map((c) => (
+                  <tr key={c.id}>
+                    <td>
+                      <Form.Check
+                        checked={!!selected[c.id]}
+                        onChange={(e) => setSelected((p) => ({ ...p, [c.id]: e.target.checked }))}
+                      />
+                    </td>
+                    <td>{c.cheque_number}</td>
+                    <td>{c.drawer_name || '—'}</td>
+                    <td>{fmt(c.amount)}</td>
+                    <td><Badge bg="info">{c.status_display || c.status}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </>
         )}
       </Modal.Body>
       <Modal.Footer>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Modal, Spinner, Badge, Row, Col } from 'react-bootstrap'
+import { Modal, Spinner, Badge, Row, Col, Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { chequeApi } from '../utils/chequeApi'
 import { chequePrintApi } from '../utils/chequePrintApi'
@@ -20,6 +20,8 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
   const [cheque, setCheque] = useState(null)
   const [printLogs, setPrintLogs] = useState([])
   const [loading, setLoading] = useState(false)
+  const [statusExpanded, setStatusExpanded] = useState(false)
+  const [printExpanded, setPrintExpanded] = useState(false)
 
   useEffect(() => {
     if (!chequeId) { setCheque(null); setPrintLogs([]); return }
@@ -88,46 +90,132 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
               )}
             </div>
 
-            <h6 className="mt-3">Status history</h6>
-            {(cheque.status_history || []).length === 0 ? (
-              <p className="text-muted small mb-0">No history.</p>
-            ) : (
-              <ul className="list-unstyled mb-0">
-                {cheque.status_history.map((h, i) => (
-                  <li key={i} className="d-flex gap-2 align-items-start mb-2">
-                    <IconifyIcon icon="solar:round-arrow-right-broken" className="text-primary mt-1" />
-                    <div>
-                      <div className="small">
-                        <Badge bg="light" text="dark">{h.from_status || '—'}</Badge>
-                        {' → '}
-                        <Badge bg={STATUS_COLORS[h.to_status] || 'secondary'}>{h.to_status}</Badge>
-                        {h.action_note ? ` · ${h.action_note}` : ''}
-                      </div>
-                      <div className="text-muted small">{h.acted_by_name || 'System'} · {h.acted_at ? new Date(h.acted_at).toLocaleString() : ''}</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <h6 
+              className="mt-4 mb-3 d-flex align-items-center gap-2 user-select-none" 
+              style={{ cursor: 'pointer' }}
+              onClick={() => setStatusExpanded(!statusExpanded)}
+            >
+              <IconifyIcon icon="solar:history-broken" className="text-primary" />
+              <span>Status History</span>
+              <IconifyIcon 
+                icon={statusExpanded ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} 
+                className="ms-auto text-muted" 
+                style={{ fontSize: '16px' }}
+              />
+            </h6>
+            <Collapse in={statusExpanded}>
+              <div>
+                {(cheque.status_history || []).length === 0 ? (
+                  <p className="text-muted small mb-0 ps-3">No history.</p>
+                ) : (
+                  <div className="position-relative ps-2">
+                    {cheque.status_history.map((h, i) => {
+                      const color = STATUS_COLORS[h.to_status] || 'secondary';
+                      return (
+                        <div key={i} className="position-relative ps-4 pb-3">
+                          {i !== cheque.status_history.length - 1 && (
+                            <div 
+                              className="position-absolute start-0 top-0 bottom-0 border-start border-2 border-dashed border-light" 
+                              style={{ left: '9px', top: '24px' }}
+                            />
+                          )}
+                          
+                          <div 
+                            className={`position-absolute rounded-circle d-flex align-items-center justify-content-center bg-white border border-2 border-${color}`}
+                            style={{ left: '0px', top: '4px', width: '20px', height: '20px', zIndex: 1 }}
+                          >
+                            <div className={`rounded-circle bg-${color}`} style={{ width: '8px', height: '8px' }} />
+                          </div>
+
+                          <div className="ps-2">
+                            <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
+                              <span className="small text-muted fw-normal">{h.from_status || '—'}</span>
+                              <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" style={{ fontSize: '12px' }} />
+                              <Badge bg={color} className="fw-semibold px-2 py-1" style={{ fontSize: '11px' }}>
+                                {h.to_status}
+                              </Badge>
+                              {h.action_note && (
+                                <span className="text-secondary small ms-2 bg-light px-2 py-0.5 rounded border border-light-subtle">
+                                  {h.action_note}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-muted small d-flex align-items-center gap-2 flex-wrap">
+                              <span className="fw-medium text-dark">{h.acted_by_name || 'System'}</span>
+                              <span className="text-muted">·</span>
+                              <span>{h.acted_at ? new Date(h.acted_at).toLocaleString() : ''}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </Collapse>
 
             {printLogs.length > 0 && (
               <>
-                <h6 className="mt-3">Print history</h6>
-                <ul className="list-unstyled mb-0">
-                  {printLogs.map((p) => (
-                    <li key={p.id} className="d-flex gap-2 align-items-start mb-2">
-                      <IconifyIcon icon={p.is_reprint ? 'solar:refresh-square-broken' : 'solar:printer-broken'} className={p.is_reprint ? 'text-warning mt-1' : 'text-info mt-1'} />
-                      <div>
-                        <div className="small">
-                          <Badge bg={p.is_reprint ? 'warning' : 'info'}>{p.is_reprint ? 'Reprint' : 'Print'}</Badge>
-                          {p.template_name ? ` · ${p.template_name}` : ''}
-                          {p.reason ? ` · ${p.reason}` : ''}
-                        </div>
-                        <div className="text-muted small">{p.printed_by_name || 'System'} · {p.printed_at ? new Date(p.printed_at).toLocaleString() : ''}</div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <h6 
+                  className="mt-4 mb-3 d-flex align-items-center gap-2 user-select-none" 
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setPrintExpanded(!printExpanded)}
+                >
+                  <IconifyIcon icon="solar:printer-broken" className="text-info" />
+                  <span>Print History</span>
+                  <IconifyIcon 
+                    icon={printExpanded ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} 
+                    className="ms-auto text-muted" 
+                    style={{ fontSize: '16px' }}
+                  />
+                </h6>
+                <Collapse in={printExpanded}>
+                  <div>
+                    <div className="position-relative ps-2">
+                      {printLogs.map((p, idx) => {
+                        const color = p.is_reprint ? 'warning' : 'info';
+                        return (
+                          <div key={p.id} className="position-relative ps-4 pb-3">
+                            {idx !== printLogs.length - 1 && (
+                              <div 
+                                className="position-absolute start-0 top-0 bottom-0 border-start border-2 border-dashed border-light" 
+                                style={{ left: '9px', top: '24px' }}
+                              />
+                            )}
+                            <div 
+                              className={`position-absolute rounded-circle d-flex align-items-center justify-content-center bg-white border border-2 border-${color}`}
+                              style={{ left: '0px', top: '4px', width: '20px', height: '20px', zIndex: 1 }}
+                            >
+                              <IconifyIcon icon={p.is_reprint ? 'solar:refresh-square-broken' : 'solar:printer-broken'} className={`text-${color}`} style={{ fontSize: '10px' }} />
+                            </div>
+                            <div className="ps-2">
+                              <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                <Badge bg={color} className="fw-semibold px-2 py-1" style={{ fontSize: '11px' }}>
+                                  {p.is_reprint ? 'Reprint' : 'Print'}
+                                </Badge>
+                                {p.template_name && (
+                                  <span className="text-secondary small fw-medium ms-1">
+                                    Template: {p.template_name}
+                                  </span>
+                                )}
+                                {p.reason && (
+                                  <span className="text-danger small bg-danger-subtle px-2 py-0.5 rounded border border-danger-subtle ms-2">
+                                    Reason: {p.reason}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-muted small d-flex align-items-center gap-2 flex-wrap">
+                                <span className="fw-medium text-dark">{p.printed_by_name || 'System'}</span>
+                                <span className="text-muted">·</span>
+                                <span>{p.printed_at ? new Date(p.printed_at).toLocaleString() : ''}</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </Collapse>
               </>
             )}
           </>
