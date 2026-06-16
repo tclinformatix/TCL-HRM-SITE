@@ -138,8 +138,17 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   }
 
   const handleAction = (cheque, act) => {
-    if (act.needs) setAction({ cheque, ...act })
-    else runSimpleAction(cheque, act.key)
+    if (act.key === 'deposit') {
+      const updates = { tab: 'slips', openDeposit: 'true', direction: '', status: '' }
+      if (cheque.bank_account) {
+        updates.bank = String(cheque.bank_account)
+      }
+      patchUrl(updates)
+    } else if (act.needs) {
+      setAction({ cheque, ...act })
+    } else {
+      runSimpleAction(cheque, act.key)
+    }
   }
 
   const { columns, actions } = useChequeTableConfig({

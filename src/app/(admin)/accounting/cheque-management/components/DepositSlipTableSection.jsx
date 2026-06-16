@@ -29,6 +29,13 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
   const [chequesSlip, setChequesSlip] = useState(null)
 
   useEffect(() => {
+    if (searchParams.get('openDeposit') === 'true') {
+      setShowModal(true)
+      patchUrl({ openDeposit: '' })
+    }
+  }, [searchParams, patchUrl])
+
+  useEffect(() => {
     const timeout = setTimeout(() => {
       if (searchText !== (searchParams.get('search') || '')) {
         patchUrl({ search: searchText, page: '1' })
