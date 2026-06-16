@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, startTransition } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 /**
@@ -65,7 +65,10 @@ const useUrlFilter = () => {
         alwaysDelete.forEach((key) => params.delete(key))
       }
 
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+      // Use router.replace wrapped in startTransition to prevent Suspense fallback
+      startTransition(() => {
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+      })
     },
     [pathname, router],
   )

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, startTransition } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 
 /**
@@ -48,8 +48,10 @@ export default function useTabState(paramName = 'tab', defaultTab = '') {
       const queryString = currentParams.toString();
       const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
 
-      // Use router.push to add to the history stack (so Back button works)
-      router.push(nextUrl, { scroll: false });
+      // Use router.push wrapped in startTransition to prevent Suspense fallback
+      startTransition(() => {
+        router.push(nextUrl, { scroll: false });
+      });
     },
     [router, pathname, searchParams, paramName, defaultTab]
   );
