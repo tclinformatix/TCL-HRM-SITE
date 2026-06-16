@@ -201,6 +201,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                   <Dropdown.Toggle
                     as={AppButton}
                     variant="primary"
+                    className="arrow-none"
                     style={{ height: '38px' }}
                   >
                     New Cheque
