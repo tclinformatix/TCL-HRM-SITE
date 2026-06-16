@@ -6,6 +6,7 @@ import AppButton from '@/components/AppButton';
 import TableView from '@/components/TableView';
 import PaginationBar from '@/components/PaginationBar';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import ModelHistoryButton from '@/components/ModelHistoryButton';
 
 const BoqDetailTableSection = ({
     displayItems = [],
@@ -44,11 +45,10 @@ const BoqDetailTableSection = ({
                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add BOQ Item
                                 </AppButton>
                             )}
-                            {canAuditViewModel && (
-                                <AppButton variant="secondary" size="sm" onClick={onHistoryClick}>
-                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                </AppButton>
-                            )}
+                            <ModelHistoryButton
+                                show={canAuditViewModel}
+                                onClick={onHistoryClick}
+                            />
                         </div>
                     </div>
                 </CardHeader>

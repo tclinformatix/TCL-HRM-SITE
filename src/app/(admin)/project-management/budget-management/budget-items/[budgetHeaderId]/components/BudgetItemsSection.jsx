@@ -9,6 +9,7 @@ import BudgetItemsTable             from './BudgetItemsTable';
 import UniversalSearchableDropdown  from '@/components/UniversalSearchableDropdown';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
+import ModelHistoryButton from '@/components/ModelHistoryButton';
 import DeleteConfirmModal  from '@/components/modals/DeleteConfirmModal';
 import ActionConfirmModal  from '@/components/modals/ActionConfirmModal';
 import BudgetItemModal     from './BudgetItemModal';
@@ -362,11 +363,10 @@ const BudgetItemsSection = ({
                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Budget Item
                                 </AppButton>
                             )}
-                            {uiPermissions.canAuditViewModel && (
-                                <AppButton variant="secondary" size="sm" onClick={historyModal.show}>
-                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                </AppButton>
-                            )}
+                            <ModelHistoryButton
+                                show={uiPermissions.canAuditViewModel}
+                                onClick={historyModal.show}
+                            />
                         </div>
                     </div>
                 </CardHeader>
