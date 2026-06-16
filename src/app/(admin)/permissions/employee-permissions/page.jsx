@@ -1633,7 +1633,15 @@ const EmployeePermissionPage = () => {
                         </div>
                       </div>
                       <div>
-                        <h5 className="mb-1 fw-semibold">{feature.description}</h5>
+                        <h5 className="mb-1 fw-semibold">
+                          {feature.description ||
+                            (feature.name
+                              ? feature.name
+                                  .split(/[-_]/)
+                                  .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                                  .join(' ')
+                              : '')}
+                        </h5>
                         {feature.description && <small className="text-muted">{}</small>}
                       </div>
                     </div>

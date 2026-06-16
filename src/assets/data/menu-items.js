@@ -690,6 +690,7 @@ export const MENU_ITEMS = [
       },
       {
         key: 'bank-accounts',
+        label: 'Bank Accounts',
         parentKey: 'accounting',
         hideInMenu: true,
       },
@@ -719,36 +720,43 @@ export const MENU_ITEMS = [
       },
       {
         key: 'reconcile-entry',
+        label: 'Reconcile Entry',
         parentKey: 'accounting',
         hideInMenu: true,
       },
       {
         key: 'bank-statements',
+        label: 'Bank Statements',
         parentKey: 'accounting',
         hideInMenu: true,
       },
       {
         key: 'reconciliations',
+        label: 'Reconciliations',
         parentKey: 'accounting',
         hideInMenu: true,
       },
       {
         key: 'pdc-register',
+        label: 'PDC Register',
         parentKey: 'accounting',
         hideInMenu: true,
       },
       {
         key: 'cheque-book',
+        label: 'Cheque Book',
         parentKey: 'accounting',
         hideInMenu: true,
       },
       {
         key: 'deposit-slip',
+        label: 'Deposit Slip',
         parentKey: 'accounting',
         hideInMenu: true,
       },
       {
         key: 'print-templates',
+        label: 'Print Templates',
         parentKey: 'accounting',
         hideInMenu: true,
       },
