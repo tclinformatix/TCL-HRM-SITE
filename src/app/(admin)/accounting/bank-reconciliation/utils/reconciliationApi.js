@@ -59,8 +59,8 @@ export const reconciliationApi = {
             fd.append('file', file);
             return fetch(`${ACC}/reconciliation/import-statement/`, { method: 'POST', headers: authHeader(), body: fd }).then(handleApiError);
         },
-        fetch: ({ bankAccount, status, page, pageSize } = {}) =>
-            get(`${ACC}/reconciliation/fetch-statements/?${buildQuery({ bank_account: bankAccount, status, page, page_size: pageSize })}`),
+        fetch: ({ companyId, bankAccount, status, page, pageSize } = {}) =>
+            get(`${ACC}/reconciliation/fetch-statements/?${buildQuery({ company_id: companyId, bank_account: bankAccount, status, page, page_size: pageSize })}`),
         get: (id) => get(`${ACC}/reconciliation/${id}/get-statement/`),
         autoMatch: (id) => post(`${ACC}/reconciliation/${id}/auto-match/`),
         export: (id, format = 'pdf') =>
@@ -84,17 +84,17 @@ export const reconciliationApi = {
     },
 
     recons: {
-        fetch: ({ bankAccount, status, page, pageSize } = {}) =>
-            get(`${ACC}/reconciliation/fetch/?${buildQuery({ bank_account: bankAccount, status, page, page_size: pageSize })}`),
+        fetch: ({ companyId, bankAccount, status, page, pageSize } = {}) =>
+            get(`${ACC}/reconciliation/fetch/?${buildQuery({ company_id: companyId, bank_account: bankAccount, status, page, page_size: pageSize })}`),
         close: (id) => post(`${ACC}/reconciliation/${id}/close/`),
         reopen: (id) => post(`${ACC}/reconciliation/${id}/reopen/`),
     },
 
     // file-less manual reconciliation — tick GL vouchers straight from the cash book
     manual: {
-        loadVouchers: ({ bankAccount, fromDate, toDate, pendingOnly } = {}) =>
+        loadVouchers: ({ companyId, bankAccount, fromDate, toDate, pendingOnly } = {}) =>
             get(`${ACC}/reconciliation/load-vouchers/?${buildQuery({
-                bank_account: bankAccount, from_date: fromDate, to_date: toDate,
+                company_id: companyId, bank_account: bankAccount, from_date: fromDate, to_date: toDate,
                 pending_only: pendingOnly ? '1' : '',
             })}`),
         reconcile: (bankAccount, items) =>

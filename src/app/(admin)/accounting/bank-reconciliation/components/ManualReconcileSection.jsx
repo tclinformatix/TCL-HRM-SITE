@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { Row, Col, Form, Spinner, Card } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -32,7 +32,7 @@ const StatCard = ({ label, value, variant }) => (
  * hitting a bank account in a date window and mark which ones have passed the bank,
  * stamping a bank-pass date.
  */
-const ManualReconcileSection = ({ companyId, bankAccount, bankAccounts, uiPermissions }) => {
+const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
   const can = uiPermissions.reconcileEntry
 
   const [fromDate, setFromDate] = useState(monthAgo())
@@ -45,12 +45,6 @@ const ManualReconcileSection = ({ companyId, bankAccount, bankAccounts, uiPermis
   const [selected, setSelected] = useState(() => new Set())
   const [passDates, setPassDates] = useState({})
 
-  const accountLabel = useMemo(() => {
-    const a = bankAccounts.find((x) => String(x.id) === String(bankAccount))
-    if (!a) return ''
-    const main = a.account_number || a.id
-    return a.bank_name ? `${main} — ${a.bank_name}` : main
-  }, [bankAccount, bankAccounts])
 
   const load = useCallback(async () => {
     if (!bankAccount) {
@@ -59,7 +53,7 @@ const ManualReconcileSection = ({ companyId, bankAccount, bankAccounts, uiPermis
     }
     try {
       setLoading(true)
-      const res = await reconciliationApi.manual.loadVouchers({ bankAccount, fromDate, toDate, pendingOnly })
+      const res = await reconciliationApi.manual.loadVouchers({ companyId, bankAccount, fromDate, toDate, pendingOnly })
       setData(res)
       setSelected(new Set())
       const pd = {}
@@ -72,7 +66,7 @@ const ManualReconcileSection = ({ companyId, bankAccount, bankAccounts, uiPermis
     } finally {
       setLoading(false)
     }
-  }, [bankAccount, fromDate, toDate, pendingOnly])
+  }, [companyId, bankAccount, fromDate, toDate, pendingOnly])
 
   const rows = data?.rows || []
   const summary = data?.summary || {}
@@ -168,25 +162,15 @@ const ManualReconcileSection = ({ companyId, bankAccount, bankAccounts, uiPermis
     <div className="p-3">
       <FilterContainer activeFilterCount={pendingOnly ? 1 : 0}>
         <Row className="g-2 align-items-end">
-          <Col md={3}>
-            <Form.Label className="small text-muted mb-1">Bank Account</Form.Label>
-            <Form.Control
-              plaintext
-              readOnly
-              value={accountLabel || 'Pick a bank account from the filter above'}
-              className="border rounded px-2"
-              style={{ height: '38px', lineHeight: '38px', paddingTop: 0, paddingBottom: 0 }}
-            />
-          </Col>
-          <Col md={3}>
+          <Col md={4}>
             <Form.Label className="small text-muted mb-1">From Date</Form.Label>
             <Form.Control type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} style={{ height: '38px' }} />
           </Col>
-          <Col md={3}>
+          <Col md={4}>
             <Form.Label className="small text-muted mb-1">To Date</Form.Label>
             <Form.Control type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} style={{ height: '38px' }} />
           </Col>
-          <Col md={3} className="d-flex align-items-center justify-content-between pb-1 gap-2">
+          <Col md={4} className="d-flex align-items-center justify-content-between pb-1 gap-2">
             <Form.Check
               type="checkbox"
               id="pending-only"

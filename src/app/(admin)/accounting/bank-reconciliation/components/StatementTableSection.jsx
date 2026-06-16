@@ -36,6 +36,7 @@ const StatementTableSection = ({ companyId, bankAccount, bankAccounts, bankState
     try {
       setLoading(true)
       const res = await reconciliationApi.statements.fetch({
+        companyId: companyId || undefined,
         bankAccount: bankAccount || undefined,
         status: status || undefined,
         page: pNum,
@@ -55,7 +56,7 @@ const StatementTableSection = ({ companyId, bankAccount, bankAccounts, bankState
     } finally {
       setLoading(false)
     }
-  }, [bankAccount, status])
+  }, [companyId, bankAccount, status])
 
   useEffect(() => {
     if (can.view) {

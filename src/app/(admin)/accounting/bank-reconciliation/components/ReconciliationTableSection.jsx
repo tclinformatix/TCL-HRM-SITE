@@ -39,6 +39,7 @@ const ReconciliationTableSection = ({ companyId, bankAccount, uiPermissions }) =
     try {
       setLoading(true)
       const res = await reconciliationApi.recons.fetch({
+        companyId: companyId || undefined,
         bankAccount: bankAccount || undefined,
         status: status || undefined,
         page: pNum,
@@ -58,7 +59,7 @@ const ReconciliationTableSection = ({ companyId, bankAccount, uiPermissions }) =
     } finally {
       setLoading(false)
     }
-  }, [bankAccount, status])
+  }, [companyId, bankAccount, status])
 
   useEffect(() => {
     if (can.view) {
