@@ -46,7 +46,12 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
 
   const change = (field, value) => {
     setForm((p) => ({ ...p, [field]: value }))
-    if (errors[field]) setErrors((p) => { const n = { ...p }; delete n[field]; return n })
+    if (errors[field])
+      setErrors((p) => {
+        const n = { ...p }
+        delete n[field]
+        return n
+      })
   }
 
   useEffect(() => {
@@ -151,6 +156,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
   const validate = () => {
     const e = {}
     if (!form.bank_account) e.bank_account = 'Required'
+    if (issued && !form.cheque_book) e.cheque_book = 'Required'
     if (!form.account) e.account = 'Required'
     if (!form.journal_type) e.journal_type = 'Required'
     if (!form.cost_center) e.cost_center = 'Required'
@@ -204,46 +210,23 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
     }
   }
 
-  const bankAccountOpts = useOpt(
-    bankAccounts,
-    'id',
-    (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`
-  )
+  const bankAccountOpts = useOpt(bankAccounts, 'id', (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`)
   const bookOpts = useOpt(
     books,
     'id',
-    (b) => `${b.cheque_book_no}${b.cheque_book_name ? ` — ${b.cheque_book_name}` : ''}${b.available_count !== undefined && b.available_count !== null ? ` (${b.available_count} left)` : ''}`
+    (b) =>
+      `${b.cheque_book_no}${b.cheque_book_name ? ` — ${b.cheque_book_name}` : ''}${b.available_count !== undefined && b.available_count !== null ? ` (${b.available_count} left)` : ''}`,
   )
-  const leafOpts = useOpt(
-    leaves,
-    'cheque_page_number',
-    (l) => `${l.cheque_page_number} (#${l.numeric_number})`
-  )
-  const accountOpts = useOpt(
-    lookups.accounts,
-    'id',
-    (a) => `${a.code ? `${a.code} — ` : ''}${a.name}`
-  )
-  const journalOpts = useOpt(
-    lookups.journals,
-    'id',
-    (j) => `${j.code ? `${j.code} — ` : ''}${j.name}`
-  )
-  const costCenterOpts = useOpt(
-    lookups.costCenters,
-    'id',
-    'cost_center_name'
-  )
+  const leafOpts = useOpt(leaves, 'cheque_page_number', (l) => `${l.cheque_page_number} (#${l.numeric_number})`)
+  const accountOpts = useOpt(lookups.accounts, 'id', (a) => `${a.code ? `${a.code} — ` : ''}${a.name}`)
+  const journalOpts = useOpt(lookups.journals, 'id', (j) => `${j.code ? `${j.code} — ` : ''}${j.name}`)
+  const costCenterOpts = useOpt(lookups.costCenters, 'id', 'cost_center_name')
   const projectOpts = useOpt(
     lookups.projects,
     (p) => p.project_code || p.id,
-    (p) => p.project_name || p.name || p.project_code || p.id
+    (p) => p.project_name || p.name || p.project_code || p.id,
   )
-  const subsidiaryOpts = useOpt(
-    lookups.subsidiaries,
-    'id',
-    (s) => s.display_name || s.code || s.id
-  )
+  const subsidiaryOpts = useOpt(lookups.subsidiaries, 'id', (s) => s.display_name || s.code || s.id)
 
   return (
     <Modal show={show} onHide={onHide} size="lg" centered>
@@ -255,7 +238,6 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body style={{ minHeight: '220px' }}>
-          
           {loadingLookups && isFirstLoad ? (
             <div className="d-flex flex-column align-items-center justify-content-center py-5">
               <Spinner animation="border" variant="primary" className="mb-2" />
@@ -299,6 +281,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                     <Form.Group className="mb-3">
                       <UniversalSearchableDropdown
                         label="Cheque Book"
+                        required
                         options={bookOpts}
                         value={form.cheque_book}
                         onChange={(e) => {
@@ -308,11 +291,13 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                             change('cheque_number', '')
                           }
                         }}
-                        placeholder="-- Manual number --"
+                        placeholder="Select cheque book..."
                         showIcon={false}
                         disabled={!form.bank_account}
                         loading={loadingLookups}
+                        isInvalid={!!errors.cheque_book}
                       />
+                      {errors.cheque_book && <div className="text-danger small mt-1">{errors.cheque_book}</div>}
                       <Form.Text className="text-muted">Picking a book auto-draws the next available leaf.</Form.Text>
                     </Form.Group>
                   </Col>
@@ -322,7 +307,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
               <Row>
                 <Col md={4}>
                   <Form.Group className="mb-3">
-                    {issued && form.cheque_book ? (
+                    {issued ? (
                       <UniversalSearchableDropdown
                         label="Cheque Number"
                         required
@@ -332,7 +317,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                         placeholder="Select cheque leaf..."
                         showIcon={false}
                         isInvalid={!!errors.cheque_number}
-                        disabled={loadingLeaves}
+                        disabled={!form.cheque_book || loadingLeaves}
                         loading={loadingLeaves}
                       />
                     ) : (
@@ -344,14 +329,8 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                           value={form.cheque_number}
                           onChange={(e) => change('cheque_number', e.target.value)}
                           isInvalid={!!errors.cheque_number}
-                          placeholder={
-                            !form.bank_account
-                              ? 'Select bank account first'
-                              : issued
-                              ? 'Select a cheque book first'
-                              : 'e.g., 000123'
-                          }
-                          disabled={!form.bank_account || (issued && !form.cheque_book)}
+                          placeholder={!form.bank_account ? 'Select bank account first' : 'e.g., 000123'}
+                          disabled={!form.bank_account}
                         />
                       </>
                     )}
@@ -360,8 +339,17 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                 </Col>
                 <Col md={4}>
                   <Form.Group className="mb-3">
-                    <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
-                    <Form.Control type="number" step="0.01" min="0" value={form.amount} onChange={(e) => change('amount', e.target.value)} isInvalid={!!errors.amount} />
+                    <Form.Label>
+                      Amount <span className="text-danger">*</span>
+                    </Form.Label>
+                    <Form.Control
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={form.amount}
+                      onChange={(e) => change('amount', e.target.value)}
+                      isInvalid={!!errors.amount}
+                    />
                     <Form.Control.Feedback type="invalid">{errors.amount}</Form.Control.Feedback>
                   </Form.Group>
                 </Col>
@@ -382,15 +370,26 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
               <Row>
                 <Col md={4}>
                   <Form.Group className="mb-3">
-                    <Form.Label>Cheque Date <span className="text-danger">*</span></Form.Label>
-                    <Form.Control type="date" value={form.cheque_date} onChange={(e) => change('cheque_date', e.target.value)} isInvalid={!!errors.cheque_date} />
+                    <Form.Label>
+                      Cheque Date <span className="text-danger">*</span>
+                    </Form.Label>
+                    <Form.Control
+                      type="date"
+                      value={form.cheque_date}
+                      onChange={(e) => change('cheque_date', e.target.value)}
+                      isInvalid={!!errors.cheque_date}
+                    />
                     <Form.Control.Feedback type="invalid">{errors.cheque_date}</Form.Control.Feedback>
                   </Form.Group>
                 </Col>
                 <Col md={4}>
                   <Form.Group className="mb-3">
                     <Form.Label>{issued ? 'Issued Date' : 'Received Date'}</Form.Label>
-                    <Form.Control type="date" value={form.received_or_issued_date} onChange={(e) => change('received_or_issued_date', e.target.value)} />
+                    <Form.Control
+                      type="date"
+                      value={form.received_or_issued_date}
+                      onChange={(e) => change('received_or_issued_date', e.target.value)}
+                    />
                   </Form.Group>
                 </Col>
                 <Col md={4}>
@@ -492,17 +491,35 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                   </Form.Group>
                 </Col>
                 <Col md={4}>
-                  <Form.Check type="switch" id="cheque-pdc-switch" className="mt-2"
-                    label="Post-dated cheque (PDC)" checked={form.is_post_dated} onChange={(e) => change('is_post_dated', e.target.checked)} />
+                  <Form.Check
+                    type="switch"
+                    id="cheque-pdc-switch"
+                    className="mt-2"
+                    label="Post-dated cheque (PDC)"
+                    checked={form.is_post_dated}
+                    onChange={(e) => change('is_post_dated', e.target.checked)}
+                  />
                 </Col>
               </Row>
             </>
           )}
         </Modal.Body>
         <Modal.Footer>
-          <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+          <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>
+            Cancel
+          </AppButton>
           <AppButton variant="primary" type="submit" disabled={submitting || loadingLookups}>
-            {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />{isEdit ? 'Update' : 'Create'}</>}
+            {submitting ? (
+              <>
+                <Spinner animation="border" size="sm" className="me-1" />
+                Saving…
+              </>
+            ) : (
+              <>
+                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                {isEdit ? 'Update' : 'Create'}
+              </>
+            )}
           </AppButton>
         </Modal.Footer>
       </Form>

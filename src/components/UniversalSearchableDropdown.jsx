@@ -32,11 +32,22 @@ const UniversalSearchableDropdown = ({
   truncateLength = 35,
   onSearchChange = null,
   emptyPlaceholder = null,
-  loading=false
+  loading = false,
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
   const menuRef = useRef(null)
+
+  const formattedPlaceholder = useMemo(() => {
+    if (typeof placeholder !== 'string') return placeholder
+    return placeholder
+      .split(' ')
+      .map((word) => {
+        if (!word) return ''
+        return word.charAt(0).toUpperCase() + word.slice(1)
+      })
+      .join(' ')
+  }, [placeholder])
 
   const [menuStyle, setMenuStyle] = useState({})
   const [openUpward, setOpenUpward] = useState(false)
@@ -247,9 +258,7 @@ const UniversalSearchableDropdown = ({
 
   const getDisplayText = (item, truncate = false) => {
     if (!item) return ''
-    const baseText = showLabelAndValue 
-      ? `${item[labelKey]} (${item[valueKey]})` 
-      : (item[labelKey]?.toString() || '')
+    const baseText = showLabelAndValue ? `${item[labelKey]} (${item[valueKey]})` : item[labelKey]?.toString() || ''
     if (truncate && truncateLength && typeof truncateLength === 'number' && baseText.length > truncateLength) {
       return baseText.substring(0, truncateLength) + '...'
     }
@@ -318,7 +327,7 @@ const UniversalSearchableDropdown = ({
             textAlign: 'center',
             color: isDarkTheme ? '#9ca3af' : '#6c757d',
           }}>
-          {searchTerm ? 'No options found' : (emptyPlaceholder || 'No options found')}
+          {searchTerm ? 'No options found' : emptyPlaceholder || 'No options found'}
         </div>
       ) : (
         filteredOptions.map((opt) => (
@@ -409,7 +418,9 @@ const UniversalSearchableDropdown = ({
           updateMenuPosition()
           setIsOpen((o) => !o)
         }}>
-        <div className={`d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center gap-1 flex-grow-1`} style={{ minWidth: 0, overflow: 'hidden' }}>
+        <div
+          className={`d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center gap-1 flex-grow-1`}
+          style={{ minWidth: 0, overflow: 'hidden' }}>
           {isMulti && selected?.length > 0 ? (
             selected.map((item) => (
               <span key={item[valueKey]} className="badge bg-primary-subtle text-primary d-flex align-items-center gap-1">
@@ -431,14 +442,17 @@ const UniversalSearchableDropdown = ({
             <span
               className="text-dark text-truncate text-start d-block w-100"
               title={getDisplayText(selected, false)}
-              style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
-            >
+              style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {showIcon && <IconifyIcon icon={icon} className="fs-14 me-1 d-inline-block" style={{ verticalAlign: 'middle' }} />}
-              <span style={{ verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{getDisplayText(selected, true)}</span>
+              <span style={{ verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {getDisplayText(selected, true)}
+              </span>
             </span>
           ) : (
-            <span className="text-muted text-truncate text-start d-block w-100" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {placeholder}
+            <span
+              className="text-muted text-truncate text-start d-block w-100"
+              style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {formattedPlaceholder}
               {required && ' *'}
             </span>
           )}
