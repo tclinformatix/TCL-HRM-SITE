@@ -34,6 +34,7 @@ const ComparativeStatementDetailsPage = () => {
     'submit',
     'resubmit',
     're-draft',
+    'export',
   ])
 
   const can = useMemo(
@@ -45,6 +46,7 @@ const ComparativeStatementDetailsPage = () => {
       submit: hasPermission('submit'),
       resubmit: hasPermission('resubmit'),
       reDraft: hasPermission('re-draft'),
+      export: hasPermission('export'),
     }),
     [hasPermission],
   )
@@ -54,6 +56,7 @@ const ComparativeStatementDetailsPage = () => {
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [exportingPdf, setExportingPdf] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
 
   // Modals state
@@ -182,6 +185,27 @@ const ComparativeStatementDetailsPage = () => {
     }
   }
 
+  // Export Comparative Statement to PDF handler
+  const handleExportPdf = useCallback(async () => {
+    setExportingPdf(true)
+    try {
+      const blob = await comparativeStatementApi.exportPdf(id)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `Comparative_Statement_${record?.comparison_no || id}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      showToast('Comparative Statement exported to PDF successfully.', 'success')
+    } catch (err) {
+      showToast(err.message || 'Failed to export Comparative Statement to PDF.', 'danger')
+    } finally {
+      setExportingPdf(false)
+    }
+  }, [id, record])
+
   // Options for Award All Supplier Dropdown
   const awardAllOptions = useMemo(() => {
     if (!record?.compared_quotations_info) return []
@@ -218,6 +242,8 @@ const ComparativeStatementDetailsPage = () => {
               onSubmit={submitModal.show}
               onReDraft={reDraftModal.show}
               onHistory={recordHistory.show}
+              onExportPdf={handleExportPdf}
+              exportingPdf={exportingPdf}
             />
 
             <Row className="gy-3">

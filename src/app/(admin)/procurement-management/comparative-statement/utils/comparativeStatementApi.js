@@ -195,4 +195,18 @@ export const comparativeStatementApi = {
     })
     return handleApiError(response)
   },
+
+  /**
+   * Export Comparative Statement to PDF
+   */
+  exportPdf: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/procurement/reports/comparative-statement-export/pdf/?comparison_id=${id}`, {
+      headers: getHeaders(),
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to export PDF' }))
+      throw new Error(error.error || error.detail || 'Failed to export PDF')
+    }
+    return response.blob()
+  },
 }

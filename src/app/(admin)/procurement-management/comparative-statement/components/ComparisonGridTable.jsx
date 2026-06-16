@@ -370,8 +370,8 @@ export default function ComparisonGridTable({
               backgroundColor: 'var(--bs-light-bg-subtle)',
               verticalAlign: 'middle',
             }}>
-            <td colSpan={3} className="text-end fw-bold text-dark pe-3">
-              Grand Total
+            <td colSpan={3} className="text-center fw-bold text-dark">
+              Total
             </td>
             {suppliers.map((q) => {
               const totals = supplierTotals.find((t) => t.supplierId === q.supplier_id)
@@ -379,24 +379,17 @@ export default function ComparisonGridTable({
 
               return (
                 <Fragment key={`foot_${q.id}`}>
-                  <td className="text-end text-muted font-monospace">—</td>
-                  <td className="text-end text-muted font-monospace">—</td>
-                  <td className="text-end text-muted font-monospace">—</td>
-                  <td className="text-end text-dark fw-semibold font-monospace fs-12">
-                    {totals && totals.discountSum > 0
-                      ? totals.discountSum.toLocaleString('en-US', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })
-                      : '—'}
-                  </td>
-                  <td className="text-end text-primary fw-bold font-monospace">
+                  <td className="text-center text-muted font-monospace"></td>
+                  <td className="text-center text-muted font-monospace"></td>
+                  <td className="text-center text-muted font-monospace"></td>
+                  <td className="text-center text-muted font-monospace"></td>
+                  <td className="text-center text-dark fw-bold font-monospace">
                     {finalTotal.toLocaleString('en-US', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
+                      minimumFractionDigits: 3,
+                      maximumFractionDigits: 3,
                     })}
                   </td>
-                  <td className="text-center text-muted font-monospace">—</td>
+                  <td className="text-center text-muted font-monospace"></td>
                 </Fragment>
               )
             })}

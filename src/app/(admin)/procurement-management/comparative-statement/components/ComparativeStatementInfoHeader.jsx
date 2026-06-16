@@ -1,4 +1,4 @@
-import { Badge, Button, Card, CardBody, Col, Row } from 'react-bootstrap'
+import { Badge, Button, Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
 import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -14,7 +14,16 @@ const Field = ({ label, children }) => (
   </div>
 )
 
-const ComparativeStatementInfoHeader = ({ record, can, onBack, onSubmit, onReDraft, onHistory }) => {
+const ComparativeStatementInfoHeader = ({
+  record,
+  can,
+  onBack,
+  onSubmit,
+  onReDraft,
+  onHistory,
+  onExportPdf,
+  exportingPdf,
+}) => {
   const {
     comparison_no,
     comparison_status,
@@ -91,6 +100,22 @@ const ComparativeStatementInfoHeader = ({ record, can, onBack, onSubmit, onReDra
               <Button variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={onReDraft}>
                 <IconifyIcon icon="solar:restart-broken" className="me-1" />
                 Re-Draft
+              </Button>
+            )}
+            {can.export && (
+              <Button
+                variant="success"
+                size="sm"
+                className="d-inline-flex align-items-center text-nowrap"
+                onClick={onExportPdf}
+                disabled={exportingPdf}
+              >
+                {exportingPdf ? (
+                  <Spinner size="sm" className="me-1" />
+                ) : (
+                  <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                )}
+                Export PDF
               </Button>
             )}
             {can.auditView && (
