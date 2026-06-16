@@ -36,6 +36,23 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
   }, [searchParams, patchUrl])
 
   useEffect(() => {
+    const slipId = searchParams.get('openDepositSlipId')
+    if (slipId) {
+      ;(async () => {
+        try {
+          const res = await chequeApi.slips.get(slipId)
+          const slipObj = res?.data ?? res
+          setChequesSlip(slipObj)
+        } catch (e) {
+          showAlert?.(`Failed to fetch deposit slip: ${e.message}`, 'danger')
+        } finally {
+          patchUrl({ openDepositSlipId: '' })
+        }
+      })()
+    }
+  }, [searchParams, patchUrl, showAlert])
+
+  useEffect(() => {
     const timeout = setTimeout(() => {
       if (searchText !== (searchParams.get('search') || '')) {
         patchUrl({ search: searchText, page: '1' })
@@ -152,8 +169,16 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
       <DepositSlipChequesModal
         slip={chequesSlip}
         companyId={companyId}
-        onHide={() => setChequesSlip(null)}
-        onSaved={() => { setChequesSlip(null); fetchData() }}
+        autoSelectChequeId={searchParams.get('autoSelectChequeId')}
+        onHide={() => {
+          setChequesSlip(null)
+          patchUrl({ autoSelectChequeId: '' })
+        }}
+        onSaved={() => {
+          setChequesSlip(null)
+          patchUrl({ autoSelectChequeId: '' })
+          fetchData()
+        }}
         showAlert={showAlert}
       />
     </>

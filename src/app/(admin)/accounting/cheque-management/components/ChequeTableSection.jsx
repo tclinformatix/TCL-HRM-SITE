@@ -14,6 +14,7 @@ import ChequeActionModal from '../modals/ChequeActionModal'
 import ChequeDetailModal from '../modals/ChequeDetailModal'
 import ChequePrintModal from '../modals/ChequePrintModal'
 import ChequeReprintModal from '../modals/ChequeReprintModal'
+import DepositChoiceModal from '../modals/DepositChoiceModal'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, parsePagination, fmt, STATUS_COLORS, DIRECTIONS, CHEQUE_STATUSES } from '../utils/helper'
 
@@ -49,6 +50,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [printCheque, setPrintCheque] = useState(null)
   const [reprintCheque, setReprintCheque] = useState(null)
   const [actionLoading, setActionLoading] = useState(null) // { id, key }
+  const [depositChoiceCheque, setDepositChoiceCheque] = useState(null)
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -139,11 +141,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
   const handleAction = (cheque, act) => {
     if (act.key === 'deposit') {
-      const updates = { tab: 'slips', openDeposit: 'true', direction: '', status: '' }
-      if (cheque.bank_account) {
-        updates.bank = String(cheque.bank_account)
-      }
-      patchUrl(updates)
+      setDepositChoiceCheque(cheque)
     } else if (act.needs) {
       setAction({ cheque, ...act })
     } else {
@@ -321,6 +319,13 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
         onHide={() => setReprintCheque(null)}
         onReprinted={() => { setReprintCheque(null); fetchData() }}
         showAlert={showAlert}
+      />
+
+      <DepositChoiceModal
+        show={!!depositChoiceCheque}
+        cheque={depositChoiceCheque}
+        companyId={companyId}
+        onHide={() => setDepositChoiceCheque(null)}
       />
     </>
   )

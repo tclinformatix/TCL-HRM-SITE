@@ -10,7 +10,7 @@ import AppButton from '@/components/AppButton'
  * Add received cheques to a deposit slip. Candidates = incoming cheques in
  * RECEIVED / DEPOSITED state for the company that aren't already on a slip.
  */
-const DepositSlipChequesModal = ({ slip, companyId, onHide, onSaved, showAlert }) => {
+const DepositSlipChequesModal = ({ slip, companyId, autoSelectChequeId, onHide, onSaved, showAlert }) => {
   const [candidates, setCandidates] = useState([])
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState({})
@@ -35,14 +35,18 @@ const DepositSlipChequesModal = ({ slip, companyId, onHide, onSaved, showAlert }
         const list = toArray(res?.results ?? res?.data ?? res)
           .filter((c) => ['RECEIVED', 'DEPOSITED'].includes(c.status))
         setCandidates(list)
-        setSelected({})
+        if (autoSelectChequeId) {
+          setSelected({ [autoSelectChequeId]: true })
+        } else {
+          setSelected({})
+        }
       } catch (e) {
         showToast(e.message || 'Failed to fetch candidate cheques', 'danger')
       } finally {
         setLoading(false)
       }
     })()
-  }, [slip, companyId])
+  }, [slip, companyId, autoSelectChequeId])
 
   const chosen = useMemo(() => Object.keys(selected).filter((k) => selected[k]), [selected])
 
