@@ -3,6 +3,7 @@ import { Button, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 
 const AllAssetRequestFilters = ({
   companyOptions = [],
@@ -149,15 +150,9 @@ const AllAssetRequestFilters = ({
             <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
           </Button>
 
-          <Button
-            variant="secondary"
-            size="sm"
-            className="d-inline-flex align-items-center gap-1"
+          <ModelHistoryButton
             onClick={onOpenHistory}
-            style={{ height: 38 }}
-          >
-            <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
-          </Button>
+          />
         </Col>
       </Row>
     </FilterContainer>

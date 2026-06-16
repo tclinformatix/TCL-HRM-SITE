@@ -3,6 +3,7 @@ import { Button, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 
 const AssetSubCategoryFilters = ({
   companyOptions = [],
@@ -65,17 +66,10 @@ const AssetSubCategoryFilters = ({
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Sub Category
             </Button>
           )}
-          {canAuditViewModel && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
-              onClick={onOpenHistory}
-              style={{ height: 38 }}
-            >
-              <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
-            </Button>
-          )}
+          <ModelHistoryButton
+            show={canAuditViewModel}
+            onClick={onOpenHistory}
+          />
         </Col>
       </Row>
     </FilterContainer>

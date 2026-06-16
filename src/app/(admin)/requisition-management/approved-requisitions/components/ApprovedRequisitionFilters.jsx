@@ -3,6 +3,7 @@ import { Row, Col, Form, Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 
 /**
  * ApprovedRequisitionFilters
@@ -167,17 +168,10 @@ const ApprovedRequisitionFilters = ({
           >
             <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
           </Button>
-          {canAuditViewModel && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onOpenHistory}
-              style={{ height: 38 }}
-              className="d-inline-flex align-items-center gap-1"
-            >
-              <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" /> History
-            </Button>
-          )}
+          <ModelHistoryButton
+            show={canAuditViewModel}
+            onClick={onOpenHistory}
+          />
         </Col>
       </Row>
     </FilterContainer>
