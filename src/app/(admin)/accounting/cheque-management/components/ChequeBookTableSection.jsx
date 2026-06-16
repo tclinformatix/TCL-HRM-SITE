@@ -133,15 +133,11 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
                     setEditBook(null)
                     setShowModal(true)
                   }}
-                  className="d-inline-flex align-items-center gap-1"
-                >
+                  className="d-inline-flex align-items-center gap-1">
                   <IconifyIcon icon="solar:plus-broken" className="me-1" /> Add Cheque Book
                 </AppButton>
               )}
-              <ModelHistoryButton
-                show={uiPermissions.canAuditViewModel}
-                onClick={() => setShowModelHistory(true)}
-              />
+              <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={() => setShowModelHistory(true)} />
             </Col>
           </Row>
         </FilterContainer>
@@ -158,8 +154,8 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
                     <span className="fw-semibold text-dark">{pagination.totalPage}</span>
                     {pagination.totalRecords > 0 && (
                       <>
-                        {' '}-{' '}
-                        <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
+                        {' '}
+                        - <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
                         {pagination.totalRecords !== 1 ? 's' : ''}
                       </>
                     )}
@@ -243,10 +239,10 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
           longer be usable for new cheques. This cannot be undone.
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setBookToClose(null)} disabled={busy}>
+          <AppButton variant="secondary" onClick={() => setBookToClose(null)} disabled={busy}>
             Cancel
-          </Button>
-          <Button variant="danger" onClick={confirmClose} disabled={busy}>
+          </AppButton>
+          <AppButton variant="danger" onClick={confirmClose} disabled={busy}>
             {busy ? (
               <>
                 <Spinner animation="border" size="sm" className="me-1" />
@@ -255,7 +251,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
             ) : (
               'Close Book'
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Modal>
     </>
