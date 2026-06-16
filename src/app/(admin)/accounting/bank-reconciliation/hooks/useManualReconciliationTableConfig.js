@@ -29,7 +29,7 @@ export const useManualReconciliationTableConfig = ({
             disabled={selectable.length === 0}
           />
         ),
-        style: { width: 36 },
+        width: 36,
         render: (_, r) => {
           const reconciled = r.status === 'RECONCILED'
           return reconciled ? (
@@ -63,8 +63,9 @@ export const useManualReconciliationTableConfig = ({
       {
         key: 'account_name',
         label: 'Acc Name',
+        width: 350,
         render: (v, r) => (
-          <div className="text-wrap" style={{ maxWidth: 220 }} title={v}>
+          <div className="text-wrap" style={{ maxWidth: 350 }} title={v}>
             {v}
           </div>
         ),
@@ -72,6 +73,7 @@ export const useManualReconciliationTableConfig = ({
       {
         key: 'particular',
         label: 'Particular',
+        width: 220,
         render: (v) => (
           <div className="text-truncate" style={{ maxWidth: 220 }} title={v}>
             {v}
@@ -93,7 +95,7 @@ export const useManualReconciliationTableConfig = ({
       {
         key: 'bank_pass_date',
         label: 'Bank Pass Date',
-        style: { width: 150 },
+        width: 150,
         render: (v, r) => {
           const reconciled = r.status === 'RECONCILED'
           return reconciled ? (
