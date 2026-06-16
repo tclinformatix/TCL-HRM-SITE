@@ -46,6 +46,11 @@ export const useMenuPermissions = () => {
         const filteredItems = [];
 
         for (const item of menuItems) {
+            // Skip hidden items
+            if (item.hideInMenu === true) {
+                continue;
+            }
+
             // Always include title items
             if (item.isTitle) {
                 filteredItems.push(item);
@@ -175,7 +180,8 @@ export const useMenuPermissions = () => {
                 // console.log('📊 Public items auto-granted:', PUBLIC_MENU_ITEMS);
 
                 setMenuPermissions(allPermissions);
-                setFilteredMenuItems(MENU_ITEMS); // Show all menu items for superuser
+                const filtered = filterMenuItemsHierarchical(MENU_ITEMS, allPermissions);
+                setFilteredMenuItems(filtered); // Filter out hideInMenu for superuser too
                 setInitialized(true);
                 return;
             }

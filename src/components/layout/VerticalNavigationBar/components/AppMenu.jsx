@@ -1,7 +1,7 @@
 'use client'
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { findAllParent, findMenuItem, getMenuItemFromURL } from '@/helpers/Manu'
+import { findAllParent, findMenuItem, getMenuItemFromURL } from '@/helpers/Menu'
 import clsx from 'clsx'
 import { usePathname } from 'next/navigation'
 import { Fragment, useCallback, useEffect, useState, useRef } from 'react'

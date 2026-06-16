@@ -217,6 +217,11 @@ export const getParentMenuKeys = () => {
 export const getFilteredMenuItems = (menuItems, permissionMap) => {
     const filteredItems = [];
     for (const item of menuItems) {
+        // Skip hidden items
+        if (item.hideInMenu === true) {
+            continue;
+        }
+
         if (item.isTitle) {
             filteredItems.push(item);
             continue;
@@ -244,6 +249,7 @@ export const getFilteredMenuItems = (menuItems, permissionMap) => {
  * Enhanced visibility check that considers public items
  */
 export const isMenuItemVisible = (menuItem, permissionMap) => {
+    if (menuItem.hideInMenu === true) return false;
     if (menuItem.isTitle) return true;
 
     // Public items are always visible

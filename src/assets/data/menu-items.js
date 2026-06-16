@@ -712,6 +712,21 @@ export const MENU_ITEMS = [
         url: '/accounting/cash-management',
         parentKey: 'accounting',
       },
+      {
+        key: 'reconcile-entry',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'bank-statements',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'reconciliations',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
     ],
   },
   {
