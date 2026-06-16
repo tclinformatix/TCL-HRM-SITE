@@ -92,7 +92,7 @@ const ReconciliationManagement = ({ uiPermissions }) => {
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const bankOptions = useOpt(bankAccounts, 'id', (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`)
 
-  const onCompany = useCallback((v) => patchUrl({ company: v, bank: '' }), [patchUrl])
+  const onCompany = useCallback((v) => patchUrl({ company: v, bank: '', page: '1' }), [patchUrl])
 
   if (initLoading) return <LoadingComponent subName="Accounting" title="Bank Reconciliation" message="Loading companies…" />
 
@@ -127,7 +127,7 @@ const ReconciliationManagement = ({ uiPermissions }) => {
             <UniversalSearchableDropdown
               options={bankOptions}
               value={bankAccount}
-              onChange={(e) => patchUrl({ bank: e.target.value })}
+              onChange={(e) => patchUrl({ bank: e.target.value, page: '1' })}
               placeholder="All Bank Accounts"
               showIcon={false}
               compact

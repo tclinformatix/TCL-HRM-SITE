@@ -47,11 +47,13 @@ export const useManualReconciliationTableConfig = ({
         key: 'voucher_date',
         label: 'Voucher Date',
         render: (v) => <span className="text-nowrap">{v}</span>,
+        
       },
       {
         key: 'voucher_no',
         label: 'V-NO',
         render: (v) => <span className="text-nowrap">{v}</span>,
+        underlineOnHover: true,
       },
       {
         key: 'account_code',
@@ -61,6 +63,11 @@ export const useManualReconciliationTableConfig = ({
       {
         key: 'account_name',
         label: 'Acc Name',
+        render: (v, r) => (
+          <div className="text-wrap" style={{ maxWidth: 220 }} title={v}>
+            {v}
+          </div>
+        ),
       },
       {
         key: 'particular',

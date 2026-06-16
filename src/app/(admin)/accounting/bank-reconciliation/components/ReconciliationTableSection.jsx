@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import Button from '@/components/AppButton'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import ReconciliationFilters from './ReconciliationFilters'
@@ -28,6 +29,8 @@ const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatu
   const [searchText, setSearchText] = useState(searchParam)
   const [busy, setBusy] = useState(false)
   const [confirmReopen, setConfirmReopen] = useState(null)
+  const [openRecon, setOpenRecon] = useState(null)
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false)
 
   const statusOptions = useOpt(bankStatementStatuses)
 
@@ -41,7 +44,12 @@ const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatu
         page: pNum,
         pageSize: pSize,
       })
-      setItems(toArray(res?.results ?? res?.data ?? res))
+      const itemsList = toArray(res?.results ?? res?.data ?? res)
+      setItems(itemsList)
+      
+      const open = res?.open_reconciliation || itemsList.find((item) => item.status !== 'CLOSED') || null
+      setOpenRecon(open)
+
       const p = res?.pagination || {}
       setPage({
         currentPage: p.current_page ?? 1,
@@ -112,6 +120,21 @@ const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatu
     canUpdate: can.update,
   })
 
+  const closeReconciliation = async () => {
+    if (!openRecon?.id) return
+    try {
+      setBusy(true)
+      await reconciliationApi.recons.close(openRecon.id)
+      showToast('Reconciliation closed.', 'success')
+      await fetchData(pageNo, pageSize)
+      setShowCloseConfirm(false)
+    } catch (e) {
+      showToast(`Close failed: ${e.message}`, 'danger')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   if (!companyId) {
     return (
       <div className="p-3">
@@ -131,6 +154,15 @@ const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatu
         statusOptions={statusOptions}
         activeFilterCount={status ? 1 : 0}
       />
+
+      {can.update && openRecon && (
+        <div className="d-flex justify-content-end mb-2">
+          <Button variant="outline-primary" size="sm" onClick={() => setShowCloseConfirm(true)} disabled={busy}>
+            <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="me-1" />
+            Close Reconciliation {openRecon.cleared_count !== undefined && openRecon.cleared_count > 0 ? `(${openRecon.cleared_count})` : ''}
+          </Button>
+        </div>
+      )}
 
       <ReconciliationTable
         data={filtered}
@@ -158,6 +190,18 @@ const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatu
         variant="warning"
         icon="solar:lock-keyhole-unlocked-broken"
         message="Are you sure you want to re-open this reconciliation? It will become editable again and matching can resume."
+      />
+
+      <ActionConfirmModal
+        show={showCloseConfirm}
+        onHide={() => setShowCloseConfirm(false)}
+        onConfirm={closeReconciliation}
+        actionName="Close"
+        actionTimeName="Closing"
+        variant="danger"
+        icon="solar:lock-keyhole-broken"
+        message={`Close this reconciliation? ${openRecon?.cleared_count !== undefined ? `${openRecon.cleared_count} reconciled voucher(s) ` : 'Reconciliation '} will be finalized and locked.`}
+        submitting={busy}
       />
     </div>
   )

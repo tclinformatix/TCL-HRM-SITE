@@ -2,11 +2,12 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Row, Col, Form, Spinner, Card, Alert } from 'react-bootstrap'
+import { Row, Col, Form, Card, Alert } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/FilterContainer'
 import TableView from '@/components/TableView'
+import PaginationBar from '@/components/PaginationBar'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { formatAmount } from '@/utils/numberFormatter'
 import { reconciliationApi } from '../utils/reconciliationApi'
@@ -43,17 +44,18 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
   const fromDate = searchParams.get('from_date') || monthAgo()
   const toDate = searchParams.get('to_date') || today()
   const pendingOnly = searchParams.get('pending_only') !== '0'
+  const pageNo = Number(searchParams.get('page') || '1')
+  const pageSize = Number(searchParams.get('page_size') || '10')
 
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
   const [passDates, setPassDates] = useState({})
-  const [showCloseConfirm, setShowCloseConfirm] = useState(false)
+  const [page, setPage] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalData: 0 })
 
   const load = useCallback(async () => {
     if (!bankAccount) {
-      showToast('Select a bank account first.', 'warning')
       return
     }
     try {
@@ -65,10 +67,20 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
         fromDate,
         toDate,
         pendingOnly,
+        page: pageNo,
+        pageSize,
       })
       setData(res)
+      const p = res?.pagination || {}
+      setPage({
+        currentPage: p.current_page ?? 1,
+        totalPage: p.total_pages ?? 1,
+        previousPage: p.previous_page ?? null,
+        nextPage: p.next_page ?? null,
+        totalData: p.total_count ?? 0,
+      })
       const pd = {}
-      res?.rows?.forEach?.((r) => {
+      res?.results?.forEach?.((r) => {
         pd[r.journal_line] = r.bank_pass_date || r.voucher_date || today()
       })
       setPassDates(pd)
@@ -77,15 +89,21 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
     } finally {
       setLoading(false)
     }
-  }, [companyId, bankAccount, fromDate, toDate, pendingOnly])
+  }, [companyId, bankAccount, fromDate, toDate, pendingOnly, pageNo, pageSize])
 
   useEffect(() => {
     if (bankAccount && companyId) {
       load()
     }
-  }, [companyId, bankAccount, fromDate, toDate, pendingOnly, load])
+  }, [companyId, bankAccount, fromDate, toDate, pendingOnly, pageNo, pageSize, load])
 
-  const rows = data?.rows || []
+  useEffect(() => {
+    if (!bankAccount) {
+      setData(null)
+    }
+  }, [bankAccount])
+
+  const rows = data?.results || []
   const summary = data?.summary || {}
   const selectable = rows.filter((r) => r.status !== 'RECONCILED')
   const allSelected = selectable.length > 0 && selectable.every((r) => selected.has(r.journal_line))
@@ -135,21 +153,7 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
     }
   }
 
-  const openRecon = data?.open_reconciliation
-  const closeReconciliation = async () => {
-    if (!openRecon?.id) return
-    try {
-      setBusy(true)
-      await reconciliationApi.recons.close(openRecon.id)
-      showToast('Reconciliation closed.', 'success')
-      await load()
-      setShowCloseConfirm(false)
-    } catch (e) {
-      showToast(`Close failed: ${e.message}`, 'danger')
-    } finally {
-      setBusy(false)
-    }
-  }
+
 
   const { columns } = useManualReconciliationTableConfig({
     selected,
@@ -181,30 +185,39 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
         <Row className="g-2 align-items-end">
           <Col md={4}>
             <Form.Label className="small text-muted mb-1">From Date</Form.Label>
-            <Form.Control type="date" value={fromDate} onChange={(e) => patchUrl({ from_date: e.target.value })} style={{ height: '38px' }} />
+            <Form.Control
+              type="date"
+              value={fromDate}
+              onChange={(e) => patchUrl({ from_date: e.target.value, page: '1' })}
+              style={{ height: '38px' }}
+            />
           </Col>
           <Col md={4}>
             <Form.Label className="small text-muted mb-1">To Date</Form.Label>
-            <Form.Control type="date" value={toDate} onChange={(e) => patchUrl({ to_date: e.target.value })} style={{ height: '38px' }} />
+            <Form.Control
+              type="date"
+              value={toDate}
+              onChange={(e) => patchUrl({ to_date: e.target.value, page: '1' })}
+              style={{ height: '38px' }}
+            />
           </Col>
-          <Col md={4} className="d-flex align-items-center justify-content-between pb-1 gap-2">
+          <Col md={4} className="pb-2">
             <Form.Check
               type="checkbox"
               id="pending-only"
               label="Pending only"
               checked={pendingOnly}
-              onChange={(e) => patchUrl({ pending_only: e.target.checked ? '1' : '0' })}
+              onChange={(e) => patchUrl({ pending_only: e.target.checked ? '1' : '0', page: '1' })}
             />
-            <Button variant="primary" onClick={load} disabled={loading || !bankAccount} style={{ height: '38px' }}>
-              {loading ? <Spinner size="sm" /> : <><IconifyIcon icon="solar:magnifer-broken" className="me-1" />Load</>}
-            </Button>
           </Col>
         </Row>
       </FilterContainer>
 
-      <Alert variant="info" className="mb-3">
-        Select a bank account, From Date, To Date to view reconciliations.
-      </Alert>
+      {!bankAccount && (
+        <Alert variant="info" className="mb-3">
+          Select a Bank Account, From Date, To Date to View Reconciliations.
+        </Alert>
+      )}
 
       {data && (
         <Row className="g-2 mb-3">
@@ -222,17 +235,11 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
       )}
 
       {data && (
-        <div className="d-flex align-items-center gap-3 mb-2">
+        <div className="d-flex align-items-center justify-content-between mb-2">
+          <span className="text-muted small">{selected.size} of {selectable.length} selected</span>
           {can.update && (
             <Button variant="success" size="sm" onClick={reconcileSelected} disabled={busy || selected.size === 0}>
               <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Reconcile Selected
-            </Button>
-          )}
-          <span className="text-muted small">{selected.size} of {selectable.length} selected</span>
-          {can.update && openRecon && openRecon.cleared_count > 0 && (
-            <Button variant="outline-primary" size="sm" className="ms-auto" onClick={() => setShowCloseConfirm(true)} disabled={busy}>
-              <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="me-1" />
-              Close Reconciliation ({openRecon.cleared_count})
             </Button>
           )}
         </div>
@@ -245,22 +252,22 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
             columns={columns}
             loading={loading}
             showSerial={false}
-            emptyText={!data ? "Set a date range and click Load Vouchers." : "No vouchers found for this account and date range."}
+            srStartsFrom={Number((pageNo - 1) * pageSize)}
+            emptyText={!data ? "Select a bank account, From Date, and To Date to view reconciliations." : "No vouchers found for this account and date range."}
           />
+          {!loading && page.totalData > 0 && (
+            <div className="p-3 border-top">
+              <PaginationBar
+                info={page}
+                onPage={(p) => patchUrl({ page: String(p) })}
+                pageSize={pageSize}
+                onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+                disabled={loading}
+              />
+            </div>
+          )}
         </Card.Body>
       </Card>
-
-      <ActionConfirmModal
-        show={showCloseConfirm}
-        onHide={() => setShowCloseConfirm(false)}
-        onConfirm={closeReconciliation}
-        actionName="Close"
-        actionTimeName="Closing"
-        variant="danger"
-        icon="solar:lock-keyhole-broken"
-        message={`Close this reconciliation? ${openRecon?.cleared_count || 0} reconciled voucher(s) will be finalized and locked.`}
-        submitting={busy}
-      />
     </div>
   )
 }

@@ -92,10 +92,15 @@ export const reconciliationApi = {
 
     // file-less manual reconciliation — tick GL vouchers straight from the cash book
     manual: {
-        loadVouchers: ({ companyId, bankAccount, fromDate, toDate, pendingOnly } = {}) =>
+        loadVouchers: ({ companyId, bankAccount, fromDate, toDate, pendingOnly, page, pageSize } = {}) =>
             get(`${ACC}/reconciliation/load-vouchers/?${buildQuery({
-                company_id: companyId, bank_account: bankAccount, from_date: fromDate, to_date: toDate,
+                company_id: companyId,
+                bank_account: bankAccount,
+                from_date: fromDate,
+                to_date: toDate,
                 pending_only: pendingOnly ? '1' : '',
+                page,
+                page_size: pageSize,
             })}`),
         reconcile: (bankAccount, items) =>
             post(`${ACC}/reconciliation/reconcile-vouchers/`, { bank_account: bankAccount, items }),
