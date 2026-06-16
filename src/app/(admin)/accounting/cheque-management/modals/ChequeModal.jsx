@@ -326,6 +326,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                           Cheque Number <span className="text-danger">*</span>
                         </Form.Label>
                         <Form.Control
+                          type="number"
                           value={form.cheque_number}
                           onChange={(e) => change('cheque_number', e.target.value)}
                           isInvalid={!!errors.cheque_number}
