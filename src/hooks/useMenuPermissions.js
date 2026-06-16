@@ -22,6 +22,7 @@ const PUBLIC_MENU_ITEMS = [
     'electronic-banking',
     'cash-management',
     'bank-reconciliation',
+    'payment-management',
 ];
 
 export const useMenuPermissions = () => {
