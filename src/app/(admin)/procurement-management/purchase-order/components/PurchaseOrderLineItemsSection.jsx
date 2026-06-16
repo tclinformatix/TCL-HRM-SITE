@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Card, CardBody, Col, Badge, Form } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -287,15 +288,13 @@ const PurchaseOrderLineItemsSection = ({
               </h5>
               <div className="d-flex gap-2">
                 {(lineItemCan.auditViewModel || lineItemCan.auditView) && (
-                  <AppButton
-                    variant="soft-secondary"
+                  <ModelHistoryButton
                     size="sm"
                     className="d-inline-flex align-items-center"
                     onClick={handleViewModelHistory}
                   >
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
                     Model History
-                  </AppButton>
+                  </ModelHistoryButton>
                 )}
               </div>
             </div>

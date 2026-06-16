@@ -1,5 +1,6 @@
 import { Badge, Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -119,12 +120,12 @@ const ComparativeStatementInfoHeader = ({
                 Export PDF
               </AppButton>
             )}
-            {can.auditView && (
-              <AppButton variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={onHistory}>
-                <IconifyIcon icon="solar:history-broken" className="me-1" />
-                History
-              </AppButton>
-            )}
+            <ModelHistoryButton
+              show={can.auditView}
+              size="sm"
+              className="d-inline-flex align-items-center text-nowrap"
+              onClick={onHistory}
+            />
           </div>
         </div>
 

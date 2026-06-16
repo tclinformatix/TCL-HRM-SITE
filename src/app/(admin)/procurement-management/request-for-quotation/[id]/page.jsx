@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Card, CardBody, Col, Row, Badge, Spinner, Form } from 'react-bootstrap'
 import Button from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
@@ -449,15 +450,12 @@ const RfqDetailsPage = () => {
                           <IconifyIcon icon="solar:document-bold-duotone" className="me-1" />
                           Status History
                         </Button>
-                        <Button
-                          variant="secondary"
+                        <ModelHistoryButton
+                          show={can.auditView}
                           size="sm"
                           className="d-inline-flex align-items-center text-nowrap"
                           onClick={historyModal.show}
-                        >
-                          <IconifyIcon icon="solar:history-broken" className="me-1" />
-                          History
-                        </Button>
+                        />
                       </>
                     )}
                   </>
@@ -739,17 +737,14 @@ const RfqDetailsPage = () => {
                         <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-20" />
                         Line Items ({items.length})
                       </h5>
-                      {lineItemCan.auditViewModel && (
-                        <Button
-                          variant="soft-secondary"
-                          size="sm"
-                          className="d-inline-flex align-items-center text-nowrap"
-                          onClick={lineItemModelHistoryModal.show}
-                        >
-                          <IconifyIcon icon="solar:history-broken" className="me-1" />
-                          Model History
-                        </Button>
-                      )}
+                      <ModelHistoryButton
+                        show={lineItemCan.auditViewModel}
+                        size="sm"
+                        className="d-inline-flex align-items-center text-nowrap"
+                        onClick={lineItemModelHistoryModal.show}
+                      >
+                        Model History
+                      </ModelHistoryButton>
                     </div>
                     <TableView
                       data={items}

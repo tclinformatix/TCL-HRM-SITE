@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Card, CardBody, Col, Row, Table, Badge, Spinner, Form } from 'react-bootstrap'
 import Button from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
@@ -287,17 +288,12 @@ const RaisedRequisitionDetailsPage = () => {
                         Delete
                       </Button>
                     )}
-                    {can.auditView && (
-                      <Button
-                        variant="secondary"
+                      <ModelHistoryButton
+                        show={can.auditView}
                         size="sm"
                         className="d-inline-flex align-items-center text-nowrap"
                         onClick={historyModal.show}
-                      >
-                        <IconifyIcon icon="solar:history-broken" className="me-1" />
-                        History
-                      </Button>
-                    )}
+                      />
                   </>
                 )}
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -196,10 +197,11 @@ const MyAssetReturnRequestDetailsPage = () => {
                         Delete Request
                       </AppButton>
                     )}
-                    <AppButton variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={recordHistory.show}>
-                      <IconifyIcon icon="solar:history-broken" className="me-1" />
-                      History
-                    </AppButton>
+                    <ModelHistoryButton
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap"
+                      onClick={recordHistory.show}
+                    />
                   </>
                 )}
 

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Badge, Card, CardBody, Col, Form, Row, Spinner, Table, InputGroup } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -331,12 +332,11 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                     </AppButton>
                   </>
                 )}
-                {can.auditView && (
-                  <AppButton variant="soft-secondary" size="sm" onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    History
-                  </AppButton>
-                )}
+                <ModelHistoryButton
+                  show={can.auditView}
+                  size="sm"
+                  onClick={recordHistory.show}
+                />
               </div>
             </div>
           </Col>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useMemo } from 'react'
 import { Badge, Card, CardBody, CardHeader, Col, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -133,12 +134,11 @@ const AssetReturnRequestDetailsPage = () => {
               </div>
 
               <div className="d-flex gap-2">
-                {hasPermission('audit-view') && (
-                  <AppButton variant="secondary" size="sm" onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    History
-                  </AppButton>
-                )}
+                <ModelHistoryButton
+                  show={hasPermission('audit-view')}
+                  size="sm"
+                  onClick={recordHistory.show}
+                />
               </div>
             </div>
           </Col>

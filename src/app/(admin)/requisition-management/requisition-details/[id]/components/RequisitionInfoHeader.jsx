@@ -1,5 +1,6 @@
 import { Badge, Card, CardBody, Col, Row, Dropdown, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import {
@@ -93,7 +94,7 @@ const RequisitionInfoHeader = ({
             {(canExportPdf || canExportExcel) && (
               <Dropdown>
                 <Dropdown.Toggle
-                  variant="outline-secondary"
+                  variant="secondary"
                   size="sm"
                   className="d-inline-flex align-items-center text-nowrap"
                   disabled={exportingPdf || exportingExcel}
@@ -123,28 +124,27 @@ const RequisitionInfoHeader = ({
             )}
             {canEdit && (
               <AppButton variant="warning" size="sm" onClick={onEdit}>
-                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                <IconifyIcon icon="solar:pen-2-broken" className="" />
                 Edit
               </AppButton>
             )}
             {canSubmit && (
               <AppButton variant="success" size="sm" onClick={onSubmit}>
-                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                <IconifyIcon icon="solar:check-circle-broken" className="" />
                 Submit
               </AppButton>
             )}
             {canDelete && (
               <AppButton variant="danger" size="sm" onClick={onDelete}>
-                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="" />
                 Delete
               </AppButton>
             )}
-            {canAuditView && (
-              <AppButton variant="secondary" size="sm" onClick={onHistory}>
-                <IconifyIcon icon="solar:history-broken" className="me-1" />
-                History
-              </AppButton>
-            )}
+            <ModelHistoryButton
+              show={canAuditView}
+              size="sm"
+              onClick={onHistory}
+            />
           </div>
         </div>
 

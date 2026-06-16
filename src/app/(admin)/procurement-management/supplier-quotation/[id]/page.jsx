@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Card, CardBody, Col, Row, Badge, Form, Spinner } from 'react-bootstrap'
 import Button from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
@@ -433,12 +434,12 @@ const SupplierQuotationDetailsPage = () => {
                         Cancel
                       </Button>
                     )}
-                    {can.auditView && (
-                      <Button variant="secondary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={historyModal.show}>
-                        <IconifyIcon icon="solar:history-broken" className="me-1" />
-                        History
-                      </Button>
-                    )}
+                      <ModelHistoryButton
+                        show={can.auditView}
+                        size="sm"
+                        className="d-inline-flex align-items-center text-nowrap"
+                        onClick={historyModal.show}
+                      />
                   </>
                 ) : (
                   <>
@@ -802,16 +803,12 @@ const SupplierQuotationDetailsPage = () => {
                             Add Line Item
                           </Button>
                         )}
-                        {lineItemCan.auditViewModel && (
-                          <Button
-                            variant="soft-secondary"
+                          <ModelHistoryButton
+                            show={lineItemCan.auditViewModel}
                             size="sm"
                             className="d-inline-flex align-items-center text-nowrap"
-                            onClick={lineItemModelHistoryModal.show}>
-                            <IconifyIcon icon="solar:history-broken" className="me-1" />
-                             History
-                          </Button>
-                        )}
+                            onClick={lineItemModelHistoryModal.show}
+                          />
                       </div>
                     </div>
                     <TableView
