@@ -264,7 +264,7 @@ const ComparativeStatementDetailsPage = () => {
                                       maximumFractionDigits: 2,
                                     })}
                                   </h3>
-                                  <span className="text-secondary font-monospace fs-11">Quote: {q.quotation_no}</span>
+
                                 </div>
                                 <div
                                   className={`avatar-md bg-${variant}-subtle text-${variant} rounded-3 d-flex align-items-center justify-content-center`}

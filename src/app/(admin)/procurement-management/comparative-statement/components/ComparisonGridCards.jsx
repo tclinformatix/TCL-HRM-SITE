@@ -156,7 +156,7 @@ export default function ComparisonGridCards({ record, can, setActiveAwardLine, s
                             <span className="text-dark fw-bold fs-14 text-truncate" title={supplier.supplier_name}>
                               {supplier.supplier_name}
                             </span>
-                            <small className="text-secondary font-monospace fs-11 mt-0.5">{supplier.quotation_no}</small>
+
                           </div>
                           {isCheapest && (
                             <Badge
