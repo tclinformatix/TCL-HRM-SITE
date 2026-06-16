@@ -1,4 +1,4 @@
-import { Badge, Button, Card, CardBody, Col, Row } from 'react-bootstrap'
+import { Badge, Button, Card, CardBody, Col, Row, Dropdown, Spinner } from 'react-bootstrap'
 import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import {
@@ -27,10 +27,15 @@ const RequisitionInfoHeader = ({
   canSubmit,
   canDelete,
   canAuditView,
+  canExportPdf,
+  canExportExcel,
+  onExportPdf,
+  onExportExcel,
+  exportingPdf,
+  exportingExcel,
   onEdit,
   onSubmit,
   onDelete,
-  onDownloadPdf,
   onBack,
   onHistory,
 }) => {
@@ -84,10 +89,37 @@ const RequisitionInfoHeader = ({
           </div>
 
           <div className="d-flex gap-2 flex-wrap">
-            <Button variant="outline-secondary" size="sm" onClick={onDownloadPdf}>
-              <IconifyIcon icon="solar:file-download-broken" className="me-1" />
-              PDF
-            </Button>
+            {(canExportPdf || canExportExcel) && (
+              <Dropdown>
+                <Dropdown.Toggle
+                  variant="outline-secondary"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap"
+                  disabled={exportingPdf || exportingExcel}
+                >
+                  {exportingPdf || exportingExcel ? (
+                    <Spinner animation="border" size="sm" className="me-1" />
+                  ) : (
+                    <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                  )}
+                  Export
+                </Dropdown.Toggle>
+                <Dropdown.Menu>
+                  {canExportPdf && (
+                    <Dropdown.Item onClick={onExportPdf} disabled={exportingPdf || exportingExcel}>
+                      <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
+                      PDF Export
+                    </Dropdown.Item>
+                  )}
+                  {canExportExcel && (
+                    <Dropdown.Item onClick={onExportExcel} disabled={exportingPdf || exportingExcel}>
+                      <IconifyIcon icon="solar:document-text-broken" className="me-2 text-success" />
+                      Excel Export
+                    </Dropdown.Item>
+                  )}
+                </Dropdown.Menu>
+              </Dropdown>
+            )}
             {canEdit && (
               <Button variant="warning" size="sm" onClick={onEdit}>
                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
