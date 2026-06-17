@@ -28,14 +28,9 @@ const get = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError);
 const post = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
 
 export const cashApi = {
-    lookups: {
-        companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
-        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
-    },
-    bankPosition: (bankAccount, asOf) => get(`${ACC}/cash-management/bank-position/?${buildQuery({ bank_account: bankAccount, as_of: asOf })}`),
-    companyPosition: (company, asOf) => get(`${ACC}/cash-management/company-position/?${buildQuery({ company, as_of: asOf })}`),
-    groupPosition: (companies, asOf) => get(`${ACC}/cash-management/group-position/?${buildQuery({ companies, as_of: asOf })}`),
-    concentration: (company, asOf) => get(`${ACC}/cash-management/concentration/?${buildQuery({ company, as_of: asOf })}`),
+    utils: (companyId) => get(`${ACC}/cash-management/utils/${companyId ? `?company_id=${companyId}` : ''}`),
+    companyPosition: (params) => get(`${ACC}/cash-management/company-position/?${buildQuery(params)}`),
     restrict: (data) => post(`${ACC}/cash-management/restrict/`, data),
-    releaseRestriction: (id) => post(`${ACC}/cash-management/${id}/release-restriction/`),
+    getHistory: (id) => get(`${ACC}/cash-management/${id}/get-cash-history/`),
+    getModelHistory: () => get(`${ACC}/cash-management/get-cash-model-history/`),
 };

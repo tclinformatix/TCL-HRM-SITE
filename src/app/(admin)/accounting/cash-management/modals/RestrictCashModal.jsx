@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { cashApi } from '../utils/cashApi'
 
 const empty = { bank_account: '', amount: '', reason: '', release_date: '' }
@@ -10,10 +11,9 @@ const empty = { bank_account: '', amount: '', reason: '', release_date: '' }
 const RestrictCashModal = ({ show, bankAccounts = [], onHide, onSaved, showAlert }) => {
   const [form, setForm] = useState(empty)
   const [errors, setErrors] = useState({})
-  const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  useEffect(() => { if (show) { setForm(empty); setErrors({}); setError('') } }, [show])
+  useEffect(() => { if (show) { setForm(empty); setErrors({}); } }, [show])
 
   const change = (f, v) => {
     setForm((p) => ({ ...p, [f]: v }))
@@ -28,11 +28,15 @@ const RestrictCashModal = ({ show, bankAccounts = [], onHide, onSaved, showAlert
     setErrors(er)
     if (Object.keys(er).length) return
     try {
-      setSubmitting(true); setError('')
+      setSubmitting(true)
       await cashApi.restrict({ ...form, amount: Number(form.amount), release_date: form.release_date || null })
       showAlert?.('Restricted cash tag created', 'success')
       onSaved?.()
-    } catch (err) { setError(err.message) } finally { setSubmitting(false) }
+    } catch (err) {
+      showAlert?.(err.message, 'danger')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -42,18 +46,21 @@ const RestrictCashModal = ({ show, bankAccounts = [], onHide, onSaved, showAlert
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
           <Form.Group className="mb-3">
-            <Form.Label>Bank Account <span className="text-danger">*</span></Form.Label>
-            <Form.Select value={form.bank_account} onChange={(e) => change('bank_account', e.target.value)} isInvalid={!!errors.bank_account}>
-              <option value="">-- Select --</option>
-              {bankAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.account_number || a.id}{a.bank_name ? ` — ${a.bank_name}` : ''}
-                </option>
-              ))}
-            </Form.Select>
-            <Form.Control.Feedback type="invalid">{errors.bank_account}</Form.Control.Feedback>
+            <UniversalSearchableDropdown
+              label="Bank Account"
+              required
+              options={bankAccounts.map((a) => ({
+                value: String(a.id),
+                label: `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`
+              }))}
+              value={form.bank_account}
+              onChange={(e) => change('bank_account', e.target.value)}
+              placeholder="Select Bank Account"
+              isInvalid={!!errors.bank_account}
+              icon="solar:card-2-broken"
+            />
+            {errors.bank_account && <div className="text-danger small mt-1">{errors.bank_account}</div>}
           </Form.Group>
           <Row>
             <Col md={6}>

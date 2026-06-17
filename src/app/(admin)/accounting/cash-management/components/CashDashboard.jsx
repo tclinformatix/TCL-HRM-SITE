@@ -2,13 +2,18 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Row, Col, Form, Card, Table, Spinner, Badge } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { Row, Col, Card } from 'react-bootstrap'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useOpt from '@/hooks/useOpt'
+import { EMPTY_PAGINATION, DEFAULT_PAGE_SIZE } from '@/utils/pagination'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatAmount } from '@/utils/numberFormatter'
-import { toArray } from '../../accounting-configuration/shared/normalize'
+import CashFilterSection from './CashFilterSection'
+import CashTableSection from './CashTableSection'
+import { useTableConfig } from '../hooks/useTableConfig'
 import RestrictCashModal from '../modals/RestrictCashModal'
 import { cashApi } from '../utils/cashApi'
 
@@ -32,120 +37,219 @@ const StatCard = ({ icon, label, value, variant = 'primary' }) => (
 const CashDashboard = ({ uiPermissions, showAlert }) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const companyId = searchParams.get('company') || ''
+
+  const page = Number(searchParams.get('page') || '1')
+  const pageSize = Number(searchParams.get('page_size') || String(DEFAULT_PAGE_SIZE))
+  const searchParam = searchParams.get('search') || ''
+  const companyId = searchParams.get('company_id') || searchParams.get('company') || ''
 
   const [companies, setCompanies] = useState([])
   const [initLoading, setInitLoading] = useState(true)
-  const [asOf, setAsOf] = useState('')
-  const [position, setPosition] = useState(null)
-  const [loading, setLoading] = useState(false)
+  const [items, setItems] = useState([])
+  const [totals, setTotals] = useState({})
+  const [loading, setLoading] = useState(true)
+  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
+  const [searchText, setSearchText] = useState(searchParam)
+
   const [showRestrict, setShowRestrict] = useState(false)
   const [bankAccounts, setBankAccounts] = useState([])
 
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const data = await cashApi.lookups.companies()
-        const list = toArray(data?.companies ?? data)
-        setCompanies(list)
-        const current = searchParams.get('company')
-        if (!current || !list.some((c) => String(c.id) === String(current))) {
-          if (list[0]?.id) patchUrl({ company: String(list[0].id) })
-        }
-      } catch (e) { showAlert(e.message, 'danger') } finally { setInitLoading(false) }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Audit history states
+  const [showModelHistory, setShowModelHistory] = useState(false)
+  const [showRecordHistory, setShowRecordHistory] = useState(false)
+  const [selectedRecordForHistory, setSelectedRecordForHistory] = useState(null)
 
-  const load = useCallback(async () => {
+  const toArray = (v) => (Array.isArray(v) ? v : [])
+
+  const handleShowRecordHistory = useCallback((r) => {
+    setSelectedRecordForHistory(r)
+    setShowRecordHistory(true)
+  }, [])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
+
+  const fetchData = useCallback(async () => {
     if (!companyId) return
     try {
       setLoading(true)
-      const [pos, ba] = await Promise.all([
-        cashApi.companyPosition(companyId, asOf || undefined),
-        cashApi.lookups.bankAccounts(companyId).catch(() => ({ results: [] })),
-      ])
-      setPosition(pos)
-      setBankAccounts(toArray(ba?.results ?? ba?.data ?? ba))
-    } catch (e) { showAlert(`Failed to load cash position: ${e.message}`, 'danger') } finally { setLoading(false) }
-  }, [companyId, asOf]) // eslint-disable-line react-hooks/exhaustive-deps
+      const res = await cashApi.companyPosition({
+        company_id: companyId,
+        page,
+        page_size: pageSize,
+      })
+      setItems(toArray(res.results))
+      setTotals(res.totals || {})
+      setPagination({
+        currentPage: res.pagination?.current_page || 1,
+        totalPage: res.pagination?.total_pages || 1,
+        previousPage: res.pagination?.previous_page || null,
+        nextPage: res.pagination?.next_page || null,
+        totalRecords: res.pagination?.total_count || 0,
+      })
+    } catch (e) {
+      showAlert(`Failed to load cash position: ${e.message}`, 'danger')
+    } finally {
+      setLoading(false)
+    }
+  }, [companyId, page, pageSize, showAlert])
 
-  useEffect(() => { if (uiPermissions.canView) load() }, [load, uiPermissions.canView])
+  useEffect(() => {
+    if (uiPermissions.canView && companyId) {
+      fetchData()
+    }
+  }, [fetchData, uiPermissions.canView, companyId])
 
-  const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.company_name })), [companies])
-  const totals = position?.totals || {}
-  const accounts = toArray(position?.accounts)
+  // Initial load: fetch companies list
+  useEffect(() => {
+    ;(async () => {
+      try {
+        setInitLoading(true)
+        const data = await cashApi.utils()
+        const list = toArray(data?.companies)
+        setCompanies(list)
+
+        const current = searchParams.get('company_id') || searchParams.get('company')
+        if (!current || !list.some((c) => String(c.id) === String(current))) {
+          if (list[0]?.id) {
+            patchUrl({ company_id: String(list[0].id) })
+          }
+        }
+      } catch (e) {
+        showAlert(e.message, 'danger')
+      } finally {
+        setInitLoading(false)
+      }
+    })()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Fetch bank accounts when companyId changes for the Restrict Cash modal
+  useEffect(() => {
+    if (!companyId) return
+    ;(async () => {
+      try {
+        const data = await cashApi.utils(companyId)
+        setBankAccounts(toArray(data?.bank_accounts))
+      } catch (e) {
+        showAlert(`Failed to load bank accounts: ${e.message}`, 'danger')
+      }
+    })()
+  }, [companyId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+
+  const handleCompanyChange = useCallback(
+    (id) => {
+      patchUrl({ company_id: id, page: '1', search: '' })
+      setSearchText('')
+    },
+    [patchUrl],
+  )
+
+  const handleClearFilters = useCallback(() => {
+    patchUrl({ search: '', page: '1' })
+    setSearchText('')
+  }, [patchUrl])
+
+  const { columns, actions } = useTableConfig({
+    uiPermissions,
+    onHistory: handleShowRecordHistory,
+  })
+
+  // Enrich items with bank names fetched from the utils endpoint
+  const enrichedItems = useMemo(() => {
+    return items.map((item) => {
+      const details = bankAccounts.find((b) => String(b.id) === String(item.bank_account)) || {}
+      return {
+        ...item,
+        bank_name: details.bank_name || '',
+        branch_name: details.branch_name || '',
+        account_name: details.account_name || '',
+      }
+    })
+  }, [items, bankAccounts])
+
+  // Filter items locally based on TableSearch
+  const filteredItems = useMemo(() => {
+    if (!searchParam) return enrichedItems
+    const term = searchParam.toLowerCase()
+    return enrichedItems.filter(
+      (item) =>
+        (item.bank_name || '').toLowerCase().includes(term) ||
+        (item.account_number || '').toLowerCase().includes(term) ||
+        (item.account_name || '').toLowerCase().includes(term)
+    )
+  }, [enrichedItems, searchParam])
 
   if (initLoading) return <LoadingComponent subName="Accounting" title="Cash Management" message="Loading companies…" />
 
   return (
     <div className="p-3">
-      <Row className="g-2 align-items-end mb-3">
-        <Col md={4}>
-          <Form.Label className="small text-muted mb-1">Company</Form.Label>
-          <Form.Select value={companyId} onChange={(e) => patchUrl({ company: e.target.value })}>
-            {companyOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </Form.Select>
-        </Col>
-        <Col md={3}>
-          <Form.Label className="small text-muted mb-1">As of</Form.Label>
-          <Form.Control type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
-        </Col>
-        <Col md={5} className="d-flex justify-content-end gap-2">
-          <AppButton variant="soft-secondary" onClick={load}><IconifyIcon icon="solar:refresh-broken" className="me-1" />Refresh</AppButton>
-          {uiPermissions.canCreate && (
-            <AppButton variant="primary" onClick={() => setShowRestrict(true)}>
-              <IconifyIcon icon="solar:lock-keyhole-broken" className="me-1" />Restrict Cash
-            </AppButton>
-          )}
-        </Col>
-      </Row>
+      <CashFilterSection
+        companyId={companyId}
+        onCompanyChange={handleCompanyChange}
+        companyOptions={companyOptions}
+        uiPermissions={uiPermissions}
+        onRestrictClick={() => setShowRestrict(true)}
+        onClearClick={handleClearFilters}
+        onHistoryClick={() => setShowModelHistory(true)}
+      />
 
-      {loading ? (
-        <div className="text-center py-5"><Spinner animation="border" variant="primary" /></div>
-      ) : (
-        <>
-          <Row>
-            <StatCard icon="solar:wallet-money-broken" label="GL Balance" value={totals.gl_balance} variant="primary" />
-            <StatCard icon="solar:lock-keyhole-broken" label="Restricted" value={totals.restricted} variant="warning" />
-            <StatCard icon="solar:bill-list-broken" label="Outstanding Cheques" value={totals.outstanding_cheques} variant="info" />
-            <StatCard icon="solar:hand-money-broken" label="Available" value={totals.available} variant="success" />
-          </Row>
-
-          <Card>
-            <Card.Header className="d-flex align-items-center justify-content-between">
-              <h5 className="mb-0">Per-account position</h5>
-              <Badge bg="light" text="dark">{accounts.length} account(s)</Badge>
-            </Card.Header>
-            <div className="table-responsive">
-              <Table className="align-middle mb-0">
-                <thead className="bg-light-subtle">
-                  <tr><th>Account</th><th className="text-end">GL Balance</th><th className="text-end">Restricted</th><th className="text-end">Outstanding</th><th className="text-end">Available</th></tr>
-                </thead>
-                <tbody>
-                  {accounts.length === 0 ? (
-                    <tr><td colSpan={5} className="text-center text-muted py-4">No active bank accounts.</td></tr>
-                  ) : accounts.map((a) => (
-                    <tr key={a.bank_account}>
-                      <td>{a.bank_name}-{a.account_number}</td>
-                      <td className="text-end">{formatAmount(a.gl_balance)}</td>
-                      <td className="text-end">{formatAmount(a.restricted)}</td>
-                      <td className="text-end">{formatAmount(a.outstanding_cheques)}</td>
-                      <td className="text-end fw-semibold">{formatAmount(a.available)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
-          </Card>
-        </>
+      {!loading && companyId && (
+        <Row className="mt-3">
+          <StatCard icon="solar:wallet-money-broken" label="GL Balance" value={totals.gl_balance} variant="primary" />
+          <StatCard icon="solar:lock-keyhole-broken" label="Restricted" value={totals.restricted} variant="warning" />
+          <StatCard icon="solar:bill-list-broken" label="Outstanding Cheques" value={totals.outstanding_cheques} variant="info" />
+          <StatCard icon="solar:hand-money-broken" label="Available" value={totals.available} variant="success" />
+        </Row>
       )}
+
+      <CashTableSection
+        data={filteredItems}
+        columns={columns}
+        actions={actions}
+        loading={loading}
+        pagination={pagination}
+        searchText={searchText}
+        setSearchText={setSearchText}
+        pageSize={pageSize}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        companyId={companyId}
+      />
 
       <RestrictCashModal
         show={showRestrict}
         bankAccounts={bankAccounts}
         onHide={() => setShowRestrict(false)}
-        onSaved={() => { setShowRestrict(false); load() }}
+        onSaved={() => {
+          setShowRestrict(false)
+          fetchData()
+        }}
         showAlert={showAlert}
+      />
+
+      <RecordHistoryModal
+        show={showRecordHistory}
+        fetchData={() => cashApi.getHistory(selectedRecordForHistory?.bank_account)}
+        onHide={() => {
+          setShowRecordHistory(false)
+          setSelectedRecordForHistory(null)
+        }}
+        modelName="Cash Management"
+      />
+
+      <HistoryViewModal
+        show={showModelHistory}
+        fetchData={() => cashApi.getModelHistory()}
+        onHide={() => setShowModelHistory(false)}
+        modelName="Cash Management"
       />
     </div>
   )
