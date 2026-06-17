@@ -45,28 +45,6 @@ export const eftApi = {
     getModelHistory: () => get(`${ACC}/eft/get-eft-model-history/`),
 };
 
-export const EFT_CHANNELS = [
-    { value: 'ACH', label: 'ACH' },
-    { value: 'RTGS', label: 'RTGS' },
-    { value: 'BEFTN', label: 'BEFTN' },
-    { value: 'SWIFT', label: 'SWIFT' },
-    { value: 'WIRE', label: 'Wire Transfer' },
-];
-
-export const EFT_FORMATS = [
-    { value: 'BEFTN_CSV', label: 'BEFTN CSV' },
-    { value: 'NACHA', label: 'NACHA (ACH)' },
-    { value: 'MT103', label: 'SWIFT MT103' },
-];
-
-export const EFT_STATUSES = [
-    { value: 'GENERATED', label: 'Generated' },
-    { value: 'TRANSMITTED', label: 'Transmitted' },
-    { value: 'ACKED', label: 'Acknowledged' },
-    { value: 'SETTLED', label: 'Settled' },
-    { value: 'REJECTED', label: 'Rejected' },
-];
-
 export const EFT_STATUS_COLORS = {
     GENERATED: 'secondary', TRANSMITTED: 'primary', ACKED: 'info', SETTLED: 'success', REJECTED: 'danger',
 };
