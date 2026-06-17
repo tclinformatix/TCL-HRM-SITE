@@ -18,7 +18,6 @@ const EditLayerModal = ({
   loadingDetail, // true while API calls are in-flight after modal opens
   submitting,
   onSubmit,
-  error,
 }) => {
   const { name, layer_number, employee_ids } = formData
 
@@ -60,16 +59,6 @@ const EditLayerModal = ({
       </Modal.Header>
 
       <Modal.Body>
-        {error != '' && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant="danger" className="d-flex align-items-center gap-2">
-                <IconifyIcon icon={'solar:danger-circle-broken'} className="fs-18 flex-shrink-0" />
-                {error}
-              </Alert>
-            </Col>
-          </Row>
-        )}
         <Form>
           {/* Context: read-only */}
           <Row className="mb-3">

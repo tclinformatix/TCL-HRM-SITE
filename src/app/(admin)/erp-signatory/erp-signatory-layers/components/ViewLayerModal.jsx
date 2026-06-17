@@ -1,8 +1,8 @@
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import { Badge, Card, CardBody, CardHeader, Col, Modal, Row, Spinner, Table, Alert } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Modal, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
 
-const ViewLayerModal = ({ show, onHide, layer, loading, error = "" }) => (
+const ViewLayerModal = ({ show, onHide, layer, loading }) => (
     <Modal show={show} onHide={onHide} size="lg" centered>
         <Modal.Header closeButton>
             <Modal.Title>
@@ -12,24 +12,6 @@ const ViewLayerModal = ({ show, onHide, layer, loading, error = "" }) => (
         </Modal.Header>
 
         <Modal.Body>
-            {error != "" && 
-                <Row>
-                    <Col xl={12}>
-                        <Alert
-                            variant="danger"
-                            //dismissible
-                            //onClose={() => setMessage(EMPTY_MESSAGE)}
-                            className="d-flex align-items-center gap-2"
-                        >
-                            <IconifyIcon
-                                icon={"solar:danger-circle-broken"}
-                                className="fs-18 flex-shrink-0"
-                            />
-                            {error}
-                        </Alert>
-                    </Col>
-                </Row>
-            }
             {loading ? (
                 <div className="text-center py-5">
                     <Spinner animation="border" variant="primary" />

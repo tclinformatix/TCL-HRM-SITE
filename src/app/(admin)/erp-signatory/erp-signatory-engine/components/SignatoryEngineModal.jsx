@@ -85,14 +85,12 @@ const SignatoryEngineModal = ({
     // ── Form state ────────────────────────────────────────────────────────────
     const [formData,         setFormData]         = useState(EMPTY_FORM);
     const [validationErrors, setValidationErrors] = useState({});
-    const [modalError,       setModalError]       = useState("");
 
     // ── Populate / reset on open ──────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
 
         setValidationErrors({});
-        setModalError("");
 
         if (mode === "create") {
             const companyParam = searchParams.get('company') || searchParams.get('company_id') || "";
@@ -176,7 +174,6 @@ const SignatoryEngineModal = ({
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        setModalError("");
         if (validateForm()) onSave(formData);
     };
 
@@ -199,19 +196,6 @@ const SignatoryEngineModal = ({
             {/* ── Body ─────────────────────────────────────────────────────── */}
             <Form onSubmit={handleSubmit} noValidate>
                 <Modal.Body>
-
-                    {/* API-level error from the parent (e.g. 400 / 500 response) */}
-                    {modalError && (
-                        <Alert
-                            variant="danger"
-                            dismissible
-                            onClose={() => setModalError("")}
-                            className="d-flex align-items-center gap-2"
-                        >
-                            <IconifyIcon icon="solar:danger-circle-broken" className="fs-18 flex-shrink-0" />
-                            {modalError}
-                        </Alert>
-                    )}
 
                     {/* ── Row 1: Company + Task Content Type ─────────────── */}
                     <Row>
