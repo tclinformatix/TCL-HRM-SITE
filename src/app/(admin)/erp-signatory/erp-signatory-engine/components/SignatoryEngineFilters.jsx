@@ -38,7 +38,7 @@ const SignatoryEngineFilters = ({
                 </Col>
                 <Col xs={12} sm={6} md={3} className="d-flex">
                     <UniversalSearchableDropdown
-                        label="Content Type"
+                        label="Task Type"
                         options={contents}
                         value={contentFilter}
                         onChange={(e) => onContentChange(e.target.value)}
