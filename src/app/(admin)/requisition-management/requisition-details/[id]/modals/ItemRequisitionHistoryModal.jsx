@@ -573,16 +573,43 @@ const ItemRequisitionHistoryModal = ({
           {pagination.totalData} record{pagination.totalData !== 1 ? 's' : ''} found
         </div>
 
-        <TableView
-          data={filteredData}
-          columns={columns}
-          actions={actions}
-          loading={tableLoading}
-          bordered
-          emptyText="No requisitions found for this item."
-          srStartsFrom={(pagination.currentPage - 1) * PAGE_SIZE}
-          onRowClick={handleViewDetails}
-        />
+        <div className="item-req-history-table">
+          <TableView
+            data={filteredData}
+            columns={columns}
+            actions={actions}
+            loading={tableLoading}
+            bordered
+            emptyText="No requisitions found for this item."
+            srStartsFrom={(pagination.currentPage - 1) * PAGE_SIZE}
+            onRowClick={handleViewDetails}
+          />
+          <style>{`
+            .item-req-history-table td,
+            .item-req-history-table th {
+              white-space: normal !important;
+              word-break: break-word;
+            }
+            .item-req-history-table td:nth-child(1),
+            .item-req-history-table td:nth-child(2),
+            .item-req-history-table td:nth-child(6),
+            .item-req-history-table td:nth-child(7),
+            .item-req-history-table td:nth-child(8),
+            .item-req-history-table td:nth-child(9),
+            .item-req-history-table td:nth-child(10),
+            .item-req-history-table td:nth-child(11),
+            .item-req-history-table th:nth-child(1),
+            .item-req-history-table th:nth-child(2),
+            .item-req-history-table th:nth-child(6),
+            .item-req-history-table th:nth-child(7),
+            .item-req-history-table th:nth-child(8),
+            .item-req-history-table th:nth-child(9),
+            .item-req-history-table th:nth-child(10),
+            .item-req-history-table th:nth-child(11) {
+              white-space: nowrap !important;
+            }
+          `}</style>
+        </div>
 
         <div className="mt-2">
           <PaginationBar

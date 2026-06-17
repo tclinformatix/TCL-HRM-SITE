@@ -23,11 +23,13 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
         key: 'requisition_no',
         label: 'Requisition No.',
         underlineOnHover: true,
+        width: '150px',
         render: (v) => <span className="fw-semibold">{v || '—'}</span>,
       },
       {
         key: 'project_name',
         label: 'Project',
+        width: '150px',
         render: (v, r) => (
           <span>
             <span className="fw-medium">{v || '—'}</span>
@@ -40,22 +42,26 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
       {
         key: 'boq_title',
         label: 'Bill Of Quotient Item',
+        width: '150px',
         render: (v) => v || '—',
       },
       {
         key: 'budget_title',
         label: 'Budget Item',
+        width: '150px',
         render: (v) => v || '—',
       },
       {
         key: 'created_at',
         label: 'Created On',
+        width: '100px',
         render: (v) => <small className="text-muted">{fmtDate(v)}</small>,
       },
       {
         key: 'requisition_quantity',
         label: 'Quantity',
         align: 'end',
+        width: '110px',
         render: (v, r) => {
           const qty = v ?? 0
           const symbol = r.unit_symbol || r.unit_name || ''
@@ -66,32 +72,34 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
           )
         },
       },
-     
       {
         key: 'line_item_count',
         label: 'Items',
         align: 'center',
+        width: '70px',
         render: (v) => (
           <Badge bg="light" text="dark" className="border">
             {v ?? 0}
           </Badge>
         ),
       },
-       {
+      {
         key: 'line_total',
         label: 'Line Total',
         align: 'end',
-        render:(v)=>{
+        width: '110px',
+        render: (v) => {
           return (
-            <span className='text-dark font-monospace'>
+            <span className="text-dark font-monospace">
               {formatAmount(v)}
             </span>
           )
-        }
+        },
       },
       {
         key: 'requisition_status',
         label: 'Status',
+        width: '90px',
         render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v || '—'}</Badge>,
       },
     ],
