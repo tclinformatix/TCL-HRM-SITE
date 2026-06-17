@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Badge, Card, CardHeader, CardBody, Form, InputGroup, Row, Col } from 'react-bootstrap'
+import { Card, CardHeader, CardBody, Row, Col } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -11,6 +11,7 @@ import DepositSlipModal from '../modals/DepositSlipModal'
 import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
 import AppButton from '@/components/AppButton'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import FilterContainer from '@/components/FilterContainer'
 import { chequeApi } from '../utils/chequeApi'
@@ -32,6 +33,13 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
   const [showModal, setShowModal] = useState(false)
   const [chequesSlip, setChequesSlip] = useState(null)
   const [showModelHistory, setShowModelHistory] = useState(false)
+  const [selectedSlipForHistory, setSelectedSlipForHistory] = useState(null)
+  const [showRecordHistory, setShowRecordHistory] = useState(false)
+
+  const handleShowRecordHistory = useCallback((slip) => {
+    setSelectedSlipForHistory(slip)
+    setShowRecordHistory(true)
+  }, [])
 
   useEffect(() => {
     if (searchParams.get('openDeposit') === 'true') {
@@ -89,9 +97,10 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
 
   const filtered = items
 
-  const columns = useDepositSlipTableConfig({
+  const { columns, actions } = useDepositSlipTableConfig({
     uiPermissions,
     setChequesSlip,
+    handleShowRecordHistory,
   })
 
   return (
@@ -151,6 +160,7 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
             <TableView
               data={filtered}
               columns={columns}
+              actions={actions}
               loading={loading}
               emptyText="No deposit slips found."
               onRowClick={(r) => uiPermissions.canUpdate && setChequesSlip(r)}
@@ -203,6 +213,16 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
         show={showModelHistory}
         fetchData={() => chequeApi.slips.getModelHistory()}
         onHide={() => setShowModelHistory(false)}
+        modelName="Deposit Slip"
+      />
+
+      <RecordHistoryModal
+        show={showRecordHistory}
+        fetchData={() => chequeApi.slips.getHistory(selectedSlipForHistory?.id)}
+        onHide={() => {
+          setShowRecordHistory(false)
+          setSelectedSlipForHistory(null)
+        }}
         modelName="Deposit Slip"
       />
     </>

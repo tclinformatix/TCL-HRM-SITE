@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Badge, Card, CardHeader, CardBody, Form, InputGroup, Modal, Spinner, Row, Col } from 'react-bootstrap'
+import { useState, useEffect, useCallback } from 'react'
+import { Card, CardHeader, CardBody, Modal, Spinner, Row, Col } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import AppButton from '@/components/AppButton'
@@ -13,6 +13,7 @@ import { useChequeBookTableConfig } from '../hooks/useChequeBookTableConfig'
 import ChequeBookModal from '../modals/ChequeBookModal'
 import ChequeLeavesModal from '../modals/ChequeLeavesModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
@@ -43,6 +44,13 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
   const [bookToClose, setBookToClose] = useState(null)
   const [busy, setBusy] = useState(false)
   const [showModelHistory, setShowModelHistory] = useState(false)
+  const [selectedBookForHistory, setSelectedBookForHistory] = useState(null)
+  const [showRecordHistory, setShowRecordHistory] = useState(false)
+
+  const handleShowRecordHistory = useCallback((book) => {
+    setSelectedBookForHistory(book)
+    setShowRecordHistory(true)
+  }, [])
 
   const setStatusFilter = useCallback((val) => patchUrl({ status: val, page: '1' }), [patchUrl])
 
@@ -101,6 +109,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
     setLeavesBook,
     setEditBook,
     setBookToClose,
+    handleShowRecordHistory,
   })
 
   return (
@@ -213,6 +222,16 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
         show={showModelHistory}
         fetchData={() => chequeApi.books.getModelHistory()}
         onHide={() => setShowModelHistory(false)}
+        modelName="Cheque Book"
+      />
+
+      <RecordHistoryModal
+        show={showRecordHistory}
+        fetchData={() => chequeApi.books.getHistory(selectedBookForHistory?.id)}
+        onHide={() => {
+          setShowRecordHistory(false)
+          setSelectedBookForHistory(null)
+        }}
         modelName="Cheque Book"
       />
 
