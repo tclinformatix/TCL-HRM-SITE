@@ -1,6 +1,5 @@
 import { Card, CardHeader, CardBody } from 'react-bootstrap'
 import TableView from '@/components/TableView'
-import TableSearch from '@/components/TableSearch'
 import PaginationBar from '@/components/PaginationBar'
 
 const CashTableSection = ({
@@ -9,8 +8,6 @@ const CashTableSection = ({
   actions,
   loading,
   pagination,
-  searchText,
-  setSearchText,
   pageSize,
   onPageChange,
   onPageSizeChange,
@@ -35,11 +32,6 @@ const CashTableSection = ({
               </>
             )}
           </small>
-          <TableSearch
-            value={searchText}
-            onChange={setSearchText}
-            placeholder="Search By Account Name, Number"
-          />
         </div>
       </CardHeader>
 

@@ -17,21 +17,60 @@ import { useTableConfig } from '../hooks/useTableConfig'
 import RestrictCashModal from '../modals/RestrictCashModal'
 import { cashApi } from '../utils/cashApi'
 
-const StatCard = ({ icon, label, value, variant = 'primary' }) => (
-  <Col md={3} sm={6}>
-    <Card className="mb-3">
-      <Card.Body className="d-flex align-items-center gap-3">
-        <div className={`avatar-md bg-${variant}-subtle text-${variant} d-flex align-items-center justify-content-center rounded`} style={{ width: 48, height: 48 }}>
-          <IconifyIcon icon={icon} className="fs-3" />
-        </div>
-        <div>
-          <div className="text-muted small">{label}</div>
-          <h4 className="mb-0">{formatAmount(value)}</h4>
-        </div>
-      </Card.Body>
-    </Card>
-  </Col>
-)
+const StatCard = ({ icon, label, value, variant = 'primary' }) => {
+  const borderStyles = {
+    primary: 'var(--bs-primary)',
+    warning: 'var(--bs-warning)',
+    info: 'var(--bs-info)',
+    success: 'var(--bs-success)',
+  }
+  const color = borderStyles[variant] || borderStyles.primary
+
+  return (
+    <Col md={3} sm={6}>
+      <Card
+        className="mb-3 shadow-sm"
+        style={{
+          border: 'none',
+          borderLeft: `4px solid ${color}`,
+          borderRadius: '8px',
+          transition: 'all 0.3s ease-in-out',
+          cursor: 'default',
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.transform = 'translateY(-3px)'
+          e.currentTarget.style.boxShadow = '0 8px 16px rgba(0, 0, 0, 0.08)'
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = 'translateY(0)'
+          e.currentTarget.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.04)'
+        }}
+      >
+        <Card.Body className="d-flex align-items-center justify-content-between p-3">
+          <div className="d-flex align-items-center gap-3">
+            <div
+              className={`d-flex align-items-center justify-content-center rounded-circle bg-${variant}-subtle text-${variant}`}
+              style={{
+                width: '46px',
+                height: '46px',
+              }}
+            >
+              <IconifyIcon icon={icon} className="fs-22" />
+            </div>
+            <div>
+              <div className="text-uppercase text-muted" style={{ fontSize: '10px', letterSpacing: '1px', fontWeight: '600' }}>
+                {label}
+              </div>
+              <h4 className="mb-0 mt-1 fw-bold text-dark" style={{ letterSpacing: '-0.5px' }}>
+                {formatAmount(value)}
+              </h4>
+            </div>
+          </div>
+        </Card.Body>
+      </Card>
+    </Col>
+  )
+}
 
 /** Cash position dashboard: totals, per-account breakdown, restricted-cash control. */
 const CashDashboard = ({ uiPermissions, showAlert }) => {
@@ -40,7 +79,6 @@ const CashDashboard = ({ uiPermissions, showAlert }) => {
 
   const page = Number(searchParams.get('page') || '1')
   const pageSize = Number(searchParams.get('page_size') || String(DEFAULT_PAGE_SIZE))
-  const searchParam = searchParams.get('search') || ''
   const companyId = searchParams.get('company_id') || searchParams.get('company') || ''
 
   const [companies, setCompanies] = useState([])
@@ -49,7 +87,6 @@ const CashDashboard = ({ uiPermissions, showAlert }) => {
   const [totals, setTotals] = useState({})
   const [loading, setLoading] = useState(true)
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [searchText, setSearchText] = useState(searchParam)
 
   const [showRestrict, setShowRestrict] = useState(false)
   const [bankAccounts, setBankAccounts] = useState([])
@@ -65,15 +102,6 @@ const CashDashboard = ({ uiPermissions, showAlert }) => {
     setSelectedRecordForHistory(r)
     setShowRecordHistory(true)
   }, [])
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
 
   const fetchData = useCallback(async () => {
     if (!companyId) return
@@ -146,15 +174,13 @@ const CashDashboard = ({ uiPermissions, showAlert }) => {
 
   const handleCompanyChange = useCallback(
     (id) => {
-      patchUrl({ company_id: id, page: '1', search: '' })
-      setSearchText('')
+      patchUrl({ company_id: id, page: '1' })
     },
     [patchUrl],
   )
 
   const handleClearFilters = useCallback(() => {
-    patchUrl({ search: '', page: '1' })
-    setSearchText('')
+    patchUrl({ page: '1' })
   }, [patchUrl])
 
   const { columns, actions } = useTableConfig({
@@ -174,18 +200,6 @@ const CashDashboard = ({ uiPermissions, showAlert }) => {
       }
     })
   }, [items, bankAccounts])
-
-  // Filter items locally based on TableSearch
-  const filteredItems = useMemo(() => {
-    if (!searchParam) return enrichedItems
-    const term = searchParam.toLowerCase()
-    return enrichedItems.filter(
-      (item) =>
-        (item.bank_name || '').toLowerCase().includes(term) ||
-        (item.account_number || '').toLowerCase().includes(term) ||
-        (item.account_name || '').toLowerCase().includes(term)
-    )
-  }, [enrichedItems, searchParam])
 
   if (initLoading) return <LoadingComponent subName="Accounting" title="Cash Management" message="Loading companies…" />
 
@@ -211,13 +225,11 @@ const CashDashboard = ({ uiPermissions, showAlert }) => {
       )}
 
       <CashTableSection
-        data={filteredItems}
+        data={enrichedItems}
         columns={columns}
         actions={actions}
         loading={loading}
         pagination={pagination}
-        searchText={searchText}
-        setSearchText={setSearchText}
         pageSize={pageSize}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
