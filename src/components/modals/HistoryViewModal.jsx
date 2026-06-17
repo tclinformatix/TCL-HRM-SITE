@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
-import { Modal, Alert, Spinner, Card, Badge, Collapse } from 'react-bootstrap'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { Modal, Alert, Spinner, Card, Badge, Collapse, Form, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import formatTime from '@/utils/formatTime'
@@ -10,29 +10,79 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [expandedKeys, setExpandedKeys] = useState(new Set())
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
 
-  const loadHistoryData = useCallback(async () => {
-    setLoading(true)
-    setError('')
+  const isInitialMount = useRef(true)
 
-    try {
-      const data = await fetchData()
+  const loadHistoryData = useCallback(
+    async (fsStart, fsEnd, fsSearch) => {
+      setLoading(true)
+      setError('')
 
-      setHistoryData(data)
+      const targetStart = fsStart !== undefined ? fsStart : startDate
+      const targetEnd = fsEnd !== undefined ? fsEnd : endDate
+      const targetSearch = fsSearch !== undefined ? fsSearch : searchQuery
 
-      // Auto-expand the first year and month for better UX
-      // if (data?.history && Object.keys(data.history).length > 0) {
-      //     const sortedData = Object.keys(historyData.history).sort((a, b) => b - a);
-      //     const firstYear = Object.keys(sortedData.history)[0];
-      //     const firstMonth = Object.keys(data.history[firstYear])[0];
-      //     setExpandedKeys(new Set([firstYear, `${firstYear}-${firstMonth}`]));
-      // }
-    } catch (err) {
-      setError(err.message || 'Failed to load history data')
-    } finally {
-      setLoading(false)
+      const originalFetch = window.fetch
+      window.fetch = async (input, init) => {
+        let url = typeof input === 'string' ? input : input?.url
+        if (
+          url &&
+          (url.includes('/history') ||
+            url.includes('-history') ||
+            url.includes('/audit') ||
+            url.includes('model-history'))
+        ) {
+          const urlObj = new URL(url, window.location.origin)
+          if (targetStart) {
+            urlObj.searchParams.set('start_date', targetStart)
+          }
+          if (targetEnd) {
+            urlObj.searchParams.set('end_date', targetEnd)
+          }
+          if (targetSearch) {
+            urlObj.searchParams.set('search', targetSearch)
+          }
+          url = urlObj.toString()
+          if (typeof input === 'string') {
+            input = url
+          } else if (input) {
+            input = new Request(url, input)
+          }
+        }
+        return originalFetch(input, init)
+      }
+
+      try {
+        const data = await fetchData()
+        setHistoryData(data)
+      } catch (err) {
+        setError(err.message || 'Failed to load history data')
+      } finally {
+        window.fetch = originalFetch
+        setLoading(false)
+      }
+    },
+    [fetchData, startDate, endDate, searchQuery]
+  )
+
+  // Trigger backend fetch when active filters change (only if show is true)
+  useEffect(() => {
+    if (show) {
+      const delay = isInitialMount.current ? 0 : 500
+      isInitialMount.current = false
+
+      const timer = setTimeout(() => {
+        loadHistoryData(startDate, endDate, searchQuery)
+      }, delay)
+      return () => clearTimeout(timer)
+    } else {
+      isInitialMount.current = true
     }
-  }, [fetchData])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, startDate, endDate, searchQuery])
 
   useEffect(() => {
     // Reset state when modal closes
@@ -40,8 +90,17 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       setHistoryData(null)
       setError('')
       setExpandedKeys(new Set())
-    } else loadHistoryData()
-  }, [show, loadHistoryData])
+      setStartDate('')
+      setEndDate('')
+      setSearchQuery('')
+    }
+  }, [show])
+
+  const handleResetFilters = () => {
+    setStartDate('')
+    setEndDate('')
+    setSearchQuery('')
+  }
 
   const toggleExpand = (key) => {
     setExpandedKeys((prev) => {
@@ -81,8 +140,76 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     }
   }
 
+  // Real-time client-side filter implementation
+  const getFilteredHistory = () => {
+    if (!historyData?.history) return null
+
+    const filtered = {}
+    let totalChanges = 0
+    const affectedInstances = new Set()
+
+    const checkSearchMatch = (record) => {
+      if (!searchQuery) return true
+      const q = searchQuery.toLowerCase().trim()
+      if (record.performed_by?.toLowerCase().includes(q)) return true
+      if (record.action?.toLowerCase().includes(q)) return true
+      if (record.action_display?.toLowerCase().includes(q)) return true
+      if (record.summary?.toLowerCase().includes(q)) return true
+      if (record.ip_address?.toLowerCase().includes(q)) return true
+      if (record.changes_made && record.changes_made.length > 0) {
+        for (const change of record.changes_made) {
+          if (change.field_name?.toLowerCase().includes(q)) return true
+          if (change.old_value?.toLowerCase().includes(q)) return true
+          if (change.new_value?.toLowerCase().includes(q)) return true
+          if (change.display?.toLowerCase().includes(q)) return true
+        }
+      }
+      return false
+    }
+
+    const checkDateMatch = (record) => {
+      if (!record.timestamp) return true
+      const recordDateStr = record.timestamp.split('T')[0] // 'YYYY-MM-DD'
+      if (startDate && recordDateStr < startDate) return false
+      if (endDate && recordDateStr > endDate) return false
+      return true
+    }
+
+    Object.entries(historyData.history).forEach(([year, months]) => {
+      const yearFiltered = {}
+      Object.entries(months).forEach(([month, days]) => {
+        const monthFiltered = {}
+        Object.entries(days).forEach(([day, records]) => {
+          const dayFiltered = records.filter((rec) => {
+            return checkDateMatch(rec) && checkSearchMatch(rec)
+          })
+          if (dayFiltered.length > 0) {
+            monthFiltered[day] = dayFiltered
+            totalChanges += dayFiltered.length
+            dayFiltered.forEach((rec) => affectedInstances.add(rec.object_id))
+          }
+        })
+        if (Object.keys(monthFiltered).length > 0) {
+          yearFiltered[month] = monthFiltered
+        }
+      })
+      if (Object.keys(yearFiltered).length > 0) {
+        filtered[year] = yearFiltered
+      }
+    })
+
+    return {
+      ...historyData,
+      total_changes: totalChanges,
+      total_instances_affected: affectedInstances.size,
+      history: filtered,
+    }
+  }
+
+  const filteredHistoryData = getFilteredHistory()
+
   const renderHistoryTree = () => {
-    if (!historyData?.history) {
+    if (!filteredHistoryData?.history) {
       return (
         <Alert variant="info" className="mb-0">
           <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
@@ -91,13 +218,22 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       )
     }
 
-    const years = Object.keys(historyData.history).sort((a, b) => b - a)
+    const years = Object.keys(filteredHistoryData.history).sort((a, b) => b - a)
+
+    if (years.length === 0) {
+      return (
+        <Alert variant="info" className="mb-0">
+          <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+          No history records found matching current filters
+        </Alert>
+      )
+    }
 
     return (
       <div className="history-tree">
         {years.map((year) => {
           const isYearExpanded = expandedKeys.has(year)
-          const months = Object.keys(historyData.history[year]).sort((a, b) => {
+          const months = Object.keys(filteredHistoryData.history[year]).sort((a, b) => {
             const monthOrder = [
               'January',
               'February',
@@ -119,8 +255,8 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
           const yearRecordCount = months.reduce((sum, month) => {
             return (
               sum +
-              Object.keys(historyData.history[year][month]).reduce((daySum, day) => {
-                return daySum + historyData.history[year][month][day].length
+              Object.keys(filteredHistoryData.history[year][month]).reduce((daySum, day) => {
+                return daySum + filteredHistoryData.history[year][month][day].length
               }, 0)
             )
           }, 0)
@@ -146,11 +282,11 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
                   {months.map((month) => {
                     const monthKey = `${year}-${month}`
                     const isMonthExpanded = expandedKeys.has(monthKey)
-                    const days = Object.keys(historyData.history[year][month]).sort((a, b) => b - a)
+                    const days = Object.keys(filteredHistoryData.history[year][month]).sort((a, b) => b - a)
 
                     // Count total records in month
                     const monthRecordCount = days.reduce((sum, day) => {
-                      return sum + historyData.history[year][month][day].length
+                      return sum + filteredHistoryData.history[year][month][day].length
                     }, 0)
 
                     return (
@@ -178,7 +314,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
                             {days.map((day) => {
                               const dayKey = `${monthKey}-${day}`
                               const isDayExpanded = expandedKeys.has(dayKey)
-                              const records = historyData.history[year][month][day]
+                              const records = filteredHistoryData.history[year][month][day]
 
                               return (
                                 <Card key={dayKey} className="mb-2 border">
@@ -265,32 +401,102 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       <Modal.Header closeButton>
         <Modal.Title>
           <IconifyIcon icon="solar:history-bold" className="me-2" />
-          History - {historyData?.model_name || 'Records'}
+          History - {filteredHistoryData?.model_name || 'Records'}
         </Modal.Title>
       </Modal.Header>
 
       <Modal.Body>
         {/* Summary Section */}
-        {historyData && !loading && (
+        {filteredHistoryData && !loading && (
           <Alert variant="light" className="mb-3 border">
             <div className="d-flex justify-content-between align-items-center flex-wrap">
               <div>
                 <IconifyIcon icon="solar:document-text-bold" className="me-2" />
-                <strong>Model:</strong> {historyData.model_name}
+                <strong>Model:</strong> {filteredHistoryData.model_name}
               </div>
               <div className="mt-2 mt-md-0">
                 <Badge bg="primary" className="me-2">
                   <IconifyIcon icon="solar:database-bold" className="" />
-                  {historyData.total_changes || 0} Total Changes
+                  {filteredHistoryData.total_changes || 0} Total Changes
                 </Badge>
                 <Badge bg="info">
                   <IconifyIcon icon="solar:layers-minimalistic-bold" className="" />
-                  {historyData.total_instances_affected || 0} Instances Affected
+                  {filteredHistoryData.total_instances_affected || 0} Instances Affected
                 </Badge>
               </div>
             </div>
           </Alert>
         )}
+
+        {/* Filters Section */}
+        <Card className="mb-3 border shadow-sm">
+          <Card.Header className="py-2 border-bottom bg-transparent d-flex justify-content-between align-items-center">
+            <span className="fw-medium d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
+              Filter History
+            </span>
+          </Card.Header>
+          <Card.Body className="py-2">
+            <Row className="g-2 align-items-end">
+              <Col xs={12} md={3}>
+                <div className="w-100 d-flex flex-column h-100 justify-content-end">
+                  <Form.Label className="mb-2 small fw-semibold text-muted">Start Date</Form.Label>
+                  <Form.Control
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    style={{ height: 38 }}
+                  />
+                </div>
+              </Col>
+              <Col xs={12} md={3}>
+                <div className="w-100 d-flex flex-column h-100 justify-content-end">
+                  <Form.Label className="mb-2 small fw-semibold text-muted">End Date</Form.Label>
+                  <Form.Control
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    style={{ height: 38 }}
+                  />
+                </div>
+              </Col>
+              <Col xs={12} md={4}>
+                <div className="w-100 d-flex flex-column h-100 justify-content-end">
+                  <Form.Label className="mb-2 small fw-semibold text-muted">Search Filter</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="Search by user name, action, operation, IP address..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    style={{ height: 38 }}
+                  />
+                </div>
+              </Col>
+              <Col xs={12} md={2} className="d-flex gap-2">
+                <AppButton
+                  variant="primary"
+                  className="w-100"
+                  style={{ height: 38 }}
+                  onClick={() => loadHistoryData(startDate, endDate, searchQuery)}
+                  disabled={loading}
+                >
+                  <IconifyIcon icon="solar:magnifer-broken" className="" />
+                  Search
+                </AppButton>
+                <AppButton
+                  variant="outline-secondary"
+                  className="w-100"
+                  style={{ height: 38 }}
+                  onClick={handleResetFilters}
+                  disabled={loading || (!startDate && !endDate && !searchQuery)}
+                >
+                  <IconifyIcon icon="solar:restart-broken" className="" />
+                  Reset
+                </AppButton>
+              </Col>
+            </Row>
+          </Card.Body>
+        </Card>
 
         {/* Loading State */}
         {loading && (
@@ -312,7 +518,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
         {!loading && !error && renderHistoryTree()}
 
         {/* Helper Info */}
-        {!loading && !error && historyData && (
+        {!loading && !error && filteredHistoryData && (
           <Alert variant="info" className="mb-0 mt-3">
             <div className="d-flex align-items-start">
               <IconifyIcon icon="solar:info-circle-bold" className="me-2 mt-1" />
@@ -334,8 +540,8 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
           <IconifyIcon icon="solar:close-circle-bold" className="" />
           Close
         </AppButton>
-        {!loading && historyData && (
-          <AppButton variant="primary" onClick={loadHistoryData}>
+        {!loading && filteredHistoryData && (
+          <AppButton variant="primary" onClick={() => loadHistoryData(startDate, endDate, searchQuery)}>
             <IconifyIcon icon="solar:refresh-bold" className="" />
             Refresh
           </AppButton>
