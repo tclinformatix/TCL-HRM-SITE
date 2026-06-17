@@ -1,8 +1,9 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { Alert, Badge, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Alert, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
-import EmployeeCheckbox from '@/components/EmployeeCheckbox'
+import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
+import { useMemo } from 'react'
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -21,9 +22,29 @@ const EditLayerModal = ({
 }) => {
   const { name, layer_number, employee_ids } = formData
 
+  const formattedEmployees = useMemo(() => {
+    return employees.map((emp) => ({
+      id: String(emp.employee_id),
+      name: emp.employee_full_name,
+      subtitle: emp.employee_designation?.title || '',
+    }))
+  }, [employees])
+
   const toggleEmployee = (empId) => {
-    const updated = toggleEmployeeId(empId, employee_ids)
+    const parsedId = Number(empId)
+    const updated = toggleEmployeeId(parsedId, employee_ids)
     onChange({ employee_ids: updated })
+  }
+
+  const handleSelectAll = (ids, select) => {
+    const numericIds = ids.map(Number)
+    if (select) {
+      const newSelection = Array.from(new Set([...employee_ids, ...numericIds]))
+      onChange({ employee_ids: newSelection })
+    } else {
+      const newSelection = employee_ids.filter((id) => !numericIds.includes(id))
+      onChange({ employee_ids: newSelection })
+    }
   }
 
   const isValid = !loadingDetail && name?.trim() && layer_number && employee_ids.length > 0
@@ -42,11 +63,7 @@ const EditLayerModal = ({
         {error != '' && (
           <Row>
             <Col xl={12}>
-              <Alert
-                variant="danger"
-                //dismissible
-                //onClose={() => setMessage(EMPTY_MESSAGE)}
-                className="d-flex align-items-center gap-2">
+              <Alert variant="danger" className="d-flex align-items-center gap-2">
                 <IconifyIcon icon={'solar:danger-circle-broken'} className="fs-18 flex-shrink-0" />
                 {error}
               </Alert>
@@ -117,68 +134,25 @@ const EditLayerModal = ({
             </Col>
           </Row>
 
-          {/* Employee list */}
-          <Form.Group>
-            <div className="d-flex align-items-center justify-content-between mb-1">
-              <Form.Label className="mb-0">
-                Signatories <span className="text-danger">*</span>
-              </Form.Label>
-              {employee_ids.length > 0 && <Badge bg="primary">{employee_ids.length} selected</Badge>}
+          {/* Searchable Checkbox List for Signatories */}
+          {loadingDetail || loadingEmployees ? (
+            <div className="text-center py-5">
+              <Spinner animation="border" variant="primary" />
+              <p className="mt-2 text-muted">Loading employees…</p>
             </div>
-
-            <Form.Control
-              type="text"
+          ) : (
+            <SearchableCheckboxList
+              label="Signatories"
+              required
+              items={formattedEmployees}
+              selectedIds={employee_ids.map(String)}
+              onToggle={toggleEmployee}
+              onSelectAll={handleSelectAll}
               placeholder="Search by name or ID…"
-              onChange={(e) => onChange({ employeeSearch: e.target.value })}
-              value={formData.employeeSearch || ''}
-              className="mb-2"
-              disabled={submitting || loadingDetail}
+              disabled={submitting}
+              maxHeight="240px"
             />
-
-            <div className="border rounded p-2" style={{ maxHeight: 240, overflowY: 'auto' }}>
-              {loadingDetail || loadingEmployees ? (
-                // Skeleton rows while loading
-                <Spinner animation="border" className="ms-2 text-muted" />
-              ) : employees.length === 0 ? (
-                <p className="text-muted text-center mb-0 py-2 small">No employees found.</p>
-              ) : (
-                <>
-                  {/* Visual separator between selected and unselected */}
-                  {employee_ids.length > 0 && employees.some((e) => !employee_ids.includes(e.employee_id)) && (
-                    <>
-                      <div className="text-muted small px-1 mb-1 fw-semibold">
-                        <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
-                        Selected ({employee_ids.length})
-                      </div>
-                      {employees
-                        .filter((e) => employee_ids.includes(e.employee_id))
-                        .map((emp) => (
-                          <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={true} onToggle={toggleEmployee} disabled={submitting} />
-                        ))}
-                      <hr className="my-2" />
-                      <div className="text-muted small px-1 mb-1 fw-semibold">Others</div>
-                      {employees
-                        .filter((e) => !employee_ids.includes(e.employee_id))
-                        .map((emp) => (
-                          <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={false} onToggle={toggleEmployee} disabled={submitting} />
-                        ))}
-                    </>
-                  )}
-                  {/* No selection yet or search active — show flat list */}
-                  {(employee_ids.length === 0 || !employees.some((e) => !employee_ids.includes(e.employee_id))) &&
-                    employees.map((emp) => (
-                      <EmployeeCheckbox
-                        key={emp.employee_id}
-                        emp={emp}
-                        checked={employee_ids.includes(emp.employee_id)}
-                        onToggle={toggleEmployee}
-                        disabled={submitting}
-                      />
-                    ))}
-                </>
-              )}
-            </div>
-          </Form.Group>
+          )}
 
           <Alert variant="warning" className="mt-3 mb-0">
             <small>

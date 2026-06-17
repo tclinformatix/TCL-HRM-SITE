@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Col, Form, Modal, Row, Spinner, InputGroup } from 'react-bootstrap'
+import { Alert, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import EmployeeCheckbox from '@/components/EmployeeCheckbox'
+import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
 import useTimedState from '@/hooks/useTimedState'
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
@@ -34,7 +34,6 @@ const AssetSubCategorySignatoryModal = ({
   const [employees, setEmployees] = useState([])
   const [employeesLoading, setEmployeesLoading] = useState(false)
   const [localError, setLocalError] = useTimedState('')
-  const [employeeSearch, setEmployeeSearch] = useState('')
 
   useEffect(() => {
     if (!show) {
@@ -42,7 +41,6 @@ const AssetSubCategorySignatoryModal = ({
       setEmployees([])
       setEmployeesLoading(false)
       setLocalError('')
-      setEmployeeSearch('')
       return
     }
 
@@ -53,7 +51,6 @@ const AssetSubCategorySignatoryModal = ({
       signatory_employee_ids: prev.signatory_employee_ids || [],
     }))
   }, [show])
-
 
   useEffect(() => {
     let active = true
@@ -89,30 +86,31 @@ const AssetSubCategorySignatoryModal = ({
     }
   }, [show, companyId, categoryId])
 
-  const filteredEmployees = useMemo(
-    () =>
-      employees.filter((employee) => {
-        const empId = String(employee.employee_id)
-        if (excludedEmployeeIds.has(empId)) return false
-
-        if (employeeSearch) {
-          const q = employeeSearch.toLowerCase()
-          const name = String(employee.employee_full_name || '').toLowerCase()
-          const id = String(employee.employee_id || '').toLowerCase()
-          const designation = String(employee.employee_designation?.title || '').toLowerCase()
-          return name.includes(q) || id.includes(q) || designation.includes(q)
-        }
-
-        return true
-      }),
-    [employees, excludedEmployeeIds, employeeSearch],
-  )
+  const formattedEmployees = useMemo(() => {
+    return employees
+      .filter((emp) => !excludedEmployeeIds.has(String(emp.employee_id)))
+      .map((emp) => ({
+        id: String(emp.employee_id),
+        name: emp.employee_full_name,
+        subtitle: emp.employee_designation?.title || '',
+      }))
+  }, [employees, excludedEmployeeIds])
 
   const toggleEmployee = (employeeId) => {
     setFormData((prev) => ({
       ...prev,
       signatory_employee_ids: toggleEmployeeId(employeeId, prev.signatory_employee_ids),
     }))
+  }
+
+  const handleSelectAll = (ids, select) => {
+    if (select) {
+      const newSelection = Array.from(new Set([...formData.signatory_employee_ids, ...ids]))
+      setFormData((prev) => ({ ...prev, signatory_employee_ids: newSelection }))
+    } else {
+      const newSelection = formData.signatory_employee_ids.filter((id) => !ids.includes(id))
+      setFormData((prev) => ({ ...prev, signatory_employee_ids: newSelection }))
+    }
   }
 
   const handleSubmit = (e) => {
@@ -173,13 +171,6 @@ const AssetSubCategorySignatoryModal = ({
             </Alert>
           )}
 
-          {employeesLoading && (
-            <Alert variant="light" className="mb-3">
-              <Spinner animation="border" size="sm" className="me-2" />
-              Loading choices...
-            </Alert>
-          )}
-
           <Row className="g-3 mb-3">
             <Col md={4}>
               <Form.Group>
@@ -235,67 +226,24 @@ const AssetSubCategorySignatoryModal = ({
 
             <Col md={12}>
               <Form.Group>
-                <Form.Label>
-                  Signatory Employees <span className="text-danger">*</span>
-                </Form.Label>
                 {employeesLoading ? (
                   <Alert variant="light" className="mb-0">
                     <Spinner animation="border" size="sm" className="me-2" />
                     Loading employees...
                   </Alert>
                 ) : (
-                  <>
-                    <InputGroup size="sm" className="mb-2">
-                      <InputGroup.Text className="bg-light border-end-0">
-                        <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                      </InputGroup.Text>
-                      <Form.Control
-                        className="border-start-0 bg-light"
-                        placeholder="Search employee by name, ID, or designation..."
-                        value={employeeSearch}
-                        onChange={(e) => setEmployeeSearch(e.target.value)}
-                      />
-                      {employeeSearch && (
-                        <AppButton variant="outline-secondary" onClick={() => setEmployeeSearch('')}>
-                          <IconifyIcon icon="solar:close-circle-broken" />
-                        </AppButton>
-                      )}
-                    </InputGroup>
-                    <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                      {filteredEmployees.length > 0 ? (
-                        <>
-                          {formData.signatory_employee_ids.length > 0 && (
-                            <>
-                              <div className="text-muted small px-1 mb-2 fw-semibold">
-                                <IconifyIcon icon="solar:check-circle-broken" className="text-success" />
-                                Selected ({formData.signatory_employee_ids.length})
-                              </div>
-                              {filteredEmployees
-                                .filter((e) => formData.signatory_employee_ids.includes(String(e.employee_id)))
-                                .map((emp) => (
-                                  <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={true} onToggle={toggleEmployee} disabled={submitting} />
-                                ))}
-                              <hr className="my-2" />
-                            </>
-                          )}
-                          <div className="text-muted small px-1 mb-2 fw-semibold">
-                            {formData.signatory_employee_ids.length > 0 ? 'Others' : 'Available Employees'}
-                          </div>
-                          {filteredEmployees
-                            .filter((e) => !formData.signatory_employee_ids.includes(String(e.employee_id)))
-                            .map((emp) => (
-                              <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={false} onToggle={toggleEmployee} disabled={submitting} />
-                            ))}
-                        </>
-                      ) : (
-                        <div className="text-muted text-center py-4">No employees available</div>
-                      )}
-                    </div>
-                  </>
+                  <SearchableCheckboxList
+                    label="Signatory Employees"
+                    required
+                    items={formattedEmployees}
+                    selectedIds={formData.signatory_employee_ids}
+                    onToggle={toggleEmployee}
+                    onSelectAll={handleSelectAll}
+                    placeholder="Search employee by name, ID, or designation..."
+                    disabled={submitting}
+                    maxHeight="320px"
+                  />
                 )}
-                <Form.Text className="text-muted">
-                  Selected: {formData.signatory_employee_ids.length} employee{formData.signatory_employee_ids.length !== 1 ? 's' : ''}
-                </Form.Text>
               </Form.Group>
             </Col>
           </Row>
@@ -308,12 +256,12 @@ const AssetSubCategorySignatoryModal = ({
           <AppButton type="submit" variant="primary" disabled={submitting || employeesLoading || !companyId || !categoryId || !subCategoryId}>
             {submitting ? (
               <>
-                <Spinner animation="border" size="sm" className="" />
+                <Spinner animation="border" size="sm" />
                 Creating...
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:diskette-broken" className="" />
+                <IconifyIcon icon="solar:diskette-broken" />
                 Create Layer
               </>
             )}
