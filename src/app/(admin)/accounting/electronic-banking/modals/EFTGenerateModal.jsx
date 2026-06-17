@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Modal, Form, Row, Col, Spinner, Alert, Table, Badge } from 'react-bootstrap'
+import { Modal, Spinner, Alert, Table, Badge, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatAmount } from '@/utils/numberFormatter'
 import { toArray } from '../../accounting-configuration/shared/normalize'
 import useOpt from '@/hooks/useOpt'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { eftApi } from '../utils/eftApi'
 
 /** Generate an EFT file from approved/released payments on a bank account. */
@@ -21,6 +22,11 @@ const EFTGenerateModal = ({ show, companyId, onHide, onSaved, showAlert, channel
 
   const channelOptions = useOpt(channels)
   const formatOptions = useOpt(formats)
+  const bankAccountOptions = useOpt(
+    bankAccounts,
+    'id',
+    (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`
+  )
 
   useEffect(() => {
     if (channelOptions.length > 0 && !channel) {
@@ -93,53 +99,44 @@ const EFTGenerateModal = ({ show, companyId, onHide, onSaved, showAlert, channel
           Generate EFT File
         </Modal.Title>
       </Modal.Header>
-      <Form onSubmit={submit}>
+      <form onSubmit={submit}>
         <Modal.Body>
           {error && <Alert variant="danger">{error}</Alert>}
-          <Row>
+          <Row className="g-2">
             <Col md={5}>
-              <Form.Group className="mb-2">
-                <Form.Label>
-                  Bank Account <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select value={bankAccount} onChange={(e) => setBankAccount(e.target.value)}>
-                  <option value="">-- Select --</option>
-                  {bankAccounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.account_number || a.id}
-                      {a.bank_name ? ` — ${a.bank_name}` : ''}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="Bank Account"
+                required
+                options={bankAccountOptions}
+                value={bankAccount}
+                onChange={(e) => setBankAccount(e.target.value)}
+                placeholder="Select Bank Account"
+                showIcon={false}
+              />
             </Col>
             <Col md={4}>
-              <Form.Group className="mb-2">
-                <Form.Label>Channel</Form.Label>
-                <Form.Select value={channel} onChange={(e) => setChannel(e.target.value)}>
-                  {channelOptions.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="Channel"
+                options={channelOptions}
+                value={channel}
+                onChange={(e) => setChannel(e.target.value)}
+                placeholder="Select Channel"
+                showIcon={false}
+              />
             </Col>
             <Col md={3}>
-              <Form.Group className="mb-2">
-                <Form.Label>Format</Form.Label>
-                <Form.Select value={fileFormat} onChange={(e) => setFileFormat(e.target.value)}>
-                  {formatOptions.map((f) => (
-                    <option key={f.value} value={f.value}>
-                      {f.label}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="Format"
+                options={formatOptions}
+                value={fileFormat}
+                onChange={(e) => setFileFormat(e.target.value)}
+                placeholder="Select Format"
+                showIcon={false}
+              />
             </Col>
           </Row>
 
-          <div className="d-flex align-items-center justify-content-between mt-2 mb-1">
+          <div className="d-flex align-items-center justify-content-between mt-3 mb-1">
             <strong>Released payments</strong>
             <span className="text-muted small">
               {chosen.length} selected · {formatAmount(total)}
@@ -199,7 +196,7 @@ const EFTGenerateModal = ({ show, companyId, onHide, onSaved, showAlert, channel
             )}
           </AppButton>
         </Modal.Footer>
-      </Form>
+      </form>
     </Modal>
   )
 }
