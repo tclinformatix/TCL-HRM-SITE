@@ -39,7 +39,7 @@ const EFTActionModal = ({ action, onHide, onDone, showAlert }) => {
         </Modal.Body>
         <Modal.Footer>
           <AppButton variant="outline-secondary" onClick={onHide} disabled={busy}>Cancel</AppButton>
-          <AppButton variant="primary" type="submit" disabled={busy}>
+          <AppButton variant={key === 'reject' ? 'danger' : 'primary'} type="submit" disabled={busy}>
             {busy ? <><Spinner animation="border" size="sm" className="me-1" />Working…</> : `Confirm ${label}`}
           </AppButton>
         </Modal.Footer>
