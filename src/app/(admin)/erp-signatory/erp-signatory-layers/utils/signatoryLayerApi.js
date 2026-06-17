@@ -27,11 +27,12 @@ const handleApiError = async (response) => {
 };
 
 export const signatoryLayerApi = {
-    /**
-     * Get Layers by Engine Id
-     */
-    getLayers: async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/system-manager/signatory-layer/fetch-erp-signatory-layers/?engine_pk=${id}`, {
+    getLayers: async (id, page = 1, pageSize = 20, search = "") => {
+        let url = `${API_BASE_URL}/api/system-manager/signatory-layer/fetch-erp-signatory-layers/?engine_pk=${id}&page=${page}&page_size=${pageSize}`;
+        if (search) {
+            url += `&search=${encodeURIComponent(search)}`;
+        }
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);

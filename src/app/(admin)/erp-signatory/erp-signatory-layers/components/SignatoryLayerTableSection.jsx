@@ -3,12 +3,17 @@
 import { Card, CardBody, CardHeader } from "react-bootstrap";
 import TableSearch from "@/components/TableSearch";
 import TableView from "@/components/TableView";
+import PaginationBar from "@/components/PaginationBar";
 
 const SignatoryLayerTableSection = ({
     selectedCompany = null,
     selectedEngine = null,
     dataLoading = false,
     layers = [],
+    pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
+    pageSize = 20,
+    onPageSizeChange = () => {},
+    onPageChange = () => {},
     search = "",
     onSearchChange = () => {},
     columns = [],
@@ -22,14 +27,16 @@ const SignatoryLayerTableSection = ({
                     <small className="text-muted">
                         {selectedEngine && !dataLoading && (
                             <>
-                                Total <span className="fw-semibold text-dark">{layers.length}</span> record{layers.length !== 1 ? 's' : ''}
+                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                                <span className="fw-semibold text-dark">{pagination.totalPage}</span> —{' '}
+                                <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record{pagination.totalRecords !== 1 ? 's' : ''}
                             </>
                         )}
                     </small>
                     <TableSearch
                         value={search}
                         onChange={onSearchChange}
-                        placeholder="Search layers…"
+                        placeholder="Search By Layers…"
                         disabled={!selectedEngine}
                         width={320}
                     />
@@ -48,6 +55,16 @@ const SignatoryLayerTableSection = ({
                         : `No layers yet for "${selectedEngine.name}". Click "Create Layer" to add the first one.`
                     }
                 />
+                {selectedEngine && !dataLoading && layers.length > 0 && (
+                    <div className="p-3 border-top">
+                        <PaginationBar
+                            info={pagination}
+                            onPage={onPageChange}
+                            pageSize={pageSize}
+                            onPageSizeChange={onPageSizeChange}
+                        />
+                    </div>
+                )}
             </CardBody>
         </Card>
     );

@@ -23,19 +23,23 @@ import IconifyIcon from "@/components/wrappers/IconifyIcon";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const EMPTY_FORM_DATA = { name: "", layer_number: "", employee_ids: [], employeeSearch: "", can_override: false };
+const EMPTY_FORM_DATA = { name: "", layer_number: "", employee_ids: [], can_override: false };
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 const SignatoryLayersPage = () => {
     const router = useRouter();
-    const pathname = usePathname();
     const searchParams = useSearchParams();
+    const pathname = usePathname();
 
-    const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-        "erp-signatory-layers",
-        ["view", "create", "update", "delete", "audit-view", 'audit-view-model'],
-    );
+    const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions("erp-signatory-layers", [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "audit-view",
+        "audit-view-model"
+    ]);
 
     const uiPermissions = useMemo(() => ({
         canView:      hasPermission("view"),
@@ -55,10 +59,16 @@ const SignatoryLayersPage = () => {
     const [employees,       setEmployees]       = useState([]);
     const [selectedLayer,   setSelectedLayer]   = useState(null);
 
-    // ── Filters derived from URL / searchParams ────────────────────────────────
+    // ── Filters & Pagination state (derived from searchParams or default) ────
     const [companyFilter, setCompanyFilter] = useState(() => searchParams.get('company') || searchParams.get('company_id') || "");
-    const [engineFilter, setEngineFilter] = useState(() => searchParams.get('engine') || searchParams.get('engine_id') || "");
-    const [search, setSearch] = useState(() => searchParams.get('search') || "");
+    const [engineFilter,  setEngineFilter]  = useState(() => searchParams.get('engine') || searchParams.get('engine_id') || "");
+    const [currentPage,   setCurrentPage]   = useState(() => Number(searchParams.get('page')) || 1);
+    const [pageSize,      setPageSize]      = useState(() => Number(searchParams.get('page_size')) || 20);
+    const [pagination,    setPagination]    = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+
+    // ── Search State with Debouncing ──────────────────────────────────────────
+    const [searchText, setSearchText] = useState(() => searchParams.get('search') || "");
+    const [search, setSearch]         = useState(() => searchParams.get('search') || "");
 
     // ── Derived objects ────────────────────────────────────────────────────────
     const selectedCompany = useMemo(() => companies.find(c => String(c.id) === String(companyFilter)) || null, [companies, companyFilter]);
@@ -84,38 +94,39 @@ const SignatoryLayersPage = () => {
     const patchForm  = (patch) => setFormData((prev) => ({ ...prev, ...patch }));
     const resetForm  = () => setFormData(EMPTY_FORM_DATA);
 
-    const filteredLayers = useMemo(() => {
-        let result = layers;
-        const q = search.trim().toLowerCase();
-        if (q) result = result.filter(r => r.name.toLowerCase().includes(q));
-        return result;
-    }, [search, layers]);
-
-    // Sort: selected employees always appear at top of list
-    const filteredEmployees = useMemo(() => {
-        const q = (formData.employeeSearch || "").toLowerCase();
-        const list = q
-            ? employees.filter(
-                (e) =>
-                    e.employee_full_name?.toLowerCase().includes(q) ||
-                    e.employee_id?.toString().includes(q),
-            )
-            : [...employees];
-
-        const selected   = list.filter((e) =>  formData.employee_ids.includes(e.employee_id));
-        const unselected = list.filter((e) => !formData.employee_ids.includes(e.employee_id));
-        return [...selected, ...unselected];
-    }, [employees, formData.employeeSearch, formData.employee_ids]);
-
     const companyOptions = useOpt(companies, "id", "company_name");
     const engineOptions = useOpt(engines, "id", "name");
 
+    // ── Search Debounce Logic ─────────────────────────────────────────────────
+    useEffect(() => {
+        if (!searchText) {
+            setSearch("");
+            setCurrentPage(1);
+            return;
+        }
+
+        const timer = setTimeout(() => {
+            setSearch(searchText);
+            setCurrentPage(1);
+        }, 300);
+
+        return () => clearTimeout(timer);
+    }, [searchText]);
+
     // ── API ───────────────────────────────────────────────────────────────────
-    const fetchLayers = async (engineId) => {
+    const fetchLayers = async (engineId, page = 1, size = 20, query = "") => {
+        if (!engineId) return;
         try {
             setLoading(true);
-            const res = await signatoryLayerApi.getLayers(engineId);
-            setLayers(Array.isArray(res) ? res : []);
+            const res = await signatoryLayerApi.getLayers(engineId, page, size, query);
+            setLayers(Array.isArray(res.results) ? res.results : []);
+            setPagination({
+                currentPage: res.current_page ?? page,
+                totalPage: res.total_pages ?? 1,
+                previousPage: res.previous,
+                nextPage: res.next,
+                totalRecords: res.count ?? 0,
+            });
         } catch (e) {
             showToast(`Failed to load layers. ${e.message}`, "danger");
         } finally {
@@ -131,6 +142,8 @@ const SignatoryLayersPage = () => {
         setEngineFilter("");
         setEngines([]);
         setLayers([]);
+        setCurrentPage(1);
+        setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 });
         if (companyId) {
             try {
                 setLoading(true);
@@ -147,17 +160,8 @@ const SignatoryLayersPage = () => {
     const handleEngineSelect = async (engineId) => {
         setEngineFilter(engineId);
         setLayers([]);
-        if (engineId) {
-            try {
-                setLoading(true);
-                const res = await signatoryLayerApi.getLayers(engineId);
-                setLayers(Array.isArray(res) ? res : []);
-            } catch (e) {
-                showToast(`Failed to load layers. ${e.message}`, "danger");
-            } finally {
-                setLoading(false);
-            }
-        }
+        setCurrentPage(1);
+        setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 });
     };
 
     // ── Modal openers ─────────────────────────────────────────────────────────
@@ -236,7 +240,7 @@ const SignatoryLayersPage = () => {
             showToast("Layer created successfully.", "success");
             setShowCreate(false);
             resetForm();
-            fetchLayers(engineFilter);
+            fetchLayers(engineFilter, currentPage, pageSize, search);
         } catch (e) {
             showToast(`Failed to create layer. ${e.message}`, "danger");
         } finally {
@@ -261,7 +265,7 @@ const SignatoryLayersPage = () => {
             showToast("Layer updated successfully.", "success");
             setShowEdit(false);
             resetForm();
-            fetchLayers(engineFilter);
+            fetchLayers(engineFilter, currentPage, pageSize, search);
         } catch (e) {
             showToast(`Failed to update layer. ${e.message}`, "danger");
         } finally {
@@ -277,7 +281,7 @@ const SignatoryLayersPage = () => {
             showToast("Layer deleted successfully.", "success");
             setShowDelete(false);
             setSelectedLayer(null);
-            fetchLayers(engineFilter);
+            fetchLayers(engineFilter, currentPage, pageSize, search);
         } catch (e) {
             showToast(`Failed to delete layer. ${e.message}`, "danger");
         } finally {
@@ -286,6 +290,7 @@ const SignatoryLayersPage = () => {
     };
 
     const resetFilters = () => {
+        setSearchText("");
         setSearch("");
         if (companies.length > 0) {
             handleCompanySelect(companies[0].id.toString());
@@ -329,8 +334,14 @@ const SignatoryLayersPage = () => {
 
                     let activeEngineId = engineFilter;
                     if (activeEngineId && fetchedEngines.some((e) => String(e.id) === String(activeEngineId))) {
-                        const fetchedLayers = await signatoryLayerApi.getLayers(activeEngineId);
-                        setLayers(Array.isArray(fetchedLayers) ? fetchedLayers : []);
+                        const initialPage = Number(searchParams.get('page')) || 1;
+                        const initialPageSize = Number(searchParams.get('page_size')) || 20;
+                        const initialSearch = searchParams.get('search') || "";
+
+                        setSearchText(initialSearch);
+                        setSearch(initialSearch);
+                        setCurrentPage(initialPage);
+                        setPageSize(initialPageSize);
                     } else {
                         setEngineFilter("");
                         setLayers([]);
@@ -346,16 +357,26 @@ const SignatoryLayersPage = () => {
         bootstrap();
     }, []);
 
+    // ── Effect to load data on filter / pagination changes ────────────────────
+    useEffect(() => {
+        if (initLoading) return;
+        if (!engineFilter) return;
+
+        fetchLayers(engineFilter, currentPage, pageSize, search);
+    }, [engineFilter, currentPage, pageSize, search, initLoading]);
+
     // ── Sync states to URL search parameters ──
     useEffect(() => {
         if (initLoading) return;
         const params = new URLSearchParams();
         if (companyFilter) params.set("company", companyFilter);
         if (engineFilter) params.set("engine", engineFilter);
+        if (currentPage > 1) params.set("page", String(currentPage));
+        if (pageSize !== 20) params.set("page_size", String(pageSize));
         if (search) params.set("search", search);
 
         router.replace(`${pathname}?${params.toString()}`);
-    }, [companyFilter, engineFilter, search, initLoading]);
+    }, [companyFilter, engineFilter, currentPage, pageSize, search, initLoading]);
 
     if (permissionsLoading || initLoading) {
         return (
@@ -405,9 +426,13 @@ const SignatoryLayersPage = () => {
                     selectedCompany={selectedCompany}
                     selectedEngine={selectedEngine}
                     dataLoading={loading}
-                    layers={filteredLayers}
-                    search={search}
-                    onSearchChange={setSearch}
+                    layers={layers}
+                    pagination={pagination}
+                    pageSize={pageSize}
+                    onPageSizeChange={setPageSize}
+                    onPageChange={setCurrentPage}
+                    search={searchText}
+                    onSearchChange={setSearchText}
                     columns={columns}
                     actions={actions}
                     onRowClick={(record) => {
@@ -426,7 +451,7 @@ const SignatoryLayersPage = () => {
                     selectedEngine={selectedEngine}
                     formData={formData}
                     onChange={patchForm}
-                    employees={filteredEmployees}
+                    employees={employees}
                     loadingEmployees={loadingEmployees}
                     submitting={submitting}
                     onSubmit={handleCreate}
@@ -438,7 +463,7 @@ const SignatoryLayersPage = () => {
                     layer={selectedLayer}
                     formData={formData}
                     onChange={patchForm}
-                    employees={filteredEmployees}
+                    employees={employees}
                     loadingEmployees={loadingEmployees}
                     loadingDetail={loadingLayerDetail}
                     submitting={submitting}
