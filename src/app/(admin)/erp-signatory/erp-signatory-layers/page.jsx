@@ -1,7 +1,7 @@
 'use client'
 
 import { usePagePermissions } from "@/hooks/usePermissions";
-import { signatoryLayerApi } from "@/utils/erpSignatoryApi";
+import { signatoryLayerApi } from "./utils/signatoryLayerApi";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import PageAccessGuard from "@/components/PageAccessGuard";

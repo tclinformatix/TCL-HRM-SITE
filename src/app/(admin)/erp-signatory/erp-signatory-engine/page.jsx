@@ -6,7 +6,7 @@ import { usePagePermissions } from "@/hooks/usePermissions";
 import PageAccessGuard from "@/components/PageAccessGuard";
 import PageTitle from "@/components/PageTitle";
 import LoadingComponent from "@/components/LoadingComponent";
-import { signatoryEngineApi } from "@/utils/erpSignatoryApi";
+import { signatoryEngineApi } from "./utils/signatoryEngineApi";
 import HistoryViewModal from "@/components/modals/HistoryViewModal";
 import RecordHistoryModal from "@/components/modals/RecordHistoryModal";
 import SignatoryEngineModal from "./components/SignatoryEngineModal";
