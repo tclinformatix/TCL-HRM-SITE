@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Form, Modal } from 'react-bootstrap'
+import { Alert, Form, Modal } from 'react-bootstrap'
 import { ERP_BASE_URL } from '@/components/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
+import AppButton from '@/components/AppButton'
 import { useItemRequisitionHistoryTableConfig } from '../hooks/useItemRequisitionHistoryTableConfig'
 
 const API_BASE = ERP_BASE_URL
@@ -549,13 +550,13 @@ const ItemRequisitionHistoryModal = ({
 
             {/* Clear filters */}
             <div className="col-lg-6 col-xl-4 d-flex align-items-end justify-content-end">
-              <Button
+              <AppButton
                 variant="outline-secondary"
                 onClick={handleClearFilters}
                 disabled={!hasActiveFilters}
                 className="w-100 py-2">
                 Clear Filters
-              </Button>
+              </AppButton>
             </div>
           </div>
         </div>
@@ -593,9 +594,9 @@ const ItemRequisitionHistoryModal = ({
       </Modal.Body>
 
       <Modal.Footer>
-        <Button variant="light" onClick={onHide}>
+        <AppButton variant="light" onClick={onHide}>
           Close
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

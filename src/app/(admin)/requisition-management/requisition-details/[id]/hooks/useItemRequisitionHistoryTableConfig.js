@@ -81,7 +81,13 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
         key: 'line_total',
         label: 'Line Total',
         align: 'end',
-        render: (v) => formatAmount(v),
+        render:(v)=>{
+          return (
+            <span className='text-dark font-monospace'>
+              {formatAmount(v)}
+            </span>
+          )
+        }
       },
       {
         key: 'requisition_status',
