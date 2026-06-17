@@ -4953,7 +4953,7 @@ const PayrollRunManagementPage = () => {
                                                                             size="sm"
                                                                             onClick={() => {
                                                                                 // Find and scroll to the employee in the table
-                                                                                const searchInput = document.querySelector('input[placeholder*="Search by employee"]');
+                                                                                const searchInput = document.querySelector('input[placeholder*="Search by employee" i]');
                                                                                 if (searchInput) {
                                                                                     searchInput.value = failedRecord.employee_id;
                                                                                     searchInput.dispatchEvent(new Event('input', { bubbles: true }));

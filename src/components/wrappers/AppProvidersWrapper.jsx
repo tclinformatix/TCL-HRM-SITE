@@ -3,7 +3,6 @@
 import { SessionProvider } from 'next-auth/react';
 import { useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
-import { DEFAULT_PAGE_TITLE } from '@/context/constants';
 import dynamic from 'next/dynamic';
 
 const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then(mod => mod.LayoutProvider), {
@@ -51,8 +50,13 @@ const AppProvidersWrapper = ({ children }) => {
   }, []);
 
   useEffect(() => {
+    const capitalizeWords = (str) => {
+      if (!str || typeof str !== 'string') return str;
+      return str.replace(/(^|[^a-zA-Z0-9])([a-z])/g, (match, p1, p2) => p1 + p2.toUpperCase());
+    };
+
     const formatSearchPlaceholder = (input) => {
-      const placeholder = input.getAttribute('placeholder');
+      let placeholder = input.getAttribute('placeholder') || input.placeholder;
       if (!placeholder) return;
 
       const lower = placeholder.toLowerCase();
@@ -66,6 +70,8 @@ const AppProvidersWrapper = ({ children }) => {
         )) ||
         (input.closest('.card-header') && !lower.includes('date') && !lower.startsWith('enter') && !lower.startsWith('select'))
       );
+
+      let newPlaceholder = placeholder;
 
       if (isSearch) {
         // Ensure consistent compact sizing (size="sm") for all search boxes globally
@@ -81,29 +87,24 @@ const AppProvidersWrapper = ({ children }) => {
           });
         }
 
-        if (lower.startsWith('search by')) {
-          return;
+        if (!lower.startsWith('search by') && lower !== 'search' && lower !== 'search...' && lower !== 'search…') {
+          if (lower.startsWith('search ')) {
+            newPlaceholder = 'Search by ' + placeholder.slice(7);
+          } else {
+            newPlaceholder = 'Search by ' + placeholder;
+          }
         }
+      }
 
-        if (lower === 'search' || lower === 'search...' || lower === 'search…') {
-          return;
-        }
+      const capitalized = capitalizeWords(newPlaceholder);
 
-        let newPlaceholder = placeholder;
-        if (lower.startsWith('search ')) {
-          newPlaceholder = 'Search by ' + placeholder.slice(7);
-        } else {
-          newPlaceholder = 'Search by ' + placeholder;
-        }
-
-        if (input.placeholder !== newPlaceholder) {
-          input.placeholder = newPlaceholder;
-        }
+      if (input.placeholder !== capitalized) {
+        input.placeholder = capitalized;
       }
     };
 
     const formatAll = () => {
-      document.querySelectorAll('input').forEach(formatSearchPlaceholder);
+      document.querySelectorAll('input, textarea').forEach(formatSearchPlaceholder);
     };
 
     formatAll();
@@ -114,13 +115,15 @@ const AppProvidersWrapper = ({ children }) => {
 
     observer.observe(document.body, {
       childList: true,
-      subtree: true
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['placeholder']
     });
 
     const handleMouseOver = (e) => {
       const target = e.target;
-      if (target && target.tagName === 'INPUT') {
-        const placeholder = target.getAttribute('placeholder');
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        const placeholder = target.placeholder;
         if (placeholder) {
           if (!target.title || target.dataset.isPlaceholderTitle === 'true' || target.title === placeholder) {
             target.title = placeholder;

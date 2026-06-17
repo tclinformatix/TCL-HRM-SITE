@@ -77,3 +77,11 @@
 @import 'pages/timeline';
 @import 'pages/custom-react';
 @import 'pages/requisition-summarizer';
+
+// Global overrides for placeholders
+input::placeholder,
+textarea::placeholder,
+.form-control::placeholder {
+  text-transform: capitalize !important;
+}
+
