@@ -291,4 +291,33 @@ export const voucherLineApi = {
     )
     return handleApiError(respo)
   },
+
+  /**
+   * Download the template for bulk uploading journal lines.
+   */
+  downloadTemplate: async (entryId) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/accounting/journal-entry/download-journal-line-template/?journal_entry_id=${entryId}`,
+      {
+        headers: getHeaders(),
+      },
+    )
+    if (response.ok) return await response.blob()
+    return handleApiError(response)
+  },
+
+  /**
+   * Bulk upload journal lines from an Excel file.
+   */
+  bulkUpload: async (formData) => {
+    const token = secureTokenManager.getToken('access_token')
+    const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/bulk-upload-journal-line/`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    })
+    return handleApiError(response)
+  },
 }

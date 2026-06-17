@@ -21,7 +21,7 @@ const JournalDetailsPage = () => {
 
   const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
     'voucher-management',
-    ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'override', 'export', 'submit', 'resubmit']
+    ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'override', 'export', 'submit', 'resubmit', 'bulk_upload']
   )
 
   const uiPermissions = useMemo(() => ({
@@ -37,6 +37,7 @@ const JournalDetailsPage = () => {
     canExport:         hasPermission('export'),
     canSubmit:         hasPermission('submit'),
     canResubmit:       hasPermission('resubmit'),
+    canBulkUpload:     hasPermission('bulk_upload'),
     isSuperUser,
   }), [hasPermission, isSuperUser])
 
