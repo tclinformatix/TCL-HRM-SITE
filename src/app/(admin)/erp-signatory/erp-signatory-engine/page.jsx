@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { usePagePermissions } from "@/hooks/usePermissions";
 import PageAccessGuard from "@/components/PageAccessGuard";
@@ -14,6 +14,7 @@ import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
 import SignatoryEngineFilters from "./components/SignatoryEngineFilters";
 import SignatoryEngineTableSection from "./components/SignatoryEngineTableSection";
 import { useSignatoryEngineTableConfig } from "./hooks/useSignatoryEngineTableConfig";
+import useOpt from "@/hooks/useOpt";
 import { showToast } from "@/utils/toast";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -50,6 +51,10 @@ const SignatoryEngine = () => {
     const [companies,      setCompanies]      = useState([]);
     const [contents,       setContents]       = useState([]);
     const [dataLoading,    setDataLoading]    = useState(false);
+    const [initLoading,    setInitLoading]    = useState(true);
+
+    const companyOptions = useOpt(companies, "id", "company_name");
+    const contentOptions = useOpt(contents, "id", "display_name");
 
     // Filters & Pagination state (derived from searchParams or default)
     const [companyFilter,  setCompanyFilter]  = useState(() => searchParams.get('company') || searchParams.get('company_id') || "");
@@ -86,31 +91,49 @@ const SignatoryEngine = () => {
         return () => clearTimeout(timer);
     }, [searchText]);
 
-    // ── Fetch utilities on mount ──────────────────────────────────────────────
-    const fetchUtils = async () => {
-        setDataLoading(true);
-        try {
-            const res = await signatoryEngineApi.getUtils();
-            if (res) {
-                const fetchedCompanies = res.companies || [];
-                setCompanies(fetchedCompanies);
-                setContents(res.contents || []);
-
-                // If no company filter selected yet, auto-select first company
-                if (!companyFilter && fetchedCompanies.length > 0) {
-                    setCompanyFilter(fetchedCompanies[0].id.toString());
-                }
-            }
-        } catch (error) {
-            showToast(`Failed to load signatory utilities. ${error.message}`, 'danger');
-        } finally {
-            setDataLoading(false);
-        }
-    };
-
+    // ── Fetch utilities on mount & Bootstrap ──────────────────────────────────
     useEffect(() => {
-        fetchUtils();
-    }, []);
+        (async () => {
+            try {
+                const res = await signatoryEngineApi.getUtils();
+                if (res) {
+                    const list = res.companies || [];
+                    setCompanies(list);
+                    setContents(res.contents || []);
+
+                    if (list.length > 0) {
+                        // URL as source of truth
+                        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+                        let targetCompanyId = urlCompanyId;
+
+                        if (!targetCompanyId || !list.some((c) => String(c.id) === String(targetCompanyId))) {
+                            targetCompanyId = list[0].id.toString();
+                        }
+
+                        setCompanyFilter(targetCompanyId);
+
+                        const initialSearch = searchParams.get('search') || "";
+                        const initialContentFilter = searchParams.get('content_type') || "";
+                        const initialPage = Number(searchParams.get('page')) || 1;
+                        const initialPageSize = Number(searchParams.get('page_size')) || 20;
+
+                        setContentFilter(initialContentFilter);
+                        setSearchText(initialSearch);
+                        setSearch(initialSearch);
+                        setCurrentPage(initialPage);
+                        setPageSize(initialPageSize);
+
+                        // Direct fetch
+                        await fetchDatas(targetCompanyId, initialPage, initialPageSize, initialSearch, initialContentFilter);
+                    }
+                }
+            } catch (error) {
+                showToast(`Failed to load signatory utilities. ${error.message}`, 'danger');
+            } finally {
+                setInitLoading(false);
+            }
+        })();
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Fetch engine records from API (backend data sourcing) ─────────────────
     const fetchDatas = async (companyId, page = 1, size = 20, query = "", cFilter = "") => {
@@ -151,21 +174,12 @@ const SignatoryEngine = () => {
     };
 
     // ── Effect to load data on filter / pagination changes ────────────────────
-    const isMounted = useRef(false);
-
     useEffect(() => {
-        if (!isMounted.current) {
-            isMounted.current = true;
-            if (companyFilter) {
-                fetchDatas(companyFilter, currentPage, pageSize, search, contentFilter);
-            }
-            return;
-        }
-
+        if (initLoading) return;
         if (!companyFilter) return;
 
         fetchDatas(companyFilter, currentPage, pageSize, search, contentFilter);
-    }, [companyFilter, currentPage, pageSize, search, contentFilter]);
+    }, [companyFilter, currentPage, pageSize, search, contentFilter, initLoading]);
 
     const fetchRecordDetails = async (id, companyId = null) => {
         try { 
@@ -285,10 +299,10 @@ const SignatoryEngine = () => {
 
                 {/* ── Filters Section ───────────────────────────────────── */}
                 <SignatoryEngineFilters
-                    companies={companies}
+                    companies={companyOptions}
                     companyFilter={companyFilter}
                     onCompanyChange={handleCompanySelection}
-                    contents={contents}
+                    contents={contentOptions}
                     contentFilter={contentFilter}
                     onContentChange={handleContentFilterChange}
                     canCreate={uiPermissions.canCreate}
@@ -314,6 +328,13 @@ const SignatoryEngine = () => {
                     onSearchChange={setSearchText}
                     columns={columns}
                     actions={actions}
+                    onRowClick={(record) => {
+                        if (uiPermissions.canView) {
+                            fetchRecordDetails(record.id, record.company);
+                            setModalMode("view");
+                            setShowModal(true);
+                        }
+                    }}
                 />
 
                 {/* Modal View for -> Create, Edit, View */}

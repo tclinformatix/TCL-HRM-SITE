@@ -17,6 +17,7 @@ const SignatoryEngineTableSection = ({
     onSearchChange = () => {},
     columns = [],
     actions = [],
+    onRowClick = null,
 }) => {
     return (
         <Card className="border">
@@ -46,6 +47,7 @@ const SignatoryEngineTableSection = ({
                     columns={columns}
                     actions={actions}
                     loading={dataLoading}
+                    onRowClick={onRowClick}
                     emptyText={
                         !companyFilter ?
                             `Select Company to load Data` :

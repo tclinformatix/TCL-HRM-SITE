@@ -32,8 +32,6 @@ const SignatoryEngineFilters = ({
                         value={companyFilter}
                         onChange={(e) => onCompanyChange(e.target.value)}
                         placeholder="Select Company"
-                        labelKey="company_name"
-                        valueKey="id"
                         showIcon={false}
                         className="h-100 w-100 d-flex flex-column"
                     />
@@ -45,8 +43,6 @@ const SignatoryEngineFilters = ({
                         value={contentFilter}
                         onChange={(e) => onContentChange(e.target.value)}
                         placeholder="All Content"
-                        labelKey="model_name"
-                        valueKey="id"
                         disabled={!companyFilter}
                         showIcon={false}
                         className="h-100 w-100 d-flex flex-column"

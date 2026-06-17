@@ -3,6 +3,7 @@ import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import useOpt from '@/hooks/useOpt';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -74,6 +75,10 @@ const SignatoryEngineModal = ({
     onSave,
     submitting,
 }) => {
+
+    // ── Mapped Options ────────────────────────────────────────────────────────
+    const companyOptions = useOpt(companies, "id", "company_name");
+    const contentOptions = useOpt(contents, "model_name", "model_name");
 
     // ── Form state ────────────────────────────────────────────────────────────
     const [formData,         setFormData]         = useState(EMPTY_FORM);
@@ -184,12 +189,10 @@ const SignatoryEngineModal = ({
                             <Form.Group className="mb-3">
                                 <UniversalSearchableDropdown
                                     label="Company"
-                                    options={companies}
+                                    options={companyOptions}
                                     value={formData.company}
                                     onChange={(e) => handleChange("company", e.target.value)}
                                     placeholder="Select Company"
-                                    labelKey="company_name"
-                                    valueKey="id"
                                     showIcon={false}
                                     isInvalid={!!validationErrors.company}
                                     disabled={isReadOnly || mode === "edit"} // company cannot be changed in edit mode
@@ -206,12 +209,10 @@ const SignatoryEngineModal = ({
                             <Form.Group className="mb-3">
                                 <UniversalSearchableDropdown
                                     label="Task Content Type"
-                                    options={contents}
+                                    options={contentOptions}
                                     value={formData.task_content_type}
                                     onChange={(e) => handleChange("task_content_type", e.target.value)}
                                     placeholder="Select Content Type"
-                                    labelKey="model_name"
-                                    valueKey="model_name"
                                     showIcon={false}
                                     isInvalid={!!validationErrors.task_content_type}
                                     disabled={isReadOnly}
