@@ -11,10 +11,7 @@ const STATUS_COLORS = {
   RECIEVED: 'primary',
 }
 
-const fmtDate = (v) =>
-  v
-    ? new Date(v).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' })
-    : '—'
+const fmtDate = (v) => (v ? new Date(v).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' }) : '—')
 
 export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
   const columns = useMemo(
@@ -33,29 +30,21 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
         render: (v, r) => (
           <span>
             <span className="fw-medium">{v || '—'}</span>
-            {r.project_short_name && (
-              <span className="d-block text-muted small">{r.project_short_name}</span>
-            )}
+            {r.project_short_name && <span className="d-block text-muted small">{r.project_short_name}</span>}
           </span>
         ),
       },
       {
         key: 'boq_title',
-        label: 'Bill Of Quotient Item',
+        label: 'BOQ Item',
         width: '150px',
         render: (v) => v || '—',
       },
       {
         key: 'budget_title',
-        label: 'Budget Item',
+        label: 'Budgeting Item',
         width: '150px',
         render: (v) => v || '—',
-      },
-      {
-        key: 'created_at',
-        label: 'Created On',
-        width: '100px',
-        render: (v) => <small className="text-muted">{fmtDate(v)}</small>,
       },
       {
         key: 'requisition_quantity',
@@ -73,27 +62,12 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
         },
       },
       {
-        key: 'line_item_count',
-        label: 'Items',
-        align: 'center',
-        width: '70px',
-        render: (v) => (
-          <Badge bg="light" text="dark" className="border">
-            {v ?? 0}
-          </Badge>
-        ),
-      },
-      {
         key: 'line_total',
-        label: 'Line Total',
+        label: 'Total',
         align: 'end',
         width: '110px',
         render: (v) => {
-          return (
-            <span className="text-dark font-monospace">
-              {formatAmount(v)}
-            </span>
-          )
+          return <span className="text-dark font-monospace">{formatAmount(v)}</span>
         },
       },
       {
@@ -103,21 +77,8 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
         render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v || '—'}</Badge>,
       },
     ],
-    []
+    [],
   )
 
-  const actions = useMemo(
-    () => [
-      {
-        key: 'view_details',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        onClick: (r) => onViewDetails?.(r),
-      },
-    ],
-    [onViewDetails]
-  )
-
-  return { columns, actions }
+  return { columns }
 }

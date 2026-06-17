@@ -384,13 +384,7 @@ const ItemRequisitionHistoryModal = ({
   }, [data, search])
 
   // ── Table Configuration Hook ───────────────────────────────────────────
-  const handleViewDetails = (record) => {
-    window.open(`/requisition-management/requisition-details/${record.id}`, '_blank')
-  }
-
-  const { columns, actions } = useItemRequisitionHistoryTableConfig({
-    onViewDetails: handleViewDetails,
-  })
+  const { columns } = useItemRequisitionHistoryTableConfig({})
 
   // ── Render ─────────────────────────────────────────────────────────────
   return (
@@ -577,12 +571,10 @@ const ItemRequisitionHistoryModal = ({
           <TableView
             data={filteredData}
             columns={columns}
-            actions={actions}
             loading={tableLoading}
             bordered
             emptyText="No requisitions found for this item."
             srStartsFrom={(pagination.currentPage - 1) * PAGE_SIZE}
-            onRowClick={handleViewDetails}
           />
           <style>{`
             .item-req-history-table td,
