@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { ASSET_GL_FIELDS } from '../../utils/moduleGLApi';
 
@@ -59,8 +60,8 @@ const AssetGLConfigModal = ({ show, config, accounts = [], onHide, onSave, submi
                 <Modal.Footer>
                     <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
                     <Button variant="primary" type="submit" disabled={submitting}>
-                        {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</>
-                            : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />Save</>}
+                        {submitting ? <><Spinner animation="border" size="sm" className="" />Saving…</>
+                            : <><IconifyIcon icon="solar:check-circle-broken" className="" />Save</>}
                     </Button>
                 </Modal.Footer>
             </Form>

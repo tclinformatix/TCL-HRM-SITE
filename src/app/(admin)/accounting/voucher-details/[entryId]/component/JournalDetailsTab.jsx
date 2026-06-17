@@ -390,7 +390,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
 
               {(entry.status === 'POSTED' || entry.status === 'Approved' || entry.status === 'APPROVED') && uiPermissions.canOverride && (
                 <Button variant="info" disabled={loading.action} onClick={() => setActiveModal('reverse')}>
-                  <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse
+                  <IconifyIcon icon="solar:restart-broken" className="" /> Reverse
                 </Button>
               )}
             </WorkflowActionPanel>
@@ -708,7 +708,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
             >
               {loading.bulkUpload ? (
                 <>
-                  <Spinner size="sm" className="me-1" /> Uploading…
+                  <Spinner size="sm" className="" /> Uploading…
                 </>
               ) : (
                 <>

@@ -265,8 +265,8 @@ const BoqModal = ({
                     <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
                     <AppButton variant="primary" type="submit" disabled={submitting || (!isLockedCreate && (projectsLoading || worksLoading))}>
                         {submitting
-                            ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Saving…</>
-                            : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />{isEdit ? 'Save Changes' : 'Create BOQ Header'}</>
+                            ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
+                            : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Create BOQ Header'}</>
                         }
                     </AppButton>
                 </Modal.Footer>

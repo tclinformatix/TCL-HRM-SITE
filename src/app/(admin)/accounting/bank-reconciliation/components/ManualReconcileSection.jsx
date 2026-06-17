@@ -239,7 +239,7 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
           <span className="text-muted small">{selected.size} of {selectable.length} selected</span>
           {can.update && (
             <Button variant="success" size="sm" onClick={reconcileSelected} disabled={busy || selected.size === 0}>
-              <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Reconcile Selected
+              <IconifyIcon icon="solar:check-circle-broken" className="" />Reconcile Selected
             </Button>
           )}
         </div>

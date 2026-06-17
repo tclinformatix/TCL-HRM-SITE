@@ -1480,7 +1480,7 @@ const AssetDetailsPage = () => {
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
                 <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset')}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
                   Back
                 </AppButton>
                 <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
@@ -1511,12 +1511,12 @@ const AssetDetailsPage = () => {
                       disabled={statusUpdateDisabled}>
                       {statusUpdating ? (
                         <>
-                          <Spinner animation="border" size="sm" className="me-1" />
+                          <Spinner animation="border" size="sm" className="" />
                           Updating...
                         </>
                       ) : (
                         <>
-                          <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                          <IconifyIcon icon="solar:restart-broken" className="" />
                           Change Status
                         </>
                       )}
@@ -1526,7 +1526,7 @@ const AssetDetailsPage = () => {
 
                 {can.update && !editMode && (
                   <AppButton variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    <IconifyIcon icon="solar:pen-2-broken" className="" />
                     Update Asset
                   </AppButton>
                 )}
@@ -1544,12 +1544,12 @@ const AssetDetailsPage = () => {
                       disabled={updatingAsset || updateDisabled}>
                       {updatingAsset ? (
                         <>
-                          <Spinner animation="border" size="sm" className="me-1" />
+                          <Spinner animation="border" size="sm" className="" />
                           Updating...
                         </>
                       ) : (
                         <>
-                          <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                          <IconifyIcon icon="solar:diskette-broken" className="" />
                           Save
                         </>
                       )}
@@ -1559,7 +1559,7 @@ const AssetDetailsPage = () => {
                 {!editMode && (
                   <Dropdown align="end">
                     <Dropdown.Toggle variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap arrow-none">
-                      <IconifyIcon icon="solar:history-broken" className="me-1" />
+                      <IconifyIcon icon="solar:history-broken" className="" />
                       View History
                     </Dropdown.Toggle>
 
@@ -1681,7 +1681,7 @@ const AssetDetailsPage = () => {
                   {error && !asset ? (
                     <div className="text-center py-4">
                       <AppButton variant="primary" onClick={loadAsset}>
-                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                        <IconifyIcon icon="solar:refresh-broken" className="" />
                         Retry
                       </AppButton>
                     </div>
@@ -1810,7 +1810,7 @@ const AssetDetailsPage = () => {
                   <h6 className="mb-0">Asset Work Logs</h6>
                   {workLogCan.create && (
                     <AppButton variant="primary" size="sm" onClick={handleOpenCreateModal}>
-                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      <IconifyIcon icon="solar:add-circle-broken" className="" />
                       Create Work Log
                     </AppButton>
                   )}
@@ -1859,7 +1859,7 @@ const AssetDetailsPage = () => {
                   <h6 className="mb-0">Meter Readings</h6>
                   {meterCan.create && (
                     <AppButton variant="primary" size="sm" onClick={handleOpenMeterCreateModal}>
-                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      <IconifyIcon icon="solar:add-circle-broken" className="" />
                       Create Reading
                     </AppButton>
                   )}
@@ -1908,7 +1908,7 @@ const AssetDetailsPage = () => {
                   <h6 className="mb-0">Fuel Logs</h6>
                   {fuelCan.create && (
                     <AppButton variant="primary" size="sm" onClick={handleOpenFuelCreateModal}>
-                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      <IconifyIcon icon="solar:add-circle-broken" className="" />
                       Create Fuel Log
                     </AppButton>
                   )}
@@ -1957,7 +1957,7 @@ const AssetDetailsPage = () => {
                   <h6 className="mb-0">Maintenance Plans</h6>
                   {maintCan.create && (
                     <AppButton variant="primary" size="sm" onClick={handleOpenMaintCreateModal}>
-                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      <IconifyIcon icon="solar:add-circle-broken" className="" />
                       Create Plan
                     </AppButton>
                   )}

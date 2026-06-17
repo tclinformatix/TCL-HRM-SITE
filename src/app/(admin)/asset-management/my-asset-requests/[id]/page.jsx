@@ -369,7 +369,7 @@ const AssetRequestDetailsPage = () => {
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
                 <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/my-asset-requests')}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
                   Back
                 </AppButton>
                 <div>
@@ -385,31 +385,31 @@ const AssetRequestDetailsPage = () => {
                   <>
                     {canSubmit && (
                       <AppButton variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" disabled={actionLoading} onClick={handleSubmit}>
-                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                        <IconifyIcon icon="solar:check-circle-broken" className="" />
                         {actionLoading ? 'Submitting...' : 'Submit'}
                       </AppButton>
                     )}
                     {canResubmit && (
                       <AppButton variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" disabled={actionLoading} onClick={handleResubmit}>
-                        <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                        <IconifyIcon icon="solar:restart-broken" className="" />
                         {actionLoading ? 'Resubmitting...' : 'Resubmit'}
                       </AppButton>
                     )}
                     {canEdit && (
                       <AppButton variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                        <IconifyIcon icon="solar:pen-2-broken" className="" />
                         Edit Request
                       </AppButton>
                     )}
                     {can.delete && request?.status?.toUpperCase() === 'DRAFT' && (
                       <AppButton variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={deleteModal.show}>
-                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="" />
                         Delete Request
                       </AppButton>
                     )}
                     {request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' && canCreateReturn && (
                       <AppButton variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={returnModal.show}>
-                        <IconifyIcon icon="solar:undo-left-round-broken" className="me-1" />
+                        <IconifyIcon icon="solar:undo-left-round-broken" className="" />
                         Return Asset
                       </AppButton>
                     )}
@@ -433,9 +433,9 @@ const AssetRequestDetailsPage = () => {
                       onClick={handleUpdate}
                       disabled={updating}>
                       {updating ? (
-                        <Spinner animation="border" size="sm" className="me-1" />
+                        <Spinner animation="border" size="sm" className="" />
                       ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                        <IconifyIcon icon="solar:diskette-broken" className="" />
                       )}
                       Save Changes
                     </AppButton>
@@ -703,7 +703,7 @@ const AssetRequestDetailsPage = () => {
                             size="sm"
                             className="p-0 text-decoration-none text-danger d-inline-flex align-items-center"
                             onClick={returnModal.show}>
-                            <IconifyIcon icon="solar:undo-left-round-broken" className="me-1" />
+                            <IconifyIcon icon="solar:undo-left-round-broken" className="" />
                             Return Asset
                           </AppButton>
                         )}

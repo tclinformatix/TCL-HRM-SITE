@@ -69,7 +69,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
               disabled={actionLoading}
               onClick={() => onAction('approve', emp.pk)}
               style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-              <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+              <IconifyIcon icon="solar:check-circle-broken" className="" />
               Approve
             </AppButton>
           )}
@@ -81,7 +81,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
               disabled={actionLoading}
               onClick={() => onAction('reject', emp.pk)}
               style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-              <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+              <IconifyIcon icon="solar:close-circle-broken" className="" />
               Reject
             </AppButton>
           )}
@@ -96,7 +96,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
                   disabled={actionLoading}
                   onClick={() => onAction('overrideApprove', null)}
                   style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                  <IconifyIcon icon="solar:check-circle-broken" className="" />
                   Override Approve
                 </AppButton>
               )}
@@ -107,7 +107,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
                   disabled={actionLoading}
                   onClick={() => onAction('overrideReject', null)}
                   style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                  <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                  <IconifyIcon icon="solar:close-circle-broken" className="" />
                   Override Reject
                 </AppButton>
               )}

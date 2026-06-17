@@ -176,12 +176,12 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCateg
             <AppButton variant="primary" type="submit" disabled={loading || submitting || (isCreate && !formData.category)}>
               {submitting ? (
                 <>
-                  <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                  <IconifyIcon icon="solar:refresh-broken" className="" />
                   Saving...
                 </>
               ) : (
                 <>
-                  <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                  <IconifyIcon icon="solar:diskette-broken" className="" />
                   {mode === 'edit' ? 'Save Changes' : 'Create'}
                 </>
               )}

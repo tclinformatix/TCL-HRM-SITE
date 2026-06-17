@@ -53,7 +53,7 @@ const EFTFilterSection = ({
               onClick={onGenerateClick}
               className="d-inline-flex align-items-center gap-1"
             >
-              <IconifyIcon icon="solar:plus-broken" className="me-1" /> Generate EFT File
+              <IconifyIcon icon="solar:plus-broken" className="" /> Generate EFT File
             </AppButton>
           )}
           <AppButton
@@ -63,7 +63,7 @@ const EFTFilterSection = ({
             onClick={onClearClick}
             className="d-inline-flex align-items-center gap-1"
           >
-            <IconifyIcon icon="solar:restart-broken" className="me-1" /> Clear
+            <IconifyIcon icon="solar:restart-broken" className="" /> Clear
           </AppButton>
           <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={onHistoryClick} />
         </Col>

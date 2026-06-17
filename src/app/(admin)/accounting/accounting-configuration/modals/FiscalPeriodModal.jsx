@@ -347,12 +347,12 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, onHide, onSa
                         >
                             {submitting ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" size="sm" className="" />
                                     {mode === 'create' ? 'Creating...' : 'Updating...'}
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:check-circle-broken" className="" />
                                     {mode === 'create' ? 'Create Period' : 'Update Period'}
                                 </>
                             )}

@@ -249,7 +249,7 @@ const AssetMeterReadingDetailsPage = () => {
                   variant="outline-secondary"
                   size="sm"
                   onClick={() => router.push(`/asset-management/asset-meter-reading?company=${companyQueryId}`)}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
                   Back
                 </AppButton>
                 <h5 className="mb-0">
@@ -260,14 +260,14 @@ const AssetMeterReadingDetailsPage = () => {
               <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {can.update && !editMode && (
                   <AppButton variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    <IconifyIcon icon="solar:pen-2-broken" className="" />
                     Update Meter Reading
                   </AppButton>
                 )}
 
                 {can.delete && !editMode && reading?.can_delete === true && (
                   <AppButton variant="danger" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleDeleteClick}>
-                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="" />
                     Delete
                   </AppButton>
                 )}
@@ -285,12 +285,12 @@ const AssetMeterReadingDetailsPage = () => {
                       disabled={updating}>
                       {updating ? (
                         <>
-                          <Spinner animation="border" size="sm" className="me-1" />
+                          <Spinner animation="border" size="sm" className="" />
                           Saving...
                         </>
                       ) : (
                         <>
-                          <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                          <IconifyIcon icon="solar:diskette-broken" className="" />
                           Save
                         </>
                       )}

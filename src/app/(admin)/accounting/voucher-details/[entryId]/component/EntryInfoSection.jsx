@@ -126,7 +126,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                         </span>
                         {canEdit && (
                             <Button variant="soft-warning" size="sm" onClick={startEditing}>
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" /> Edit
+                                <IconifyIcon icon="solar:pen-2-broken" className="" /> Edit
                             </Button>
                         )}
                     </div>
@@ -277,12 +277,12 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
 
                         <Col xs={12} className="d-flex justify-content-end gap-2 mt-1">
                             <Button variant="outline-secondary" size="sm" type="button" onClick={cancelEditing} disabled={busy}>
-                                <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Cancel
+                                <IconifyIcon icon="solar:close-circle-broken" className="" /> Cancel
                             </Button>
                             <Button variant="primary" size="sm" type="submit" disabled={busy}>
                                 {submitting
-                                    ? <><Spinner size="sm" animation="border" className="me-1" /> Saving…</>
-                                    : <><IconifyIcon icon="solar:diskette-broken" className="me-1" /> Save Changes</>
+                                    ? <><Spinner size="sm" animation="border" className="" /> Saving…</>
+                                    : <><IconifyIcon icon="solar:diskette-broken" className="" /> Save Changes</>
                                 }
                             </Button>
                         </Col>

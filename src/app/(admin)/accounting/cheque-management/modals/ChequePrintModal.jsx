@@ -128,7 +128,7 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
       <Modal.Footer>
         <AppButton variant="outline-secondary" onClick={onHide} disabled={printing}>Close</AppButton>
         <AppButton variant="primary" onClick={doPrint} disabled={printing || alreadyPrinted || !preview}>
-          {printing ? <><Spinner animation="border" size="sm" className="me-1" />Printing…</> : <><IconifyIcon icon="solar:printer-broken" className="me-1" />Print</>}
+          {printing ? <><Spinner animation="border" size="sm" className="" />Printing…</> : <><IconifyIcon icon="solar:printer-broken" className="" />Print</>}
         </AppButton>
       </Modal.Footer>
     </Modal>

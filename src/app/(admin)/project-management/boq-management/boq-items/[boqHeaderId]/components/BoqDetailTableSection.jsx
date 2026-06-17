@@ -42,7 +42,7 @@ const BoqDetailTableSection = ({
                         <div className="d-flex gap-2">
                             {canCreate && (
                                 <AppButton variant="primary" size="sm" onClick={onCreateClick} disabled={itemLoading}>
-                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add BOQ Item
+                                    <IconifyIcon icon="solar:add-circle-broken" className="" /> Add BOQ Item
                                 </AppButton>
                             )}
                             <ModelHistoryButton

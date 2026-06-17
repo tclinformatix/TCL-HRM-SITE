@@ -237,12 +237,12 @@ const BoqItemModal = ({
           <AppButton variant="primary" type="submit" disabled={submitting}>
             {submitting ? (
               <>
-                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                <IconifyIcon icon="solar:refresh-broken" className="" />
                 Saving…
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                <IconifyIcon icon="solar:diskette-broken" className="" />
                 {isEdit ? 'Save Changes' : 'Add Item'}
               </>
             )}

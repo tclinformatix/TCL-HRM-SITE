@@ -91,7 +91,7 @@ const VoucherTypeTableSection = ({
                                 style={{ height: 38 }}
                                 className="d-inline-flex align-items-center"
                             >
-                                <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
+                                <IconifyIcon icon="solar:restart-broken" className="" /> Reset
                             </Button>
                             <ModelHistoryButton
                                 show={uiPermissions.canAuditViewModel}

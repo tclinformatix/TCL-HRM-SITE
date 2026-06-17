@@ -228,7 +228,7 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
           <AppButton type="submit" variant="primary" disabled={submitting || loadingOptions}>
             {submitting ? (
               <>
-                <Spinner size="sm" className="me-1" />
+                <Spinner size="sm" className="" />
                 Saving…
               </>
             ) : (

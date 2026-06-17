@@ -265,12 +265,12 @@ const FiscalYearModal = ({ show, mode, fiscalYear, companyId, onHide, onSave, su
                         >
                             {submitting ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" size="sm" className="" />
                                     {mode === 'create' ? 'Creating...' : 'Updating...'}
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:check-circle-broken" className="" />
                                     {mode === 'create' ? 'Create Fiscal Year' : 'Update Fiscal Year'}
                                 </>
                             )}

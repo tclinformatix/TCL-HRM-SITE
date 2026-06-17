@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { Button, Form } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 export const useDailySiteTableConfig = ({

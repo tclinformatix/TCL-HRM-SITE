@@ -145,7 +145,7 @@ const DepositSlipChequesModal = ({ slip, companyId, autoSelectChequeId, onHide, 
       <Modal.Footer>
         <AppButton variant="outline-secondary" onClick={onHide} disabled={busy}>Cancel</AppButton>
         <AppButton variant="primary" onClick={save} disabled={busy || chosen.length === 0}>
-          {busy ? <><Spinner animation="border" size="sm" className="me-1" />Adding…</> : `Add ${chosen.length || ''} cheque(s)`}
+          {busy ? <><Spinner animation="border" size="sm" className="" />Adding…</> : `Add ${chosen.length || ''} cheque(s)`}
         </AppButton>
       </Modal.Footer>
     </Modal>

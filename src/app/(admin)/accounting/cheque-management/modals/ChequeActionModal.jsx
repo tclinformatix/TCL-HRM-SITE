@@ -104,7 +104,7 @@ const ChequeActionModal = ({ action, onHide, onDone, showAlert }) => {
         <Modal.Footer>
           <AppButton variant="outline-secondary" onClick={onHide} disabled={busy}>Cancel</AppButton>
           <AppButton variant="primary" type="submit" disabled={busy}>
-            {busy ? <><Spinner animation="border" size="sm" className="me-1" />Working…</> : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />Confirm {label}</>}
+            {busy ? <><Spinner animation="border" size="sm" className="" />Working…</> : <><IconifyIcon icon="solar:check-circle-broken" className="" />Confirm {label}</>}
           </AppButton>
         </Modal.Footer>
       </Form>

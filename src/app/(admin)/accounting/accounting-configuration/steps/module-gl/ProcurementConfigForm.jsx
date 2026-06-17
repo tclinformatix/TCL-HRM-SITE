@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Form, Row, Col, Button, Spinner, Alert } from 'react-bootstrap';
+import { Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { procurementConfigApi } from '../../utils/moduleGLApi';
 
@@ -97,8 +98,8 @@ const ProcurementConfigForm = ({ uiPermissions, showAlert, accounts = [], journa
             {error && <Alert variant="danger">{error}</Alert>}
             {!readOnly && (
                 <Button type="submit" variant="primary" disabled={saving}>
-                    {saving ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</>
-                        : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />{config ? 'Update' : 'Save'} Configuration</>}
+                    {saving ? <><Spinner animation="border" size="sm" className="" />Saving…</>
+                        : <><IconifyIcon icon="solar:check-circle-broken" className="" />{config ? 'Update' : 'Save'} Configuration</>}
                 </Button>
             )}
         </Form>

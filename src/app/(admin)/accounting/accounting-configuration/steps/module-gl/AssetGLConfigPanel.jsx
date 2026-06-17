@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Button, Alert } from 'react-bootstrap';
+import Button from '@/components/AppButton';
+import { Alert } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DataTablePanel from '../../shared/DataTablePanel';
 import AssetGLConfigModal from './AssetGLConfigModal';

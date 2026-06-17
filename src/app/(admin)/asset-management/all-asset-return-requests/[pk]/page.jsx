@@ -124,7 +124,7 @@ const AssetReturnRequestDetailsPage = () => {
                   size="sm"
                   onClick={() => router.push(`/asset-management/all-asset-return-requests${companyId ? `?company=${companyId}` : ''}`)}
                 >
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
                   Back to List
                 </AppButton>
                 <h5 className="mb-0">Return Request Details</h5>
@@ -222,7 +222,7 @@ const AssetReturnRequestDetailsPage = () => {
                 </CardBody>
                 <CardHeader className="py-2 border-top border-bottom-0">
                   <AppButton variant="link" size="sm" className="p-0 text-decoration-none" onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
+                    <IconifyIcon icon="solar:history-broken" className="" />
                     View History
                   </AppButton>
                 </CardHeader>

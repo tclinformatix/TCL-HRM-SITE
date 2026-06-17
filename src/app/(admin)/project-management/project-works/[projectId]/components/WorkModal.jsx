@@ -210,8 +210,8 @@ const WorkModal = ({
                         disabled={submitting || !formData.project_work_name.trim()}
                     >
                         {submitting
-                            ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Saving…</>
-                            : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />{isEdit ? 'Save Changes' : 'Add Work'}</>
+                            ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
+                            : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Add Work'}</>
                         }
                     </AppButton>
                 </Modal.Footer>

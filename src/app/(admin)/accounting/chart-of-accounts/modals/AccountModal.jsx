@@ -367,7 +367,7 @@ const AccountModal = ({
                                 )}
                                 {mode === 'edit' && !uiPermissions.canEditAccountCode && (
                                     <Form.Text className="text-warning">
-                                        <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="me-1" />
+                                        <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="" />
                                         You don&apos;t have permission to edit account code
                                     </Form.Text>
                                 )}
@@ -433,7 +433,7 @@ const AccountModal = ({
                                 )}
                                 {mode === 'edit' && (
                                     <Form.Text className="text-warning">
-                                        <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="me-1" />
+                                        <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="" />
                                         You don&apos;t have permission to edit account type
                                     </Form.Text>
                                 )}
@@ -545,7 +545,7 @@ const AccountModal = ({
                                     )}
                                     {loadingEntityIds && (
                                         <Form.Text className="text-muted">
-                                            <Spinner animation="border" size="sm" className="me-1" />
+                                            <Spinner animation="border" size="sm" className="" />
                                             Loading...
                                         </Form.Text>
                                     )}
@@ -651,12 +651,12 @@ const AccountModal = ({
                         >
                             {submitting ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" size="sm" className="" />
                                     {mode === 'create' ? 'Creating...' : 'Updating...'}
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:check-circle-broken" className="" />
                                     {mode === 'create' ? 'Create Account' : 'Update Account'}
                                 </>
                             )}

@@ -59,7 +59,7 @@ const DeleteConfirmModal = ({
                         </>
                     ) : (
                         <>
-                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="" />
                             Delete
                         </>
                     )}

@@ -106,7 +106,7 @@ const SubLedgerPolicyModal = ({ show, mode, policy, accounts = [], onHide, onSav
                                     <Form.Check
                                         type="checkbox"
                                         id={`flag-${f.key}`}
-                                        label={<span><IconifyIcon icon={f.icon} className="me-1 text-muted" />{f.label}</span>}
+                                        label={<span><IconifyIcon icon={f.icon} className="text-muted" />{f.label}</span>}
                                         checked={formData[f.key]}
                                         onChange={(e) => change(f.key, e.target.checked)}
                                     />
@@ -129,9 +129,9 @@ const SubLedgerPolicyModal = ({ show, mode, policy, accounts = [], onHide, onSav
                     <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
                     <AppButton variant="primary" type="submit" disabled={submitting}>
                         {submitting ? (
-                            <><Spinner animation="border" size="sm" className="me-1" />Saving…</>
+                            <><Spinner animation="border" size="sm" className="" />Saving…</>
                         ) : (
-                            <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />{mode === 'create' ? 'Create' : 'Update'}</>
+                            <><IconifyIcon icon="solar:check-circle-broken" className="" />{mode === 'create' ? 'Create' : 'Update'}</>
                         )}
                     </AppButton>
                 </Modal.Footer>

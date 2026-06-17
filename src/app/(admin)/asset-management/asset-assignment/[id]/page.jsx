@@ -235,7 +235,7 @@ const AssetAssignmentDetailsPage = () => {
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <div className="d-flex align-items-center gap-2">
                 <AppButton variant="outline-secondary" size="sm" onClick={handleBack}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
                   Back
                 </AppButton>
                 <h5 className="mb-0">Assignment #{toText(resolveAssignmentId(detail))}</h5>
@@ -244,7 +244,7 @@ const AssetAssignmentDetailsPage = () => {
               <div className="d-flex align-items-center gap-2">
                 {can.update && !editMode && detail?.can_edit && (
                   <AppButton variant="warning" size="sm" onClick={() => setEditMode(true)}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    <IconifyIcon icon="solar:pen-2-broken" className="" />
                     Edit Assignment
                   </AppButton>
                 )}
@@ -255,9 +255,9 @@ const AssetAssignmentDetailsPage = () => {
                     </AppButton>
                     <AppButton variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
                       {savingEdit ? (
-                        <Spinner animation="border" size="sm" className="me-1" />
+                        <Spinner animation="border" size="sm" className="" />
                       ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                        <IconifyIcon icon="solar:diskette-broken" className="" />
                       )}
                       Save
                     </AppButton>

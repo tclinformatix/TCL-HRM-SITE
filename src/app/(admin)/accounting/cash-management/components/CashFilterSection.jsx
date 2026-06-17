@@ -40,7 +40,7 @@ const CashFilterSection = ({
               onClick={onRestrictClick}
               className="d-inline-flex align-items-center gap-1"
             >
-              <IconifyIcon icon="solar:lock-keyhole-broken" className="me-1" /> Restrict Cash
+              <IconifyIcon icon="solar:lock-keyhole-broken" className="" /> Restrict Cash
             </AppButton>
           )}
           <AppButton
@@ -50,7 +50,7 @@ const CashFilterSection = ({
             onClick={onClearClick}
             className="d-inline-flex align-items-center gap-1"
           >
-            <IconifyIcon icon="solar:restart-broken" className="me-1" /> Clear
+            <IconifyIcon icon="solar:restart-broken" className="" /> Clear
           </AppButton>
           <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={onHistoryClick} />
         </Col>

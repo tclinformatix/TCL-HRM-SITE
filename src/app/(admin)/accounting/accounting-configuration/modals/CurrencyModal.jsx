@@ -248,12 +248,12 @@ const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting, error
                         >
                             {submitting ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" size="sm" className="" />
                                     {mode === 'create' ? 'Creating...' : 'Updating...'}
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:check-circle-broken" className="" />
                                     {mode === 'create' ? 'Create Currency' : 'Update Currency'}
                                 </>
                             )}

@@ -267,7 +267,7 @@ const AssetSubCategorySignatoryModal = ({
                           {formData.signatory_employee_ids.length > 0 && (
                             <>
                               <div className="text-muted small px-1 mb-2 fw-semibold">
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
+                                <IconifyIcon icon="solar:check-circle-broken" className="text-success" />
                                 Selected ({formData.signatory_employee_ids.length})
                               </div>
                               {filteredEmployees
@@ -308,12 +308,12 @@ const AssetSubCategorySignatoryModal = ({
           <AppButton type="submit" variant="primary" disabled={submitting || employeesLoading || !companyId || !categoryId || !subCategoryId}>
             {submitting ? (
               <>
-                <Spinner animation="border" size="sm" className="me-1" />
+                <Spinner animation="border" size="sm" className="" />
                 Creating...
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                <IconifyIcon icon="solar:diskette-broken" className="" />
                 Create Layer
               </>
             )}

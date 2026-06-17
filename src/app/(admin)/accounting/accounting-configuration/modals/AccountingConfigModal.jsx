@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert, Accordion } from 'react-bootstrap';
+import { Modal, Form, Row, Col, Spinner, Alert, Accordion } from 'react-bootstrap';
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { currencyApi, accountingUtilityApi } from '../utils/accountingConfigApi';
 
@@ -512,12 +513,12 @@ const AccountingConfigModal = ({
                         >
                             {submitting ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" size="sm" className="" />
                                     {mode === 'create' ? 'Creating...' : 'Updating...'}
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:check-circle-broken" className="" />
                                     {mode === 'create' ? 'Create Configuration' : 'Update Configuration'}
                                 </>
                             )}

@@ -546,14 +546,14 @@ const ChartOfAccountsPage = () => {
                                                     variant={viewMode === 'tree' ? 'primary' : 'outline-primary'}
                                                     onClick={() => handleViewModeChange('tree')}
                                                 >
-                                                    <IconifyIcon icon="solar:sidebar-code-broken" className="me-1" />
+                                                    <IconifyIcon icon="solar:sidebar-code-broken" className="" />
                                                     Tree View
                                                 </Button>
                                                 <Button
                                                     variant={viewMode === 'list' ? 'primary' : 'outline-primary'}
                                                     onClick={() => handleViewModeChange('list')}
                                                 >
-                                                    <IconifyIcon icon="solar:list-broken" className="me-1" />
+                                                    <IconifyIcon icon="solar:list-broken" className="" />
                                                     List View
                                                 </Button>
                                             </>
@@ -700,7 +700,7 @@ const ChartOfAccountsPage = () => {
                                                                             onClick={() => handleShowModal('create', null, null, 'MOTHER_COA')}
                                                                             title="Add Root Account to Mother COA"
                                                                         >
-                                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                                            <IconifyIcon icon="solar:add-circle-broken" className="" />
                                                                             Add Account
                                                                         </Button>
                                                                     )}
@@ -807,7 +807,7 @@ const ChartOfAccountsPage = () => {
                                                                                             }}
                                                                                             title={`Add Root Account to ${entityLabel}`}
                                                                                         >
-                                                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                                                            <IconifyIcon icon="solar:add-circle-broken" className="" />
                                                                                             Add Account
                                                                                         </Button>
                                                                                     )}

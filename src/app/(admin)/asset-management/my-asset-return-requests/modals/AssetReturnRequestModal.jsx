@@ -272,11 +272,11 @@ const AssetReturnRequestModal = ({
           <AppButton variant="primary" type="submit" disabled={submitting}>
             {submitting ? (
               <>
-                <IconifyIcon icon="solar:refresh-broken" className="me-1" /> Submitting...
+                <IconifyIcon icon="solar:refresh-broken" className="" /> Submitting...
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:diskette-broken" className="me-1" /> Submit Request
+                <IconifyIcon icon="solar:diskette-broken" className="" /> Submit Request
               </>
             )}
           </AppButton>

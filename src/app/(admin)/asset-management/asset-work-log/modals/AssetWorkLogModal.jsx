@@ -346,7 +346,7 @@ const AssetWorkLogModal = ({
                       variant="link"
                       className="p-0 fs-12 text-primary text-decoration-none fw-semibold"
                       onClick={() => onTriggerCreateMeterReading(selectedAsset)}>
-                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      <IconifyIcon icon="solar:add-circle-broken" className="" />
                       Add New
                     </AppButton>
                   )}
@@ -393,7 +393,7 @@ const AssetWorkLogModal = ({
                       variant="link"
                       className="p-0 fs-12 text-primary text-decoration-none fw-semibold"
                       onClick={() => onTriggerCreateFuelLog(selectedAsset)}>
-                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                      <IconifyIcon icon="solar:add-circle-broken" className="" />
                       Add New
                     </AppButton>
                   )}
@@ -601,7 +601,7 @@ const AssetWorkLogModal = ({
           <AppButton variant="primary" type="submit" disabled={isSubmitDisabled}>
             {submitting ? (
               <>
-                <Spinner animation="border" size="sm" className="me-1" />
+                <Spinner animation="border" size="sm" className="" />
                 Saving...
               </>
             ) : (

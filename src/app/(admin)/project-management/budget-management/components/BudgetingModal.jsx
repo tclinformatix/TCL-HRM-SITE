@@ -293,8 +293,8 @@ const BudgetingModal = ({
                         disabled={submitting || projLoading || boqHdrLoading || boqItemLoading}
                     >
                         {submitting
-                            ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Saving…</>
-                            : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />{isEdit ? 'Save Changes' : 'Create Budgeting Header'}</>
+                            ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
+                            : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Create Budgeting Header'}</>
                         }
                     </AppButton>
                 </Modal.Footer>

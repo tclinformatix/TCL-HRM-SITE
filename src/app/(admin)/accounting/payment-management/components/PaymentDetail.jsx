@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Table } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { Row, Col, Card, CardBody, CardHeader, Badge, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -72,7 +73,7 @@ const PaymentDetail = ({ paymentId, uiPermissions, showAlert, onBack }) => {
       <div className="d-flex justify-content-between align-items-center mb-3">
         <div className="d-flex align-items-center gap-2">
           <Button variant="soft-secondary" size="sm" onClick={onBack}>
-            <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
+            <IconifyIcon icon="solar:arrow-left-broken" className="" /> Back
           </Button>
           <h5 className="mb-0">{payment.payment_no}</h5>
           <Badge bg={STATUS_COLORS[payment.status] || 'secondary'}>{payment.status_display || payment.status}</Badge>
@@ -80,7 +81,7 @@ const PaymentDetail = ({ paymentId, uiPermissions, showAlert, onBack }) => {
         <div className="d-flex gap-1 flex-wrap">
           {acts.map((a) => (
             <Button key={a.key} variant={a.variant} size="sm" disabled={busy} onClick={() => handleAction(a)}>
-              <IconifyIcon icon={a.icon} className="me-1" />{a.label}
+              <IconifyIcon icon={a.icon} className="" />{a.label}
             </Button>
           ))}
         </div>

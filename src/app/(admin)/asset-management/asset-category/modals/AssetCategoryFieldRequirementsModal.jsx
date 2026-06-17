@@ -401,7 +401,7 @@ const AssetCategoryFieldRequirementsModal = ({
                           />
                           {isDuplicate && (
                             <small className="d-block text-warning mt-1">
-                              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                              <IconifyIcon icon="solar:info-circle-broken" className="" />
                               Duplicate field
                             </small>
                           )}

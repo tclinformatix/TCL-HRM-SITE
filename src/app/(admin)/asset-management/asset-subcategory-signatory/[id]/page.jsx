@@ -304,7 +304,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <div className="d-flex align-items-center gap-2">
                 <AppButton variant="outline-secondary" size="sm" onClick={handleBack}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
                   Back
                 </AppButton>
                 <h5 className="mb-0">{toText(detail?.name)}</h5>
@@ -313,7 +313,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
               <div className="d-flex align-items-center gap-2">
                 {can.update && !editMode && (
                   <AppButton variant="warning" size="sm" onClick={handleStartEdit}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    <IconifyIcon icon="solar:pen-2-broken" className="" />
                     Edit Layer
                   </AppButton>
                 )}
@@ -324,9 +324,9 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                     </AppButton>
                     <AppButton variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
                       {savingEdit ? (
-                        <Spinner animation="border" size="sm" className="me-1" />
+                        <Spinner animation="border" size="sm" className="" />
                       ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                        <IconifyIcon icon="solar:diskette-broken" className="" />
                       )}
                       Save
                     </AppButton>
@@ -427,7 +427,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                                     {editForm.signatory_employee_ids.length > 0 && (
                                       <>
                                         <div className="text-muted small px-1 mb-2 fw-semibold">
-                                          <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
+                                          <IconifyIcon icon="solar:check-circle-broken" className="text-success" />
                                           Selected ({editForm.signatory_employee_ids.length})
                                         </div>
                                         {filteredEmployees

@@ -333,12 +333,12 @@ const ProjectTypeModal = ({
                         >
                             {submitting ? (
                                 <>
-                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:refresh-broken" className="" />
                                     Saving…
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:diskette-broken" className="" />
                                     {mode === 'create' ? 'Create Project Type' : 'Save Changes'}
                                 </>
                             )}

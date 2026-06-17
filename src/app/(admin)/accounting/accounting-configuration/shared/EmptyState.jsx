@@ -17,7 +17,7 @@ const EmptyState = ({
         {subtitle && <p className="text-muted mb-3">{subtitle}</p>}
         {actionLabel && onAction && (
             <AppButton variant="primary" onClick={onAction}>
-                <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                <IconifyIcon icon="solar:plus-broken" className="" />
                 {actionLabel}
             </AppButton>
         )}

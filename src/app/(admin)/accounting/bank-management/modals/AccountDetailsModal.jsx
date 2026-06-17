@@ -131,7 +131,7 @@ const AccountDetailsModal = ({ show, account, onHide, showAlert }) => {
             Opening is the carried-forward balance before the date; closing includes that date&apos;s postings. Figures cover POSTED entries only.
           </small>
           <AppButton variant="soft-primary" size="sm" onClick={openLedger} disabled={!hasTagged} className="flex-shrink-0 ms-2">
-            <IconifyIcon icon="solar:book-broken" className="me-1" /> View Ledger
+            <IconifyIcon icon="solar:book-broken" className="" /> View Ledger
           </AppButton>
         </div>
 

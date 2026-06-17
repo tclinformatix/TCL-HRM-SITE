@@ -140,7 +140,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
                     setShowModal(true)
                   }}
                   className="d-inline-flex align-items-center gap-1">
-                  <IconifyIcon icon="solar:plus-broken" className="me-1" /> Add Cheque Book
+                  <IconifyIcon icon="solar:plus-broken" className="" /> Add Cheque Book
                 </AppButton>
               )}
               <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={() => setShowModelHistory(true)} />
@@ -254,7 +254,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
           <AppButton variant="danger" onClick={confirmClose} disabled={busy}>
             {busy ? (
               <>
-                <Spinner animation="border" size="sm" className="me-1" />
+                <Spinner animation="border" size="sm" className="" />
                 Closing…
               </>
             ) : (

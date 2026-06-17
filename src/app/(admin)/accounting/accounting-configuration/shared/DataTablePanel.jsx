@@ -73,7 +73,7 @@ const DataTablePanel = ({
                         {rightActions}
                         {canCreate && onCreate && (
                             <AppButton variant="primary" onClick={onCreate}>
-                                <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                <IconifyIcon icon="solar:plus-broken" className="" />
                                 {createLabel}
                             </AppButton>
                         )}

@@ -105,7 +105,7 @@ const DepositSlipModal = ({ show, companyId, bankAccounts = [], defaultBankAccou
         <Modal.Footer>
           <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
           <AppButton variant="primary" type="submit" disabled={submitting}>
-            {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : 'Create'}
+            {submitting ? <><Spinner animation="border" size="sm" className="" />Saving…</> : 'Create'}
           </AppButton>
         </Modal.Footer>
       </Form>

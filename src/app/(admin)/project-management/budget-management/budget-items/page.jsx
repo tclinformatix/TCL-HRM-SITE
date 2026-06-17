@@ -585,7 +585,7 @@ const BudgetItemsAllPage = () => {
                                     <Col className="d-flex justify-content-end gap-2 pb-1">
                                         {uiPermissions.canCreate && (
                                             <AppButton variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading || !selectedCompanyId}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Budget Item
+                                                <IconifyIcon icon="solar:add-circle-broken" className="" /> Add Budget Item
                                             </AppButton>
                                         )}
                                         <ModelHistoryButton
@@ -607,7 +607,7 @@ const BudgetItemsAllPage = () => {
                                     </span>
                                     {activeFilterCount > 0 && (
                                         <AppButton variant="outline-secondary" size="sm" onClick={clearFilters}>
-                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Clear
+                                            <IconifyIcon icon="solar:close-circle-broken" className="" /> Clear
                                         </AppButton>
                                     )}
                                 </div>

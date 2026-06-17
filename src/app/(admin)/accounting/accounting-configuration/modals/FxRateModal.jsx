@@ -233,12 +233,12 @@ const FxRateModal = ({ show, mode, fxRate, currencies, onHide, onSave, submittin
             <AppButton variant="primary" type="submit" disabled={submitting || Object.keys(validationErrors).length > 0}>
               {submitting ? (
                 <>
-                  <Spinner animation="border" size="sm" className="me-1" />
+                  <Spinner animation="border" size="sm" className="" />
                   {mode === 'create' ? 'Creating...' : 'Updating...'}
                 </>
               ) : (
                 <>
-                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                  <IconifyIcon icon="solar:check-circle-broken" className="" />
                   {mode === 'create' ? 'Create FX Rate' : 'Update FX Rate'}
                 </>
               )}

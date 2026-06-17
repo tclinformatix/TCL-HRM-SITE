@@ -351,11 +351,11 @@ const AssetRequestModal = ({
           <AppButton variant="primary" type="submit" disabled={submitting}>
             {submitting ? (
               <>
-                <IconifyIcon icon="solar:refresh-broken" className="me-1" /> Saving...
+                <IconifyIcon icon="solar:refresh-broken" className="" /> Saving...
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:diskette-broken" className="me-1" /> Create Request
+                <IconifyIcon icon="solar:diskette-broken" className="" /> Create Request
               </>
             )}
           </AppButton>

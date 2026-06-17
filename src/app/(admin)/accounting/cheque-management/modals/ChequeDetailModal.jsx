@@ -80,12 +80,12 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
             <div className="d-flex gap-2 flex-wrap my-3">
               {cheque.posted_journal_id && (
                 <Link href={`/accounting/voucher-details/${cheque.posted_journal_id}`} className="btn btn-soft-primary btn-sm">
-                  <IconifyIcon icon="solar:notebook-broken" className="me-1" />Stage-1 journal entry
+                  <IconifyIcon icon="solar:notebook-broken" className="" />Stage-1 journal entry
                 </Link>
               )}
               {cheque.clearing_journal_entry && (
                 <Link href={`/accounting/voucher-details/${cheque.clearing_journal_entry}`} className="btn btn-soft-success btn-sm">
-                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />Clearing journal entry
+                  <IconifyIcon icon="solar:check-circle-broken" className="" />Clearing journal entry
                 </Link>
               )}
             </div>

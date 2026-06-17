@@ -359,8 +359,8 @@ const BoqItemsSection = ({
                         <AppButton variant="secondary" onClick={closeBudgetCreateModal} disabled={budgetCreating}>Cancel</AppButton>
                         <AppButton variant="primary" type="submit" disabled={budgetCreating}>
                             {budgetCreating
-                                ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Creating…</>
-                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />Create</>
+                                ? <><IconifyIcon icon="solar:refresh-broken" className="" />Creating…</>
+                                : <><IconifyIcon icon="solar:diskette-broken" className="" />Create</>
                             }
                         </AppButton>
                     </Modal.Footer>

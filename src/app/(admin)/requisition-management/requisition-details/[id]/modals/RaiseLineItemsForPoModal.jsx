@@ -89,7 +89,7 @@ const RaiseLineItemsForPoModal = ({
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:file-send-broken" className="me-1.5" />
+                <IconifyIcon icon="solar:file-send-broken" className="" />
                 Raise Selected for PO
               </>
             )}

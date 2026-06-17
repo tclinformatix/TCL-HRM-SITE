@@ -120,7 +120,7 @@ const AssetAssignModal = ({
             Cancel
           </AppButton>
           <AppButton variant="primary" type="submit" disabled={submitting || !formData.asset || !formData.location}>
-            {submitting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+            {submitting ? <Spinner animation="border" size="sm" className="" /> : null}
             Process Assignment
           </AppButton>
         </Modal.Footer>

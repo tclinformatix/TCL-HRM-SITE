@@ -183,7 +183,7 @@ const EFTGenerateModal = ({ show, companyId, onHide, onSaved, showAlert, channel
           <AppButton variant="primary" type="submit" disabled={submitting || chosen.length === 0}>
             {submitting ? (
               <>
-                <Spinner animation="border" size="sm" className="me-1" />
+                <Spinner animation="border" size="sm" className="" />
                 Generating…
               </>
             ) : (

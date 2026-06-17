@@ -123,7 +123,7 @@ const ImportStatementModal = ({ show, bankAccounts = [], defaultBankAccount = ''
         <Modal.Footer>
           <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
           <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Importing…</> : 'Import'}
+            {submitting ? <><Spinner animation="border" size="sm" className="" />Importing…</> : 'Import'}
           </Button>
         </Modal.Footer>
       </Form>

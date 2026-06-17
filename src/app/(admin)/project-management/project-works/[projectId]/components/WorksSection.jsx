@@ -342,7 +342,7 @@ const WorksSection = ({
                         <div className="d-flex gap-2">
                             {uiPermissions.canCreate && (
                                 <AppButton variant="primary" size="sm" onClick={openCreateModal}>
-                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Work
+                                    <IconifyIcon icon="solar:add-circle-broken" className="" /> Add Work
                                 </AppButton>
                             )}
                             <ModelHistoryButton
@@ -397,7 +397,7 @@ const WorksSection = ({
                                 <AppButton variant="outline-secondary" size="sm" onClick={clearFilters}
                                     style={{ marginBottom: 1 }}  // visually aligns with inputs
                                 >
-                                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:close-circle-broken" className="" />
                                     Clear
                                     <Badge bg="primary" pill className="ms-1">{activeFilterCount}</Badge>
                                 </AppButton>

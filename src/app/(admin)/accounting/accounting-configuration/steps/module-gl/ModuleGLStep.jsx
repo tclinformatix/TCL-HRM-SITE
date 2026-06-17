@@ -44,7 +44,7 @@ const ModuleGLStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 {SUB_TABS.map((t) => (
                     <Nav.Item key={t.key}>
                         <Nav.Link active={active === t.key} onClick={() => setActive(t.key)} className="cursor-pointer">
-                            <IconifyIcon icon={t.icon} className="me-1" />{t.label}
+                            <IconifyIcon icon={t.icon} className="" />{t.label}
                         </Nav.Link>
                     </Nav.Item>
                 ))}

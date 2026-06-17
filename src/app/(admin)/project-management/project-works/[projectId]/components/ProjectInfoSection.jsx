@@ -60,7 +60,7 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
                     <div className="d-flex align-items-center justify-content-between">
                         <div className="d-flex align-items-center gap-4">
                             <AppButton variant="outline-secondary" size="sm" onClick={() => router.back()}>
-                                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
+                                <IconifyIcon icon="solar:arrow-left-broken" className="" /> Back
                             </AppButton>
                             <span className="fw-semibold d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:buildings-2-broken" className="fs-18" />
@@ -71,7 +71,7 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
                         {canUpdate && (
                             <AppButton variant="soft-warning" size="sm"
                                 onClick={() => { setModalError(''); projectModal.show(); }}>
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" /> Edit
+                                <IconifyIcon icon="solar:pen-2-broken" className="" /> Edit
                             </AppButton>
                         )}
                     </div>

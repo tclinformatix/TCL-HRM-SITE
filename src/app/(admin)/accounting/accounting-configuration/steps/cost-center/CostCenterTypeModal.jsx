@@ -109,7 +109,7 @@ const CostCenterTypeModal = ({ show, companyId, canEdit, onHide, onChanged, show
                                     <td>{t.type_name}</td>
                                     {canEdit && (
                                         <td className="text-end" style={{ width: 90 }}>
-                                            <AppButton variant="soft-primary" size="sm" className="me-1"
+                                            <AppButton variant="soft-primary" size="sm" className=""
                                                 onClick={() => { setEditing(t); setName(t.type_name); }}>
                                                 <IconifyIcon icon="solar:pen-2-broken" />
                                             </AppButton>

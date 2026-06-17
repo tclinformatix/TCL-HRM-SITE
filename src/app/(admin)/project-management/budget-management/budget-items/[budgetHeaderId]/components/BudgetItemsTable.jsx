@@ -1,7 +1,8 @@
 'use client'
 
 import { memo } from 'react'
-import { Badge, Button, Spinner } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { Badge, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatNumber } from '@/utils/numberFormatter'
 

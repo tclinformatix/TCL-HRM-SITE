@@ -335,7 +335,7 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
           <AppButton type="submit" variant="primary" disabled={disabled || !form.project || !form.from_store || !form.to_store || !form.requested_by}>
             {submitting ? (
               <>
-                <Spinner size="sm" className="me-1" />
+                <Spinner size="sm" className="" />
                 Creating…
               </>
             ) : (

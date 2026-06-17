@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
-import { Modal, Button, Form, Spinner, Alert, Badge, Table } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { Modal, Form, Spinner, Alert, Badge, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { paymentApi } from '../utils/paymentApi'
 import { toArray, fmt, PAYABLE_STATUS_COLORS } from '../utils/helper'
@@ -159,7 +160,7 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
         <div className="d-flex gap-2">
           <Button variant="secondary" onClick={onHide}>Cancel</Button>
           <Button variant="primary" onClick={apply} disabled={loading || !(supplierId || lockedSupplier)}>
-            <IconifyIcon icon="solar:check-circle-broken" className="me-1" /> Apply
+            <IconifyIcon icon="solar:check-circle-broken" className="" /> Apply
           </Button>
         </div>
       </Modal.Footer>

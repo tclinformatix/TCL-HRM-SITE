@@ -360,7 +360,7 @@ const BudgetItemsSection = ({
 
                             {uiPermissions.canCreate && isDraft && (
                                 <AppButton variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
-                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Budget Item
+                                    <IconifyIcon icon="solar:add-circle-broken" className="" /> Add Budget Item
                                 </AppButton>
                             )}
                             <ModelHistoryButton

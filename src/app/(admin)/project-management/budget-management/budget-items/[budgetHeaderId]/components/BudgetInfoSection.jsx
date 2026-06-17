@@ -70,7 +70,7 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
                             {uiPermissions.canUpdate && isEditable && (
                                 <AppButton variant="soft-warning" size="sm"
                                     onClick={() => { setModalError(''); editModal.show(); }}>
-                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" /> Edit
+                                    <IconifyIcon icon="solar:pen-2-broken" className="" /> Edit
                                 </AppButton>
                             )}
                         </div>

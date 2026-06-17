@@ -129,7 +129,7 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
                   setEditing(null)
                   setShowModal(true)
                 }}>
-                <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Template
+                <IconifyIcon icon="solar:plus-broken" className="" /> New Template
               </AppButton>
             </Col>
           </Row>

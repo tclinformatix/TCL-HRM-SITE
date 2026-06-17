@@ -158,7 +158,7 @@ const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatu
       {can.update && openRecon && (
         <div className="d-flex justify-content-end mb-2">
           <Button variant="outline-primary" size="sm" onClick={() => setShowCloseConfirm(true)} disabled={busy}>
-            <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="me-1" />
+            <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="" />
             Close Reconciliation {openRecon.cleared_count !== undefined && openRecon.cleared_count > 0 ? `(${openRecon.cleared_count})` : ''}
           </Button>
         </div>

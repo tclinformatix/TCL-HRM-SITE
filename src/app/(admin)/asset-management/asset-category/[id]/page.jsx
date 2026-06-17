@@ -579,7 +579,7 @@ const AssetCategoryDetailsPage = () => {
               <CardHeader className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
                 <div className="d-flex align-items-center gap-3 flex-wrap">
                   <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset-category')}>
-                    <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                    <IconifyIcon icon="solar:arrow-left-broken" className="" />
                     Back
                   </AppButton>
                   <div>
@@ -590,7 +590,7 @@ const AssetCategoryDetailsPage = () => {
                 <div className="d-flex gap-2">
                   {can.update && !editMode && (
                     <AppButton variant="warning" onClick={() => setEditMode(true)}>
-                      <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                      <IconifyIcon icon="solar:pen-2-broken" className="" />
                       Edit Category
                     </AppButton>
                   )}
@@ -601,9 +601,9 @@ const AssetCategoryDetailsPage = () => {
                       </AppButton>
                       <AppButton variant="primary" onClick={handleSaveEdit} disabled={savingEdit}>
                         {savingEdit ? (
-                          <Spinner animation="border" size="sm" className="me-1" />
+                          <Spinner animation="border" size="sm" className="" />
                         ) : (
-                          <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                          <IconifyIcon icon="solar:diskette-broken" className="" />
                         )}
                         Save
                       </AppButton>

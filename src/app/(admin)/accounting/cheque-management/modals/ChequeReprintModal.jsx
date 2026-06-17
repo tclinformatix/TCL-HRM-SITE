@@ -94,7 +94,7 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
         <Modal.Footer>
           <AppButton variant="outline-secondary" onClick={onHide} disabled={busy}>Cancel</AppButton>
           <AppButton variant="primary" type="submit" disabled={busy}>
-            {busy ? <><Spinner animation="border" size="sm" className="me-1" />Reprinting…</> : <><IconifyIcon icon="solar:printer-broken" className="me-1" />Reprint</>}
+            {busy ? <><Spinner animation="border" size="sm" className="" />Reprinting…</> : <><IconifyIcon icon="solar:printer-broken" className="" />Reprint</>}
           </AppButton>
         </Modal.Footer>
       </Form>

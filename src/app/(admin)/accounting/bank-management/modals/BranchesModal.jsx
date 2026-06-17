@@ -95,7 +95,7 @@ const BranchesModal = ({ show, bank, onHide, showAlert }) => {
             </Col>
             <Col md={2}>
               <AppButton type="submit" size="sm" variant="primary" className="w-100" disabled={adding || !form.branch_name}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> {adding ? '…' : 'Add'}
+                <IconifyIcon icon="solar:add-circle-broken" className="" /> {adding ? '…' : 'Add'}
               </AppButton>
             </Col>
           </Row>

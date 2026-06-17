@@ -512,12 +512,12 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
           <AppButton variant="primary" type="submit" disabled={submitting || loadingLookups}>
             {submitting ? (
               <>
-                <Spinner animation="border" size="sm" className="me-1" />
+                <Spinner animation="border" size="sm" className="" />
                 Saving…
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                <IconifyIcon icon="solar:check-circle-broken" className="" />
                 {isEdit ? 'Update' : 'Create'}
               </>
             )}

@@ -85,7 +85,7 @@ const AssetAccountPicker = ({
       {value?.id ? (
         <div className="d-flex align-items-center justify-content-between border rounded px-2 py-1 bg-light-subtle" style={{ minHeight: 42 }}>
           <span className="text-truncate">
-            <IconifyIcon icon="solar:wallet-money-broken" className="me-1 text-primary" />
+            <IconifyIcon icon="solar:wallet-money-broken" className="text-primary" />
             <span className="fw-semibold">{value.code}</span>
             {value.name ? ` · ${value.name}` : ''}
           </span>
@@ -132,7 +132,7 @@ const AssetAccountPicker = ({
           {allowCreate && !disabled && (
             <div className="mt-1">
               <AppButton variant="link" size="sm" className="p-0 text-decoration-none" onClick={() => onRequestCreate?.()}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                <IconifyIcon icon="solar:add-circle-broken" className="" />
                 Can&apos;t find it? Create a new cash/ledger account
               </AppButton>
             </div>

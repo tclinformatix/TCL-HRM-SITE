@@ -596,8 +596,8 @@ const BudgetItemAllModal = ({
                         <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
                         <AppButton variant="primary" type="submit" disabled={submitting}>
                             {submitting
-                                ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Saving…</>
-                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />{isEdit ? 'Save Changes' : 'Add Item'}</>
+                                ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
+                                : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Add Item'}</>
                             }
                         </AppButton>
                     </Modal.Footer>

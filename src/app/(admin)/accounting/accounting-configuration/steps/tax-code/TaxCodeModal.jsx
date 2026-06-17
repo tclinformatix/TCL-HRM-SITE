@@ -166,9 +166,9 @@ const TaxCodeModal = ({ show, mode, taxCode, accounts = [], onHide, onSave, subm
                     <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
                     <AppButton variant="primary" type="submit" disabled={submitting}>
                         {submitting ? (
-                            <><Spinner animation="border" size="sm" className="me-1" />Saving…</>
+                            <><Spinner animation="border" size="sm" className="" />Saving…</>
                         ) : (
-                            <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />{mode === 'create' ? 'Create' : 'Update'}</>
+                            <><IconifyIcon icon="solar:check-circle-broken" className="" />{mode === 'create' ? 'Create' : 'Update'}</>
                         )}
                     </AppButton>
                 </Modal.Footer>

@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
-import { Modal, Button, Form, Spinner, Alert, Row, Col, Badge } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { Modal, Form, Spinner, Alert, Row, Col, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AllocationModal from './AllocationModal'
 import { paymentApi } from '../utils/paymentApi'
@@ -204,7 +205,7 @@ const PaymentModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
                           )}
                         </div>
                         <Button variant="soft-primary" type="button" disabled={!supplier} onClick={() => setShowAlloc(true)}>
-                          <IconifyIcon icon="solar:bill-list-broken" className="me-1" />
+                          <IconifyIcon icon="solar:bill-list-broken" className="" />
                           {allocations.length ? 'Edit selection' : 'Select payables'}
                         </Button>
                       </div>
@@ -260,7 +261,7 @@ const PaymentModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
             <div className="d-flex gap-2">
               <Button variant="secondary" type="button" onClick={onHide} disabled={busy}>Cancel</Button>
               <Button variant="primary" type="submit" disabled={busy}>
-                {busy ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />Create</>}
+                {busy ? <><Spinner animation="border" size="sm" className="" />Saving…</> : <><IconifyIcon icon="solar:diskette-broken" className="" />Create</>}
               </Button>
             </div>
           </Modal.Footer>

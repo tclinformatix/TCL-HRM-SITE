@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import Button from '@/components/AppButton';
 import { useRouter } from 'next/navigation'
-import { Badge, Button, Dropdown } from 'react-bootstrap'
+import { Badge, Dropdown } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DataTablePanel from '../../accounting-configuration/shared/DataTablePanel'
 import PaymentModal from '../modals/PaymentModal'
@@ -155,7 +156,7 @@ const PaymentTableSection = ({ companyId, bankAccounts, uiPermissions, showAlert
         onPageSizeChange={setPageSize}
         rightActions={uiPermissions.canCreate ? (
           <Button variant="primary" onClick={() => setShowCreate(true)}>
-            <IconifyIcon icon="solar:plus-broken" className="me-1" /> New Payment
+            <IconifyIcon icon="solar:plus-broken" className="" /> New Payment
           </Button>
         ) : null}
       />

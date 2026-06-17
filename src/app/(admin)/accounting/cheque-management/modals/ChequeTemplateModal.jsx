@@ -288,7 +288,7 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
 
           {/* Boxed-date controls (DD MM YYYY cells) */}
           <div className="border rounded p-2 mb-3 bg-light-subtle">
-            <div className="fw-semibold small mb-2"><IconifyIcon icon="solar:calendar-broken" className="me-1" />Date boxes (DD&nbsp;MM&nbsp;YYYY)</div>
+            <div className="fw-semibold small mb-2"><IconifyIcon icon="solar:calendar-broken" className="" />Date boxes (DD&nbsp;MM&nbsp;YYYY)</div>
             <Row className="g-3 align-items-start">
               <Col md={3}>
                 <Form.Label className="small mb-1">Box width (mm)</Form.Label>
@@ -321,7 +321,7 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
           <div className="d-flex justify-content-between align-items-center mt-1">
             <h6 className="mb-0">Fields</h6>
             <Button variant="soft-secondary" size="sm" onClick={resetToStandard}>
-              <IconifyIcon icon="solar:restart-broken" className="me-1" />Reset to standard cheque
+              <IconifyIcon icon="solar:restart-broken" className="" />Reset to standard cheque
             </Button>
           </div>
           <Table size="sm" className="align-middle mb-0">
@@ -354,12 +354,12 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
         </Modal.Body>
         <Modal.Footer className="justify-content-between">
           <AppButton variant="soft-secondary" onClick={testPrint} disabled={testing || !template}>
-            {testing ? <Spinner animation="border" size="sm" /> : <><IconifyIcon icon="solar:printer-2-broken" className="me-1" />Test print</>}
+            {testing ? <Spinner animation="border" size="sm" /> : <><IconifyIcon icon="solar:printer-2-broken" className="" />Test print</>}
           </AppButton>
           <div className="d-flex gap-2">
             <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
             <AppButton variant="primary" type="submit" disabled={submitting}>
-              {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : 'Save Template'}
+              {submitting ? <><Spinner animation="border" size="sm" className="" />Saving…</> : 'Save Template'}
             </AppButton>
           </div>
         </Modal.Footer>

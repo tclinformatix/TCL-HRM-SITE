@@ -409,8 +409,8 @@ const JournalModal = ({
                     {mode !== 'view' && (
                         <AppButton variant="primary" type="submit" disabled={submitting || utilsLoading || loadingCurrencies}>
                             {submitting
-                                ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" /> Saving…</>
-                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" /> Save Voucher Type</>
+                                ? <><IconifyIcon icon="solar:refresh-broken" className="" /> Saving…</>
+                                : <><IconifyIcon icon="solar:diskette-broken" className="" /> Save Voucher Type</>
                             }
                         </AppButton>
                     )}

@@ -238,7 +238,7 @@ const LineItemsSection = ({
                 {(canShowAddToSummary || canShowRaiseForPo) && (
                   <Dropdown>
                     <Dropdown.Toggle variant="outline-primary" size="sm" id="requisition-actions-dropdown" className="arrow-none">
-                      <IconifyIcon icon="solar:settings-broken" className="me-1" />
+                      <IconifyIcon icon="solar:settings-broken" className="" />
                       Actions
                     </Dropdown.Toggle>
                     <Dropdown.Menu className="border-0 shadow-lg p-2" align="end" style={{ minWidth: '180px' }}>
@@ -270,7 +270,7 @@ const LineItemsSection = ({
 
                 {canEdit && (
                   <AppButton variant="primary" size="sm" onClick={onAddItem} style={{ whiteSpace: 'nowrap' }}>
-                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                    <IconifyIcon icon="solar:add-circle-broken" className="" />
                     Add Item
                   </AppButton>
                 )}
@@ -281,7 +281,7 @@ const LineItemsSection = ({
                   Cancel Selection
                 </AppButton>
                 <AppButton variant="primary" size="sm" onClick={onOpenSummary} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
-                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                  <IconifyIcon icon="solar:check-circle-broken" className="" />
                   Confirm Summary ({selectedLineIds.length})
                 </AppButton>
               </>
@@ -291,7 +291,7 @@ const LineItemsSection = ({
                   Cancel Selection
                 </AppButton>
                 <AppButton variant="primary" size="sm" onClick={onOpenRaiseForPo} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
-                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                  <IconifyIcon icon="solar:check-circle-broken" className="" />
                   Confirm Raise for PO ({selectedLineIds.length})
                 </AppButton>
               </>
@@ -364,7 +364,7 @@ const LineItemsSection = ({
                     {canEdit && !searchText && (
                       <div className="mt-2">
                         <AppButton variant="primary" size="sm" onClick={onAddItem}>
-                          <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                          <IconifyIcon icon="solar:add-circle-broken" className="" />
                           Add Item
                         </AppButton>
                       </div>

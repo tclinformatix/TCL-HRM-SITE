@@ -64,7 +64,7 @@ const BoqInfoSection = ({ data, canUpdate, router, onRefresh, statuses }) => {
                     <div className="d-flex align-items-center justify-content-between">
                         <div className="d-flex align-items-center gap-4">
                             <AppButton variant="outline-secondary" size="sm" onClick={() => router.back()}>
-                                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
+                                <IconifyIcon icon="solar:arrow-left-broken" className="" /> Back
                             </AppButton>
                             <span className="fw-semibold d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:document-text-broken" className="fs-18" />
@@ -75,7 +75,7 @@ const BoqInfoSection = ({ data, canUpdate, router, onRefresh, statuses }) => {
                         {canUpdate && (
                             <AppButton variant="soft-warning" size="sm"
                                 onClick={() => { setModalError(''); boqModal.show(); }}>
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" /> Edit
+                                <IconifyIcon icon="solar:pen-2-broken" className="" /> Edit
                             </AppButton>
                         )}
                     </div>

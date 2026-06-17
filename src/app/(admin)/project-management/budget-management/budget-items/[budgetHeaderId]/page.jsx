@@ -181,7 +181,7 @@ const BudgetItemsPage = () => {
                                         router.push(`/project-management/budget-management?company_id=${resolvedCompanyId}`);
                                     }
                                 }}>
-                                    <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
+                                    <IconifyIcon icon="solar:arrow-left-broken" className="" /> Back
                                 </AppButton>
                                 <h5 className="mb-0 fw-bold">Budget: {data.title}</h5>
                             </div>
@@ -189,13 +189,13 @@ const BudgetItemsPage = () => {
                                 <div className="d-flex align-items-center gap-2">
                                     {data.can_submit && uiPermissions.canSubmit && (
                                         <AppButton variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
-                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                            <IconifyIcon icon="solar:check-circle-broken" className="" />
                                             {submitting ? 'Submitting...' : 'Submit'}
                                         </AppButton>
                                     )}
                                     {data.can_resubmit && uiPermissions.canResubmit && (
                                         <AppButton variant="primary" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('resubmit')}>
-                                            <IconifyIcon icon="solar:restart-broken" className="me-1" />
+                                            <IconifyIcon icon="solar:restart-broken" className="" />
                                             {submitting ? 'Resubmitting...' : 'Resubmit'}
                                         </AppButton>
                                     )}

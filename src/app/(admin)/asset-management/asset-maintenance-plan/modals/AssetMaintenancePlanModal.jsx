@@ -298,7 +298,7 @@ const AssetMaintenancePlanModal = ({
                 <Form.Control type="date" value={formData.last_service_date} onChange={(e) => handleChange('last_service_date', e.target.value)} />
                 {serviceDateWarning && (
                   <div className="text-warning fs-12 mt-1 fw-medium d-flex align-items-center">
-                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                    <IconifyIcon icon="solar:info-circle-broken" className="" />
                     {serviceDateWarning}
                   </div>
                 )}

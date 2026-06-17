@@ -583,7 +583,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
           <AppButton type="submit" variant="primary" disabled={!canSubmitForm}>
             {submitting ? (
               <>
-                <Spinner size="sm" className="me-1" />
+                <Spinner size="sm" className="" />
                 Saving…
               </>
             ) : isEdit ? (

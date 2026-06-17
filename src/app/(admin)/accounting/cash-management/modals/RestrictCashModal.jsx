@@ -85,7 +85,7 @@ const RestrictCashModal = ({ show, bankAccounts = [], onHide, onSaved, showAlert
         <Modal.Footer>
           <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
           <AppButton variant="primary" type="submit" disabled={submitting}>
-            {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : 'Restrict'}
+            {submitting ? <><Spinner animation="border" size="sm" className="" />Saving…</> : 'Restrict'}
           </AppButton>
         </Modal.Footer>
       </Form>

@@ -54,7 +54,7 @@ const TrialBalanceTable = ({ movement, loading, onDrill, onOpenLedger }) => {
           {/* Neutral readout — a single control account's subtree is not expected
               to net to zero, so we don't assert a Dr = Cr balance here. */}
           <Badge bg="light" text="dark" className="border">
-            <IconifyIcon icon="solar:calculator-minimalistic-broken" className="me-1 text-muted" />
+            <IconifyIcon icon="solar:calculator-minimalistic-broken" className="text-muted" />
             Period movement — Dr {fmt(totals.total_debit_balance)} · Cr {fmt(totals.total_credit_balance)}
           </Badge>
         </div>

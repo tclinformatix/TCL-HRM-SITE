@@ -136,13 +136,13 @@ const StatementDetailModal = ({ statementId, onHide, onChanged }) => {
               <Col><div className="text-muted small">Status</div><Badge bg={STATEMENT_STATUS_COLORS[stmt.status] || 'secondary'}>{stmt.status}</Badge></Col>
               <Col xs="auto" className="d-flex gap-2">
                 <Button variant="primary" disabled={busy} onClick={autoMatch}>
-                  <IconifyIcon icon="solar:magic-stick-3-broken" className="me-1" />Auto-match
+                  <IconifyIcon icon="solar:magic-stick-3-broken" className="" />Auto-match
                 </Button>
                 <Button variant="soft-danger" disabled={busy} onClick={() => exportStatement('pdf')} title="Export PDF">
-                  <IconifyIcon icon="solar:file-text-broken" className="me-1" />PDF
+                  <IconifyIcon icon="solar:file-text-broken" className="" />PDF
                 </Button>
                 <Button variant="soft-success" disabled={busy} onClick={() => exportStatement('xlsx')} title="Export Excel">
-                  <IconifyIcon icon="solar:file-download-broken" className="me-1" />XLSX
+                  <IconifyIcon icon="solar:file-download-broken" className="" />XLSX
                 </Button>
               </Col>
             </Row>
@@ -165,18 +165,18 @@ const StatementDetailModal = ({ statementId, onHide, onChanged }) => {
                       <td className="text-end">
                         {l.match_status === 'MATCHED' ? (
                           <Button variant="soft-danger" size="sm" disabled={busy} onClick={() => unmatch(l)}>
-                            <IconifyIcon icon="solar:link-broken-broken" className="me-1" />Unmatch
+                            <IconifyIcon icon="solar:link-broken-broken" className="" />Unmatch
                           </Button>
                         ) : (
                           <div className="d-inline-flex gap-1">
                             <Button variant="soft-primary" size="sm" onClick={() => suggest(l)}>
-                              <IconifyIcon icon="solar:magnifer-broken" className="me-1" />Suggest
+                              <IconifyIcon icon="solar:magnifer-broken" className="" />Suggest
                             </Button>
                             <Button variant="soft-secondary" size="sm" onClick={() => suggestSplit(l)} title="One statement line → several GL lines">
-                              <IconifyIcon icon="solar:square-share-line-broken" className="me-1" />Split
+                              <IconifyIcon icon="solar:square-share-line-broken" className="" />Split
                             </Button>
                             <Button variant="soft-info" size="sm" onClick={() => suggestGroup(l)} title="Several statement lines → one GL line">
-                              <IconifyIcon icon="solar:layers-minimalistic-broken" className="me-1" />Group
+                              <IconifyIcon icon="solar:layers-minimalistic-broken" className="" />Group
                             </Button>
                           </div>
                         )}

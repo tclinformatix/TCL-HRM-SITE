@@ -307,7 +307,7 @@ const AssetMaintenancePlanDetailsPage = () => {
                   variant="outline-secondary"
                   size="sm"
                   onClick={() => router.push(`/asset-management/asset-maintenance-plan?company=${companyQueryId}`)}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
                   Back
                 </AppButton>
                 <h5 className="mb-0">
@@ -318,14 +318,14 @@ const AssetMaintenancePlanDetailsPage = () => {
               <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {can.update && !editMode && (
                   <AppButton variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    <IconifyIcon icon="solar:pen-2-broken" className="" />
                     Update Plan
                   </AppButton>
                 )}
 
                 {can.delete && !editMode && (
                   <AppButton variant="danger" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleDeleteClick}>
-                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="" />
                     Delete
                   </AppButton>
                 )}
@@ -343,12 +343,12 @@ const AssetMaintenancePlanDetailsPage = () => {
                       disabled={updating}>
                       {updating ? (
                         <>
-                          <Spinner animation="border" size="sm" className="me-1" />
+                          <Spinner animation="border" size="sm" className="" />
                           Saving...
                         </>
                       ) : (
                         <>
-                          <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                          <IconifyIcon icon="solar:diskette-broken" className="" />
                           Save
                         </>
                       )}
@@ -456,7 +456,7 @@ const AssetMaintenancePlanDetailsPage = () => {
                         />
                         {serviceDateWarning && (
                           <div className="text-warning fs-12 mt-1 fw-medium d-flex align-items-center">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                            <IconifyIcon icon="solar:info-circle-broken" className="" />
                             {serviceDateWarning}
                           </div>
                         )}

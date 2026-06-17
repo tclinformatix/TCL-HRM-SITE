@@ -237,7 +237,7 @@ const AssetMeterReadingModal = ({
           <AppButton variant="primary" type="submit" disabled={submitting}>
             {submitting ? (
               <>
-                <IconifyIcon icon="solar:refresh-broken" className="spinner-border spinner-border-sm me-1" />
+                <IconifyIcon icon="solar:refresh-broken" className="spinner-border spinner-border-sm" />
                 Saving...
               </>
             ) : (

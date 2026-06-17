@@ -150,7 +150,7 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 footerNote={`Showing ${filtered.length} of ${items.length} cost centers`}
                 rightActions={
                     <AppButton variant="soft-secondary" onClick={() => setShowTypes(true)}>
-                        <IconifyIcon icon="solar:tag-broken" className="me-1" />
+                        <IconifyIcon icon="solar:tag-broken" className="" />
                         Types
                     </AppButton>
                 }

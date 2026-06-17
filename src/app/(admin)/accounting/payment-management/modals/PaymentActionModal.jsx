@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Modal, Button, Form, Spinner, Alert } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { Modal, Form, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { paymentApi } from '../utils/paymentApi'
 import { fmt } from '../utils/helper'
@@ -74,7 +75,7 @@ const PaymentActionModal = ({ action, onHide, onDone, showAlert }) => {
         <Modal.Footer>
           <Button variant="secondary" onClick={onHide} disabled={busy}>Close</Button>
           <Button variant="primary" type="submit" disabled={busy}>
-            {busy ? <><Spinner animation="border" size="sm" className="me-1" />Working…</> : <><IconifyIcon icon="solar:check-circle-broken" className="me-1" />Confirm {label}</>}
+            {busy ? <><Spinner animation="border" size="sm" className="" />Working…</> : <><IconifyIcon icon="solar:check-circle-broken" className="" />Confirm {label}</>}
           </Button>
         </Modal.Footer>
       </Form>

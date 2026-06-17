@@ -162,7 +162,7 @@ const ChequeBookModal = ({ show, book = null, bankAccounts = [], defaultBankAcco
         <Modal.Footer>
           <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
           <AppButton variant="primary" type="submit" disabled={submitting}>
-            {submitting ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</> : (isEdit ? 'Update' : 'Create')}
+            {submitting ? <><Spinner animation="border" size="sm" className="" />Saving…</> : (isEdit ? 'Update' : 'Create')}
           </AppButton>
         </Modal.Footer>
       </Form>

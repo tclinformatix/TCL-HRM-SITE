@@ -170,7 +170,7 @@ const AllAssetRequestDetailsPage = () => {
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
                 <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/all-asset-requests')}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
                   Back
                 </AppButton>
                 <div>
@@ -184,7 +184,7 @@ const AllAssetRequestDetailsPage = () => {
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {canAssign && request?.status === 'APPROVED' && (
                   <AppButton variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={assignModal.show}>
-                    <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
+                    <IconifyIcon icon="solar:user-plus-broken" className="" />
                     Assign Asset
                   </AppButton>
                 )}
@@ -322,9 +322,9 @@ const AllAssetRequestDetailsPage = () => {
                         onClick={deleteModal.show}
                         disabled={actionLoading}>
                         {actionLoading ? (
-                          <Spinner animation="border" size="sm" className="me-1" />
+                          <Spinner animation="border" size="sm" className="" />
                         ) : (
-                          <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                          <IconifyIcon icon="solar:trash-bin-trash-broken" className="" />
                         )}
                         Remove
                       </AppButton>
