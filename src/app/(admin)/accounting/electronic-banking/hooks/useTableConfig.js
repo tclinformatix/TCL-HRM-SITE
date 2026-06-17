@@ -16,35 +16,35 @@ export const useTableConfig = ({
         key: 'file_ref',
         label: 'File Ref',
         underlineOnHover: true,
-        render: (r) => <span className="fw-semibold">{r.file_ref || '—'}</span>,
+        render: (v, r) => <span className="fw-semibold">{r.file_ref || '—'}</span>,
       },
       {
         key: 'channel',
         label: 'Channel',
-        render: (r) => <Badge bg="light" text="dark">{r.channel}</Badge>,
+        render: (v, r) => <Badge bg="light" text="dark">{r.channel}</Badge>,
       },
       {
         key: 'file_format',
         label: 'Format',
-        render: (r) => <span>{r.file_format || '—'}</span>,
+        render: (v, r) => <span>{r.file_format || '—'}</span>,
       },
       {
         key: 'item_count',
         label: 'Items',
         align: 'center',
-        render: (r) => <Badge bg="info">{r.item_count}</Badge>,
+        render: (v, r) => <Badge bg="info">{r.item_count}</Badge>,
       },
       {
         key: 'total_amount',
         label: 'Total',
         align: 'end',
-        render: (r) => <span className="fw-semibold font-monospace">{formatAmount(r.total_amount)}</span>,
+        render: (v, r) => <span className="fw-semibold font-monospace">{formatAmount(r.total_amount)}</span>,
       },
       {
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (r) => (
+        render: (v, r) => (
           <Badge bg={EFT_STATUS_COLORS[r.status] || 'secondary'} className="text-capitalize fw-semibold">
             {r.status_display || String(r.status || '').toLowerCase()}
           </Badge>

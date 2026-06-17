@@ -73,13 +73,13 @@ const EFTManagement = ({ uiPermissions, showAlert }) => {
         page,
         page_size: pageSize,
       })
-      setItems(toArray(res?.results ?? res?.data ?? res))
+      setItems(toArray(res.results))
       setPagination({
-        currentPage: res?.current_page || 1,
-        totalPage: res?.total_pages || 1,
-        previousPage: res?.previous || null,
-        nextPage: res?.next || null,
-        totalRecords: res?.count || 0,
+        currentPage: res.pagination?.current_page || 1,
+        totalPage: res.pagination?.total_pages || 1,
+        previousPage: res.pagination?.previous_page || null,
+        nextPage: res.pagination?.next_page || null,
+        totalRecords: res.pagination?.total_count || 0,
       })
     } catch (e) {
       showAlert(`Failed to load EFT instructions: ${e.message}`, 'danger')
