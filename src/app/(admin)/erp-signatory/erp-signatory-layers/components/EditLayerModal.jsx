@@ -1,6 +1,7 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { Alert, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
+import InfoAlert from '@/components/InfoAlert'
 import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
 import { useMemo } from 'react'
@@ -143,12 +144,9 @@ const EditLayerModal = ({
             />
           )}
 
-          <Alert variant="warning" className="mt-3 mb-0">
-            <small>
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
-              Changes to signatories may affect pending approval workflows.
-            </small>
-          </Alert>
+          <InfoAlert variant="warning" icon="solar:danger-triangle-broken" className="mt-3 mb-0">
+            <small>Changes to signatories may affect pending approval workflows.</small>
+          </InfoAlert>
         </Form>
       </Modal.Body>
 

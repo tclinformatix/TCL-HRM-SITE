@@ -7,7 +7,7 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import PageAccessGuard from "@/components/PageAccessGuard";
 import PageTitle from "@/components/PageTitle";
 import LoadingComponent from "@/components/LoadingComponent";
-import { Alert } from 'react-bootstrap';
+import InfoAlert from "@/components/InfoAlert";
 import HistoryViewModal from "@/components/modals/HistoryViewModal";
 import RecordHistoryModal from "@/components/modals/RecordHistoryModal";
 import CreateLayerModal from "./components/CreateLayerModal";
@@ -411,14 +411,11 @@ const SignatoryLayersPage = () => {
 
                 {/* Contextual help — only when layers not yet loaded */}
                 {!engineFilter && (
-                    <Alert variant="info" className="mb-3 d-flex align-items-start gap-2">
-                        <IconifyIcon icon="solar:info-circle-broken" className="fs-18 flex-shrink-0 mt-1" />
-                        <div>
-                            <strong>How signatory layers work:</strong> Each Engine has ordered approval layers.
-                            Layer 1 approves first, then Layer 2, and so on.
-                            Select a <strong>Company</strong>, then an <strong>Engine</strong> to view and manage its layers.
-                        </div>
-                    </Alert>
+                    <InfoAlert>
+                        <strong>How signatory layers work:</strong> Each Engine has ordered approval layers.
+                        Layer 1 approves first, then Layer 2, and so on.
+                        Select a <strong>Company</strong>, then an <strong>Engine</strong> to view and manage its layers.
+                    </InfoAlert>
                 )}
 
                 {/* ── Table Section ─────────────────────────────────────── */}

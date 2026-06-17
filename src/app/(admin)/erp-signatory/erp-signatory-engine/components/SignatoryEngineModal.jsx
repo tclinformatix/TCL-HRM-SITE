@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap';
 import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
+import InfoAlert from '@/components/InfoAlert';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -331,17 +332,14 @@ const SignatoryEngineModal = ({
 
                     {/* ── Guidelines info box (create/edit only) ───────────── */}
                     {!isReadOnly && (
-                        <Alert variant="info" className="mb-0 d-flex align-items-start gap-2">
-                            <IconifyIcon icon="solar:info-circle-broken" className="fs-18 flex-shrink-0 mt-1" />
-                            <div>
-                                <strong>Guidelines</strong>
-                                <ul className="mb-0 mt-1 ps-3">
-                                    <li>Each company can have multiple signatory engines.</li>
-                                    <li>The task content type determines which tasks this engine applies to.</li>
-                                    <li>Name must be unique within the same company and content type.</li>
-                                </ul>
-                            </div>
-                        </Alert>
+                        <InfoAlert alignStart className="mb-0">
+                            <strong>Guidelines</strong>
+                            <ul className="mb-0 mt-1 ps-3">
+                                <li>Each company can have multiple signatory engines.</li>
+                                <li>The task content type determines which tasks this engine applies to.</li>
+                                <li>Name must be unique within the same company and content type.</li>
+                            </ul>
+                        </InfoAlert>
                     )}
                 </Modal.Body>
 
