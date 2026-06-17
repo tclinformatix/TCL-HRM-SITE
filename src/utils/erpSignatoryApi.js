@@ -29,14 +29,27 @@ const handleApiError = async (response) => {
 // ==================== Signatory Engine ====================
 
 export const signatoryEngineApi = {
-    getData: async (companyId, id = null) => {
-        const url = id
-            ? `${API_BASE_URL}/api/system-manager/signatory-engine/${id}/get-erp-signatory-engine/?company_id=${companyId}`
-            : `${API_BASE_URL}/api/system-manager/signatory-engine/fetch-erp-signatory-engine/?company_id=${companyId}`;
-        const response = await fetch(url, {
-            headers: getHeaders(),
-        });
-        return handleApiError(response);
+    getData: async (companyId, id = null, page_size = 20, page = 1, search = undefined, content_type = undefined) => {
+        if (id) {
+            const url = `${API_BASE_URL}/api/system-manager/signatory-engine/${id}/get-erp-signatory-engine/?company_id=${companyId}`;
+            const response = await fetch(url, {
+                headers: getHeaders(),
+            });
+            return handleApiError(response);
+        } else {
+            const params = new URLSearchParams({
+                company_id: companyId,
+                page_size: String(page_size),
+                page: String(page),
+            });
+            if (search) params.append('search', search);
+            if (content_type) params.append('task_content_type', String(content_type));
+            const url = `${API_BASE_URL}/api/system-manager/signatory-engine/fetch-erp-signatory-engine/?${params.toString()}`;
+            const response = await fetch(url, {
+                headers: getHeaders(),
+            });
+            return handleApiError(response);
+        }
     },
 
     /**

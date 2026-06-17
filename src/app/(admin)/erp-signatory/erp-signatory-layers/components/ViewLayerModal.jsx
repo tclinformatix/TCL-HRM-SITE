@@ -99,7 +99,10 @@ const ViewLayerModal = ({ show, onHide, layer, loading, error = "" }) => (
         </Modal.Body>
 
         <Modal.Footer>
-            <AppButton variant="secondary" onClick={onHide}>Close</AppButton>
+            <AppButton variant="outline-secondary" onClick={onHide}>
+                <IconifyIcon icon="solar:close-circle-broken" />
+                Close
+            </AppButton>
         </Modal.Footer>
     </Modal>
 );

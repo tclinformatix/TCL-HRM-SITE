@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -80,8 +81,6 @@ const SignatoryEngineModal = ({
     const [modalError,       setModalError]       = useState("");
 
     // ── Populate / reset on open ──────────────────────────────────────────────
-    // FIX: original deps were `fiscalYear, companyId` which don't exist here.
-    //      Correct deps are `show, mode, record`.
     useEffect(() => {
         if (!show) return;
 
@@ -183,54 +182,44 @@ const SignatoryEngineModal = ({
                         {/* Company */}
                         <Col md={6}>
                             <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Company{" "}
-                                    {!isReadOnly && <span className="text-danger">*</span>}
-                                </Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    label="Company"
+                                    options={companies}
                                     value={formData.company}
                                     onChange={(e) => handleChange("company", e.target.value)}
+                                    placeholder="Select Company"
+                                    labelKey="company_name"
+                                    valueKey="id"
+                                    showIcon={false}
                                     isInvalid={!!validationErrors.company}
                                     disabled={isReadOnly || mode === "edit"} // company cannot be changed in edit mode
-                                    aria-label="Select company"
-                                >
-                                    <option value="">— Select Company —</option>
-                                    {companies.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.company_name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
-                                <Form.Control.Feedback type="invalid">
-                                    {validationErrors.company}
-                                </Form.Control.Feedback>
+                                    required={!isReadOnly}
+                                />
+                                {validationErrors.company && (
+                                    <div className="text-danger small mt-1">{validationErrors.company}</div>
+                                )}
                             </Form.Group>
                         </Col>
 
                         {/* Task Content Type */}
                         <Col md={6}>
                             <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Task Content Type{" "}
-                                    {!isReadOnly && <span className="text-danger">*</span>}
-                                </Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    label="Task Content Type"
+                                    options={contents}
                                     value={formData.task_content_type}
                                     onChange={(e) => handleChange("task_content_type", e.target.value)}
+                                    placeholder="Select Content Type"
+                                    labelKey="model_name"
+                                    valueKey="model_name"
+                                    showIcon={false}
                                     isInvalid={!!validationErrors.task_content_type}
                                     disabled={isReadOnly}
-                                    aria-label="Select task content type"
-                                >
-                                    <option value="">— Select Content Type —</option>
-                                    {contents.map((c) => (
-                                        <option key={c.id} value={c.model_name}>
-                                            {c.model_name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
-                                <Form.Control.Feedback type="invalid">
-                                    {validationErrors.task_content_type}
-                                </Form.Control.Feedback>
+                                    required={!isReadOnly}
+                                />
+                                {validationErrors.task_content_type && (
+                                    <div className="text-danger small mt-1">{validationErrors.task_content_type}</div>
+                                )}
                             </Form.Group>
                         </Col>
                     </Row>
@@ -343,10 +332,12 @@ const SignatoryEngineModal = ({
                 {/* ── Footer ───────────────────────────────────────────────── */}
                 <Modal.Footer>
                     <AppButton
-                        variant="secondary"
+                        variant="outline-secondary"
                         onClick={onHide}
                         disabled={submitting}
+                        className="d-inline-flex align-items-center gap-1"
                     >
+                        <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
                         {isReadOnly ? "Close" : "Cancel"}
                     </AppButton>
 
@@ -355,15 +346,16 @@ const SignatoryEngineModal = ({
                             variant="primary"
                             type="submit"
                             disabled={submitting || Object.keys(validationErrors).length > 0}
+                            className="d-inline-flex align-items-center gap-1"
                         >
                             {submitting ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" size="sm" />
                                     {config.submitting}
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
                                     {config.submitLabel}
                                 </>
                             )}

@@ -194,18 +194,19 @@ const CreateLayerModal = ({
       </Modal.Body>
 
       <Modal.Footer>
-        <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
+        <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>
+          <IconifyIcon icon="solar:close-circle-broken" />
           Cancel
         </AppButton>
         <AppButton variant="primary" onClick={onSubmit} disabled={submitting || !isValid}>
           {submitting ? (
             <>
-              <Spinner animation="border" size="sm" className="me-1" />
+              <Spinner animation="border" size="sm" />
               Creating…
             </>
           ) : (
             <>
-              <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+              <IconifyIcon icon="solar:diskette-broken" />
               Create Layer
             </>
           )}

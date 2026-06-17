@@ -1,5 +1,5 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { Alert, Badge, Col, Form, Modal, Placeholder, Row, Spinner } from 'react-bootstrap'
+import { Alert, Badge, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import EmployeeCheckbox from '@/components/EmployeeCheckbox'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
@@ -190,18 +190,19 @@ const EditLayerModal = ({
       </Modal.Body>
 
       <Modal.Footer>
-        <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
+        <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>
+          <IconifyIcon icon="solar:close-circle-broken" />
           Cancel
         </AppButton>
         <AppButton variant="primary" onClick={onSubmit} disabled={submitting || !isValid}>
           {submitting ? (
             <>
-              <Spinner animation="border" size="sm" className="me-1" />
+              <Spinner animation="border" size="sm" />
               Updating…
             </>
           ) : (
             <>
-              <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+              <IconifyIcon icon="solar:diskette-broken" />
               Update Layer
             </>
           )}
