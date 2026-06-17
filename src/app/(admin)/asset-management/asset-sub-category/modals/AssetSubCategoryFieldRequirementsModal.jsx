@@ -1,11 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Badge, Form, Modal, Spinner, Table } from 'react-bootstrap'
+import { Badge, Form, Modal, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { showToast } from '@/utils/toast'
 
 const DEFAULT_LEVELS = {
   OPTIONAL: 'Optional',
@@ -36,7 +37,6 @@ const AssetSubCategoryFieldRequirementsModal = ({
   can = { view: false, create: false, update: false, delete: false, auditView: false },
 }) => {
   const [rows, setRows] = useState([])
-  const [notices, setNotices] = useState([])
   const [savingIndex, setSavingIndex] = useState(null)
   const seededSubCategoryIdRef = useRef(null)
 
@@ -95,7 +95,6 @@ const AssetSubCategoryFieldRequirementsModal = ({
     seededSubCategoryIdRef.current = subCategory.id
     const normalized = normalizeRequirements(requirements)
     setRows(ensureTrailingEmptyRow(normalized))
-    setNotices([])
   }, [show, subCategory?.id, requirements, normalizeRequirements, ensureTrailingEmptyRow])
 
   const selectedFields = useMemo(() => {
@@ -110,13 +109,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
     return Object.keys(counts).filter((field) => counts[field] > 1)
   }, [selectedFields])
 
-  const addNotice = useCallback((message, type) => {
-    const id = Date.now()
-    setNotices((prev) => [...prev, { id, message, type }])
-    setTimeout(() => {
-      setNotices((prev) => prev.filter((notice) => notice.id !== id))
-    }, 3000)
-  }, [])
+
 
   const updateRow = useCallback((index, updates) => {
     setRows((prev) => {
@@ -137,17 +130,17 @@ const AssetSubCategoryFieldRequirementsModal = ({
     async (index) => {
       const row = rows[index]
       if (!row?.field) {
-        addNotice('Select a field before saving.', 'danger')
+        showToast('Select a field before saving.', 'danger')
         return
       }
 
       if (duplicateFields.includes(row.field)) {
-        addNotice('This field is already selected in another custom row.', 'danger')
+        showToast('This field is already selected in another custom row.', 'danger')
         return
       }
 
       if (!can.create) {
-        addNotice('You do not have permission to create field requirements.', 'danger')
+        showToast('You do not have permission to create field requirements.', 'danger')
         return
       }
 
@@ -173,14 +166,14 @@ const AssetSubCategoryFieldRequirementsModal = ({
           ),
         )
 
-        addNotice('Requirement added.', 'success')
+        showToast('Requirement added.', 'success')
       } catch (err) {
-        addNotice(err.message || 'Failed to add requirement.', 'danger')
+        showToast(err.message || 'Failed to add requirement.', 'danger')
       } finally {
         setSavingIndex(null)
       }
     },
-    [rows, duplicateFields, onAddRequirement, addNotice, ensureTrailingEmptyRow, can.create],
+    [rows, duplicateFields, onAddRequirement, ensureTrailingEmptyRow, can.create],
   )
 
   const handleChangeRequirement = useCallback(
@@ -190,7 +183,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
 
       if (!row?.id) {
         if (!can.create) {
-          addNotice('You do not have permission to create field requirements.', 'danger')
+          showToast('You do not have permission to create field requirements.', 'danger')
           return
         }
         updateRow(index, { requirement: normalizedLevel })
@@ -198,7 +191,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
       }
 
       if (!can.update) {
-        addNotice('You do not have permission to update field requirements.', 'danger')
+        showToast('You do not have permission to update field requirements.', 'danger')
         return
       }
 
@@ -206,14 +199,14 @@ const AssetSubCategoryFieldRequirementsModal = ({
       try {
         await onUpdateRequirement(row.id, { requirement: normalizedLevel })
         updateRow(index, { requirement: normalizedLevel })
-        addNotice('Requirement updated.', 'success')
+        showToast('Requirement updated.', 'success')
       } catch (err) {
-        addNotice(err.message || 'Failed to update requirement.', 'danger')
+        showToast(err.message || 'Failed to update requirement.', 'danger')
       } finally {
         setSavingIndex(null)
       }
     },
-    [rows, onUpdateRequirement, updateRow, addNotice, can.create, can.update],
+    [rows, onUpdateRequirement, updateRow, can.create, can.update],
   )
 
   const fieldOptions = useMemo(() => {
@@ -238,29 +231,11 @@ const AssetSubCategoryFieldRequirementsModal = ({
       </Modal.Header>
 
       <Modal.Body>
-        {error && (
-          <Alert variant="danger" className="mb-3">
-            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-            {error}
-          </Alert>
-        )}
-
-        {notices.map((notice) => (
-          <Alert
-            key={notice.id}
-            variant={notice.type}
-            className="mb-3"
-            dismissible
-            onClose={() => setNotices((prev) => prev.filter((n) => n.id !== notice.id))}>
-            {notice.message}
-          </Alert>
-        ))}
-
         {!can.view ? (
-          <Alert variant="danger" className="mb-0 text-center">
+          <div className="text-center text-danger py-4">
             <IconifyIcon icon="solar:lock-keyhole-broken" className="me-2" style={{ fontSize: '1.5rem' }} />
             You do not have permission to view field requirements.
-          </Alert>
+          </div>
         ) : loading ? (
           <div className="text-center py-5">
             <Spinner animation="border" className="me-2" />

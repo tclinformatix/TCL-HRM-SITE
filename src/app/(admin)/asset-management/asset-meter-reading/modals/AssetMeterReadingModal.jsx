@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { showToast } from '@/utils/toast'
 
 const EMPTY_FORM = {
   asset: '',
@@ -13,43 +14,7 @@ const EMPTY_FORM = {
   source_note: '',
 }
 
-const toAlertErrorMessage = (value) => {
-  if (!value) return ''
 
-  if (typeof value === 'string') {
-    const raw = value.trim()
-    if (!raw) return ''
-
-    if ((raw.startsWith('{') && raw.endsWith('}')) || (raw.startsWith('[') && raw.endsWith(']'))) {
-      try {
-        return toAlertErrorMessage(JSON.parse(raw))
-      } catch {
-        return raw
-      }
-    }
-
-    return raw
-  }
-
-  if (typeof value === 'object') {
-    if (typeof value.error === 'string' && value.error.trim()) return value.error
-    if (typeof value.detail === 'string' && value.detail.trim()) return value.detail
-
-    if (Array.isArray(value.non_field_errors) && value.non_field_errors.length > 0) {
-      return String(value.non_field_errors[0])
-    }
-
-    const firstArrayEntry = Object.entries(value).find(([, entryValue]) => Array.isArray(entryValue) && entryValue.length > 0)
-    if (firstArrayEntry) {
-      const [field, messages] = firstArrayEntry
-      return `${field}: ${messages[0]}`
-    }
-
-    return JSON.stringify(value)
-  }
-
-  return String(value)
-}
 
 const AssetMeterReadingModal = ({
   show,
@@ -61,10 +26,8 @@ const AssetMeterReadingModal = ({
   onHide,
   onSave,
   submitting,
-  error,
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
-  const [clientValidationError, setClientValidationError] = useState('')
 
   const isEdit = Boolean(reading)
 
@@ -83,10 +46,7 @@ const AssetMeterReadingModal = ({
         asset: defaultAssetId ? String(defaultAssetId) : '',
       })
     }
-    setClientValidationError('')
   }, [show, reading, defaultAssetId])
-
-  const modalErrorMessage = useMemo(() => toAlertErrorMessage(error), [error])
 
   const assetDisplayLabel = useMemo(() => {
     if (!reading) return ''
@@ -100,26 +60,25 @@ const AssetMeterReadingModal = ({
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    setClientValidationError('')
 
     if (!isEdit && !formData.asset) {
-      setClientValidationError('Asset is required.')
+      showToast('Asset is required.', 'danger')
       return
     }
 
     if (!formData.meter_type) {
-      setClientValidationError('Meter Type is required.')
+      showToast('Meter Type is required.', 'danger')
       return
     }
 
     const readingNum = Number(formData.reading_value)
     if (isNaN(readingNum) || formData.reading_value === '') {
-      setClientValidationError('A valid numeric Reading Value is required.')
+      showToast('A valid numeric Reading Value is required.', 'danger')
       return
     }
 
     if (readingNum < 0) {
-      setClientValidationError('Reading Value cannot be negative.')
+      showToast('Reading Value cannot be negative.', 'danger')
       return
     }
 
@@ -147,20 +106,6 @@ const AssetMeterReadingModal = ({
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {modalErrorMessage && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {modalErrorMessage}
-            </Alert>
-          )}
-
-          {clientValidationError && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {clientValidationError}
-            </Alert>
-          )}
-
           <Row className="g-3">
             {/* Asset choice / display */}
             <Col md={12}>

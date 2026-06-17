@@ -81,7 +81,6 @@ const AssetMeterReadingPage = () => {
   const [selectedReading, setSelectedReading] = useState(null)
 
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useTimedState('')
 
   // Delete Modal
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -248,7 +247,6 @@ const AssetMeterReadingPage = () => {
   const handleSave = useCallback(
     async (payload) => {
       setSubmitting(true)
-      setModalError('')
 
       try {
         if (selectedReading) {
@@ -265,7 +263,7 @@ const AssetMeterReadingPage = () => {
         }
         await fetchReadings(company, page, pageSize, activeFilters)
       } catch (err) {
-        setModalError(err.message || 'Failed to save meter reading.')
+        showToast(err.message || 'Failed to save meter reading.', 'danger')
       } finally {
         setSubmitting(false)
       }
@@ -403,11 +401,9 @@ const AssetMeterReadingPage = () => {
           reading={null}
           onHide={() => {
             setShowCreateModal(false)
-            setModalError('')
           }}
           onSave={handleSave}
           submitting={submitting}
-          error={modalError}
         />
 
         {/* Edit Modal */}
@@ -420,11 +416,9 @@ const AssetMeterReadingPage = () => {
           onHide={() => {
             setShowEditModal(false)
             setSelectedReading(null)
-            setModalError('')
           }}
           onSave={handleSave}
           submitting={submitting}
-          error={modalError}
         />
 
         {/* Delete Confirmation Modal */}

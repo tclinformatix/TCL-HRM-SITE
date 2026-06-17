@@ -580,7 +580,6 @@ const AssetDetailsPage = () => {
   const [showMeterCreateModal, setShowMeterCreateModal] = useState(false)
   const [selectedMeterReading, setSelectedMeterReading] = useState(null)
   const [meterSubmitting, setMeterSubmitting] = useState(false)
-  const [meterModalError, setMeterModalError] = useTimedState('')
 
   const [showMeterDeleteModal, setShowMeterDeleteModal] = useState(false)
   const [meterDeleteError, setMeterDeleteError] = useTimedState('')
@@ -653,14 +652,12 @@ const AssetDetailsPage = () => {
   }, [asset?.company, asset?.requires_meter_log, loadMeterOptions])
 
   const handleOpenMeterCreateModal = () => {
-    setMeterModalError('')
     setShowMeterCreateModal(true)
   }
 
   const handleMeterSave = useCallback(
     async (payload) => {
       setMeterSubmitting(true)
-      setMeterModalError('')
       try {
         await assetMeterReadingApi.create(payload)
         showToast('Meter reading created successfully.', 'success')
@@ -669,7 +666,7 @@ const AssetDetailsPage = () => {
           await fetchMeterReadings(asset.company, meterReadingsPage, meterReadingsPageSize, meterReadingsSearch)
         }
       } catch (err) {
-        setMeterModalError(err.message || 'Failed to save meter reading.')
+        showToast(err.message || 'Failed to save meter reading.', 'danger')
       } finally {
         setMeterSubmitting(false)
       }
@@ -759,7 +756,6 @@ const AssetDetailsPage = () => {
   const [showFuelCreateModal, setShowFuelCreateModal] = useState(false)
   const [selectedFuelLog, setSelectedFuelLog] = useState(null)
   const [fuelSubmitting, setFuelSubmitting] = useState(false)
-  const [fuelModalError, setFuelModalError] = useTimedState('')
 
   const [showFuelDeleteModal, setShowFuelDeleteModal] = useState(false)
   const [fuelDeleteError, setFuelDeleteError] = useTimedState('')
@@ -832,14 +828,12 @@ const AssetDetailsPage = () => {
   }, [asset?.company, asset?.requires_fuel_log, loadFuelOptions])
 
   const handleOpenFuelCreateModal = () => {
-    setFuelModalError('')
     setShowFuelCreateModal(true)
   }
 
   const handleFuelSave = useCallback(
     async (payload) => {
       setFuelSubmitting(true)
-      setFuelModalError('')
       try {
         await assetFuelLogApi.create(payload)
         showToast('Fuel log created successfully.', 'success')
@@ -848,7 +842,7 @@ const AssetDetailsPage = () => {
           await fetchFuelLogs(asset.company, fuelLogsPage, fuelLogsPageSize, fuelLogsSearch)
         }
       } catch (err) {
-        setFuelModalError(err.message || 'Failed to save fuel log.')
+        showToast(err.message || 'Failed to save fuel log.', 'danger')
       } finally {
         setFuelSubmitting(false)
       }
@@ -2154,10 +2148,9 @@ const AssetDetailsPage = () => {
             }}
             onSave={handleNestedMeterSave}
             submitting={workLogSubmitting}
-            error={null}
           />
         )}
-
+ 
         {/* Nested Fuel Creation Modal */}
         {asset && (
           <AssetFuelLogModal
@@ -2174,7 +2167,6 @@ const AssetDetailsPage = () => {
             }}
             onSave={handleNestedFuelSave}
             submitting={workLogSubmitting}
-            error={null}
           />
         )}
 
@@ -2218,11 +2210,9 @@ const AssetDetailsPage = () => {
             defaultAssetId={String(asset.id)}
             onHide={() => {
               setShowMeterCreateModal(false)
-              setMeterModalError('')
             }}
             onSave={handleMeterSave}
             submitting={meterSubmitting}
-            error={meterModalError}
           />
         )}
 
@@ -2267,11 +2257,9 @@ const AssetDetailsPage = () => {
             defaultAssetId={String(asset.id)}
             onHide={() => {
               setShowFuelCreateModal(false)
-              setFuelModalError('')
             }}
             onSave={handleFuelSave}
             submitting={fuelSubmitting}
-            error={fuelModalError}
           />
         )}
 

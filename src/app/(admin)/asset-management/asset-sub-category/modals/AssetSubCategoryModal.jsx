@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -13,7 +13,7 @@ const EMPTY_FORM = {
   description: '',
 }
 
-const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCategoryId = '', onHide, onSave, submitting, error }) => {
+const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCategoryId = '', onHide, onSave, submitting }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [loading, setLoading] = useState(false)
 
@@ -102,17 +102,10 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCateg
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
           {loading && (
-            <Alert variant="light" className="mb-3">
-              <IconifyIcon icon="solar:refresh-broken" className="me-2" />
+            <div className="d-flex align-items-center text-muted mb-3">
+              <IconifyIcon icon="solar:refresh-broken" className="spinner-border spinner-border-sm me-2" />
               Loading latest details...
-            </Alert>
-          )}
-
-          {error && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {error}
-            </Alert>
+            </div>
           )}
 
           <Row className="g-3">

@@ -2,7 +2,7 @@
 
 import PageTitle from '@/components/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { Badge, Card, CardBody, CardHeader, Col, Row, Alert, Form, InputGroup } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Row, Form, InputGroup } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -158,8 +158,6 @@ const AssetCategoryPage = () => {
   // ── Modals ────────────────────────────────────────────────────────────────
   const [selected, setSelected] = useState(null)
   const [modalMode, setModalMode] = useState('view')
-  const [modalError, setModalError] = useTimedState('')
-  const [deleteError, setDeleteError] = useTimedState('')
   const [deleting, setDeleting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
@@ -174,7 +172,6 @@ const AssetCategoryPage = () => {
   const [requirementsFields, setRequirementsFields] = useState([])
   const [requirementsList, setRequirementsList] = useState([])
   const [requirementsLoading, setRequirementsLoading] = useState(false)
-  const [requirementsError, setRequirementsError] = useTimedState('')
 
   // ── Tab title ─────────────────────────────────────────────────────────────
   const companyName = useMemo(() => companies.find((c) => c.id === company)?.company_name ?? '', [companies, company])
@@ -319,7 +316,6 @@ const AssetCategoryPage = () => {
 
   const handleDeleteConfirm = useCallback(async () => {
     setDeleting(true)
-    setDeleteError('')
     try {
       await assetCategoryApi.delete(selected.id)
       showToast('Asset category deleted successfully.', 'success')
@@ -327,7 +323,7 @@ const AssetCategoryPage = () => {
       setSelected(null)
       fetchCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current)
     } catch (err) {
-      setDeleteError(err.message || 'Failed to delete asset category.')
+      showToast(err.message || 'Failed to delete asset category.', 'danger')
     } finally {
       setDeleting(false)
     }
@@ -338,7 +334,6 @@ const AssetCategoryPage = () => {
     async (category, { loadExisting = true } = {}) => {
       setRequirementsCategory(category)
       setRequirementsLoading(true)
-      setRequirementsError('')
       try {
         let fieldChoices = assetFieldChoices
 
@@ -365,11 +360,8 @@ const AssetCategoryPage = () => {
         setRequirementsFields(fieldsArray)
       } catch (err) {
         console.error('Error loading field requirements:', err)
-        if (loadExisting) {
-          setRequirementsError(err.message || 'Failed to load field requirements.')
-        } else {
-          setRequirementsList([])
-        }
+        showToast(err.message || 'Failed to load field requirements.', 'danger')
+        setRequirementsList([])
       } finally {
         setRequirementsLoading(false)
       }
@@ -381,7 +373,6 @@ const AssetCategoryPage = () => {
   const handleSave = useCallback(
     async (data) => {
       setSubmitting(true)
-      setModalError('')
       try {
         if (modalMode === 'create') {
           const newCategory = await assetCategoryApi.create(data)
@@ -397,7 +388,7 @@ const AssetCategoryPage = () => {
         }
         fetchCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current)
       } catch (err) {
-        setModalError(err.message || 'Failed to save asset category.')
+        showToast(err.message || 'Failed to save asset category.', 'danger')
       } finally {
         setSubmitting(false)
       }
@@ -409,7 +400,6 @@ const AssetCategoryPage = () => {
     (mode, item = null) => {
       setModalMode(mode)
       setSelected(item)
-      setModalError('')
       categoryModal.show()
     },
     [categoryModal],
@@ -455,7 +445,7 @@ const AssetCategoryPage = () => {
     router,
     can,
     setSelected,
-    setDeleteError,
+    setDeleteError: () => {},
     deleteModal,
     recordHistory,
   })
@@ -514,11 +504,9 @@ const AssetCategoryPage = () => {
           onHide={() => {
             categoryModal.hide()
             setSelected(null)
-            setModalError('')
           }}
           onSave={handleSave}
           submitting={submitting}
-          error={modalError}
           depreciationMethods={depreciationMethods}
           conventionChoices={conventionChoices}
           company={company}
@@ -539,7 +527,6 @@ const AssetCategoryPage = () => {
           requirements={requirementsList}
           requirementLevels={requirementLevels}
           loading={requirementsLoading}
-          error={requirementsError}
           can={fieldReqCan}
         />
 
@@ -559,14 +546,12 @@ const AssetCategoryPage = () => {
           onHide={() => {
             deleteModal.hide()
             setSelected(null)
-            setDeleteError('')
           }}
           onConfirm={handleDeleteConfirm}
           title="Delete Asset Category"
           message="Are you sure you want to delete this asset category?"
           itemName={selected?.name}
           submitting={deleting}
-          error={deleteError}
         />
 
         <HistoryViewModal show={historyModal.open} fetchData={assetCategoryApi.getHistory} onHide={historyModal.hide} />

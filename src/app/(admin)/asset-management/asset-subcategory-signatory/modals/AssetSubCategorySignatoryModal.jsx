@@ -1,12 +1,12 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
-import useTimedState from '@/hooks/useTimedState'
+import { showToast } from '@/utils/toast'
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
 
 const INITIAL_FORM = {
@@ -19,9 +19,7 @@ const AssetSubCategorySignatoryModal = ({
   show,
   onHide,
   onSave,
-  onDismissError,
   submitting,
-  error,
   companyId,
   companyName,
   categoryId,
@@ -33,14 +31,12 @@ const AssetSubCategorySignatoryModal = ({
   const [formData, setFormData] = useState(INITIAL_FORM)
   const [employees, setEmployees] = useState([])
   const [employeesLoading, setEmployeesLoading] = useState(false)
-  const [localError, setLocalError] = useTimedState('')
 
   useEffect(() => {
     if (!show) {
       setFormData(INITIAL_FORM)
       setEmployees([])
       setEmployeesLoading(false)
-      setLocalError('')
       return
     }
 
@@ -71,7 +67,7 @@ const AssetSubCategorySignatoryModal = ({
       } catch (err) {
         if (!active) return
         setEmployees([])
-        setLocalError(err.message || 'Failed to load employees.')
+        showToast(err.message || 'Failed to load employees.', 'danger')
       } finally {
         if (active) {
           setEmployeesLoading(false)
@@ -115,26 +111,25 @@ const AssetSubCategorySignatoryModal = ({
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    setLocalError('')
 
     if (!companyId || !categoryId || !subCategoryId) {
-      setLocalError('Please select company, category, and sub category first.')
+      showToast('Please select company, category, and sub category first.', 'danger')
       return
     }
 
     const levelNumber = Number(formData.level_number)
     if (!levelNumber || levelNumber < 1) {
-      setLocalError('Level number is required.')
+      showToast('Level number is required.', 'danger')
       return
     }
 
     if (!formData.name.trim()) {
-      setLocalError('Layer name is required.')
+      showToast('Layer name is required.', 'danger')
       return
     }
 
     if (!formData.signatory_employee_ids.length) {
-      setLocalError('Please select at least one employee.')
+      showToast('Please select at least one employee.', 'danger')
       return
     }
 
@@ -157,20 +152,6 @@ const AssetSubCategorySignatoryModal = ({
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {(error || localError) && (
-            <Alert
-              variant="danger"
-              dismissible
-              onClose={() => {
-                setLocalError('')
-                if (typeof onDismissError === 'function') onDismissError()
-              }}
-              className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {error || localError}
-            </Alert>
-          )}
-
           <Row className="g-3 mb-3">
             <Col md={4}>
               <Form.Group>
@@ -227,10 +208,10 @@ const AssetSubCategorySignatoryModal = ({
             <Col md={12}>
               <Form.Group>
                 {employeesLoading ? (
-                  <Alert variant="light" className="mb-0">
+                  <div className="d-flex align-items-center text-muted p-3 bg-light rounded border">
                     <Spinner animation="border" size="sm" className="me-2" />
                     Loading employees...
-                  </Alert>
+                  </div>
                 ) : (
                   <SearchableCheckboxList
                     label="Signatory Employees"

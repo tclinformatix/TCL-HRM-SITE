@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Badge, Col, Row } from 'react-bootstrap'
+import { Badge, Col, Row } from 'react-bootstrap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
@@ -121,7 +121,6 @@ const AssetPage = () => {
   const [searchText, setSearchText] = useState(searchTextFromUrl)
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useTimedState('')
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [selectedAsset, setSelectedAsset] = useState(null)
   const [deleteError, setDeleteError] = useTimedState('')
@@ -354,7 +353,6 @@ const AssetPage = () => {
   const handleSave = useCallback(
     async (payload) => {
       setSubmitting(true)
-      setModalError('')
 
       try {
         const created = await assetApi.create(payload)
@@ -370,7 +368,7 @@ const AssetPage = () => {
         showToast('Asset created successfully.', 'success')
         await fetchAssets(company, page, pageSize, activeFilters)
       } catch (err) {
-        setModalError(err.message || 'Failed to create asset.')
+        showToast(err.message || 'Failed to create asset.', 'danger')
       } finally {
         setSubmitting(false)
       }
@@ -486,11 +484,9 @@ const AssetPage = () => {
           initialSubCategoryId={createModalSubCategoryId}
           onHide={() => {
             setShowCreateModal(false)
-            setModalError('')
           }}
           onSave={handleSave}
           submitting={submitting}
-          error={modalError}
         />
 
         <DeleteConfirmModal

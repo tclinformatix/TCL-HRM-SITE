@@ -85,7 +85,6 @@ const AssetFuelLogPage = () => {
   const [selectedLog, setSelectedLog] = useState(null)
 
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useTimedState('')
 
   // Delete Modal
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -266,15 +265,14 @@ const AssetFuelLogPage = () => {
   const handleSave = useCallback(
     async (payload) => {
       setSubmitting(true)
-      setModalError('')
-
+ 
       try {
         await assetFuelLogApi.create(payload)
         showToast('Fuel log created successfully.', 'success')
         setShowCreateModal(false)
         await fetchLogs(company, page, pageSize, activeFilters)
       } catch (err) {
-        setModalError(err.message || 'Failed to save fuel log.')
+        showToast(err.message || 'Failed to save fuel log.', 'danger')
       } finally {
         setSubmitting(false)
       }
@@ -412,11 +410,9 @@ const AssetFuelLogPage = () => {
           defaultAssetId={assetId}
           onHide={() => {
             setShowCreateModal(false)
-            setModalError('')
           }}
           onSave={handleSave}
           submitting={submitting}
-          error={modalError}
         />
 
         {/* Delete Confirmation Modal */}

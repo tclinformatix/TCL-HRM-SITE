@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { showToast } from '@/utils/toast'
 
 const EMPTY_FORM = {
   asset: '',
@@ -18,43 +19,7 @@ const EMPTY_FORM = {
   notes: '',
 }
 
-const toAlertErrorMessage = (value) => {
-  if (!value) return ''
 
-  if (typeof value === 'string') {
-    const raw = value.trim()
-    if (!raw) return ''
-
-    if ((raw.startsWith('{') && raw.endsWith('}')) || (raw.startsWith('[') && raw.endsWith(']'))) {
-      try {
-        return toAlertErrorMessage(JSON.parse(raw))
-      } catch {
-        return raw
-      }
-    }
-
-    return raw
-  }
-
-  if (typeof value === 'object') {
-    if (typeof value.error === 'string' && value.error.trim()) return value.error
-    if (typeof value.detail === 'string' && value.detail.trim()) return value.detail
-
-    if (Array.isArray(value.non_field_errors) && value.non_field_errors.length > 0) {
-      return String(value.non_field_errors[0])
-    }
-
-    const firstArrayEntry = Object.entries(value).find(([, entryValue]) => Array.isArray(entryValue) && entryValue.length > 0)
-    if (firstArrayEntry) {
-      const [field, messages] = firstArrayEntry
-      return `${field}: ${messages[0]}`
-    }
-
-    return JSON.stringify(value)
-  }
-
-  return String(value)
-}
 
 const AssetFuelLogModal = ({
   show,
@@ -67,10 +32,8 @@ const AssetFuelLogModal = ({
   onHide,
   onSave,
   submitting,
-  error,
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
-  const [clientValidationError, setClientValidationError] = useState('')
 
   const isEdit = Boolean(log)
 
@@ -94,10 +57,7 @@ const AssetFuelLogModal = ({
         asset: defaultAssetId ? String(defaultAssetId) : '',
       })
     }
-    setClientValidationError('')
   }, [show, log, defaultAssetId])
-
-  const modalErrorMessage = useMemo(() => toAlertErrorMessage(error), [error])
 
   const assetDisplayLabel = useMemo(() => {
     if (!log) return ''
@@ -111,55 +71,54 @@ const AssetFuelLogModal = ({
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    setClientValidationError('')
 
     if (!isEdit && !formData.asset) {
-      setClientValidationError('Asset is required.')
+      showToast('Asset is required.', 'danger')
       return
     }
 
     if (!formData.fuel_date) {
-      setClientValidationError('Fuel Date is required.')
+      showToast('Fuel Date is required.', 'danger')
       return
     }
 
     if (!formData.fuel_type) {
-      setClientValidationError('Fuel Type is required.')
+      showToast('Fuel Type is required.', 'danger')
       return
     }
 
     const qtyNum = Number(formData.quantity)
     if (isNaN(qtyNum) || formData.quantity === '') {
-      setClientValidationError('A valid numeric Quantity is required.')
+      showToast('A valid numeric Quantity is required.', 'danger')
       return
     }
     if (qtyNum <= 0) {
-      setClientValidationError('Quantity must be greater than zero.')
+      showToast('Quantity must be greater than zero.', 'danger')
       return
     }
 
     if (!formData.unit) {
-      setClientValidationError('Unit is required.')
+      showToast('Unit is required.', 'danger')
       return
     }
 
     const rateNum = Number(formData.rate_per_unit)
     if (isNaN(rateNum) || formData.rate_per_unit === '') {
-      setClientValidationError('A valid numeric Rate Per Unit is required.')
+      showToast('A valid numeric Rate Per Unit is required.', 'danger')
       return
     }
     if (rateNum <= 0) {
-      setClientValidationError('Rate Per Unit must be greater than zero.')
+      showToast('Rate Per Unit must be greater than zero.', 'danger')
       return
     }
 
     if (!formData.supplier) {
-      setClientValidationError('Supplier is required.')
+      showToast('Supplier is required.', 'danger')
       return
     }
 
     if (!formData.slip_no.trim()) {
-      setClientValidationError('Slip No is required.')
+      showToast('Slip No is required.', 'danger')
       return
     }
 
@@ -192,20 +151,6 @@ const AssetFuelLogModal = ({
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {modalErrorMessage && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {modalErrorMessage}
-            </Alert>
-          )}
-
-          {clientValidationError && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {clientValidationError}
-            </Alert>
-          )}
-
           <Row className="g-3">
             {/* Asset Choice */}
             <Col md={12}>

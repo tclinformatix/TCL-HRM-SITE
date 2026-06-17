@@ -118,7 +118,6 @@ const AssetAssignmentDetailsPage = () => {
       setLocations([])
       setProjects([])
       setEmployees([])
-      setApprovedRequests([])
       return
     }
 

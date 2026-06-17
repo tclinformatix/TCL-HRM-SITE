@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import useTimedState from '@/hooks/useTimedState'
+import { showToast } from '@/utils/toast'
 import { assetRequestApi } from '../utils/assetRequestApi'
 
 const EMPTY_FORM = {
@@ -31,30 +31,14 @@ const DURATION_TYPE_OPTIONS = [
   { value: 'TEMPORARY', label: 'Temporary' },
 ]
 
-const toAlertErrorMessage = (value) => {
-  if (!value) return ''
-  if (typeof value === 'string') return value
-  if (typeof value === 'object') {
-    if (value.error) return value.error
-    if (value.detail) return value.detail
-    if (Array.isArray(value.non_field_errors)) return value.non_field_errors[0]
-    const firstField = Object.entries(value).find(([_, v]) => Array.isArray(v) && v.length > 0)
-    if (firstField) return `${firstField[0]}: ${firstField[1][0]}`
-    return JSON.stringify(value)
-  }
-  return String(value)
-}
-
 const AssetRequestModal = ({
   show,
   onHide,
   onSave,
   company,
   submitting = false,
-  error = null,
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
-  const [clientValidationError, setClientValidationError] = useTimedState('')
   const [categoryOptions, setCategoryOptions] = useState([])
   const [projectOptions, setProjectOptions] = useState([])
   const [subCategoryOptions, setSubCategoryOptions] = useState([])
@@ -64,7 +48,6 @@ const AssetRequestModal = ({
   useEffect(() => {
     if (show) {
       setFormData(EMPTY_FORM)
-      setClientValidationError('')
       setCategoryOptions([])
       setProjectOptions([])
       setSubCategoryOptions([])
@@ -140,28 +123,50 @@ const AssetRequestModal = ({
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    setClientValidationError('')
 
-    if (!formData.category_id) return setClientValidationError('Category is required.')
-    if (!formData.sub_category_id) return setClientValidationError('Sub Category is required.')
-    if (!formData.quantity || formData.quantity < 1) return setClientValidationError('Quantity must be at least 1.')
-    if (!formData.required_date) return setClientValidationError('Required Date is required.')
+    if (!formData.category_id) {
+      showToast('Category is required.', 'danger')
+      return
+    }
+    if (!formData.sub_category_id) {
+      showToast('Sub Category is required.', 'danger')
+      return
+    }
+    if (!formData.quantity || formData.quantity < 1) {
+      showToast('Quantity must be at least 1.', 'danger')
+      return
+    }
+    if (!formData.required_date) {
+      showToast('Required Date is required.', 'danger')
+      return
+    }
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)
     const selectedDate = new Date(formData.required_date)
     if (selectedDate < today) {
-      return setClientValidationError('Required Date cannot be in the past.')
+      showToast('Required Date cannot be in the past.', 'danger')
+      return
     }
 
-    if (formData.request_type === 'PROJECT' && !formData.project_id) return setClientValidationError('Project is required for project requests.')
+    if (formData.request_type === 'PROJECT' && !formData.project_id) {
+      showToast('Project is required for project requests.', 'danger')
+      return
+    }
     
     if (formData.duration_type === 'TEMPORARY' && (!formData.duration_months || formData.duration_months < 1)) {
-      return setClientValidationError('Duration months is required for temporary requests.')
+      showToast('Duration months is required for temporary requests.', 'danger')
+      return
     }
 
-    if (!formData.description.trim()) return setClientValidationError('Description is required.')
-    if (!formData.justification.trim()) return setClientValidationError('Justification is required.')
+    if (!formData.description.trim()) {
+      showToast('Description is required.', 'danger')
+      return
+    }
+    if (!formData.justification.trim()) {
+      showToast('Justification is required.', 'danger')
+      return
+    }
 
     const payload = {
       company: company,
@@ -182,8 +187,6 @@ const AssetRequestModal = ({
     onSave(payload)
   }
 
-  const modalErrorMessage = useMemo(() => toAlertErrorMessage(error), [error])
-
   return (
     <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
       <Modal.Header closeButton>
@@ -195,20 +198,6 @@ const AssetRequestModal = ({
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {modalErrorMessage && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {modalErrorMessage}
-            </Alert>
-          )}
-
-          {clientValidationError && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {clientValidationError}
-            </Alert>
-          )}
-
           <Row className="g-3">
             <Col md={6}>
               <UniversalSearchableDropdown

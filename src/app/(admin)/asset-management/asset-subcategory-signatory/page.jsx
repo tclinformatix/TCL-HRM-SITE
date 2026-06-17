@@ -19,7 +19,6 @@ import AssetSubCategorySignatoryModal from './modals/AssetSubCategorySignatoryMo
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { useAssetSubCategorySignatoryTableConfig } from './hooks/useAssetSubCategorySignatoryTableConfig'
-import useTimedState from '@/hooks/useTimedState'
 import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import { getCreatedRecordId, getItemId, getRecordId } from '@/utils/data'
@@ -79,10 +78,8 @@ const AssetSubCategorySignatoryPage = () => {
   const createModal = useModal()
   const deleteModal = useModal()
   const [creating, setCreating] = useState(false)
-  const [createError, setCreateError] = useTimedState('')
   const [selectedRow, setSelectedRow] = useState(null)
   const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useTimedState('')
 
   const patchUrl = useUrlFilter()
 
@@ -240,7 +237,7 @@ const AssetSubCategorySignatoryPage = () => {
     searchParams,
     can,
     setSelectedRow,
-    setDeleteError,
+    setDeleteError: () => {},
     deleteModal,
     recordHistory,
   })
@@ -321,14 +318,12 @@ const AssetSubCategorySignatoryPage = () => {
   const excludedEmployeeIds = useMemo(() => getExcludedEmployeeIdsFromLayers(rows), [rows])
 
   const handleOpenCreate = useCallback(() => {
-    setCreateError('')
     createModal.show()
   }, [createModal])
 
   const handleSaveCreate = useCallback(
     async (payload) => {
       setCreating(true)
-      setCreateError('')
       try {
         const created = await assetSubCategorySignatoryApi.create(payload)
         const createdId = getCreatedRecordId(created)
@@ -346,7 +341,7 @@ const AssetSubCategorySignatoryPage = () => {
 
         await fetchLayers(company, category, subCategory, pagination.currentPage, pageSize)
       } catch (err) {
-        setCreateError(err.message || 'Failed to create signatory layer.')
+        showToast(err.message || 'Failed to create signatory layer.', 'danger')
       } finally {
         setCreating(false)
       }
@@ -360,14 +355,13 @@ const AssetSubCategorySignatoryPage = () => {
     if (!isValidId(id)) return
 
     setDeleting(true)
-    setDeleteError('')
     try {
       await assetSubCategorySignatoryApi.delete(id)
       deleteModal.hide()
       setSelectedRow(null)
       await fetchLayers(company, category, subCategory, pagination.currentPage, pageSize)
     } catch (err) {
-      setDeleteError(err.message || 'Failed to delete signatory layer.')
+      showToast(err.message || 'Failed to delete signatory layer.', 'danger')
     } finally {
       setDeleting(false)
     }
@@ -465,14 +459,12 @@ const AssetSubCategorySignatoryPage = () => {
           onHide={() => {
             deleteModal.hide()
             setSelectedRow(null)
-            setDeleteError('')
           }}
           onConfirm={handleDeleteConfirm}
           title="Delete Signatory Layer"
           message="Are you sure you want to delete this signatory layer?"
           itemName={selectedRow?.name}
           submitting={deleting}
-          error={deleteError}
         />
 
         <HistoryViewModal show={recordHistory.open} fetchData={assetSubCategorySignatoryApi.getModelHistory} onHide={recordHistory.hide} />
@@ -481,12 +473,9 @@ const AssetSubCategorySignatoryPage = () => {
           show={createModal.open}
           onHide={() => {
             createModal.hide()
-            setCreateError('')
           }}
-          onDismissError={() => setCreateError('')}
           onSave={handleSaveCreate}
           submitting={creating}
-          error={createError}
           companyId={company}
           companyName={selectedCompanyName}
           categoryId={category}

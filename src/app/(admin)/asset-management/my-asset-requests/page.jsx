@@ -255,9 +255,7 @@ const MyAssetRequestsPage = () => {
   // ── Modals ────────────────────────────────────────────────────────────────
   const [selectedRequest, setSelectedRequest] = useState(null)
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useTimedState('')
   const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useTimedState('')
 
   const requestModal = useModal()
   const deleteModal = useModal()
@@ -266,7 +264,6 @@ const MyAssetRequestsPage = () => {
 
   const handleSave = async (data) => {
     setSubmitting(true)
-    setModalError('')
     try {
       const response = await assetRequestApi.create(data)
       showToast('Asset request created successfully.', 'success')
@@ -277,7 +274,7 @@ const MyAssetRequestsPage = () => {
         fetchRequests(company, page, pageSize, activeFilters)
       }
     } catch (err) {
-      setModalError(err.message || 'Failed to create asset request.')
+      showToast(err.message || 'Failed to create asset request.', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -286,7 +283,6 @@ const MyAssetRequestsPage = () => {
   const handleDeleteConfirm = async () => {
     if (!selectedRequest?.id) return
     setDeleting(true)
-    setDeleteError('')
     try {
       await assetRequestApi.delete(selectedRequest.id)
       showToast('Asset request deleted successfully.', 'success')
@@ -294,7 +290,7 @@ const MyAssetRequestsPage = () => {
       setSelectedRequest(null)
       fetchRequests(company, page, pageSize, activeFilters)
     } catch (err) {
-      setDeleteError(err.message || 'Failed to delete asset request.')
+      showToast(err.message || 'Failed to delete asset request.', 'danger')
     } finally {
       setDeleting(false)
     }
@@ -374,7 +370,6 @@ const MyAssetRequestsPage = () => {
           categoryOptions={filterCategoryOptions}
           projectOptions={filterProjectOptions}
           submitting={submitting}
-          error={modalError}
         />
 
         <DeleteConfirmModal
@@ -385,7 +380,6 @@ const MyAssetRequestsPage = () => {
           }}
           onConfirm={handleDeleteConfirm}
           submitting={deleting}
-          error={deleteError}
           title="Delete Asset Request"
           message={`Are you sure you want to delete asset request #${selectedRequest?.id}?`}
         />
