@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Form, Modal } from 'react-bootstrap'
+import { Alert, Button, Form, Modal } from 'react-bootstrap'
 import { ERP_BASE_URL } from '@/components/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
-import { formatAmount } from '@/utils/numberFormatter'
+import { useItemRequisitionHistoryTableConfig } from '../hooks/useItemRequisitionHistoryTableConfig'
 
 const API_BASE = ERP_BASE_URL
 
@@ -102,15 +102,6 @@ const STATUS_OPTIONS = [
   { value: 'RECEIVED', label: 'Received' },
 ]
 
-const STATUS_COLORS = {
-  DRAFT: 'secondary',
-  SUBMITTED: 'info',
-  APPROVED: 'success',
-  REJECTED: 'danger',
-  RECEIVED: 'primary',
-  RECIEVED: 'primary',
-}
-
 const EMPTY_PAGINATION = {
   currentPage: 1,
   totalPage: 1,
@@ -120,57 +111,6 @@ const EMPTY_PAGINATION = {
 }
 
 const PAGE_SIZE = 10
-
-const fmtDate = (v) =>
-  v
-    ? new Date(v).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' })
-    : '—'
-
-const COLUMNS = [
-  {
-    key: 'requisition_no',
-    label: 'Requisition No.',
-    render: (v) => <span className="fw-semibold">{v || '—'}</span>,
-  },
-  {
-    key: 'project_name',
-    label: 'Project',
-    render: (v, r) => (
-      <span>
-        <span className="fw-medium">{v || '—'}</span>
-        {r.project_short_name && (
-          <span className="d-block text-muted small">{r.project_short_name}</span>
-        )}
-      </span>
-    ),
-  },
-  {
-    key: 'created_at',
-    label: 'Created On',
-    render: (v) => <small className="text-muted">{fmtDate(v)}</small>,
-  },
-  {
-    key: 'line_item_count',
-    label: 'Items',
-    align: 'center',
-    render: (v) => (
-      <Badge bg="light" text="dark" className="border">
-        {v ?? 0}
-      </Badge>
-    ),
-  },
-  {
-    key: 'total_amount',
-    label: 'Total Amount',
-    align: 'end',
-    render: (v) => formatAmount(v),
-  },
-  {
-    key: 'requisition_status',
-    label: 'Status',
-    render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v || '—'}</Badge>,
-  },
-]
 
 // ── Component ──────────────────────────────────────────────────────────────────
 const ItemRequisitionHistoryModal = ({
@@ -442,6 +382,15 @@ const ItemRequisitionHistoryModal = ({
     )
   }, [data, search])
 
+  // ── Table Configuration Hook ───────────────────────────────────────────
+  const handleViewDetails = (record) => {
+    window.open(`/requisition-management/requisition-details/${record.id}`, '_blank')
+  }
+
+  const { columns, actions } = useItemRequisitionHistoryTableConfig({
+    onViewDetails: handleViewDetails,
+  })
+
   // ── Render ─────────────────────────────────────────────────────────────
   return (
     <Modal show={show} onHide={onHide} size="xl" centered>
@@ -625,14 +574,13 @@ const ItemRequisitionHistoryModal = ({
 
         <TableView
           data={filteredData}
-          columns={COLUMNS}
+          columns={columns}
+          actions={actions}
           loading={tableLoading}
           bordered
           emptyText="No requisitions found for this item."
           srStartsFrom={(pagination.currentPage - 1) * PAGE_SIZE}
-          onRowClick={(record) => {
-            window.open(`/requisition-management/requisition-details/${record.id}`, '_blank')
-          }}
+          onRowClick={handleViewDetails}
         />
 
         <div className="mt-2">
