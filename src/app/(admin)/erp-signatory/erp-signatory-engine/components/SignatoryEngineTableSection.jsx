@@ -35,7 +35,7 @@ const SignatoryEngineTableSection = ({
                     <TableSearch
                         value={search}
                         onChange={onSearchChange}
-                        placeholder="Search records…"
+                        placeholder="Search by name…"
                         disabled={!companyFilter}
                         width={320}
                     />
