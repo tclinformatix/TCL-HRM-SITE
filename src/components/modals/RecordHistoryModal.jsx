@@ -49,7 +49,7 @@ const HistoryRecord = ({ record, isExpanded, onToggle }) => {
 
           {/* Performer */}
           <span className="small text-muted">
-            <IconifyIcon icon="solar:user-bold" className="me-1" />
+            <IconifyIcon icon="solar:user-bold" className="" />
             {record.performed_by}
           </span>
         </div>
@@ -61,7 +61,7 @@ const HistoryRecord = ({ record, isExpanded, onToggle }) => {
             </Badge>
           )}
           <span className="small text-muted text-nowrap">
-            <IconifyIcon icon="solar:clock-circle-bold" className="me-1" />
+            <IconifyIcon icon="solar:clock-circle-bold" className="" />
             {formatTimestamp(record.timestamp)}
           </span>
         </div>
@@ -74,11 +74,11 @@ const HistoryRecord = ({ record, isExpanded, onToggle }) => {
             {/* Meta info row */}
             <div className="d-flex flex-wrap gap-3 small text-muted">
               <span>
-                <IconifyIcon icon="solar:shield-user-bold" className="me-1" />
+                <IconifyIcon icon="solar:shield-user-bold" className="" />
                 <strong>User type:</strong> {record.user_type}
               </span>
               {/* <span>
-                                <IconifyIcon icon="solar:global-bold" className="me-1" />
+                                <IconifyIcon icon="solar:global-bold" className="" />
                                 <strong>IP:</strong> {record.ip_address || '—'}
                             </span> */}
             </div>
@@ -178,7 +178,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
             <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
               <div className=" text-muted">
                 <Badge bg="secondary">
-                  <IconifyIcon icon="solar:database-bold" className="me-1" />
+                  <IconifyIcon icon="solar:database-bold" className="" />
                   {totalChanges} total changes
                 </Badge>
               </div>
@@ -235,12 +235,12 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
 
       <Modal.Footer>
         <AppButton variant="outline-secondary" onClick={onHide}>
-          <IconifyIcon icon="solar:close-circle-bold" className="me-1" />
+          <IconifyIcon icon="solar:close-circle-bold" className="" />
           Close
         </AppButton>
         {!loading && (
           <AppButton variant="primary" onClick={loadHistory}>
-            <IconifyIcon icon="solar:refresh-bold" className="me-1" />
+            <IconifyIcon icon="solar:refresh-bold" className="" />
             Refresh
           </AppButton>
         )}

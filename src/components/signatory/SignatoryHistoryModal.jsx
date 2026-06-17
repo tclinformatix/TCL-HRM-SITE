@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Modal, Button, Badge } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { Modal, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LayerCard from './LayerCard'
 

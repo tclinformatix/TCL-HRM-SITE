@@ -159,12 +159,12 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
               {/* Time and read status */}
               <div className="d-flex justify-content-between align-items-center">
                 <small className={`${!read ? 'text-primary fw-medium' : 'text-muted'}`}>
-                  <IconifyIcon icon="ri:time-line" className="me-1" />
+                  <IconifyIcon icon="ri:time-line" className="" />
                   {time_ago} ago
                 </small>
                 {read && (
                   <small className="text-success">
-                    <IconifyIcon icon="ri:check-double-line" className="me-1" />
+                    <IconifyIcon icon="ri:check-double-line" className="" />
                     Read
                   </small>
                 )}
@@ -294,12 +294,12 @@ const Notifications = () => {
                 >
                   {markingAsRead ? (
                     <>
-                      <Spinner size="sm" className="me-1" />
+                      <Spinner size="sm" className="" />
                       Marking...
                     </>
                   ) : (
                     <>
-                      <IconifyIcon icon="ri:check-double-line" className="me-1" />
+                      <IconifyIcon icon="ri:check-double-line" className="" />
                       Mark All Read
                     </>
                   )}

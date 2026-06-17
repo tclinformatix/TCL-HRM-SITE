@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import Button from '@/components/AppButton';
 import { usePermissions } from '@/hooks/usePermissions';
-import { Card, CardBody, Button } from 'react-bootstrap';
+import { Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const PageAccessGuard = ({
@@ -138,7 +139,7 @@ const PageAccessGuard = ({
                         </div>
                         {showRetry && (
                             <Button variant="outline-warning" onClick={handleRetry}>
-                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                <IconifyIcon icon="solar:refresh-broken" className="" />
                                 Try Again
                             </Button>
                         )}
@@ -184,7 +185,7 @@ const PageAccessGuard = ({
                         <div className="d-flex gap-2 justify-content-center">
                             {showRetry && (
                                 <Button variant="outline-secondary" size="sm" onClick={handleRetry}>
-                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:refresh-broken" className="" />
                                     Refresh Permissions
                                 </Button>
                             )}
@@ -194,7 +195,7 @@ const PageAccessGuard = ({
                                 size="sm"
                                 onClick={() => window.history.back()}
                             >
-                                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                <IconifyIcon icon="solar:arrow-left-broken" className="" />
                                 Go Back
                             </Button>
                         </div>

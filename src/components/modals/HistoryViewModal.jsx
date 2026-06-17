@@ -222,7 +222,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
 
                                               <div className="mb-2">
                                                 <small className="text-muted d-block">
-                                                  <IconifyIcon icon="solar:user-bold" className="me-1" />
+                                                  <IconifyIcon icon="solar:user-bold" className="" />
                                                   Performed by: <strong>{record.performed_by}</strong>
                                                 </small>
                                               </div>
@@ -280,11 +280,11 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
               </div>
               <div className="mt-2 mt-md-0">
                 <Badge bg="primary" className="me-2">
-                  <IconifyIcon icon="solar:database-bold" className="me-1" />
+                  <IconifyIcon icon="solar:database-bold" className="" />
                   {historyData.total_changes || 0} Total Changes
                 </Badge>
                 <Badge bg="info">
-                  <IconifyIcon icon="solar:layers-minimalistic-bold" className="me-1" />
+                  <IconifyIcon icon="solar:layers-minimalistic-bold" className="" />
                   {historyData.total_instances_affected || 0} Instances Affected
                 </Badge>
               </div>
@@ -331,12 +331,12 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
 
       <Modal.Footer>
         <AppButton variant="outline-secondary" onClick={onHide}>
-          <IconifyIcon icon="solar:close-circle-bold" className="me-1" />
+          <IconifyIcon icon="solar:close-circle-bold" className="" />
           Close
         </AppButton>
         {!loading && historyData && (
           <AppButton variant="primary" onClick={loadHistoryData}>
-            <IconifyIcon icon="solar:refresh-bold" className="me-1" />
+            <IconifyIcon icon="solar:refresh-bold" className="" />
             Refresh
           </AppButton>
         )}

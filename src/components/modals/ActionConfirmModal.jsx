@@ -60,7 +60,7 @@ const ActionConfirmModal = ({
             </>
           ) : (
             <>
-              <IconifyIcon icon={icon} className="me-1" />
+              <IconifyIcon icon={icon} className="" />
               {actionName}
             </>
           )}

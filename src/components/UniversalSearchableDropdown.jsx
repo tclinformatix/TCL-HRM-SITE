@@ -443,7 +443,7 @@ const UniversalSearchableDropdown = ({
               className="text-dark text-truncate text-start d-block w-100"
               title={getDisplayText(selected, false)}
               style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {showIcon && <IconifyIcon icon={icon} className="fs-14 me-1 d-inline-block" style={{ verticalAlign: 'middle' }} />}
+              {showIcon && <IconifyIcon icon={icon} className="fs-14 d-inline-block" style={{ verticalAlign: 'middle' }} />}
               <span style={{ verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {getDisplayText(selected, true)}
               </span>
@@ -461,7 +461,7 @@ const UniversalSearchableDropdown = ({
           {!isMulti && selected && !disabled && (
             <IconifyIcon
               icon="solar:close-circle-bold-duotone"
-              className="cursor-pointer text-danger fs-18 me-1"
+              className="cursor-pointer text-danger fs-18"
               onClick={(e) => {
                 e.stopPropagation()
                 removeSelection(selected)

@@ -1,7 +1,8 @@
 'use client'
 
 import { memo } from 'react'
-import { Button, Spinner } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -109,7 +110,7 @@ const TableView = ({
             <span className="text-muted d-block">{emptyText}</span>
             {emptyAction?.onClick && (
               <Button variant={emptyAction.variant || 'primary'} size="sm" className="mt-3" onClick={emptyAction.onClick}>
-                {emptyAction.icon && <IconifyIcon icon={emptyAction.icon} className="me-1" />}
+                {emptyAction.icon && <IconifyIcon icon={emptyAction.icon} className="" />}
                 {emptyAction.label || 'Create'}
               </Button>
             )}

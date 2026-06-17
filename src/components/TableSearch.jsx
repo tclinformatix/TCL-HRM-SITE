@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { InputGroup, Form, Button } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { InputGroup, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const TableSearch = React.forwardRef(({

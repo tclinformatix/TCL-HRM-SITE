@@ -2,7 +2,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card, CardBody, Row, Col, Badge, Spinner, Alert, Button, Modal, Form } from 'react-bootstrap';
+import Button from '@/components/AppButton';
+import { Card, CardBody, Row, Col, Badge, Spinner, Alert, Modal, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
 import { useProfileDetails } from '@/hooks/useProfileDetails';
@@ -193,7 +194,7 @@ const MyProfilePage = () => {
                 className="me-2"
                 onClick={handleEditProfile}
               >
-                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                <IconifyIcon icon="solar:pen-2-broken" className="" />
                 Edit Profile
               </Button>
               <Button
@@ -201,7 +202,7 @@ const MyProfilePage = () => {
                 size="sm"
                 onClick={() => setShowPasswordModal(true)}
               >
-                <IconifyIcon icon="solar:lock-keyhole-broken" className="me-1" />
+                <IconifyIcon icon="solar:lock-keyhole-broken" className="" />
                 Change Password
               </Button>
             </div>
@@ -236,13 +237,13 @@ const MyProfilePage = () => {
 
               <h4 className="mb-1">{profileData.employee_full_name}</h4>
               <p className="text-muted mb-2">
-                <IconifyIcon icon="solar:id-card-broken" className="me-1" />
+                <IconifyIcon icon="solar:id-card-broken" className="" />
                 {profileData.employee_id}
               </p>
 
               {designationDetails && (
                 <p className="text-muted mb-3">
-                  <IconifyIcon icon="solar:case-minimalistic-broken" className="me-1" />
+                  <IconifyIcon icon="solar:case-minimalistic-broken" className="" />
                   {designationLoading ? (
                     <Spinner size="sm" />
                   ) : (

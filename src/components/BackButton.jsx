@@ -1,5 +1,6 @@
 import React from 'react'
-import { Button } from 'react-bootstrap'
+
+import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import clsx from 'clsx'
 
@@ -20,7 +21,7 @@ const BackButton = React.forwardRef(({
       className={clsx('d-inline-flex align-items-center text-nowrap', className)}
       {...props}
     >
-      <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+      <IconifyIcon icon="solar:arrow-left-broken" className="" />
       {text}
     </Button>
   )
