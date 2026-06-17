@@ -52,11 +52,11 @@ export const useChequeTableConfig = ({
         key: 'bank_account_number',
         label: 'Bank A/C',
         render: (v, r) => {
-          const bankDetails = [r.bank_name, r.branch_name || r.bank_branch].filter(Boolean).join(' – ')
+          const bankDetails = [r.bank_name || 'N/A', r.branch_name || 'N/A'].filter(Boolean).join(' – ')
           return (
             <div className="d-flex flex-column justify-content-center">
               {r.bank_account_number ? (
-                <div className="d-flex align-items-center gap-1 lh-sm">
+                <div className="d-flex align-items-center justify-content-between gap-2 lh-sm w-100">
                   <span className="text-dark fw-semibold">{r.bank_account_number}</span>
                   <span
                     role="button"
@@ -70,8 +70,8 @@ export const useChequeTableConfig = ({
               ) : (
                 <span className="text-muted">—</span>
               )}
-              {r.account_name && <span className="text-secondary fs-12 mt-0.5">{r.account_name}</span>}
-              {bankDetails && <span className="text-muted fs-11 mt-0.5">{bankDetails}</span>}
+              <span className="text-secondary fs-12 mt-0.5">{r.account_name || 'N/A'}</span>
+              <span className="text-muted fs-11 mt-0.5">{bankDetails}</span>
             </div>
           )
         }
