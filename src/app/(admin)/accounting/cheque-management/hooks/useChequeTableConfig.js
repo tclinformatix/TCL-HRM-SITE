@@ -51,26 +51,30 @@ export const useChequeTableConfig = ({
       {
         key: 'bank_account_number',
         label: 'Bank A/C',
-        render: (v, r) => (
-          <div>
-            <p className="mb-0">
-              {r.bank_account_number}{' '}
-              {r.bank_account_number && (
-                <span
-                  role="button"
-                  className="ms-1 text-muted cursor-pointer"
-                  style={{ cursor: 'pointer' }}
-                  onClick={(e) => handleCopy(e, r.bank_account_number)}
-                  title="Copy Account Number"
-                >
-                  <IconifyIcon icon="solar:copy-broken" className="fs-14" />
-                </span>
+        render: (v, r) => {
+          const bankDetails = [r.bank_name, r.branch_name || r.bank_branch].filter(Boolean).join(' – ')
+          return (
+            <div className="d-flex flex-column justify-content-center">
+              {r.bank_account_number ? (
+                <div className="d-flex align-items-center gap-1 lh-sm">
+                  <span className="text-dark fw-semibold">{r.bank_account_number}</span>
+                  <span
+                    role="button"
+                    className="text-muted cursor-pointer hover-text-primary d-inline-flex align-items-center justify-content-center p-1"
+                    onClick={(e) => handleCopy(e, r.bank_account_number)}
+                    title="Copy Account Number"
+                  >
+                    <IconifyIcon icon="solar:copy-broken" className="fs-14" />
+                  </span>
+                </div>
+              ) : (
+                <span className="text-muted">—</span>
               )}
-            </p>
-            <p className="mb-0 fs-12">{r.bank_name || "Bank Name"}</p>
-            <p className="mb-0 fs-12">{r.bank_branch || "Bank Branch"}</p>
-          </div>
-        )
+              {r.account_name && <span className="text-secondary fs-12 mt-0.5">{r.account_name}</span>}
+              {bankDetails && <span className="text-muted fs-11 mt-0.5">{bankDetails}</span>}
+            </div>
+          )
+        }
       },
       {
         key: 'payee_name',
