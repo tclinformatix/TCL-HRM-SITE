@@ -1,5 +1,6 @@
 import React from 'react'
-import { Card, CardBody, Button } from 'react-bootstrap'
+import { Card, CardBody } from 'react-bootstrap'
+import AppButton from './AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const AccessDeniedView = ({ tabName, featureName, card = false, onBack }) => {
@@ -23,15 +24,26 @@ const AccessDeniedView = ({ tabName, featureName, card = false, onBack }) => {
       <p className="text-muted fs-13 mb-3">
         Contact your administrator to request access.
       </p>
-      <Button
-        variant="outline-primary"
-        size="sm"
-        onClick={handleBack}
-        className="d-inline-flex align-items-center gap-1"
-      >
-        <IconifyIcon icon="solar:arrow-left-broken" className="fs-16" />
-        Go Back
-      </Button>
+      <div className="d-flex gap-2 justify-content-center">
+        <AppButton
+          variant="outline-secondary"
+          size="sm"
+          onClick={handleBack}
+          className="d-inline-flex align-items-center gap-1"
+        >
+          <IconifyIcon icon="solar:arrow-left-broken" className="fs-16" />
+          Go Back
+        </AppButton>
+        <AppButton
+          variant="outline-secondary"
+          size="sm"
+          onClick={() => window.location.reload()}
+          className="d-inline-flex align-items-center gap-1"
+        >
+          <IconifyIcon icon="solar:refresh-broken" className="fs-16" />
+          Refresh Page
+        </AppButton>
+      </div>
     </CardBody>
   )
 

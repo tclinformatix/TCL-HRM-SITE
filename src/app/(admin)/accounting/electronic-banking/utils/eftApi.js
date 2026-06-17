@@ -28,19 +28,21 @@ const get = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError);
 const post = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
 
 export const eftApi = {
+    utils: () => get(`${ACC}/eft/utils/`),
     lookups: {
-        companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
         bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
         payments: (company, status) => get(`${ACC}/payment/fetch/?${buildQuery({ company, status, page_size: 200 })}`),
     },
-    fetch: ({ company, status, page, pageSize } = {}) =>
-        get(`${ACC}/eft/fetch/?${buildQuery({ company, status, page, page_size: pageSize })}`),
+    fetch: ({ company_id, status, search, page, page_size } = {}) =>
+        get(`${ACC}/eft/fetch/?${buildQuery({ company_id, status, search, page, page_size })}`),
     get: (id) => get(`${ACC}/eft/${id}/get/`),
     generate: (data) => post(`${ACC}/eft/generate/`, data),
     transmit: (id) => post(`${ACC}/eft/${id}/transmit/`),
     acknowledge: (id, settlement_ref) => post(`${ACC}/eft/${id}/acknowledge/`, { settlement_ref }),
     settle: (id, settlement_ref) => post(`${ACC}/eft/${id}/settle/`, { settlement_ref }),
     reject: (id, reason) => post(`${ACC}/eft/${id}/reject/`, { reason }),
+    getHistory: (id) => get(`${ACC}/eft/${id}/get-eft-history/`),
+    getModelHistory: () => get(`${ACC}/eft/get-eft-model-history/`),
 };
 
 export const EFT_CHANNELS = [

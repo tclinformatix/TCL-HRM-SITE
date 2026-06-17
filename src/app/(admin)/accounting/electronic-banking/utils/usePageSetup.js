@@ -1,15 +1,28 @@
 import { useMemo, useCallback } from 'react';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { showToast } from '@/utils/toast';
 
-/**
- * Permissions + toast helper for the Electronic Banking (EFT) module.
- * Permission gating is dev-stubbed (re-enable usePagePermissions for production).
- */
 export const usePageSetup = () => {
-    const permissionsLoading = false;
-    const uiPermissions = useMemo(() => ({
-        canView: true, canCreate: true, canUpdate: true, canDelete: true, isSuperUser: true,
+    const featuresConfig = useMemo(() => ({
+        'electronic-banking': ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model']
     }), []);
-    const showAlert = useCallback((message, type = 'success') => showToast(message, type), []);
+
+    const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions(featuresConfig);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('electronic-banking', 'view'),
+        canCreate: hasPermission('electronic-banking', 'create'),
+        canUpdate: hasPermission('electronic-banking', 'update'),
+        canDelete: hasPermission('electronic-banking', 'delete'),
+        canExport: hasPermission('electronic-banking', 'export'),
+        canAuditView: hasPermission('electronic-banking', 'audit-view'),
+        canAuditViewModel: hasPermission('electronic-banking', 'audit-view-model'),
+        isSuperUser,
+    }), [hasPermission, isSuperUser]);
+
+    const showAlert = useCallback((message, type = 'success') => {
+        showToast(message, type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : 'success');
+    }, []);
+
     return { uiPermissions, permissionsLoading, showAlert };
 };

@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import AccessDeniedView from '@/components/AccessDeniedView'
 import EFTManagement from './components/EFTManagement'
 import { usePageSetup } from './utils/usePageSetup'
 
@@ -12,6 +13,10 @@ const ElectronicBankingPage = () => {
 
   if (permissionsLoading) {
     return <LoadingComponent subName="Accounting" title="Electronic Banking" message="Checking permissions..." />
+  }
+
+  if (!uiPermissions.canView) {
+    return <AccessDeniedView featureName="Electronic Banking" card />
   }
 
   return (

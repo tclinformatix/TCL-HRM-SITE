@@ -1,140 +1,245 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Row, Col, Form, Badge } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import { formatAmount } from '@/utils/numberFormatter'
-import DataTablePanel from '../../accounting-configuration/shared/DataTablePanel'
-import { toArray } from '../../accounting-configuration/shared/normalize'
+import useOpt from '@/hooks/useOpt'
+import { EMPTY_PAGINATION, DEFAULT_PAGE_SIZE } from '@/utils/pagination'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import EFTFilterSection from './EFTFilterSection'
+import EFTTableSection from './EFTTableSection'
+import { useTableConfig } from '../hooks/useTableConfig'
 import EFTGenerateModal from '../modals/EFTGenerateModal'
 import EFTDetailModal from '../modals/EFTDetailModal'
 import EFTActionModal from '../modals/EFTActionModal'
-import { eftApi, EFT_STATUSES, EFT_STATUS_COLORS, eftActions } from '../utils/eftApi'
+import { eftApi } from '../utils/eftApi'
 
-/** Electronic Banking (EFT) — generate payment files and track their lifecycle. */
 const EFTManagement = ({ uiPermissions, showAlert }) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const companyId = searchParams.get('company') || ''
+
+  const page = Number(searchParams.get('page') || '1')
+  const pageSize = Number(searchParams.get('page_size') || String(DEFAULT_PAGE_SIZE))
+  const statusFilter = searchParams.get('status') || ''
+  const searchParam = searchParams.get('search') || ''
+  const companyId = searchParams.get('company_id') || searchParams.get('company') || ''
 
   const [companies, setCompanies] = useState([])
+  const [statuses, setStatuses] = useState({})
+  const [channels, setChannels] = useState({})
+  const [formats, setFormats] = useState({})
   const [initLoading, setInitLoading] = useState(true)
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
-  const [status, setStatus] = useState('')
-  const [search, setSearch] = useState('')
+  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
+  const [searchText, setSearchText] = useState(searchParam)
 
   const [showGenerate, setShowGenerate] = useState(false)
   const [detailId, setDetailId] = useState(null)
   const [action, setAction] = useState(null)
   const [busy, setBusy] = useState(false)
 
+  // Audit history states
+  const [showModelHistory, setShowModelHistory] = useState(false)
+  const [showRecordHistory, setShowRecordHistory] = useState(false)
+  const [selectedRecordForHistory, setSelectedRecordForHistory] = useState(null)
+
+  const toArray = (v) => (Array.isArray(v) ? v : [])
+
+  const handleShowRecordHistory = useCallback((r) => {
+    setSelectedRecordForHistory(r)
+    setShowRecordHistory(true)
+  }, [])
+
   useEffect(() => {
-    ;(async () => {
-      try {
-        const data = await eftApi.lookups.companies()
-        const list = toArray(data?.companies ?? data)
-        setCompanies(list)
-        const current = searchParams.get('company')
-        if (!current || !list.some((c) => String(c.id) === String(current))) {
-          if (list[0]?.id) patchUrl({ company: String(list[0].id) })
-        }
-      } catch (e) { showAlert(e.message, 'danger') } finally { setInitLoading(false) }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
 
   const fetchData = useCallback(async () => {
     if (!companyId) return
     try {
       setLoading(true)
-      const res = await eftApi.fetch({ company: companyId, status })
+      const res = await eftApi.fetch({
+        company_id: companyId,
+        status: statusFilter || undefined,
+        search: searchParam || undefined,
+        page,
+        page_size: pageSize,
+      })
       setItems(toArray(res?.results ?? res?.data ?? res))
-    } catch (e) { showAlert(`Failed to load EFT instructions: ${e.message}`, 'danger') } finally { setLoading(false) }
-  }, [companyId, status]) // eslint-disable-line react-hooks/exhaustive-deps
+      setPagination({
+        currentPage: res?.current_page || 1,
+        totalPage: res?.total_pages || 1,
+        previousPage: res?.previous || null,
+        nextPage: res?.next || null,
+        totalRecords: res?.count || 0,
+      })
+    } catch (e) {
+      showAlert(`Failed to load EFT instructions: ${e.message}`, 'danger')
+    } finally {
+      setLoading(false)
+    }
+  }, [companyId, statusFilter, searchParam, page, pageSize, showAlert])
 
-  useEffect(() => { if (uiPermissions.canView) fetchData() }, [fetchData, uiPermissions.canView])
+  useEffect(() => {
+    if (uiPermissions.canView && companyId) {
+      fetchData()
+    }
+  }, [fetchData, uiPermissions.canView, companyId])
 
-  const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.company_name })), [companies])
-  const filtered = search.trim()
-    ? items.filter((i) => [i.file_ref, i.settlement_ref, i.channel].some((v) => v?.toLowerCase?.().includes(search.trim().toLowerCase())))
-    : items
+  useEffect(() => {
+    ;(async () => {
+      try {
+        setInitLoading(true)
+        const data = await eftApi.utils()
+        const list = toArray(data?.companies)
+        setCompanies(list)
+        setStatuses(data?.eft_status || {})
+        setChannels(data?.channels || {})
+        setFormats(data?.format || {})
+        
+        const current = searchParams.get('company_id') || searchParams.get('company')
+        if (!current || !list.some((c) => String(c.id) === String(current))) {
+          if (list[0]?.id) patchUrl({ company_id: String(list[0].id) })
+        }
+      } catch (e) {
+        showAlert(e.message, 'danger')
+      } finally {
+        setInitLoading(false)
+      }
+    })()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const statusOptions = useOpt(statuses)
+
+  const handleCompanyChange = useCallback(
+    (id) => {
+      patchUrl({ company_id: id, page: '1', status: '', search: '' })
+      setSearchText('')
+    },
+    [patchUrl],
+  )
+
+  const handleStatusChange = useCallback(
+    (val) => {
+      patchUrl({ status: val, page: '1' })
+    },
+    [patchUrl],
+  )
+
+  const handleClearFilters = useCallback(() => {
+    patchUrl({ status: '', search: '', page: '1' })
+    setSearchText('')
+  }, [patchUrl])
 
   const runAction = async (inst, act) => {
-    if (act.needs) { setAction({ inst, ...act }); return }
-    try { setBusy(true); await eftApi[act.key](inst.id); showAlert('Done', 'success'); await fetchData() }
-    catch (e) { showAlert(e.message, 'danger') } finally { setBusy(false) }
+    if (act.needs) {
+      setAction({ inst, ...act })
+      return
+    }
+    try {
+      setBusy(true)
+      await eftApi[act.key](inst.id)
+      showAlert('Done', 'success')
+      await fetchData()
+    } catch (e) {
+      showAlert(e.message, 'danger')
+    } finally {
+      setBusy(false)
+    }
   }
 
-  const columns = [
-    { key: 'file_ref', header: 'File Ref', render: (r) => <strong>{r.file_ref || '—'}</strong> },
-    { key: 'channel', header: 'Channel', render: (r) => <Badge bg="light" text="dark">{r.channel}</Badge> },
-    { key: 'file_format', header: 'Format' },
-    { key: 'item_count', header: 'Items', render: (r) => <Badge bg="info">{r.item_count}</Badge> },
-    { key: 'total_amount', header: 'Total', render: (r) => <span className="fw-semibold">{formatAmount(r.total_amount)}</span> },
-    { key: 'status', header: 'Status', render: (r) => <Badge bg={EFT_STATUS_COLORS[r.status] || 'secondary'}>{r.status_display || r.status}</Badge> },
-    {
-      key: 'actions', header: 'Actions', style: { width: 200 },
-      render: (r) => {
-        const acts = uiPermissions.canUpdate ? eftActions(r) : []
-        return (
-          <div className="d-flex gap-1 flex-wrap">
-            <AppButton variant="soft-secondary" size="sm" title="View" onClick={() => setDetailId(r.id)}><IconifyIcon icon="solar:eye-broken" /></AppButton>
-            {acts.map((a) => (
-              <AppButton key={a.key} variant={a.variant} size="sm" title={a.label} disabled={busy} onClick={() => runAction(r, a)}>
-                <IconifyIcon icon={a.icon} />
-              </AppButton>
-            ))}
-          </div>
-        )
-      },
-    },
-  ]
+  const { columns, actions } = useTableConfig({
+    uiPermissions,
+    onView: setDetailId,
+    onAction: runAction,
+    onHistory: handleShowRecordHistory,
+    busy,
+  })
 
-  if (initLoading) return <LoadingComponent subName="Accounting" title="Electronic Banking" message="Loading companies…" />
+  if (initLoading) {
+    return <LoadingComponent subName="Accounting" title="Electronic Banking" message="Loading Companies…" />
+  }
 
   return (
     <div>
-      <div className="p-3 border-bottom bg-light-subtle">
-        <Row className="g-2 align-items-end">
-          <Col md={4}>
-            <Form.Label className="small text-muted mb-1">Company</Form.Label>
-            <Form.Select value={companyId} onChange={(e) => patchUrl({ company: e.target.value })}>
-              {companyOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </Form.Select>
-          </Col>
-          <Col md={3}>
-            <Form.Label className="small text-muted mb-1">Status</Form.Label>
-            <Form.Select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">All statuses</option>
-              {EFT_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </Form.Select>
-          </Col>
-        </Row>
+      <div className="p-3">
+        <EFTFilterSection
+          companyId={companyId}
+          onCompanyChange={handleCompanyChange}
+          statusFilter={statusFilter}
+          onStatusChange={handleStatusChange}
+          companyOptions={companyOptions}
+          statusOptions={statusOptions}
+          uiPermissions={uiPermissions}
+          onGenerateClick={() => setShowGenerate(true)}
+          onClearClick={handleClearFilters}
+          onHistoryClick={() => setShowModelHistory(true)}
+        />
+
+        <EFTTableSection
+          data={items}
+          columns={columns}
+          actions={actions}
+          loading={loading}
+          pagination={pagination}
+          searchText={searchText}
+          setSearchText={setSearchText}
+          pageSize={pageSize}
+          onPageChange={(p) => patchUrl({ page: String(p) })}
+          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onView={setDetailId}
+          companyId={companyId}
+        />
       </div>
 
-      <DataTablePanel
-        loading={loading}
-        items={filtered}
-        columns={columns}
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Search by file ref, settlement ref or channel…"
-        canCreate={uiPermissions.canCreate}
-        onCreate={() => setShowGenerate(true)}
-        createLabel="Generate EFT File"
-        emptyIcon="solar:server-broken"
-        emptyTitle="No EFT instructions"
-        emptySubtitle="Generate a payment file from approved/released payments to begin."
-        footerNote={`Showing ${filtered.length} instruction(s)`}
+      <EFTGenerateModal
+        show={showGenerate}
+        companyId={companyId}
+        onHide={() => setShowGenerate(false)}
+        onSaved={() => {
+          setShowGenerate(false)
+          fetchData()
+        }}
+        showAlert={showAlert}
+        channels={channels}
+        formats={formats}
+      />
+      <EFTDetailModal eftId={detailId} onHide={() => setDetailId(null)} showAlert={showAlert} />
+      <EFTActionModal
+        action={action}
+        onHide={() => setAction(null)}
+        onDone={() => {
+          setAction(null)
+          fetchData()
+        }}
+        showAlert={showAlert}
       />
 
-      <EFTGenerateModal show={showGenerate} companyId={companyId} onHide={() => setShowGenerate(false)} onSaved={() => { setShowGenerate(false); fetchData() }} showAlert={showAlert} />
-      <EFTDetailModal eftId={detailId} onHide={() => setDetailId(null)} showAlert={showAlert} />
-      <EFTActionModal action={action} onHide={() => setAction(null)} onDone={() => { setAction(null); fetchData() }} showAlert={showAlert} />
+      <RecordHistoryModal
+        show={showRecordHistory}
+        fetchData={() => eftApi.getHistory(selectedRecordForHistory?.id)}
+        onHide={() => {
+          setShowRecordHistory(false)
+          setSelectedRecordForHistory(null)
+        }}
+        modelName="Electronic Banking"
+      />
+
+      <HistoryViewModal
+        show={showModelHistory}
+        fetchData={() => eftApi.getModelHistory()}
+        onHide={() => setShowModelHistory(false)}
+        modelName="Electronic Banking"
+      />
     </div>
   )
 }
