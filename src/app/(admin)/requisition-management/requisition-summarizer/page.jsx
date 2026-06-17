@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Card, Row, Col, Form, Tabs, Tab, Alert, Spinner } from 'react-bootstrap'
+import { Card, Row, Col, Form, Tabs, Tab, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -12,6 +12,7 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { usePagePermissions } from '@/hooks/usePermissions'
+import { showToast } from '@/utils/toast'
 
 import { summarizerApi } from './utils/summarizerApi'
 import TopSheetTab from './components/TopSheetTab'
@@ -55,7 +56,6 @@ const RequisitionSummarizerPage = () => {
   const [activeTab, setActiveTab] = useTabState('tab', 'top-sheet')
 
   const [loadingLookups, setLoadingLookups] = useState(false)
-  const [alertState, setAlertState] = useState({ show: false, message: '', type: 'success' })
 
   // --- Permissions ---
   const {
@@ -148,10 +148,7 @@ const RequisitionSummarizerPage = () => {
 
   // Toast notification state
   const showAlert = useCallback((message, type = 'success') => {
-    setAlertState({ show: true, message, type })
-    setTimeout(() => {
-      setAlertState({ show: false, message: '', type: 'success' })
-    }, 4000)
+    showToast(message, type)
   }, [])
 
   // Format dropdown items for Searchable Dropdowns
@@ -170,22 +167,6 @@ const RequisitionSummarizerPage = () => {
     <PageAccessGuard featureName="top-sheet" requiredAction="view">
       <div className="container-fluid px-0 requisition-summarizer-page">
         <PageTitle subName="Requisition Management" title="Requisition Summarizer" />
-
-        {/* Global Notifications */}
-        {alertState.show && (
-          <Alert
-            variant={alertState.type}
-            dismissible
-            onClose={() => setAlertState({ show: false, message: '', type: 'success' })}
-            className="d-flex align-items-center gap-2 shadow-sm border-0">
-            <IconifyIcon
-              icon={alertState.type === 'danger' ? 'solar:danger-triangle-broken' : 'solar:check-circle-broken'}
-              className="fs-18 flex-shrink-0"
-            />
-            {alertState.message}
-          </Alert>
-        )}
-
         {/* --- Default Company + Date Filter Card --- */}
         <Card className="rs-card mb-4">
           <Card.Body className="py-2">

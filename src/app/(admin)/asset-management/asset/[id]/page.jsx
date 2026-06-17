@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Card, CardBody, CardHeader, Col, Dropdown, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Dropdown, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import { useParams, useRouter, usePathname, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -311,7 +311,6 @@ const AssetDetailsPage = () => {
   const [workLogFormData, setWorkLogFormData] = useState(EMPTY_WORK_LOG_FORM)
   const [selectedWorkLog, setSelectedWorkLog] = useState(null)
   const [workLogSubmitting, setWorkLogSubmitting] = useState(false)
-  const [workLogModalError, setWorkLogModalError] = useTimedState('')
 
   const [showWorkLogDeleteModal, setShowWorkLogDeleteModal] = useState(false)
   const [workLogDeleteError, setWorkLogDeleteError] = useTimedState('')
@@ -421,14 +420,12 @@ const AssetDetailsPage = () => {
       ...EMPTY_WORK_LOG_FORM,
       asset: String(assetId),
     })
-    setWorkLogModalError('')
     setShowWorkLogCreateModal(true)
   }
 
   const handleWorkLogSave = useCallback(
     async (payload) => {
       setWorkLogSubmitting(true)
-      setWorkLogModalError('')
       try {
         await assetWorkLogApi.create(payload)
         showToast('Work log created successfully.', 'success')
@@ -437,7 +434,7 @@ const AssetDetailsPage = () => {
           await fetchWorkLogs(asset.company, workLogsPage, workLogsPageSize, workLogsSearch)
         }
       } catch (err) {
-        setWorkLogModalError(err.message || 'Failed to save work log.')
+        showToast(err.message || 'Failed to save work log.', 'danger')
       } finally {
         setWorkLogSubmitting(false)
       }
@@ -942,7 +939,6 @@ const AssetDetailsPage = () => {
   const [showMaintCreateModal, setShowMaintCreateModal] = useState(false)
   const [selectedMaintPlan, setSelectedMaintPlan] = useState(null)
   const [maintSubmitting, setMaintSubmitting] = useState(false)
-  const [maintModalError, setMaintModalError] = useTimedState('')
 
   const [showMaintDeleteModal, setShowMaintDeleteModal] = useState(false)
   const [maintDeleteError, setMaintDeleteError] = useTimedState('')
@@ -997,7 +993,6 @@ const AssetDetailsPage = () => {
   }, [asset, maintenancePlansPage, maintenancePlansPageSize, maintenancePlansSearch, fetchMaintenancePlans])
 
   const handleOpenMaintCreateModal = () => {
-    setMaintModalError('')
     setSelectedMaintPlan(null)
     setShowMaintCreateModal(true)
   }
@@ -1005,7 +1000,6 @@ const AssetDetailsPage = () => {
   const handleMaintSave = useCallback(
     async (payload) => {
       setMaintSubmitting(true)
-      setMaintModalError('')
       try {
         if (selectedMaintPlan) {
           await assetMaintenancePlanApi.update(selectedMaintPlan.id, payload)
@@ -1020,7 +1014,7 @@ const AssetDetailsPage = () => {
           await fetchMaintenancePlans(asset.company, maintenancePlansPage, maintenancePlansPageSize, maintenancePlansSearch)
         }
       } catch (err) {
-        setMaintModalError(err.message || 'Failed to save maintenance plan.')
+        showToast(err.message || 'Failed to save maintenance plan.', 'danger')
       } finally {
         setMaintSubmitting(false)
       }
@@ -2136,11 +2130,9 @@ const AssetDetailsPage = () => {
             setFormData={setWorkLogFormData}
             onHide={() => {
               setShowWorkLogCreateModal(false)
-              setWorkLogModalError('')
             }}
             onSave={handleWorkLogSave}
             submitting={workLogSubmitting}
-            error={workLogModalError}
             onTriggerCreateMeterReading={handleTriggerNestedMeter}
             onTriggerCreateFuelLog={handleTriggerNestedFuel}
             refreshTrigger={refreshOptionsTrigger}
@@ -2321,12 +2313,10 @@ const AssetDetailsPage = () => {
             defaultAssetId={String(asset.id)}
             onHide={() => {
               setShowMaintCreateModal(false)
-              setMaintModalError('')
               setSelectedMaintPlan(null)
             }}
             onSave={handleMaintSave}
             submitting={maintSubmitting}
-            error={maintModalError}
           />
         )}
 

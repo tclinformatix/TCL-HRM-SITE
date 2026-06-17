@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -65,7 +65,6 @@ const AssetMaintenancePlanDetailsPage = () => {
     last_service_hour_meter: '',
     active: true,
   })
-  const [validationError, setValidationError] = useTimedState('')
 
   // Delete State
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -158,11 +157,9 @@ const AssetMaintenancePlanDetailsPage = () => {
   const handleSave = useCallback(async () => {
     if (!planId) return
 
-    setValidationError('')
-
     // 4. Name: Non-empty, max 150 chars
     if (!formData.name.trim() || formData.name.trim().length > 150) {
-      setValidationError('Plan name is required and must be ≤ 150 characters.')
+      showToast('Plan name is required and must be ≤ 150 characters.', 'danger')
       return
     }
 
@@ -170,7 +167,7 @@ const AssetMaintenancePlanDetailsPage = () => {
     const hasDays = formData.interval_days !== '' && formData.interval_days !== null && formData.interval_days !== undefined
     const hasHours = formData.interval_hours !== '' && formData.interval_hours !== null && formData.interval_hours !== undefined
     if ((hasDays && hasHours) || (!hasDays && !hasHours)) {
-      setValidationError('Provide either interval days or interval hours, but not both.')
+      showToast('Provide either interval days or interval hours, but not both.', 'danger')
       return
     }
 
@@ -178,7 +175,7 @@ const AssetMaintenancePlanDetailsPage = () => {
     if (hasDays) {
       const daysVal = Number(formData.interval_days)
       if (isNaN(daysVal) || daysVal <= 0 || !Number.isInteger(daysVal)) {
-        setValidationError('Must be greater than 0.')
+        showToast('Must be greater than 0.', 'danger')
         return
       }
     }
@@ -187,7 +184,7 @@ const AssetMaintenancePlanDetailsPage = () => {
     if (hasHours) {
       const hoursVal = Number(formData.interval_hours)
       if (isNaN(hoursVal) || hoursVal <= 0) {
-        setValidationError('Must be greater than 0.')
+        showToast('Must be greater than 0.', 'danger')
         return
       }
     }
@@ -196,7 +193,7 @@ const AssetMaintenancePlanDetailsPage = () => {
     if (formData.last_service_date) {
       const selectedDate = new Date(formData.last_service_date)
       if (isNaN(selectedDate.getTime())) {
-        setValidationError('Invalid date format.')
+        showToast('Invalid date format.', 'danger')
         return
       }
     }
@@ -205,7 +202,7 @@ const AssetMaintenancePlanDetailsPage = () => {
     if (formData.last_service_hour_meter !== '' && formData.last_service_hour_meter !== null && formData.last_service_hour_meter !== undefined) {
       const meterVal = Number(formData.last_service_hour_meter)
       if (isNaN(meterVal) || meterVal < 0) {
-        setValidationError('Must be a valid number ≥ 0.')
+        showToast('Must be a valid number ≥ 0.', 'danger')
         return
       }
     }
@@ -227,7 +224,6 @@ const AssetMaintenancePlanDetailsPage = () => {
       setEditMode(false)
     } catch (err) {
       showToast(err.message || 'Failed to update maintenance plan.', 'danger')
-      setValidationError(err.message || 'Failed to update.')
     } finally {
       setUpdating(false)
     }
@@ -376,13 +372,6 @@ const AssetMaintenancePlanDetailsPage = () => {
                   <small className="text-muted">Asset is read-only.</small>
                 </CardHeader>
                 <CardBody>
-                  {validationError && (
-                    <Alert variant="danger" className="mb-3">
-                      <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                      {validationError}
-                    </Alert>
-                  )}
-
                   <Row className="g-3">
                     <Col md={6}>
                       <Form.Group>

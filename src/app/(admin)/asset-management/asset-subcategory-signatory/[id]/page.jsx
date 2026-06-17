@@ -2,7 +2,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -62,7 +62,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
-  const [editError, setEditError] = useTimedState('')
   const [editForm, setEditForm] = useState({ level_number: '', name: '', signatory_employee_ids: [] })
   const [employeeOptions, setEmployeeOptions] = useState([])
   const [loadingChoices, setLoadingChoices] = useState(false)
@@ -215,14 +214,12 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   }, [editForm.signatory_employee_ids])
 
   const handleStartEdit = useCallback(() => {
-    setEditError('')
     setEditForm(buildEditForm(detail))
     setEditMode(true)
   }, [buildEditForm, detail])
 
   const handleCancelEdit = useCallback(() => {
     setEditMode(false)
-    setEditError('')
     setEditForm(buildEditForm(detail))
   }, [buildEditForm, detail])
 
@@ -233,17 +230,17 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     const levelNumber = Number(editForm.level_number)
 
     if (!name) {
-      setEditError('Layer name is required.')
+      showToast('Layer name is required.', 'danger')
       return
     }
 
     if (!Number.isFinite(levelNumber) || levelNumber < 1) {
-      setEditError('Level number is required.')
+      showToast('Level number is required.', 'danger')
       return
     }
 
     if (!Array.isArray(editForm.signatory_employee_ids) || editForm.signatory_employee_ids.length === 0) {
-      setEditError('Please select at least one signatory employee.')
+      showToast('Please select at least one signatory employee.', 'danger')
       return
     }
 
@@ -259,7 +256,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     }
 
     setSavingEdit(true)
-    setEditError('')
     try {
       const updated = await assetSubCategorySignatoryApi.update(recordId, payload)
       if (updated) {
@@ -271,7 +267,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
       setEditMode(false)
       showToast('Signatory layer updated successfully.', 'success')
     } catch (err) {
-      setEditError(err.message || 'Failed to update signatory layer.')
+      showToast(err.message || 'Failed to update signatory layer.', 'danger')
     } finally {
       setSavingEdit(false)
     }
@@ -346,13 +342,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
               <CardBody>
                 {editMode && (
                   <>
-                    {editError && (
-                      <Alert variant="danger" dismissible onClose={() => setEditError('')} className="mb-3">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                        {editError}
-                      </Alert>
-                    )}
-
                     <Row className="g-3 mb-4">
                       <Col md={3}>
                         <Form.Group>
@@ -394,10 +383,10 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                       <Col md={12}>
                         <Form.Group>
                           {loadingChoices ? (
-                            <Alert variant="light" className="mb-0">
+                            <div className="alert alert-light mb-0">
                               <Spinner animation="border" size="sm" className="me-2" />
                               Loading employees...
-                            </Alert>
+                            </div>
                           ) : (
                             <SearchableCheckboxList
                               label="Signatory Employees"
@@ -454,10 +443,10 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                 </div>
 
                 {signatories.length === 0 ? (
-                  <Alert variant="light" className="mb-0">
+                  <div className="alert alert-light mb-0">
                     <IconifyIcon icon="solar:inbox-broken" className="me-2" />
                     No signatories found for this layer.
-                  </Alert>
+                  </div>
                 ) : (
                   <div className="table-responsive">
                     <Table hover className="mb-0 align-middle">

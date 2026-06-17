@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -79,7 +79,6 @@ const AssetWorkLogDetailsPage = () => {
     work_description: '',
     remarks: '',
   })
-  const [validationError, setValidationError] = useTimedState('')
 
   // Delete State
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -200,42 +199,40 @@ const AssetWorkLogDetailsPage = () => {
   const handleSave = useCallback(async () => {
     if (!logId) return
 
-    setValidationError('')
-
     if (!formData.work_date) {
-      setValidationError('Work Date is required.')
+      showToast('Work Date is required.', 'danger')
       return
     }
 
     if (!formData.start_time) {
-      setValidationError('Start Time is required.')
+      showToast('Start Time is required.', 'danger')
       return
     }
 
     if (!formData.end_time) {
-      setValidationError('End Time is required.')
+      showToast('End Time is required.', 'danger')
       return
     }
 
     const startNum = Number(formData.start_meter)
     if (isNaN(startNum) || formData.start_meter === '') {
-      setValidationError('A valid numeric Start Meter is required.')
+      showToast('A valid numeric Start Meter is required.', 'danger')
       return
     }
 
     const endNum = Number(formData.end_meter)
     if (isNaN(endNum) || formData.end_meter === '') {
-      setValidationError('A valid numeric End Meter is required.')
+      showToast('A valid numeric End Meter is required.', 'danger')
       return
     }
 
     if (endNum < startNum) {
-      setValidationError('End Meter cannot be less than Start Meter.')
+      showToast('End Meter cannot be less than Start Meter.', 'danger')
       return
     }
 
     if (!formData.work_description.trim()) {
-      setValidationError('Work Description is required.')
+      showToast('Work Description is required.', 'danger')
       return
     }
 
@@ -260,7 +257,6 @@ const AssetWorkLogDetailsPage = () => {
       setEditMode(false)
     } catch (err) {
       showToast(err.message || 'Failed to update work log.', 'danger')
-      setValidationError(err.message || 'Failed to update.')
     } finally {
       setUpdating(false)
     }
@@ -419,13 +415,6 @@ const AssetWorkLogDetailsPage = () => {
                   <small className="text-muted">Asset is read-only.</small>
                 </CardHeader>
                 <CardBody>
-                  {validationError && (
-                    <Alert variant="danger" className="mb-3">
-                      <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                      {validationError}
-                    </Alert>
-                  )}
-
                   <Row className="g-3">
                     <Col md={6}>
                       <Form.Group>

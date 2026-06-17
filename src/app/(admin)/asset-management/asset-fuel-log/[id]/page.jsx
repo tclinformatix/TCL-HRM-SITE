@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -89,7 +89,6 @@ const AssetFuelLogDetailsPage = () => {
     slip_no: '',
     notes: '',
   })
-  const [validationError, setValidationError] = useTimedState('')
 
   // Delete State
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -170,45 +169,43 @@ const AssetFuelLogDetailsPage = () => {
   const handleSave = useCallback(async () => {
     if (!logId) return
 
-    setValidationError('')
-
     if (!formData.fuel_date) {
-      setValidationError('Fuel Date is required.')
+      showToast('Fuel Date is required.', 'danger')
       return
     }
 
     if (!formData.fuel_type) {
-      setValidationError('Fuel Type is required.')
+      showToast('Fuel Type is required.', 'danger')
       return
     }
 
     const qtyNum = Number(formData.quantity)
     if (isNaN(qtyNum) || formData.quantity === '') {
-      setValidationError('A valid numeric Quantity is required.')
+      showToast('A valid numeric Quantity is required.', 'danger')
       return
     }
     if (qtyNum <= 0) {
-      setValidationError('Quantity must be greater than zero.')
+      showToast('Quantity must be greater than zero.', 'danger')
       return
     }
 
     if (!formData.unit) {
-      setValidationError('Unit is required.')
+      showToast('Unit is required.', 'danger')
       return
     }
 
     const rateNum = Number(formData.rate_per_unit)
     if (isNaN(rateNum) || formData.rate_per_unit === '') {
-      setValidationError('A valid numeric Rate Per Unit is required.')
+      showToast('A valid numeric Rate Per Unit is required.', 'danger')
       return
     }
     if (rateNum <= 0) {
-      setValidationError('Rate Per Unit must be greater than zero.')
+      showToast('Rate Per Unit must be greater than zero.', 'danger')
       return
     }
 
     if (!formData.slip_no.trim()) {
-      setValidationError('Slip No is required.')
+      showToast('Slip No is required.', 'danger')
       return
     }
 
@@ -230,7 +227,6 @@ const AssetFuelLogDetailsPage = () => {
       setEditMode(false)
     } catch (err) {
       showToast(err.message || 'Failed to update fuel log.', 'danger')
-      setValidationError(err.message || 'Failed to update.')
     } finally {
       setUpdating(false)
     }
@@ -382,13 +378,6 @@ const AssetFuelLogDetailsPage = () => {
                   <small className="text-muted">Asset is read-only.</small>
                 </CardHeader>
                 <CardBody>
-                  {validationError && (
-                    <Alert variant="danger" className="mb-3">
-                      <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                      {validationError}
-                    </Alert>
-                  )}
-
                   <Row className="g-3">
                     <Col md={6}>
                       <Form.Group>

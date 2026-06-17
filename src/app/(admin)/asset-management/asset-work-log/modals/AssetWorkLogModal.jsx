@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Col, Form, InputGroup, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, InputGroup, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { assetWorkLogApi } from '../utils/assetWorkLogApi'
+import { showToast } from '@/utils/toast'
 
 const EMPTY_FORM = {
   asset: '',
@@ -23,43 +24,7 @@ const EMPTY_FORM = {
   remarks: '',
 }
 
-const toAlertErrorMessage = (value) => {
-  if (!value) return ''
 
-  if (typeof value === 'string') {
-    const raw = value.trim()
-    if (!raw) return ''
-
-    if ((raw.startsWith('{') && raw.endsWith('}')) || (raw.startsWith('[') && raw.endsWith(']'))) {
-      try {
-        return toAlertErrorMessage(JSON.parse(raw))
-      } catch {
-        return raw
-      }
-    }
-
-    return raw
-  }
-
-  if (typeof value === 'object') {
-    if (typeof value.error === 'string' && value.error.trim()) return value.error
-    if (typeof value.detail === 'string' && value.detail.trim()) return value.detail
-
-    if (Array.isArray(value.non_field_errors) && value.non_field_errors.length > 0) {
-      return String(value.non_field_errors[0])
-    }
-
-    const firstArrayEntry = Object.entries(value).find(([, entryValue]) => Array.isArray(entryValue) && entryValue.length > 0)
-    if (firstArrayEntry) {
-      const [field, messages] = firstArrayEntry
-      return `${field}: ${messages[0]}`
-    }
-
-    return JSON.stringify(value)
-  }
-
-  return String(value)
-}
 
 const formatTimeToHMS = (timeStr) => {
   if (!timeStr) return ''
@@ -107,12 +72,10 @@ const AssetWorkLogModal = ({
   onHide,
   onSave,
   submitting,
-  error,
   onTriggerCreateMeterReading,
   onTriggerCreateFuelLog,
   refreshTrigger = 0, // to force reload options after child creations
 }) => {
-  const [clientValidationError, setClientValidationError] = useState('')
 
   // Option states loaded dynamically per chosen asset
   const [meterReadings, setMeterReadings] = useState([])
@@ -164,10 +127,7 @@ const AssetWorkLogModal = ({
         remarks: log.remarks || '',
       })
     }
-    setClientValidationError('')
   }, [show, log])
-
-  const modalErrorMessage = useMemo(() => toAlertErrorMessage(error), [error])
 
   const assetDisplayLabel = useMemo(() => {
     if (!log) return ''
@@ -217,52 +177,51 @@ const AssetWorkLogModal = ({
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    setClientValidationError('')
 
     if (!isEdit && !formData.asset) {
-      setClientValidationError('Asset is required.')
+      showToast('Asset is required.', 'danger')
       return
     }
 
     if (!formData.asset_meter_reading) {
-      setClientValidationError('Asset Meter Reading is required. Create one first if none exists.')
+      showToast('Asset Meter Reading is required. Create one first if none exists.', 'danger')
       return
     }
 
     if (!formData.asset_fuel_reading) {
-      setClientValidationError('Asset Fuel Reading is required. Create one first if none exists.')
+      showToast('Asset Fuel Reading is required. Create one first if none exists.', 'danger')
       return
     }
 
     if (!formData.work_date) {
-      setClientValidationError('Work Date is required.')
+      showToast('Work Date is required.', 'danger')
       return
     }
 
     if (!formData.start_time) {
-      setClientValidationError('Start Time is required.')
+      showToast('Start Time is required.', 'danger')
       return
     }
 
     if (!formData.end_time) {
-      setClientValidationError('End Time is required.')
+      showToast('End Time is required.', 'danger')
       return
     }
 
     const startNum = Number(formData.start_meter)
     if (isNaN(startNum) || formData.start_meter === '') {
-      setClientValidationError('A valid numeric Start Meter value is required.')
+      showToast('A valid numeric Start Meter value is required.', 'danger')
       return
     }
 
     const endNum = Number(formData.end_meter)
     if (isNaN(endNum) || formData.end_meter === '') {
-      setClientValidationError('A valid numeric End Meter value is required.')
+      showToast('A valid numeric End Meter value is required.', 'danger')
       return
     }
 
     if (!formData.work_description.trim()) {
-      setClientValidationError('Work Description is required.')
+      showToast('Work Description is required.', 'danger')
       return
     }
 
@@ -299,20 +258,6 @@ const AssetWorkLogModal = ({
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {modalErrorMessage && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {modalErrorMessage}
-            </Alert>
-          )}
-
-          {clientValidationError && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {clientValidationError}
-            </Alert>
-          )}
-
           <Row className="g-3">
             {/* Asset Selection */}
             <Col md={12}>

@@ -242,7 +242,6 @@ const MyAssetReturnRequestsPage = () => {
   // ── Modals ────────────────────────────────────────────────────────────────
   const [selectedRequest, setSelectedRequest] = useState(null)
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useTimedState('')
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useTimedState('')
 
@@ -253,7 +252,6 @@ const MyAssetReturnRequestsPage = () => {
 
   const handleSave = async (data) => {
     setSubmitting(true)
-    setModalError('')
     try {
       const response = await assetReturnRequestApi.create(data)
       showToast('Asset return request created successfully.', 'success')
@@ -265,7 +263,7 @@ const MyAssetReturnRequestsPage = () => {
         fetchRequests(company, page, pageSize, activeFilters)
       }
     } catch (err) {
-      setModalError(err.message || 'Failed to create asset return request.')
+      showToast(err.message || 'Failed to create asset return request.', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -360,7 +358,6 @@ const MyAssetReturnRequestsPage = () => {
           company={company}
           categoryOptions={filterCategoryOptions}
           submitting={submitting}
-          error={modalError}
         />
 
         <DeleteConfirmModal

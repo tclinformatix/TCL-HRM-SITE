@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Card, CardBody, CardHeader, Col, Dropdown, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Dropdown, Form, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -94,7 +94,6 @@ const AssetRequestDetailsPage = () => {
   const returnModal = useModal()
   const [returnCategories, setReturnCategories] = useState([])
   const [returnSubmitting, setReturnSubmitting] = useState(false)
-  const [returnError, setReturnError] = useTimedState('')
 
   // Form State
   const [formData, setFormData] = useState({
@@ -324,7 +323,6 @@ const AssetRequestDetailsPage = () => {
 
   const handleReturnSave = async (data) => {
     setReturnSubmitting(true)
-    setReturnError('')
     try {
       const companyId = request?.company_information?.company_pk || request?.company || searchParams.get('company')
       const response = await assetReturnRequestApi.create(data)
@@ -337,7 +335,7 @@ const AssetRequestDetailsPage = () => {
         await loadRequest()
       }
     } catch (err) {
-      setReturnError(err.message || 'Failed to create asset return request.')
+      showToast(err.message || 'Failed to create asset return request.', 'danger')
     } finally {
       setReturnSubmitting(false)
     }
@@ -778,7 +776,6 @@ const AssetRequestDetailsPage = () => {
           company={request?.company_information?.company_pk || request?.company || searchParams.get('company')}
           categoryOptions={returnCategories}
           submitting={returnSubmitting}
-          error={returnError}
           initialData={returnInitialData}
         />
 

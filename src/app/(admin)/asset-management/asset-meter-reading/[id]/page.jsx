@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -75,7 +75,6 @@ const AssetMeterReadingDetailsPage = () => {
     reading_value: '',
     source_note: '',
   })
-  const [validationError, setValidationError] = useTimedState('')
 
   // Delete State
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -145,21 +144,19 @@ const AssetMeterReadingDetailsPage = () => {
   const handleSave = useCallback(async () => {
     if (!readingId) return
 
-    setValidationError('')
-
     if (!formData.meter_type) {
-      setValidationError('Meter Type is required.')
+      showToast('Meter Type is required.', 'danger')
       return
     }
 
     const valueNum = Number(formData.reading_value)
     if (isNaN(valueNum) || formData.reading_value === '') {
-      setValidationError('A valid numeric Reading Value is required.')
+      showToast('A valid numeric Reading Value is required.', 'danger')
       return
     }
 
     if (valueNum < 0) {
-      setValidationError('Reading Value cannot be negative.')
+      showToast('Reading Value cannot be negative.', 'danger')
       return
     }
 
@@ -177,7 +174,6 @@ const AssetMeterReadingDetailsPage = () => {
       setEditMode(false)
     } catch (err) {
       showToast(err.message || 'Failed to update meter reading.', 'danger')
-      setValidationError(err.message || 'Failed to update.')
     } finally {
       setUpdating(false)
     }
@@ -319,13 +315,6 @@ const AssetMeterReadingDetailsPage = () => {
                   <small className="text-muted">Asset identification fields are read-only.</small>
                 </CardHeader>
                 <CardBody>
-                  {validationError && (
-                    <Alert variant="danger" className="mb-3">
-                      <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                      {validationError}
-                    </Alert>
-                  )}
-
                   <Row className="g-3">
                     <Col md={6}>
                       <Form.Group>

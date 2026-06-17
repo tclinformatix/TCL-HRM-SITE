@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { showToast } from '@/utils/toast'
 
 const EMPTY_FORM = {
   asset: '',
@@ -16,44 +17,6 @@ const EMPTY_FORM = {
   active: true,
 }
 
-const toAlertErrorMessage = (value) => {
-  if (!value) return ''
-
-  if (typeof value === 'string') {
-    const raw = value.trim()
-    if (!raw) return ''
-
-    if ((raw.startsWith('{') && raw.endsWith('}')) || (raw.startsWith('[') && raw.endsWith(']'))) {
-      try {
-        return toAlertErrorMessage(JSON.parse(raw))
-      } catch {
-        return raw
-      }
-    }
-
-    return raw
-  }
-
-  if (typeof value === 'object') {
-    if (typeof value.error === 'string' && value.error.trim()) return value.error
-    if (typeof value.detail === 'string' && value.detail.trim()) return value.detail
-
-    if (Array.isArray(value.non_field_errors) && value.non_field_errors.length > 0) {
-      return String(value.non_field_errors[0])
-    }
-
-    const firstArrayEntry = Object.entries(value).find(([, entryValue]) => Array.isArray(entryValue) && entryValue.length > 0)
-    if (firstArrayEntry) {
-      const [field, messages] = firstArrayEntry
-      return `${field}: ${messages[0]}`
-    }
-
-    return JSON.stringify(value)
-  }
-
-  return String(value)
-}
-
 const AssetMaintenancePlanModal = ({
   show,
   assetOptions = [],
@@ -62,10 +25,8 @@ const AssetMaintenancePlanModal = ({
   onHide,
   onSave,
   submitting,
-  error,
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
-  const [clientValidationError, setClientValidationError] = useState('')
 
   const isEdit = Boolean(log)
 
@@ -88,10 +49,7 @@ const AssetMaintenancePlanModal = ({
         asset: defaultAssetId ? String(defaultAssetId) : '',
       })
     }
-    setClientValidationError('')
   }, [show, log, defaultAssetId])
-
-  const modalErrorMessage = useMemo(() => toAlertErrorMessage(error), [error])
 
   const assetDisplayLabel = useMemo(() => {
     if (!log) return ''
@@ -117,17 +75,16 @@ const AssetMaintenancePlanModal = ({
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    setClientValidationError('')
 
     // 5. Asset is required
     if (!isEdit && !formData.asset) {
-      setClientValidationError('Asset is required.')
+      showToast('Asset is required.', 'danger')
       return
     }
 
     // 4. Name: Non-empty, max 150 chars
     if (!formData.name.trim() || formData.name.trim().length > 150) {
-      setClientValidationError('Plan name is required and must be ≤ 150 characters.')
+      showToast('Plan name is required and must be ≤ 150 characters.', 'danger')
       return
     }
 
@@ -135,7 +92,7 @@ const AssetMaintenancePlanModal = ({
     const hasDays = formData.interval_days !== '' && formData.interval_days !== null && formData.interval_days !== undefined
     const hasHours = formData.interval_hours !== '' && formData.interval_hours !== null && formData.interval_hours !== undefined
     if ((hasDays && hasHours) || (!hasDays && !hasHours)) {
-      setClientValidationError('Provide either interval days or interval hours, but not both.')
+      showToast('Provide either interval days or interval hours, but not both.', 'danger')
       return
     }
 
@@ -143,7 +100,7 @@ const AssetMaintenancePlanModal = ({
     if (hasDays) {
       const daysVal = Number(formData.interval_days)
       if (isNaN(daysVal) || daysVal <= 0 || !Number.isInteger(daysVal)) {
-        setClientValidationError('Must be greater than 0.')
+        showToast('Must be greater than 0.', 'danger')
         return
       }
     }
@@ -152,7 +109,7 @@ const AssetMaintenancePlanModal = ({
     if (hasHours) {
       const hoursVal = Number(formData.interval_hours)
       if (isNaN(hoursVal) || hoursVal <= 0) {
-        setClientValidationError('Must be greater than 0.')
+        showToast('Must be greater than 0.', 'danger')
         return
       }
     }
@@ -161,7 +118,7 @@ const AssetMaintenancePlanModal = ({
     if (formData.last_service_date) {
       const selectedDate = new Date(formData.last_service_date)
       if (isNaN(selectedDate.getTime())) {
-        setClientValidationError('Invalid date format.')
+        showToast('Invalid date format.', 'danger')
         return
       }
     }
@@ -170,7 +127,7 @@ const AssetMaintenancePlanModal = ({
     if (formData.last_service_hour_meter !== '' && formData.last_service_hour_meter !== null && formData.last_service_hour_meter !== undefined) {
       const meterVal = Number(formData.last_service_hour_meter)
       if (isNaN(meterVal) || meterVal < 0) {
-        setClientValidationError('Must be a valid number ≥ 0.')
+        showToast('Must be a valid number ≥ 0.', 'danger')
         return
       }
     }
@@ -206,20 +163,6 @@ const AssetMaintenancePlanModal = ({
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {modalErrorMessage && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {modalErrorMessage}
-            </Alert>
-          )}
-
-          {clientValidationError && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {clientValidationError}
-            </Alert>
-          )}
-
           <Row className="g-3">
             {/* Asset Selection */}
             <Col md={12}>

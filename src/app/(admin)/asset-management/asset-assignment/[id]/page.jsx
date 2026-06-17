@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -85,7 +85,6 @@ const AssetAssignmentDetailsPage = () => {
 
   const [editMode, setEditMode] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
-  const [editError, setEditError] = useTimedState('')
   const [editForm, setEditForm] = useState(buildEditForm(null))
 
   const companyOptions = useOpt(
@@ -141,7 +140,6 @@ const AssetAssignmentDetailsPage = () => {
     if (!assignmentId) return
 
     setPageLoading(true)
-    setEditError('')
 
     try {
       const data = await assetAssignmentApi.getDetail(assignmentId)
@@ -173,7 +171,6 @@ const AssetAssignmentDetailsPage = () => {
 
   const handleCancelEdit = useCallback(() => {
     setEditMode(false)
-    setEditError('')
     setEditForm(buildEditForm(detail))
   }, [detail])
 
@@ -181,7 +178,7 @@ const AssetAssignmentDetailsPage = () => {
     if (!assignmentId) return
 
     if (!String(editForm.asset || '').trim()) {
-      setEditError('Asset is required.')
+      showToast('Asset is required.', 'danger')
       return
     }
 
@@ -197,7 +194,6 @@ const AssetAssignmentDetailsPage = () => {
     }
 
     setSavingEdit(true)
-    setEditError('')
     try {
       const updated = await assetAssignmentApi.update(assignmentId, payload)
       if (updated && typeof updated === 'object') {
@@ -209,7 +205,7 @@ const AssetAssignmentDetailsPage = () => {
       setEditMode(false)
       showToast('Asset assignment updated successfully.', 'success')
     } catch (err) {
-      setEditError(err.message || 'Failed to update asset assignment.')
+      showToast(err.message || 'Failed to update asset assignment.', 'danger')
     } finally {
       setSavingEdit(false)
     }
@@ -284,15 +280,8 @@ const AssetAssignmentDetailsPage = () => {
               </CardHeader>
               <CardBody>
                 {editMode ? (
-                  <>
-                    {editError && (
-                      <Alert variant="danger" dismissible onClose={() => setEditError('')} className="mb-3">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                        {editError}
-                      </Alert>
-                    )}
-
-                    <Row className="g-3">
+                   <>
+                     <Row className="g-3">
                       <Col md={6}>
                         <UniversalSearchableDropdown
                           label="Asset"

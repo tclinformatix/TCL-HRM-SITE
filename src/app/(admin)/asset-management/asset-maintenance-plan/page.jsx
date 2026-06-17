@@ -80,7 +80,6 @@ const AssetMaintenancePlanPage = () => {
   const [selectedPlan, setSelectedPlan] = useState(null)
 
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useTimedState('')
 
   // Delete Modal
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -246,8 +245,7 @@ const AssetMaintenancePlanPage = () => {
   const handleSave = useCallback(
     async (payload) => {
       setSubmitting(true)
-      setModalError('')
-
+ 
       try {
         if (selectedPlan) {
           await assetMaintenancePlanApi.update(selectedPlan.id, payload)
@@ -260,7 +258,7 @@ const AssetMaintenancePlanPage = () => {
         setSelectedPlan(null)
         await fetchPlans(company, page, pageSize, activeFilters)
       } catch (err) {
-        setModalError(err.message || 'Failed to save maintenance plan.')
+        showToast(err.message || 'Failed to save maintenance plan.', 'danger')
       } finally {
         setSubmitting(false)
       }
@@ -398,7 +396,6 @@ const AssetMaintenancePlanPage = () => {
           }}
           onSave={handleSave}
           submitting={submitting}
-          error={modalError}
         />
 
         {/* Delete Confirmation Modal */}

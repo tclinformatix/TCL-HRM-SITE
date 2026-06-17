@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
-    Card, CardBody, CardHeader, Col, Row, Alert, Spinner, Form, InputGroup, Table, Badge, ButtonGroup, Accordion
+    Card, CardBody, CardHeader, Col, Row, Spinner, Form, InputGroup, Table, Badge, ButtonGroup, Accordion
 } from 'react-bootstrap';
 import Button from '@/components/AppButton';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
@@ -22,6 +22,7 @@ import DeleteConfirmModal from '../../../../components/modals/DeleteConfirmModal
 import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
 import ModelHistoryButton from '@/components/ModelHistoryButton';
+import { showToast } from '@/utils/toast';
 
 const ChartOfAccountsPage = () => {
     const searchParams = useSearchParams();
@@ -46,7 +47,6 @@ const ChartOfAccountsPage = () => {
     const patchUrl = useUrlFilter();
 
     // State Management
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
     const [companies, setCompanies] = useState([]);
     const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || searchParams.get('company_id') || '');
     const [loadingUtils, setLoadingUtils] = useState(true);
@@ -105,10 +105,9 @@ const ChartOfAccountsPage = () => {
     };
 
     // Helper function to show alerts
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
+    const showAlert = useCallback((message, type) => {
+        showToast(message, type);
+    }, []);
 
     // Fetch initial utilities (companies only)
     const fetchInitialUtilities = async () => {
@@ -470,13 +469,6 @@ const ChartOfAccountsPage = () => {
                 />
 
                 <BackToSetupLink />
-
-                {/* Alert */}
-                {alert.show && (
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                        {alert.message}
-                    </Alert>
-                )}
 
                 {/* Filters Card */}
                 <Card className="mb-3 border shadow-sm">

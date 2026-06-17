@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import useTimedState from '@/hooks/useTimedState'
+import { showToast } from '@/utils/toast'
 import { assetReturnRequestApi } from '../utils/assetReturnRequestApi'
 
 const EMPTY_FORM = {
@@ -16,19 +16,7 @@ const EMPTY_FORM = {
   condition: '',
 }
 
-const toAlertErrorMessage = (value) => {
-  if (!value) return ''
-  if (typeof value === 'string') return value
-  if (typeof value === 'object') {
-    if (value.error) return value.error
-    if (value.detail) return value.detail
-    if (Array.isArray(value.non_field_errors)) return value.non_field_errors[0]
-    const firstField = Object.entries(value).find(([_, v]) => Array.isArray(v) && v.length > 0)
-    if (firstField) return `${firstField[0]}: ${firstField[1][0]}`
-    return JSON.stringify(value)
-  }
-  return String(value)
-}
+
 
 const AssetReturnRequestModal = ({
   show,
@@ -37,11 +25,9 @@ const AssetReturnRequestModal = ({
   company,
   categoryOptions = [],
   submitting = false,
-  error = null,
   initialData = null,
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
-  const [clientValidationError, setClientValidationError] = useTimedState('')
   const [assignmentOptions, setAssignmentOptions] = useState([])
   const [subCategoryOptions, setSubCategoryOptions] = useState([])
   const [loadingAssignments, setLoadingAssignments] = useState(false)
@@ -54,7 +40,6 @@ const AssetReturnRequestModal = ({
   useEffect(() => {
     if (show) {
       setFormData(initialData || EMPTY_FORM)
-      setClientValidationError('')
       setAssignmentOptions([])
       setSubCategoryOptions([])
     }
@@ -150,12 +135,23 @@ const AssetReturnRequestModal = ({
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    setClientValidationError('')
 
-    if (!formData.category_id) return setClientValidationError('Category is required.')
-    if (!formData.assignment) return setClientValidationError('Assignment is required.')
-    if (!formData.reason.trim()) return setClientValidationError('Reason is required.')
-    if (!formData.condition.trim()) return setClientValidationError('Condition is required.')
+    if (!formData.category_id) {
+      showToast('Category is required.', 'danger')
+      return
+    }
+    if (!formData.assignment) {
+      showToast('Assignment is required.', 'danger')
+      return
+    }
+    if (!formData.reason.trim()) {
+      showToast('Reason is required.', 'danger')
+      return
+    }
+    if (!formData.condition.trim()) {
+      showToast('Condition is required.', 'danger')
+      return
+    }
 
     const payload = {
       assignment: Number(formData.assignment),
@@ -170,8 +166,6 @@ const AssetReturnRequestModal = ({
     onSave(payload)
   }
 
-  const modalErrorMessage = useMemo(() => toAlertErrorMessage(error), [error])
-
   return (
     <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
       <Modal.Header closeButton>
@@ -183,20 +177,6 @@ const AssetReturnRequestModal = ({
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {modalErrorMessage && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {modalErrorMessage}
-            </Alert>
-          )}
-
-          {clientValidationError && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {clientValidationError}
-            </Alert>
-          )}
-
           <Row className="g-3">
             <Col md={6}>
               <UniversalSearchableDropdown

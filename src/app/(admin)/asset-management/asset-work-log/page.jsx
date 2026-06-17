@@ -108,7 +108,6 @@ const AssetWorkLogPage = () => {
   const [workLogFormData, setWorkLogFormData] = useState(EMPTY_WORK_LOG_FORM)
   const [selectedLog, setSelectedLog] = useState(null)
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useTimedState('')
 
   // Inline Nested Creation Modals Control
   const [showNestedMeterModal, setShowNestedMeterModal] = useState(false)
@@ -305,15 +304,14 @@ const AssetWorkLogPage = () => {
   const handleSave = useCallback(
     async (payload) => {
       setSubmitting(true)
-      setModalError('')
-
+ 
       try {
         await assetWorkLogApi.create(payload)
         showToast('Work log created successfully.', 'success')
         setShowCreateModal(false)
         await fetchLogs(company, page, pageSize, activeFilters)
       } catch (err) {
-        setModalError(err.message || 'Failed to save work log.')
+        showToast(err.message || 'Failed to save work log.', 'danger')
       } finally {
         setSubmitting(false)
       }
@@ -509,11 +507,9 @@ const AssetWorkLogPage = () => {
           setFormData={setWorkLogFormData}
           onHide={() => {
             setShowCreateModal(false)
-            setModalError('')
           }}
           onSave={handleSave}
           submitting={submitting}
-          error={modalError}
           onTriggerCreateMeterReading={handleTriggerNestedMeter}
           onTriggerCreateFuelLog={handleTriggerNestedFuel}
           refreshTrigger={refreshOptionsTrigger}
