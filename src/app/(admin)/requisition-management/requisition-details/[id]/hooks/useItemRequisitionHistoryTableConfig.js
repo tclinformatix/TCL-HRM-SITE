@@ -66,12 +66,7 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
           )
         },
       },
-      {
-        key: 'line_total',
-        label: 'Line Total',
-        align: 'end',
-        render: (v) => formatAmount(v),
-      },
+     
       {
         key: 'line_item_count',
         label: 'Items',
@@ -82,9 +77,9 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
           </Badge>
         ),
       },
-      {
-        key: 'total_amount',
-        label: 'Total Amount',
+       {
+        key: 'line_total',
+        label: 'Line Total',
         align: 'end',
         render: (v) => formatAmount(v),
       },
