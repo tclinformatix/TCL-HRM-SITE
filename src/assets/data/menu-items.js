@@ -677,6 +677,12 @@ export const MENU_ITEMS = [
         parentKey: 'accounting',
       },
       {
+        key: 'payment-management',
+        label: 'Payments (AP)',
+        url: '/accounting/payment-management',
+        parentKey: 'accounting',
+      },
+      {
         key: 'accounting-reports',
         label: 'Financial Reports',
         url: '/accounting/accounting-reports',
