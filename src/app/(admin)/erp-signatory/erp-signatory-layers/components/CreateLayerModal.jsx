@@ -31,18 +31,18 @@ const CreateLayerModal = ({
   }, [employees])
 
   const toggleEmployee = (empId) => {
-    const parsedId = Number(empId)
-    const updated = toggleEmployeeId(parsedId, employee_ids)
+    const updated = toggleEmployeeId(empId, employee_ids)
     onChange({ employee_ids: updated })
   }
 
   const handleSelectAll = (ids, select) => {
-    const numericIds = ids.map(Number)
+    const stringIds = ids.map(String)
+    const currentStringIds = employee_ids.map(String)
     if (select) {
-      const newSelection = Array.from(new Set([...employee_ids, ...numericIds]))
+      const newSelection = Array.from(new Set([...currentStringIds, ...stringIds]))
       onChange({ employee_ids: newSelection })
     } else {
-      const newSelection = employee_ids.filter((id) => !numericIds.includes(id))
+      const newSelection = currentStringIds.filter((id) => !stringIds.includes(id))
       onChange({ employee_ids: newSelection })
     }
   }

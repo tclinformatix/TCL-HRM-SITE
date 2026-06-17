@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation';
+import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
 import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
@@ -75,6 +76,7 @@ const SignatoryEngineModal = ({
     onSave,
     submitting,
 }) => {
+    const searchParams = useSearchParams();
 
     // ── Mapped Options ────────────────────────────────────────────────────────
     const companyOptions = useOpt(companies, "id", "company_name");
@@ -93,7 +95,36 @@ const SignatoryEngineModal = ({
         setModalError("");
 
         if (mode === "create") {
-            setFormData(EMPTY_FORM);
+            const companyParam = searchParams.get('company') || searchParams.get('company_id') || "";
+            const contentTypeParam = searchParams.get('content_type') || "";
+
+            // Find matching company in companies list
+            let initialCompany = "";
+            if (companyParam && companies.length > 0) {
+                const matchedCompany = companies.find(
+                    (c) => String(c.id) === String(companyParam)
+                );
+                if (matchedCompany) {
+                    initialCompany = String(matchedCompany.id);
+                }
+            }
+
+            // Find matching task type in contents list
+            let initialContentType = "";
+            if (contentTypeParam && contents.length > 0) {
+                const matchedContent = contents.find(
+                    (c) => String(c.id) === String(contentTypeParam) || String(c.model_name) === String(contentTypeParam)
+                );
+                if (matchedContent) {
+                    initialContentType = matchedContent.model_name;
+                }
+            }
+
+            setFormData({
+                ...EMPTY_FORM,
+                company:                 initialCompany,
+                task_content_type:       initialContentType,
+            });
         } else if (record) {
             // Map record fields → formData (safe fallback to "" if a field is missing)
             setFormData({
@@ -106,7 +137,7 @@ const SignatoryEngineModal = ({
                 description:             record.description       ?? "",
             });
         }
-    }, [show, mode, record]);
+    }, [show, mode, record, companies, contents, searchParams]);
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
