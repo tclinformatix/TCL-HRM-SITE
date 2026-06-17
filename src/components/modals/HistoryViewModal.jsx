@@ -472,17 +472,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
                   />
                 </div>
               </Col>
-              <Col xs={12} md={2} className="d-flex gap-2">
-                <AppButton
-                  variant="primary"
-                  className="w-100"
-                  style={{ height: 38 }}
-                  onClick={() => loadHistoryData(startDate, endDate, searchQuery)}
-                  disabled={loading}
-                >
-                  <IconifyIcon icon="solar:magnifer-broken" className="" />
-                  Search
-                </AppButton>
+              <Col xs={12} md={2}>
                 <AppButton
                   variant="outline-secondary"
                   className="w-100"
@@ -490,7 +480,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
                   onClick={handleResetFilters}
                   disabled={loading || (!startDate && !endDate && !searchQuery)}
                 >
-                  <IconifyIcon icon="solar:restart-broken" className="" />
+                  <IconifyIcon icon="solar:restart-broken" className="me-1" />
                   Reset
                 </AppButton>
               </Col>
