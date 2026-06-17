@@ -1,6 +1,6 @@
-import { STATUS_COLORS, toOpt } from "../../../voucher-management/utils/helper";
+import { STATUS_COLORS } from "../../../voucher-management/utils/helper";
 import formatDate from "@/utils/formatDate";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Row, Col, Card, CardBody, CardHeader, Badge, Spinner, Form, Alert } from "react-bootstrap";
 import Button from '@/components/AppButton'
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
@@ -11,10 +11,12 @@ import { useCompanyFormData } from "../../../voucher-management/utils/useCompany
 // ─── Small presentational helpers ────────────────────────────────────────────
 
 /** Labelled read-only field */
-const InfoField = ({ label, children, value }) => (
-    <div>
-        <span className="text-muted">{label} : </span>
-        <span className="text-dark">{children ?? value ?? "—"}</span>
+const InfoField = ({ label, children, value, isId }) => (
+    <div className="d-flex flex-column">
+        <span className="text-muted fs-12 mb-1 d-block">{label}</span>
+        <span className={`text-dark fw-semibold fs-13${isId ? ' font-monospace' : ''}`}>
+            {children ?? value ?? "—"}
+        </span>
     </div>
 );
 
@@ -129,30 +131,32 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                         )}
                     </div>
                 </CardHeader>
-                <CardBody>
-                    <Row className="g-3 mx-2">
+                <CardBody className="p-3">
+                    <Row className="gx-3 gy-3">
                         {[
-                            { label: "Voucher No",    value: entry.doc_no || "DRAFT"                       },
-                            { label: "Voucher Type",  value: `${entry.journal_name} (${entry.journal_code})` },
-                            { label: "Period",        value: entry.period_name                              },
-                            { label: "Voucher Date",  value: entry.date                                     },
-                            // { label: "Reference",     value: entry.reference                                },
-                        ].map(({ label, value }) => (
-                            <Col key={label} xs={6} md={3}>
-                                <InfoField label={label} value={value || "N/A"} />
+                            { label: "Voucher No", value: entry.doc_no || "DRAFT", isId: true, col: { xl: 3, lg: 4, sm: 6 } },
+                            { label: "Voucher Type", value: `${entry.journal_name} (${entry.journal_code})`, col: { xl: 3, lg: 4, sm: 6 } },
+                            { label: "Period", value: entry.period_name, col: { xl: 3, lg: 4, sm: 6 } },
+                            { label: "Voucher Date", value: entry.date, col: { xl: 3, lg: 4, sm: 6 } },
+                            ...(entry.coa_entity_type ? [{ label: "Entity Type", value: entry.coa_entity_type, col: { xl: 3, lg: 4, sm: 6 } }] : []),
+                            ...(entry.coa_entity_name ? [{ label: "Entity Name", value: entry.coa_entity_name, col: { xl: 3, lg: 4, sm: 6 } }] : []),
+                            ...(entry.reference_id ? [{ label: "Reference ID", value: entry.reference_id, isId: true, col: { xl: 3, lg: 4, sm: 6 } }] : []),
+                            {
+                                label: "Status",
+                                col: { xl: 3, lg: 4, sm: 6 },
+                                value: (
+                                    <Badge bg={STATUS_COLORS[entry.status] ?? "secondary"} className="px-2 py-1 fs-12">
+                                        {entry.status}
+                                    </Badge>
+                                )
+                            },
+                            { label: "Reference", value: entry.reference || "—", col: { xs: 12 } },
+                            { label: "Narration", value: entry.narration || "—", col: { xs: 12 } },
+                        ].map(({ label, value, isId, col }) => (
+                            <Col key={label} {...col}>
+                                <InfoField label={label} value={value} isId={isId} />
                             </Col>
                         ))}
-                        <Col xs={12}><InfoField label="Reference"  value={entry.reference || "N/A"} /></Col>
-                        <Col xs={12}><InfoField label="Narration" value={entry.narration || "N/A"} /></Col>
-                        {entry.coa_entity_id && <Col xs={6} md={4}><InfoField label="Entity Type"  value={entry.coa_entity_type} /></Col>}
-                        {entry.coa_entity_id   && <Col xs={6} md={3}><InfoField label="Entity Name"       value={entry.coa_entity_name || "N/A"} /></Col>}
-                        {entry.reference_id    && <Col xs={6} md={3}><InfoField label="Reference ID" value={entry.reference_id}    /></Col>}
-
-                        <Col xs={12}>
-                            <InfoField label="Status">
-                                <Badge bg={STATUS_COLORS[entry.status] ?? "secondary"} className="px-2 py-1">{entry.status}</Badge>
-                            </InfoField>
-                        </Col>
                     </Row>
                 </CardBody>
             </Card>
@@ -172,7 +176,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                     Edit Voucher Information
                 </span>
             </CardHeader>
-            <CardBody>
+            <CardBody className="p-3">
                 {saveError && (
                     <Alert variant="danger" className="py-2 mb-3 d-flex align-items-center gap-2">
                         <IconifyIcon icon="solar:danger-circle-broken" className="fs-16 flex-shrink-0" />
