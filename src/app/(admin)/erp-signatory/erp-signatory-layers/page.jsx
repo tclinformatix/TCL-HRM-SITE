@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 import { usePagePermissions } from "@/hooks/usePermissions";
 import { signatoryLayerApi } from "./utils/signatoryLayerApi";
@@ -7,21 +7,19 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import PageAccessGuard from "@/components/PageAccessGuard";
 import PageTitle from "@/components/PageTitle";
 import LoadingComponent from "@/components/LoadingComponent";
-import TableView from "@/components/TableView";
-import { Alert, Badge, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
-import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
+import { Alert } from 'react-bootstrap';
 import HistoryViewModal from "@/components/modals/HistoryViewModal";
 import RecordHistoryModal from "@/components/modals/RecordHistoryModal";
 import CreateLayerModal from "./components/CreateLayerModal";
 import EditLayerModal from "./components/EditLayerModal";
 import ViewLayerModal from "./components/ViewLayerModal";
-import ModelHistoryButton from "@/components/ModelHistoryButton";
 import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
-import FilterContainer from "@/components/FilterContainer";
-import TableSearch from "@/components/TableSearch";
 import { showToast } from "@/utils/toast";
+import useOpt from "@/hooks/useOpt";
+import { useSignatoryLayerTableConfig } from "./hooks/useSignatoryLayerTableConfig";
+import SignatoryLayerFilters from "./components/SignatoryLayerFilters";
+import SignatoryLayerTableSection from "./components/SignatoryLayerTableSection";
+import IconifyIcon from "@/components/wrappers/IconifyIcon";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -50,14 +48,21 @@ const SignatoryLayersPage = () => {
     }), [hasPermission, isSuperUser]);
 
     // ── Data ──────────────────────────────────────────────────────────────────
+    const [initLoading,     setInitLoading]     = useState(true);
     const [companies,       setCompanies]       = useState([]);
     const [engines,         setEngines]         = useState([]);
     const [layers,          setLayers]          = useState([]);
     const [employees,       setEmployees]       = useState([]);
-    const [selectedCompany, setSelectedCompany] = useState(null);
-    const [selectedEngine,  setSelectedEngine]  = useState(null);
     const [selectedLayer,   setSelectedLayer]   = useState(null);
-    const [search,          setSearch]          = useState("");
+
+    // ── Filters derived from URL / searchParams ────────────────────────────────
+    const [companyFilter, setCompanyFilter] = useState(() => searchParams.get('company') || searchParams.get('company_id') || "");
+    const [engineFilter, setEngineFilter] = useState(() => searchParams.get('engine') || searchParams.get('engine_id') || "");
+    const [search, setSearch] = useState(() => searchParams.get('search') || "");
+
+    // ── Derived objects ────────────────────────────────────────────────────────
+    const selectedCompany = useMemo(() => companies.find(c => String(c.id) === String(companyFilter)) || null, [companies, companyFilter]);
+    const selectedEngine = useMemo(() => engines.find(e => String(e.id) === String(engineFilter)) || null, [engines, engineFilter]);
 
     // ── UI ────────────────────────────────────────────────────────────────────
     const [loading,            setLoading]            = useState(false);
@@ -79,12 +84,12 @@ const SignatoryLayersPage = () => {
     const patchForm  = (patch) => setFormData((prev) => ({ ...prev, ...patch }));
     const resetForm  = () => setFormData(EMPTY_FORM_DATA);
 
-    const filteredLayers = useMemo(()=>{
+    const filteredLayers = useMemo(() => {
         let result = layers;
-        const q = search.trim().toLocaleLowerCase();
-        if(q) result = result.filter(r => r.name.toLocaleLowerCase().includes(q) )
+        const q = search.trim().toLowerCase();
+        if (q) result = result.filter(r => r.name.toLowerCase().includes(q));
         return result;
-    }, [search, layers])
+    }, [search, layers]);
 
     // Sort: selected employees always appear at top of list
     const filteredEmployees = useMemo(() => {
@@ -102,70 +107,15 @@ const SignatoryLayersPage = () => {
         return [...selected, ...unselected];
     }, [employees, formData.employeeSearch, formData.employee_ids]);
 
-    const engineOptions   = useMemo(() => engines.map(  (e) => ({ value: e.id, label: e.name })),         [engines]);
-    const companiesOption = useMemo(() => companies.map((c) => ({ value: c.id, label: c.company_name })), [companies]);
+    const companyOptions = useOpt(companies, "id", "company_name");
+    const engineOptions = useOpt(engines, "id", "name");
 
     // ── API ───────────────────────────────────────────────────────────────────
-    const fetchCompanies = async () => {
-        try {
-            setLoading(true);
-            const res = await signatoryLayerApi.getUtils();
-            if (res?.companies) {
-                const fetchedCompanies = res.companies;
-                setCompanies(fetchedCompanies);
-
-                // URL as source of truth
-                const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-                let targetCompanyId = urlCompanyId;
-
-                if (!targetCompanyId || !fetchedCompanies.some((c) => String(c.id) === String(targetCompanyId))) {
-                    if (fetchedCompanies.length > 0) {
-                        targetCompanyId = fetchedCompanies[0].id.toString();
-                    }
-                }
-
-                if (targetCompanyId) {
-                    const found = fetchedCompanies.find((c) => String(c.id) === String(targetCompanyId));
-                    if (found) {
-                        setSelectedCompany(found);
-                        fetchEngines(targetCompanyId);
-                        
-                        // Sync URL
-                        if (!urlCompanyId) {
-                            const params = new URLSearchParams(searchParams.toString());
-                            params.set('company', targetCompanyId);
-                            router.replace(`${pathname}?${params.toString()}`);
-                        }
-                    }
-                }
-            }
-            else throw new Error("Unexpected response");
-        } catch (e) {
-            showToast(`Failed to load companies. ${e.message}`, "danger");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchEngines = async (companyId) => {
-        try {
-            setLoading(true);
-            const res = await signatoryLayerApi.getUtils(companyId);
-            if (Array.isArray(res?.engine)) setEngines(res.engine);
-            else throw new Error("Unexpected response");
-        } catch (e) {
-            showToast(`Failed to load engines. ${e.message}`, "danger");
-        } finally {
-            setLoading(false);
-        }
-    };
-
     const fetchLayers = async (engineId) => {
         try {
             setLoading(true);
             const res = await signatoryLayerApi.getLayers(engineId);
-            if (Array.isArray(res)) setLayers(res);
-            else throw new Error("Unexpected response");
+            setLayers(Array.isArray(res) ? res : []);
         } catch (e) {
             showToast(`Failed to load layers. ${e.message}`, "danger");
         } finally {
@@ -176,29 +126,43 @@ const SignatoryLayersPage = () => {
     const fetchHistory = (id = null) => signatoryLayerApi.getHistory(id);
 
     // ── Event handlers ────────────────────────────────────────────────────────
-    const handleCompanySelect = (companyId) => {
-        const found = companies.find((c) => String(c.id) === String(companyId));
-        setSelectedCompany(found || null);
-        setSelectedEngine(null);
+    const handleCompanySelect = async (companyId) => {
+        setCompanyFilter(companyId);
+        setEngineFilter("");
         setEngines([]);
         setLayers([]);
-        if (found) fetchEngines(companyId);
-        const params = new URLSearchParams();
-        if (companyId) params.set('company', companyId);
-        router.replace(`${pathname}?${params.toString()}`);
+        if (companyId) {
+            try {
+                setLoading(true);
+                const res = await signatoryLayerApi.getUtils(companyId);
+                setEngines(res?.engine || []);
+            } catch (e) {
+                showToast(`Failed to load engines. ${e.message}`, "danger");
+            } finally {
+                setLoading(false);
+            }
+        }
     };
 
-    const handleEngineSelect = (engineId) => {
-        const found = engines.find((e) => String(e.id) === String(engineId));
-        setSelectedEngine(found || null);
+    const handleEngineSelect = async (engineId) => {
+        setEngineFilter(engineId);
         setLayers([]);
-        if (found) fetchLayers(engineId);
+        if (engineId) {
+            try {
+                setLoading(true);
+                const res = await signatoryLayerApi.getLayers(engineId);
+                setLayers(Array.isArray(res) ? res : []);
+            } catch (e) {
+                showToast(`Failed to load layers. ${e.message}`, "danger");
+            } finally {
+                setLoading(false);
+            }
+        }
     };
 
     // ── Modal openers ─────────────────────────────────────────────────────────
-
     const openCreate = () => {
-        if (!selectedCompany) {
+        if (!companyFilter) {
             showToast("No company selected. Please select a company first.", "warning");
             return;
         }
@@ -206,14 +170,14 @@ const SignatoryLayersPage = () => {
         resetForm();
         setShowCreate(true);
         setLoadingEmployees(true);
-        signatoryLayerApi.getUtils(selectedCompany.id)
+        signatoryLayerApi.getUtils(companyFilter)
             .then((res) => { if (Array.isArray(res?.employees)) setEmployees(res.employees); })
             .catch((e) => showToast(`Failed to load employees. ${e.message}`, "danger"))
             .finally(() => setLoadingEmployees(false));
     };
 
     const openEdit = (record) => {
-        if (!selectedCompany) {
+        if (!companyFilter) {
             showToast("No company selected. Please select a company first.", "warning");
             return;
         }
@@ -225,7 +189,7 @@ const SignatoryLayersPage = () => {
 
         Promise.all([
             signatoryLayerApi.getDetailsById(record.id),
-            signatoryLayerApi.getUtils(selectedCompany.id),
+            signatoryLayerApi.getUtils(companyFilter),
         ]).then(([detail, utils]) => {
             setFormData({
                 ...EMPTY_FORM_DATA,
@@ -263,7 +227,7 @@ const SignatoryLayersPage = () => {
         try {
             setSubmitting(true);
             await signatoryLayerApi.create({
-                engine:       selectedEngine.id,
+                engine:       engineFilter,
                 name:         name.trim(),
                 layer_number: Number(layer_number),
                 signatories:  employee_ids,
@@ -272,7 +236,7 @@ const SignatoryLayersPage = () => {
             showToast("Layer created successfully.", "success");
             setShowCreate(false);
             resetForm();
-            fetchLayers(selectedEngine.id);
+            fetchLayers(engineFilter);
         } catch (e) {
             showToast(`Failed to create layer. ${e.message}`, "danger");
         } finally {
@@ -297,7 +261,7 @@ const SignatoryLayersPage = () => {
             showToast("Layer updated successfully.", "success");
             setShowEdit(false);
             resetForm();
-            fetchLayers(selectedEngine.id);
+            fetchLayers(engineFilter);
         } catch (e) {
             showToast(`Failed to update layer. ${e.message}`, "danger");
         } finally {
@@ -313,7 +277,7 @@ const SignatoryLayersPage = () => {
             showToast("Layer deleted successfully.", "success");
             setShowDelete(false);
             setSelectedLayer(null);
-            fetchLayers(selectedEngine.id);
+            fetchLayers(engineFilter);
         } catch (e) {
             showToast(`Failed to delete layer. ${e.message}`, "danger");
         } finally {
@@ -321,153 +285,111 @@ const SignatoryLayersPage = () => {
         }
     };
 
-    // ── Table columns ─────────────────────────────────────────────────────────
-    const layerColumns = useMemo(() => [
-        { 
-            key: "name", 
-            label: "Name",
-            underlineOnHover: true,
-            render: (value, record) => (
-                <span 
-                    className="fw-medium text-dark cursor-pointer"
-                    onClick={() => openView(record)}
-                >
-                    {value}
-                </span>
-            )
-        },
-        {
-            key: "layer_number",
-            label: "Layer",
-            render: (val) => <Badge bg="primary" className="fs-6">Layer {val}</Badge>,
-        },
-        {
-            key: "signatories_count",
-            label: "Signatories",
-            render: (val) => <Badge bg="success" className="fs-6">{val}</Badge>,
-        },
-    ], [openView]);
+    const resetFilters = () => {
+        setSearch("");
+        if (companies.length > 0) {
+            handleCompanySelect(companies[0].id.toString());
+        } else {
+            setCompanyFilter("");
+            setEngineFilter("");
+            setEngines([]);
+            setLayers([]);
+        }
+    };
 
-    // ── Table actions ─────────────────────────────────────────────────────────
-    const tableActions = useMemo(() => [
-        {
-            key: "view", label: "View", icon: "solar:eye-broken",
-            variant: "soft-info", visible: uiPermissions.canView,
-            onClick: openView,
-        },
-        {
-            key: "edit", label: "Edit", icon: "solar:pen-2-broken",
-            variant: "soft-primary", visible: uiPermissions.canUpdate,
-            onClick: openEdit,
-        },
-        {
-            key: "delete", label: "Delete", icon: "solar:trash-bin-minimalistic-2-broken",
-            variant: "soft-danger", visible: uiPermissions.canDelete,
-            onClick: (record) => { setSelectedLayer(record); setShowDelete(true); },
-        },
-        {
-            key: "audit", label: "Audit History", icon: "solar:history-broken",
-            variant: "soft-secondary", visible: uiPermissions.canAuditView,
-            onClick: (record) => { setSelectedLayer(record); setShowRecordHistory(true); },
-        },
-    ].filter((a) => a.visible), [uiPermissions, selectedCompany, selectedEngine]);
+    // ── Table Column and Action Hooks ──────────────────────────────────────────
+    const { columns, actions } = useSignatoryLayerTableConfig({
+        uiPermissions,
+        openView,
+        openEdit,
+        setSelectedLayer,
+        setShowDelete,
+        setShowRecordHistory,
+    });
 
-    // ── Init ──────────────────────────────────────────────────────────────────
-    useEffect(() => { fetchCompanies(); }, []);
+    // ── Bootstrap: load companies, auto-select first, and fetch engine + layers if query params exist ──
+    useEffect(() => {
+        const bootstrap = async () => {
+            try {
+                setInitLoading(true);
+                const utilsRes = await signatoryLayerApi.getUtils();
+                const fetchedCompanies = utilsRes?.companies || [];
+                setCompanies(fetchedCompanies);
 
-    if (permissionsLoading) {
+                if (fetchedCompanies.length > 0) {
+                    let activeCompanyId = companyFilter;
+                    if (!activeCompanyId || !fetchedCompanies.some((c) => String(c.id) === String(activeCompanyId))) {
+                        activeCompanyId = fetchedCompanies[0].id.toString();
+                    }
+                    setCompanyFilter(activeCompanyId);
+
+                    const companyUtils = await signatoryLayerApi.getUtils(activeCompanyId);
+                    const fetchedEngines = companyUtils?.engine || [];
+                    setEngines(fetchedEngines);
+
+                    let activeEngineId = engineFilter;
+                    if (activeEngineId && fetchedEngines.some((e) => String(e.id) === String(activeEngineId))) {
+                        const fetchedLayers = await signatoryLayerApi.getLayers(activeEngineId);
+                        setLayers(Array.isArray(fetchedLayers) ? fetchedLayers : []);
+                    } else {
+                        setEngineFilter("");
+                        setLayers([]);
+                    }
+                }
+            } catch (e) {
+                showToast(`Failed to initialize signatory layers. ${e.message}`, "danger");
+            } finally {
+                setInitLoading(false);
+            }
+        };
+
+        bootstrap();
+    }, []);
+
+    // ── Sync states to URL search parameters ──
+    useEffect(() => {
+        if (initLoading) return;
+        const params = new URLSearchParams();
+        if (companyFilter) params.set("company", companyFilter);
+        if (engineFilter) params.set("engine", engineFilter);
+        if (search) params.set("search", search);
+
+        router.replace(`${pathname}?${params.toString()}`);
+    }, [companyFilter, engineFilter, search, initLoading]);
+
+    if (permissionsLoading || initLoading) {
         return (
             <LoadingComponent
                 pageTitle="Signatory Layer"
                 pageSubName="Signatory Layer"
-                message="Checking permissions…"
+                message={permissionsLoading ? "Checking permissions…" : "Initializing data…"}
             />
         );
     }
 
-    // ── Render ────────────────────────────────────────────────────────────────
     return (
         <PageAccessGuard featureName="erp-signatory-layers" requiredAction="view">
             <>
                 <PageTitle subName="Signatory" title="Signatory Layer" />
 
                 {/* ── Filters Section ───────────────────────────────────── */}
-                <FilterContainer activeFilterCount={selectedEngine ? 1 : 0}>
-                    <Row className="g-2 align-items-stretch">
-                        <Col xs={12} sm={6} md={3} className="d-flex">
-                            <UniversalSearchableDropdown
-                                label="Company"
-                                options={companiesOption}
-                                value={selectedCompany?.id || ""}
-                                onChange={(e) => handleCompanySelect(e.target.value)}
-                                placeholder="Select Company"
-                                showIcon={false}
-                                required
-                                className="h-100 w-100 d-flex flex-column"
-                            />
-                        </Col>
-
-                        <Col xs={12} sm={6} md={3} className="d-flex">
-                            <UniversalSearchableDropdown
-                                label="Engine"
-                                options={engineOptions}
-                                value={selectedEngine?.id || ""}
-                                onChange={(e) => handleEngineSelect(e.target.value)}
-                                placeholder="Select Engine"
-                                disabled={!selectedCompany}
-                                showIcon={false}
-                                className="h-100 w-100 d-flex flex-column"
-                            />
-                        </Col>
-                    </Row>
-                    <Row className="mt-2">
-                        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-                            {uiPermissions.canCreate && (
-                                <AppButton
-                                    variant="primary"
-                                    size="sm"
-                                    style={{ height: 38 }}
-                                    onClick={openCreate}
-                                    disabled={!selectedEngine}
-                                    title={
-                                        !selectedCompany ? "Select a Company first"
-                                        : !selectedEngine ? "Select an Engine first"
-                                        : `Add a new layer to "${selectedEngine.name}"`
-                                    }
-                                    className="d-inline-flex align-items-center gap-1"
-                                >
-                                    <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-                                    Create Layer
-                                </AppButton>
-                            )}
-                            <AppButton
-                                variant="outline-secondary"
-                                size="sm"
-                                style={{ height: 38 }}
-                                onClick={() => {
-                                    setSearch("");
-                                    setSelectedCompany(null);
-                                    setSelectedEngine(null);
-                                    setEngines([]);
-                                    setLayers([]);
-                                }}
-                                disabled={!selectedCompany}
-                                className="d-inline-flex align-items-center gap-1"
-                            >
-                                <IconifyIcon icon="solar:restart-broken" className="" />
-                                Reset All
-                            </AppButton>
-                            <ModelHistoryButton
-                                show={uiPermissions.canAuditViewModel}
-                                onClick={() => setShowHistory(true)}
-                                style={{ height: 38 }}
-                            />
-                        </Col>
-                    </Row>
-                </FilterContainer>
+                <SignatoryLayerFilters
+                    companies={companyOptions}
+                    selectedCompanyId={companyFilter}
+                    onCompanyChange={handleCompanySelect}
+                    engines={engineOptions}
+                    selectedEngineId={engineFilter}
+                    onEngineChange={handleEngineSelect}
+                    canCreate={uiPermissions.canCreate}
+                    onCreateClick={openCreate}
+                    selectedEngineName={selectedEngine?.name || ""}
+                    canAuditViewModel={uiPermissions.canAuditViewModel}
+                    onAuditHistoryClick={() => setShowHistory(true)}
+                    resetFilters={resetFilters}
+                />
 
                 {/* Contextual help — only when layers not yet loaded */}
-                {!selectedEngine && (
+                {!engineFilter && (
                     <Alert variant="info" className="mb-3 d-flex align-items-start gap-2">
                         <IconifyIcon icon="solar:info-circle-broken" className="fs-18 flex-shrink-0 mt-1" />
                         <div>
@@ -479,39 +401,21 @@ const SignatoryLayersPage = () => {
                 )}
 
                 {/* ── Table Section ─────────────────────────────────────── */}
-                <Card className="border">
-                    <CardHeader className="py-2 border-bottom">
-                        <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                            <small className="text-muted">
-                                {selectedEngine && !loading && (
-                                    <>
-                                        Total <span className="fw-semibold text-dark">{filteredLayers.length}</span> record{filteredLayers.length !== 1 ? 's' : ''}
-                                    </>
-                                )}
-                            </small>
-                            <TableSearch
-                                value={search}
-                                onChange={setSearch}
-                                placeholder="Search layers…"
-                                disabled={!selectedEngine}
-                                width={320}
-                            />
-                        </div>
-                    </CardHeader>
-                    <CardBody className="p-0">
-                        <TableView
-                            data={filteredLayers}
-                            columns={layerColumns}
-                            actions={tableActions}
-                            loading={loading}
-                            emptyText={
-                                !selectedCompany  ? "← Start by selecting a Company above."
-                                : !selectedEngine ? "← Now select an Engine to load its layers."
-                                : `No layers yet for "${selectedEngine.name}". Click "Create Layer" to add the first one.`
-                            }
-                        />
-                    </CardBody>
-                </Card>
+                <SignatoryLayerTableSection
+                    selectedCompany={selectedCompany}
+                    selectedEngine={selectedEngine}
+                    dataLoading={loading}
+                    layers={filteredLayers}
+                    search={search}
+                    onSearchChange={setSearch}
+                    columns={columns}
+                    actions={actions}
+                    onRowClick={(record) => {
+                        if (uiPermissions.canView) {
+                            openView(record);
+                        }
+                    }}
+                />
 
                 {/* ── Modals ─────────────────────────────────────────────── */}
 
