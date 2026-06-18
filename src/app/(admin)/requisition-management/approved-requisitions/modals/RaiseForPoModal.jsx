@@ -16,8 +16,6 @@ const RaiseForPoModal = ({
   companyId = '',
 }) => {
   const [remarks, setRemarks] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [modalData, setModalData] = useState(null)
   const [lineItems, setLineItems] = useState([])
   const [lineItemsLoading, setLineItemsLoading] = useState(false)
   const [selectedLineIds, setSelectedLineIds] = useState([])
@@ -31,27 +29,13 @@ const RaiseForPoModal = ({
     }
   }, [selectedLineIds, lineItems])
 
-  // Reset form and fetch utils/line-items data when modal opens
+  // Reset form and fetch line-items data when modal opens
   useEffect(() => {
     if (show) {
       setRemarks('')
-      setModalData(null)
       setLineItems([])
       setSelectedLineIds([])
       if (requisition?.id) {
-        const fetchModalData = async () => {
-          setLoading(true)
-          try {
-            const activeCompanyId = companyId || requisition?.company_id || requisition?.company || null
-            const data = await approvedRequisitionApi.getManagementUtils(activeCompanyId, requisition.id)
-            setModalData(data)
-          } catch (err) {
-            console.error('Failed to fetch requisition management utils for modal:', err)
-          } finally {
-            setLoading(false)
-          }
-        }
-
         const fetchLineItems = async () => {
           setLineItemsLoading(true)
           try {
@@ -66,11 +50,10 @@ const RaiseForPoModal = ({
           }
         }
 
-        fetchModalData()
         fetchLineItems()
       }
     }
-  }, [show, requisition?.id, companyId])
+  }, [show, requisition?.id])
 
   const selectedTotalAmount = useMemo(() => {
     return lineItems
@@ -78,12 +61,7 @@ const RaiseForPoModal = ({
       .reduce((sum, item) => sum + Number(item.line_total || 0), 0)
   }, [lineItems, selectedLineIds])
 
-  const resolvedProjectName = useMemo(() => {
-    if (requisition?.project_name) return requisition.project_name
-    if (!modalData?.projects || !requisition?.project) return ''
-    const match = modalData.projects.find(p => p.project_code === requisition.project)
-    return match ? match.project_name : ''
-  }, [requisition, modalData])
+  const resolvedProjectName = requisition?.project_name || '—'
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -123,11 +101,7 @@ const RaiseForPoModal = ({
             <div className="d-flex justify-content-between mb-1.5 fs-13">
               <span className="text-muted">Project Name:</span>
               <span className="fw-medium text-dark text-end" style={{ maxWidth: '70%' }}>
-                {loading ? (
-                  <span className="spinner-border spinner-border-sm text-muted" role="status" aria-hidden="true" />
-                ) : (
-                  resolvedProjectName || requisition?.project_name || '—'
-                )}
+                {resolvedProjectName}
               </span>
             </div>
             <div className="d-flex justify-content-between mb-1.5 fs-13">
