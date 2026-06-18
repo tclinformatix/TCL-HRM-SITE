@@ -213,7 +213,7 @@ const SearchableCheckboxList = ({
                   Selected ({selectedIds.length})
                 </span>
               </div>
-              <div className="d-flex flex-wrap gap-2 mb-3">
+              <div className="checkbox-list-grid mb-3">
                 {selectedList.map((item) => renderItem(item, true))}
               </div>
 
@@ -226,12 +226,12 @@ const SearchableCheckboxList = ({
                   {unselectedList.length}
                 </span>
               </div>
-              <div className="d-flex flex-wrap gap-2">
+              <div className="checkbox-list-grid">
                 {unselectedList.map((item) => renderItem(item, false))}
               </div>
             </>
           ) : (
-            <div className="d-flex flex-wrap gap-2">
+            <div className="checkbox-list-grid">
               {filteredItems.map((item) => renderItem(item, selectedIds.includes(String(item.id))))}
             </div>
           )
@@ -334,11 +334,17 @@ const SearchableCheckboxList = ({
         .scrollable-list-container {
           border: 1px solid #e2e8f0 !important;
           border-radius: 8px !important;
-          padding: 10px 12px !important;
-          background-color: #ffffff;
-          box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02) !important;
+          padding: 12px !important;
+          background-color: #f8fafc !important;
+          box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.04) !important;
           scrollbar-width: thin;
           scrollbar-color: #cbd5e1 #f8fafc;
+        }
+
+        .checkbox-list-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+          gap: 12px;
         }
 
         .group-header {
@@ -376,28 +382,32 @@ const SearchableCheckboxList = ({
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 8px 12px;
-          border-radius: 6px;
-          background-color: transparent;
+          padding: 10px 14px;
+          border-radius: 8px;
+          background-color: #ffffff;
           border: 1px solid #e2e8f0;
           border-left: 3px solid transparent;
           transition: all 0.15s ease-in-out;
-          flex: 1 1 240px;
-          min-width: 200px;
+          box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
         }
         .list-item-interactive:hover {
-          background-color: #f8fafc;
+          background-color: #ffffff;
           border-color: #cbd5e1;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+          transform: translateY(-1px);
         }
         .list-item-interactive.item-selected {
-          background-color: rgba(var(--bs-primary-rgb), 0.04);
-          border-color: rgba(var(--bs-primary-rgb), 0.15);
+          background-color: rgba(var(--bs-primary-rgb), 0.03);
+          border-color: rgba(var(--bs-primary-rgb), 0.2);
           border-left-color: var(--bs-primary);
-          padding-left: 9px;
+          padding-left: 14px;
+          box-shadow: 0 2px 4px 0 rgba(var(--bs-primary-rgb), 0.04);
         }
         .list-item-interactive.item-selected:hover {
-          background-color: rgba(var(--bs-primary-rgb), 0.08);
-          border-color: rgba(var(--bs-primary-rgb), 0.25);
+          background-color: rgba(var(--bs-primary-rgb), 0.05);
+          border-color: rgba(var(--bs-primary-rgb), 0.3);
+          box-shadow: 0 4px 8px 0 rgba(var(--bs-primary-rgb), 0.08);
+          transform: translateY(-1px);
         }
 
         .checkbox-outline-custom {
