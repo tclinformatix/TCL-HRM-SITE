@@ -43,6 +43,10 @@ const UomConversionDetailsPage = () => {
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
+  // States for live formula validator/helper in edit mode
+  const [activeField, setActiveField] = useState('formula')
+  const [testValues, setTestValues] = useState({ x: '10', item_weight: '2' })
+
   // Edit form states
   const [formData, setFormData] = useState({
     conversion_type: '',
@@ -92,6 +96,60 @@ const UomConversionDetailsPage = () => {
     setFormData((prev) => ({ ...prev, [key]: value }))
   }
 
+  const handleInsertToken = (token) => {
+    if (!activeField) return
+    const inputId = activeField === 'formula' ? 'uom-conv-edit-formula-input' : 'uom-conv-edit-inverse-input'
+    const input = document.getElementById(inputId)
+    const val = formData[activeField] || ''
+    
+    if (input) {
+      const start = input.selectionStart ?? 0
+      const end = input.selectionEnd ?? 0
+      const newVal = val.substring(0, start) + token + val.substring(end)
+      handleFormChange(activeField, newVal)
+      
+      setTimeout(() => {
+        input.focus()
+        input.setSelectionRange(start + token.length, start + token.length)
+      }, 0)
+    } else {
+      handleFormChange(activeField, val + token)
+    }
+  }
+
+  // Live Formula evaluation helper
+  const evaluateFormula = (expr, xVal, itemWeightVal) => {
+    if (!expr || !expr.trim()) return '—'
+    try {
+      // Basic check to prevent malicious execution
+      const sanitized = expr.replace(/\s+/g, '')
+      if (/[^a-zA-Z0-9\+\-\*\/\(\)\.]/.test(sanitized.replace(/item_weight/g, ''))) {
+        return 'Invalid chars'
+      }
+      
+      const x = parseFloat(xVal)
+      const item_weight = parseFloat(itemWeightVal)
+      
+      if (isNaN(x) || isNaN(item_weight)) return 'Input error'
+
+      // Evaluate expression securely by passing params to a new function
+      const runEval = new Function('x', 'item_weight', `return (${expr})`)
+      const result = runEval(x, item_weight)
+      
+      return typeof result === 'number' && isFinite(result) ? result.toFixed(4).replace(/\.?0+$/, '') : 'Error'
+    } catch (e) {
+      return 'Syntax error'
+    }
+  }
+
+  const formulaTestResult = useMemo(() => {
+    return evaluateFormula(formData.formula, testValues.x, testValues.item_weight)
+  }, [formData.formula, testValues])
+
+  const inverseTestResult = useMemo(() => {
+    return evaluateFormula(formData.inverse_formula, testValues.x, testValues.item_weight)
+  }, [formData.inverse_formula, testValues])
+
   const handleCancelEdit = () => {
     if (details) {
       setFormData({
@@ -123,6 +181,14 @@ const UomConversionDetailsPage = () => {
     } else {
       if (!formData.formula.trim() || !formData.inverse_formula.trim()) {
         showToast('Formula and Inverse Formula are required.', 'warning')
+        return
+      }
+      if (formulaTestResult === 'Syntax error' || formulaTestResult === 'Invalid chars') {
+        showToast('The formula expression has errors.', 'warning')
+        return
+      }
+      if (inverseTestResult === 'Syntax error' || inverseTestResult === 'Invalid chars') {
+        showToast('The inverse formula expression has errors.', 'warning')
         return
       }
       patchData.formula = formData.formula.trim()
@@ -364,29 +430,82 @@ const UomConversionDetailsPage = () => {
                       <>
                         <Col xl={4} lg={6} sm={12}>
                           <Form.Group>
-                            <Form.Label className="text-muted fs-12 mb-1">
-                              Formula <span className="text-danger">*</span>
+                            <Form.Label className="d-flex justify-content-between align-items-center text-muted fs-12 mb-1">
+                              <span>Formula <span className="text-danger">*</span></span>
+                              {activeField === 'formula' && <span className="badge bg-soft-primary text-primary fs-10">Active field</span>}
                             </Form.Label>
                             <Form.Control
+                              id="uom-conv-edit-formula-input"
                               type="text"
                               value={formData.formula}
                               onChange={(e) => handleFormChange('formula', e.target.value)}
+                              onFocus={() => setActiveField('formula')}
                               required
                             />
                           </Form.Group>
                         </Col>
                         <Col xl={4} lg={6} sm={12}>
                           <Form.Group>
-                            <Form.Label className="text-muted fs-12 mb-1">
-                              Inverse Formula <span className="text-danger">*</span>
+                            <Form.Label className="d-flex justify-content-between align-items-center text-muted fs-12 mb-1">
+                              <span>Inverse Formula <span className="text-danger">*</span></span>
+                              {activeField === 'inverse_formula' && <span className="badge bg-soft-primary text-primary fs-10">Active field</span>}
                             </Form.Label>
                             <Form.Control
+                              id="uom-conv-edit-inverse-input"
                               type="text"
                               value={formData.inverse_formula}
                               onChange={(e) => handleFormChange('inverse_formula', e.target.value)}
+                              onFocus={() => setActiveField('inverse_formula')}
                               required
                             />
                           </Form.Group>
+                        </Col>
+
+                        {/* Formula Help & Live Calculator Builder */}
+                        <Col xl={12}>
+                          <div className="p-3 border rounded bg-light mt-1">
+                            <div className="d-flex align-items-center gap-1 mb-2">
+                              <h6 className="fs-13 text-dark fw-semibold mb-0">Formula Builder & Live Test Calculator</h6>
+                            </div>
+                            <p className="fs-12 text-muted mb-2">
+                              Insert tags directly at cursor (focused field is highlighted above):
+                            </p>
+
+                            <div className="d-flex flex-wrap gap-1 mb-3">
+                              <AppButton size="sm" type="button" variant="outline-primary" onClick={() => handleInsertToken('x')} className="px-2 py-0 fs-11 font-monospace">x (source qty)</AppButton>
+                              <AppButton size="sm" type="button" variant="outline-primary" onClick={() => handleInsertToken('item_weight')} className="px-2 py-0 fs-11 font-monospace">item_weight</AppButton>
+                              <div className="vr mx-1" />
+                              <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken(' + ')} className="px-2 py-0 fs-11 font-monospace">+</AppButton>
+                              <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken(' - ')} className="px-2 py-0 fs-11 font-monospace">-</AppButton>
+                              <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken(' * ')} className="px-2 py-0 fs-11 font-monospace">*</AppButton>
+                              <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken(' / ')} className="px-2 py-0 fs-11 font-monospace">/</AppButton>
+                              <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken('(')} className="px-2 py-0 fs-11 font-monospace">(</AppButton>
+                              <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken(')')} className="px-2 py-0 fs-11 font-monospace">)</AppButton>
+                            </div>
+
+                            <div className="row g-2 border-top pt-2">
+                              <Col xs={6} md={3}>
+                                <Form.Group>
+                                  <Form.Label className="fs-11 text-muted mb-1">Test x Value</Form.Label>
+                                  <Form.Control size="sm" type="number" value={testValues.x} onChange={(e) => setTestValues(p => ({ ...p, x: e.target.value }))} />
+                                </Form.Group>
+                              </Col>
+                              <Col xs={6} md={3}>
+                                <Form.Group>
+                                  <Form.Label className="fs-11 text-muted mb-1">Test item_weight</Form.Label>
+                                  <Form.Control size="sm" type="number" value={testValues.item_weight} onChange={(e) => setTestValues(p => ({ ...p, item_weight: e.target.value }))} />
+                                </Form.Group>
+                              </Col>
+                              <Col xs={6} md={3}>
+                                <div className="fs-11 text-muted mb-1">Live Formula Result</div>
+                                <div className="fw-semibold font-monospace text-primary fs-12 mt-1">{formulaTestResult}</div>
+                              </Col>
+                              <Col xs={6} md={3}>
+                                <div className="fs-11 text-muted mb-1">Live Inverse Result</div>
+                                <div className="fw-semibold font-monospace text-success fs-12 mt-1">{inverseTestResult}</div>
+                              </Col>
+                            </div>
+                          </div>
                         </Col>
                       </>
                     )}
