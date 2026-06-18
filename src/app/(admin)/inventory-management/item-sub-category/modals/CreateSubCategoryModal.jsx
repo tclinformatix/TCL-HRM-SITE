@@ -25,7 +25,8 @@ const CreateSubCategoryModal = ({
         category: initialFilters?.category_id || '',
       })
     }
-  }, [show, initialFilters])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show])
 
   const handleChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))

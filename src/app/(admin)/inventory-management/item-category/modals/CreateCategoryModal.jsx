@@ -40,7 +40,8 @@ const CreateCategoryModal = ({
         category_priority: 10,
       })
     }
-  }, [show, initialFilters])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show])
 
   const handleChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))

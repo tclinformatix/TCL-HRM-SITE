@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { itemApi } from '../utils/itemApi'
 
 const CreateItemModal = ({
   show,
@@ -54,16 +55,41 @@ const CreateItemModal = ({
     valuation_method_override: '',
   })
 
-  const filteredSubCategories = React.useMemo(() => {
-    let list = rawSubCategories || []
-    if (formData.category) {
-      list = list.filter((sub) => String(sub.category) === String(formData.category) || String(sub.category_id) === String(formData.category))
+  const [subCategoryList, setSubCategoryList] = useState([])
+  const [loadingSubCategories, setLoadingSubCategories] = useState(false)
+
+  useEffect(() => {
+    const fetchSubCategories = async () => {
+      if (!company || !formData.category) {
+        setSubCategoryList([])
+        return
+      }
+      setLoadingSubCategories(true)
+      try {
+        const utils = await itemApi.getUtils(company, formData.category)
+        setSubCategoryList(Array.isArray(utils?.sub_categories) ? utils.sub_categories : [])
+      } catch (err) {
+        console.error('Failed to load sub-categories:', err)
+      } finally {
+        setLoadingSubCategories(false)
+      }
     }
-    return list.map((item) => ({
+
+    fetchSubCategories()
+  }, [company, formData.category])
+
+  useEffect(() => {
+    if (!show) {
+      setSubCategoryList([])
+    }
+  }, [show])
+
+  const filteredSubCategories = React.useMemo(() => {
+    return subCategoryList.map((item) => ({
       value: String(item.id),
       label: item.name,
     }))
-  }, [rawSubCategories, formData.category])
+  }, [subCategoryList])
 
   useEffect(() => {
     if (show) {
@@ -101,7 +127,8 @@ const CreateItemModal = ({
         valuation_method_override: '',
       })
     }
-  }, [show, initialFilters])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show])
 
   const handleChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
@@ -213,6 +240,7 @@ const CreateItemModal = ({
                 }}
                 placeholder="Select sub category..."
                 showIcon={false}
+                disabled={!formData.category}
               />
             </Col>
 
