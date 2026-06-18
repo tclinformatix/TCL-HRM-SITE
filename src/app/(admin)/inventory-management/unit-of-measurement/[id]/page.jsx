@@ -159,7 +159,7 @@ const UomDetailsPage = () => {
                       className="d-inline-flex align-items-center text-nowrap"
                       onClick={recordHistory.show}>
                       <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                      View History
+                      History
                     </AppButton>
                   )}
                 </>
