@@ -103,7 +103,14 @@ export const itemSubcategoryApi = {
   },
 
   getModelHistory: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/get-item-subcategory-model-history/`, {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-sub-category/get-item-subcategory-model-history/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  getItems: async (companyId, subcategoryId) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/fetch-items/?company_id=${companyId}&sub_category_id=${subcategoryId}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
