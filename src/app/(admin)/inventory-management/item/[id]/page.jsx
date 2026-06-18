@@ -53,6 +53,7 @@ const ItemDetailsPage = () => {
   const [submitting, setSubmitting] = useState(false)
 
   // Options states
+  const [categoryOptionsList, setCategoryOptionsList] = useState([])
   const [subCategoryOptionsList, setSubCategoryOptionsList] = useState([])
   const [uomOptionsList, setUomOptionsList] = useState([])
   const [valuationMethodOptionsList, setValuationMethodOptionsList] = useState([])
@@ -64,6 +65,7 @@ const ItemDetailsPage = () => {
   const [formData, setFormData] = useState({
     sku: '',
     name: '',
+    category: '',
     sub_category: '',
     base_uom: '',
     purchase_uom: '',
@@ -98,10 +100,11 @@ const ItemDetailsPage = () => {
   // Supplier modal states
   const [selectedSupplierLink, setSelectedSupplierLink] = useState(null)
 
-  const loadOptions = useCallback(async (companyId) => {
+  const loadOptions = useCallback(async (companyId, categoryId = '') => {
     if (!companyId) return
     try {
-      const utils = await itemApi.getUtils(companyId)
+      const utils = await itemApi.getUtils(companyId, categoryId)
+      setCategoryOptionsList(utils.categories || [])
       setSubCategoryOptionsList(utils.sub_categories || [])
       setUomOptionsList(utils.uom || utils.uoms || [])
       setWarehouseOptionsList(utils.warehouses || utils.warehouse || [])
@@ -146,6 +149,7 @@ const ItemDetailsPage = () => {
       setFormData({
         sku: data.sku || '',
         name: data.name || '',
+        category: data.category?.id || '',
         sub_category: data.sub_category || '',
         base_uom: data.base_uom || '',
         purchase_uom: data.purchase_uom || '',
@@ -179,7 +183,7 @@ const ItemDetailsPage = () => {
 
       // Load companies-based utils options for editing
       if (data.company) {
-        await loadOptions(data.company)
+        await loadOptions(data.company, data.category?.id || '')
       }
     } catch (err) {
       showToast(err.message || 'Failed to load item details.', 'danger')
@@ -192,6 +196,20 @@ const ItemDetailsPage = () => {
     loadDetails()
     fetchSuppliers()
   }, [loadDetails, fetchSuppliers])
+
+  useEffect(() => {
+    if (isEditing && details?.company && formData.category) {
+      const fetchSubCategories = async () => {
+        try {
+          const utils = await itemApi.getUtils(details.company, formData.category)
+          setSubCategoryOptionsList(utils.sub_categories || [])
+        } catch (err) {
+          console.error('Failed to load sub-categories:', err)
+        }
+      }
+      fetchSubCategories()
+    }
+  }, [isEditing, details?.company, formData.category])
 
   const handleBack = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
@@ -207,6 +225,7 @@ const ItemDetailsPage = () => {
       setFormData({
         sku: details.sku || '',
         name: details.name || '',
+        category: details.category?.id || '',
         sub_category: details.sub_category || '',
         base_uom: details.base_uom || '',
         purchase_uom: details.purchase_uom || '',
@@ -347,6 +366,7 @@ const ItemDetailsPage = () => {
   }
 
   // Option lists constructed using useOpt
+  const categoryOptions = useOpt(categoryOptionsList, 'id', 'name')
   const subCategoryOptions = useOpt(subCategoryOptionsList, 'id', 'name')
   const uomOptions = useOpt(uomOptionsList, 'id', (u) => `${u.name} (${u.symbol})`)
   const warehouseOptions = useOpt(warehouseOptionsList, 'id', 'name')
@@ -722,6 +742,22 @@ const ItemDetailsPage = () => {
 
                     <Col md={4}>
                       <UniversalSearchableDropdown
+                        label="Category"
+                        required
+                        options={categoryOptions}
+                        value={formData.category}
+                        onChange={(e) => {
+                          const catId = e.target.value
+                          handleFormChange('category', catId)
+                          handleFormChange('sub_category', '')
+                        }}
+                        placeholder="Select category..."
+                        showIcon={false}
+                      />
+                    </Col>
+
+                    <Col md={4}>
+                      <UniversalSearchableDropdown
                         label="Sub Category"
                         required
                         options={subCategoryOptions}
@@ -729,6 +765,7 @@ const ItemDetailsPage = () => {
                         onChange={(e) => handleFormChange('sub_category', e.target.value)}
                         placeholder="Select sub category..."
                         showIcon={false}
+                        disabled={!formData.category}
                       />
                     </Col>
 
