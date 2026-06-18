@@ -127,9 +127,9 @@ const ItemsPage = () => {
       const utils = await itemApi.getUtils(companyId)
       setCategoryOptionsList(Array.isArray(utils?.categories) ? utils.categories : [])
       setSubCategoryOptionsList(Array.isArray(utils?.sub_categories) ? utils.sub_categories : [])
-      setUomOptionsList(Array.isArray(utils?.uom) ? utils.uom : [])
-      setWarehouseOptionsList(Array.isArray(utils?.warehouses) ? utils.warehouses : [])
-      setTaxCodeOptionsList(Array.isArray(utils?.tax_codes) ? utils.tax_codes : [])
+      setUomOptionsList(Array.isArray(utils?.uom || utils?.uoms) ? utils.uom || utils.uoms : [])
+      setWarehouseOptionsList(Array.isArray(utils?.warehouses || utils?.warehouse) ? utils.warehouses || utils.warehouse : [])
+      setTaxCodeOptionsList(Array.isArray(utils?.tax_codes || utils?.taxe_codes) ? utils.tax_codes || utils.taxe_codes : [])
 
       if (utils?.valuation_method) {
         const methods = Object.entries(utils.valuation_method).map(([value, label]) => ({

@@ -103,10 +103,10 @@ const ItemDetailsPage = () => {
     try {
       const utils = await itemApi.getUtils(companyId)
       setSubCategoryOptionsList(utils.sub_categories || [])
-      setUomOptionsList(utils.uom || [])
-      setWarehouseOptionsList(utils.warehouses || [])
-      setTaxCodeOptionsList(utils.tax_codes || [])
-      setSupplierOptionsList(utils.suppliers || [])
+      setUomOptionsList(utils.uom || utils.uoms || [])
+      setWarehouseOptionsList(utils.warehouses || utils.warehouse || [])
+      setTaxCodeOptionsList(utils.tax_codes || utils.taxe_codes || [])
+      setSupplierOptionsList(utils.suppliers || utils.supplier || [])
 
       if (utils.valuation_method) {
         const methods = Object.entries(utils.valuation_method).map(([value, label]) => ({
@@ -351,7 +351,7 @@ const ItemDetailsPage = () => {
   const uomOptions = useOpt(uomOptionsList, 'id', (u) => `${u.name} (${u.symbol})`)
   const warehouseOptions = useOpt(warehouseOptionsList, 'id', 'name')
   const taxCodeOptions = useOpt(taxCodeOptionsList, 'id', 'name')
-  const supplierOptions = useOpt(supplierOptionsList, 'id', 'name')
+  const supplierOptions = useOpt(supplierOptionsList, 'id', (s) => s.supplier_name || s.name || '')
 
   // Table Configuration for Linked Suppliers
   const supplierColumns = useMemo(
