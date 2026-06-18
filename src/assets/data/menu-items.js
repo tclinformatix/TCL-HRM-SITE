@@ -884,6 +884,12 @@ export const MENU_ITEMS = [
         url: '/inventory-management/item-category',
         parentKey: 'inventory-management',
       },
+      {
+        key: 'item-sub-category',
+        label: 'Item Sub Category',
+        url: '/inventory-management/item-sub-category',
+        parentKey: 'inventory-management',
+      }
     ],
   },
   {
