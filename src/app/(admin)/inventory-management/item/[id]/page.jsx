@@ -476,7 +476,7 @@ const ItemDetailsPage = () => {
                       className="d-inline-flex align-items-center text-nowrap gap-1"
                       onClick={recordHistory.show}>
                       <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                      View History
+                      History
                     </AppButton>
                   )}
                 </>
@@ -588,7 +588,11 @@ const ItemDetailsPage = () => {
 
                   <Col xl={3} lg={4} sm={6}>
                     <span className="text-muted fs-12 mb-1 d-block">Preferred Supplier</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.preferred_supplier || '—'}</span>
+                    <span className="text-dark fw-semibold fs-13">
+                      {typeof details?.preferred_supplier === 'object'
+                        ? details?.preferred_supplier?.supplier_name || '—'
+                        : details?.preferred_supplier || '—'}
+                    </span>
                   </Col>
 
                   <Col xl={3} lg={4} sm={6}>

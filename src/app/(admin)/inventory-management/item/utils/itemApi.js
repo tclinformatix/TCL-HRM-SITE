@@ -160,13 +160,8 @@ export const itemApi = {
   },
 
   removeSupplier: async (itemId, linkId) => {
-    // Note: The todo list says "remove supplier" can be called on `/api/inventory-management/item/{item-id}/remove-supplier/`
-    // Wait, does it need a link_id in the body? Let's send { link_id: linkId } in the body, similar to update-supplier.
-    // Or check if it's POST/DELETE. Usually remove/delete endpoints with request body use POST or DELETE with body.
-    // Let's use POST with { link_id: linkId } as standard, or let's double check how remove works in this codebase.
-    // Wait, let's look at similar remove-supplier or delete links in other modules.
     const response = await fetch(`${API_BASE_URL}/api/inventory-management/item/${itemId}/remove-supplier/`, {
-      method: 'POST',
+      method: 'DELETE',
       headers: getHeaders(),
       body: JSON.stringify({ link_id: linkId }),
     })
@@ -174,12 +169,6 @@ export const itemApi = {
   },
 
   setPreferredSupplier: async (itemId, supplierId) => {
-    // The todo list mentions: set preferred supplier: /api/inventory-management/item/{item-id}/set-preferred-supplier/
-    // Let's send supplier ID or link ID in body as { supplier: supplierId } or { supplier_id: supplierId } or { link_id: supplierId }
-    // Let's make it flexible, e.g. body: { supplier: supplierId } or { link_id: supplierId }. Let's assume { supplier: supplierId } or { link_id: supplierId }.
-    // Wait, is it preferred supplier link ID or supplier ID?
-    // In update-supplier, we pass link_id. In set-preferred-supplier, we probably pass link_id or supplier. Let's pass { link_id: supplierId } or { supplier: supplierId }.
-    // Actually, let's pass both or check how set preferred supplier is defined or call it with POST.
     const response = await fetch(`${API_BASE_URL}/api/inventory-management/item/${itemId}/set-preferred-supplier/`, {
       method: 'POST',
       headers: getHeaders(),
