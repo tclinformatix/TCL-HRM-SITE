@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Modal, Button, Form, Alert } from 'react-bootstrap'
+import { Modal, Form, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const RaiseLineItemsForPoModal = ({
@@ -77,10 +78,10 @@ const RaiseLineItemsForPoModal = ({
           </Form.Group>
         </Modal.Body>
         <Modal.Footer className="border-0 pt-0">
-          <Button variant="light" size="sm" onClick={onHide} disabled={submitting}>
+          <AppButton variant="light" size="sm" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" size="sm" type="submit" disabled={submitting}>
+          </AppButton>
+          <AppButton variant="primary" size="sm" type="submit" disabled={submitting}>
             {submitting ? (
               <>
                 <span className="spinner-border spinner-border-sm me-2" />
@@ -88,11 +89,11 @@ const RaiseLineItemsForPoModal = ({
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:file-send-broken" className="me-1.5" />
+                <IconifyIcon icon="solar:file-send-broken" className="" />
                 Raise Selected for PO
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

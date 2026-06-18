@@ -1,6 +1,7 @@
 'use client'
 
-import { Card, CardHeader, CardBody, Form, InputGroup, Button } from 'react-bootstrap'
+import { Card, CardHeader, CardBody, Form, InputGroup } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
@@ -48,9 +49,9 @@ const AssetCategoryTableSection = ({
                 disabled={!company}
               />
               {searchText && (
-                <Button variant="outline-secondary" onClick={onClearSearch}>
+                <AppButton variant="outline-secondary" onClick={onClearSearch}>
                   <IconifyIcon icon="solar:close-circle-broken" />
-                </Button>
+                </AppButton>
               )}
             </InputGroup>
           </div>

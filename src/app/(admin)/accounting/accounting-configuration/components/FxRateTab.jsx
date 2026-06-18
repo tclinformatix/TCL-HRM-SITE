@@ -1,17 +1,20 @@
 import { useState, useEffect } from 'react'
-import { Button, Table, Spinner, InputGroup, Form, Col, Row, Badge, Alert } from 'react-bootstrap'
+import { InputGroup, Form, Col, Row, Alert, Card, CardHeader, CardBody } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import TableView from '@/components/TableView'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { fxRateApi, currencyApi } from '../utils/accountingConfigApi'
 import FxRateModal from '../modals/FxRateModal'
-import DeleteConfirmModal from '../../../../../components/modals/DeleteConfirmModal'
-import HistoryViewModal from '../../../../../components/modals/HistoryViewModal'
-import formatDate from '@/utils/formatDate'
-import RecordHistoryModal from '../../../../../components/modals/RecordHistoryModal'
-import { formatNumber } from '@/utils/numberFormatter'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
+import { useFxRateTableConfig } from '../hooks/useFxRateTableConfig'
+import PaginationBar from '@/components/PaginationBar'
 
-const formatFxRate = (value) => formatNumber(value, { minimumFractionDigits: 6, maximumFractionDigits: 6 })
 
-const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
+const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
   // State Management
   const [loading, setLoading] = useState(true)
   const [fxRates, setFxRates] = useState([])
@@ -21,6 +24,11 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
   const [filterCurrency, setFilterCurrency] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
+
+  // Pagination State
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
 
   // Modal States
   const [showModal, setShowModal] = useState(false)
@@ -40,8 +48,8 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
     if (!companyId) return
 
     try {
-      const data = await currencyApi.getAll(companyId)
-      setCurrencies(data)
+      const data = await currencyApi.getAll(companyId, 100, 1)
+      setCurrencies(data?.results || [])
     } catch (error) {
       console.error('Failed to fetch currencies:', error)
     }
@@ -53,8 +61,13 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
 
     try {
       setLoading(true)
-      const data = await fxRateApi.getAll(companyId)
-      setFxRates(data)
+      const data = await fxRateApi.getAll(companyId, pageSize, page)
+      setFxRates(data?.results || [])
+      setPagination({
+        currentPage: data?.current_page || 1,
+        totalPage: data?.total_pages || 1,
+        totalRecords: data?.count || 0
+      })
     } catch (error) {
       showAlert(`Failed to load FX rates: ${error.message}`, 'danger')
     } finally {
@@ -67,11 +80,15 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
   }
 
   useEffect(() => {
+    setPage(1)
+  }, [companyId])
+
+  useEffect(() => {
     if (uiPermissions.canView && companyId) {
       fetchCurrencies()
       fetchFxRates()
     }
-  }, [uiPermissions.canView, companyId])
+  }, [uiPermissions.canView, companyId, pageSize, page])
 
   // Filter FX rates
   useEffect(() => {
@@ -195,66 +212,110 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="text-center py-5">
-        <Spinner animation="border" variant="primary" />
-        <p className="mt-2">Loading FX rates...</p>
-      </div>
-    )
-  }
+  const { columns, actions } = useFxRateTableConfig({
+    uiPermissions,
+    submitting,
+    handleShowModal,
+    handleShowDeleteModal,
+    handleShowRecordHistoryModal
+  })
+
+  const currencyOptions = currencies.map((currency) => ({
+    value: currency.code,
+    label: `${currency.code} - ${currency.name}`
+  }))
+
+  const activeFilterCount = (filterCurrency ? 1 : 0);
+  const canResetFilter = filterCurrency || searchTerm
 
   return (
     <>
       {/* Filters and Actions */}
-      <div className="p-3 border-bottom">
-        <Row className="g-3 align-items-center">
-          <Col md={3}>
-            <Form.Group>
-              <Form.Select value={filterCurrency} onChange={(e) => setFilterCurrency(e.target.value)}>
-                <option value="">All Currencies</option>
-                {currencies.map((currency) => (
-                  <option key={currency.id} value={currency.code}>
-                    {currency.code} - {currency.name}
-                  </option>
-                ))}
-              </Form.Select>
-            </Form.Group>
-          </Col>
-          <Col md={5}>
-            <Form.Group>
-              <InputGroup>
-                <InputGroup.Text>
-                  <IconifyIcon icon="solar:magnifer-broken" />
-                </InputGroup.Text>
-                <Form.Control
-                  type="text"
-                  placeholder="Search by currency codes or rate..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </InputGroup>
-            </Form.Group>
-          </Col>
-          <Col md={4} className="d-flex justify-content-end gap-2">
-            {uiPermissions.canCreate && (
-              <Button variant="primary" onClick={() => handleShowModal('create')} disabled={submitting || currencies.length < 2}>
-                <IconifyIcon icon="solar:plus-broken" className="me-1" />
-                Add FX Rate
+      <Card className="mb-3 border">
+        <CardHeader className="py-2 border-bottom bg-transparent">
+          <div className="d-flex justify-content-between align-items-center">
+            <span className="fw-medium d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="badge bg-primary rounded-pill">
+                  {activeFilterCount}
+                </span>
+              )}
+            </span>
+          </div>
+        </CardHeader>
+        <CardBody className="py-2">
+          <Row className="g-2 align-items-stretch">
+            {/* Company */}
+            <Col xs={12} sm={6} md={4} className="d-flex">
+              <UniversalSearchableDropdown
+                className="h-100 w-100 d-flex flex-column"
+                options={companyOptions}
+                value={companyId}
+                label="Company"
+                onChange={(e) => onCompanyChange(e.target.value)}
+                placeholder="Select Company"
+                showIcon={false}
+                required
+              />
+            </Col>
+            {/* Currency */}
+            <Col xs={12} sm={6} md={4} className="d-flex">
+              <UniversalSearchableDropdown
+                className="h-100 w-100 d-flex flex-column"
+                options={currencyOptions}
+                value={filterCurrency}
+                label="Currency"
+                onChange={(e) => setFilterCurrency(e.target.value)}
+                placeholder="All Currencies"
+                showIcon={false}
+                disabled={!companyId}
+              />
+            </Col>
+          </Row>
+
+          <Row className="mt-2">
+            <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+              {uiPermissions.canCreate && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleShowModal('create')}
+                  disabled={submitting || !companyId || currencies.length < 2}
+                  className="d-inline-flex align-items-center gap-1"
+                  style={{ height: 38 }}
+                >
+                  <IconifyIcon icon="solar:plus-broken" className="fs-16" />
+                  Add FX Rate
+                </Button>
+              )}
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                onClick={() => {
+                  setFilterCurrency('')
+                  setSearchTerm('')
+                }}
+                disabled={!canResetFilter || !companyId}
+                style={{ height: 38 }}
+                className="d-inline-flex align-items-center"
+              >
+                <IconifyIcon icon="solar:restart-broken" className="" /> Reset
               </Button>
-            )}
-            {uiPermissions.canAuditViewModel && (
-              <Button variant="secondary" onClick={handleShowHistoryModal} disabled={submitting}>
-                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
-                History
-              </Button>
-            )}
-          </Col>
-        </Row>
-      </div>
+              <ModelHistoryButton
+                show={uiPermissions.canAuditViewModel}
+                onClick={handleShowHistoryModal}
+                disabled={submitting || !companyId}
+                style={{ height: 38 }}
+              />
+            </Col>
+          </Row>
+        </CardBody>
+      </Card>
 
       {/* Warning if not enough currencies */}
-      {currencies.length < 2 && (
+      {companyId && currencies.length < 2 && !loading && (
         <div className="p-3">
           <Alert variant="warning">
             <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
@@ -263,85 +324,80 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId }) => {
         </div>
       )}
 
-      {/* FX Rate Table */}
-      {filteredFxRates.length === 0 ? (
-        <div className="text-center py-5">
-          <IconifyIcon icon="solar:card-transfer-broken" className="fs-48 text-muted mb-3" />
-          <h5 className="text-muted">No FX Rates Found</h5>
-          <p className="text-muted">
-            {fxRates.length === 0 ? 'No foreign exchange rates have been configured yet.' : 'No FX rates match your search criteria.'}
-          </p>
-          {uiPermissions.canCreate && fxRates.length === 0 && currencies.length >= 2 && (
-            <Button variant="primary" onClick={() => handleShowModal('create')}>
-              <IconifyIcon icon="solar:plus-broken" className="me-1" />
-              Add First FX Rate
-            </Button>
-          )}
-        </div>
-      ) : (
-        <div className="table-responsive">
-          <Table className="align-middle text-nowrap table-hover mb-0">
-            <thead className="bg-light-subtle">
-              <tr>
-                <th>#</th>
-                <th>From Currency</th>
-                <th>To Currency</th>
-                <th>Exchange Rate</th>
-                <th>Date</th>
-                <th style={{ width: '120px' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredFxRates.map((rate, idx) => (
-                <tr key={rate.id}>
-                  <td>{idx + 1}</td>
-                  <td>
-                    <Badge bg="primary">{rate.from_currency_code}</Badge>
-                  </td>
-                  <td>
-                    <Badge bg="info">{rate.to_currency_code}</Badge>
-                  </td>
-                  <td className="fw-bold">{formatFxRate(rate.rate)}</td>
-                  <td>{formatDate(rate.date)}</td>
-                  <td>
-                    <div className="d-flex gap-1">
-                      <Button variant="soft-info" onClick={() => handleShowModal('view', rate)} title="View Details">
-                        <IconifyIcon icon="solar:eye-broken" />
-                      </Button>
-                      {uiPermissions.canUpdate && (
-                        <Button variant="soft-primary" onClick={() => handleShowModal('edit', rate)} disabled={submitting} title="Edit FX Rate">
-                          <IconifyIcon icon="solar:pen-2-broken" />
-                        </Button>
-                      )}
-                      {uiPermissions.canDelete && (
-                        <Button variant="soft-danger" onClick={() => handleShowDeleteModal(rate)} disabled={submitting} title="Delete FX Rate">
-                          <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                        </Button>
-                      )}
-                      {uiPermissions.canAuditView && (
-                        <Button
-                          variant="soft-secondary"
-                          onClick={() => handleShowRecordHistoryModal(rate)}
-                          disabled={false}
-                          title="View Edit Hostory">
-                          <IconifyIcon icon="solar:history-broken" />
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </div>
-      )}
+      {/* Table Section */}
+      <Card className="border">
+        <CardHeader className="py-2 border-bottom bg-transparent">
+          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <small className="text-muted">
+              {companyId && !loading && (
+                <>
+                  Showing <span className="fw-semibold text-dark">{filteredFxRates.length}</span> of{' '}
+                  <span className="fw-semibold text-dark">{pagination.totalRecords}</span> FX rates
+                </>
+              )}
+            </small>
 
-      {/* Footer */}
-      <div className="p-3 border-top">
-        <span className="text-muted">
-          Showing {filteredFxRates.length} of {fxRates.length} FX rates
-        </span>
-      </div>
+            <div style={{ maxWidth: 320, width: '100%' }}>
+              <InputGroup>
+                <InputGroup.Text className="bg-light border-end-0">
+                  <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                </InputGroup.Text>
+                <Form.Control
+                  className="border-start-0 bg-light"
+                  placeholder="Search FX rates..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  disabled={!companyId}
+                />
+                {searchTerm && (
+                  <Button variant="outline-secondary" onClick={() => setSearchTerm('')} disabled={!companyId}>
+                    <IconifyIcon icon="solar:close-circle-broken" />
+                  </Button>
+                )}
+              </InputGroup>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardBody className="p-0">
+          <TableView
+            data={companyId ? filteredFxRates : []}
+            columns={columns}
+            actions={actions}
+            loading={companyId && loading}
+            bordered
+            underlineColumn="serial"
+            onRowClick={(record) => handleShowModal('view', record)}
+            emptyText={
+              !companyId
+                ? 'Please select a company to view FX rates.'
+                : searchTerm || filterCurrency
+                ? 'No FX rates match your search criteria.'
+                : 'No foreign exchange rates have been configured yet.'
+            }
+            emptyAction={
+              uiPermissions.canCreate && fxRates.length === 0 && currencies.length >= 2 && companyId
+                ? {
+                    label: 'Add First FX Rate',
+                    icon: 'solar:plus-broken',
+                    variant: 'primary',
+                    onClick: () => handleShowModal('create')
+                  }
+                : null
+            }
+          />
+          {companyId && !loading && pagination.totalRecords > 0 && (
+            <div className="p-3 border-top">
+              <PaginationBar
+                info={pagination}
+                onPage={setPage}
+                pageSize={pageSize}
+                onPageSizeChange={setPageSize}
+              />
+            </div>
+          )}
+        </CardBody>
+      </Card>
 
       {/* FX Rate Modal */}
       <FxRateModal

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Form, Modal, Row, Col } from 'react-bootstrap'
+import { Form, Modal, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
 const dropdownStyle = `
@@ -161,12 +162,12 @@ function AssetAssignmentCreateModal({
           </Row>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="light" onClick={onHide} disabled={submitting}>
+          <AppButton variant="light" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={submitting || !canSubmit}>
+          </AppButton>
+          <AppButton variant="primary" type="submit" disabled={submitting || !canSubmit}>
             {submitting ? 'Saving...' : 'Create Assignment'}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

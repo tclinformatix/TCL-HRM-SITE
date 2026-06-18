@@ -1,8 +1,10 @@
-'use client'
-
-import { Button, Card, CardBody, Col, Row } from 'react-bootstrap'
+import React, { useMemo } from 'react'
+import { Col, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import FilterContainer from '@/components/FilterContainer'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 
 const AssetSubCategoryFilters = ({
   companyOptions = [],
@@ -16,50 +18,62 @@ const AssetSubCategoryFilters = ({
   category = '',
   onCategoryChange,
 }) => {
+  const activeFilterCount = useMemo(() => {
+    return [category].filter(Boolean).length
+  }, [category])
+
   return (
-    <Card className="mb-3">
-      <CardBody className="py-2">
-        <Row className="align-items-end g-2">
-          <Col xs={12} sm={6} md={4}>
-            <UniversalSearchableDropdown
-              label="Company"
-              required
-              options={companyOptions}
-              value={company}
-              onChange={(e) => onCompanyChange(e.target.value)}
-              placeholder="Select company..."
-              showIcon={false}
-            />
-          </Col>
+    <FilterContainer activeFilterCount={activeFilterCount}>
+      <Row className="g-2 align-items-stretch">
+        <Col xs={12} sm={6} md={4} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Company"
+            required
+            options={companyOptions}
+            value={company}
+            onChange={(e) => onCompanyChange(e.target.value)}
+            placeholder="Select company..."
+            showIcon={false}
+          />
+        </Col>
 
-          <Col xs={12} sm={6} md={3}>
-            <UniversalSearchableDropdown
-              label="Category"
-              options={categoryOptions}
-              value={category}
-              onChange={(e) => onCategoryChange(e.target.value)}
-              placeholder="All Categories..."
-              showIcon={false}
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Category"
+            options={categoryOptions}
+            value={category}
+            onChange={(e) => onCategoryChange(e.target.value)}
+            placeholder="All Categories..."
+            showIcon={false}
+            disabled={!company}
+            isClearable
+          />
+        </Col>
+      </Row>
+
+      <Row className="mt-2">
+        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+          {canCreate && (
+            <AppButton
+              variant="primary"
+              size="sm"
+              className="d-inline-flex align-items-center gap-1"
+              onClick={onCreateSubCategory}
               disabled={!company}
-              isClearable
-            />
-          </Col>
-
-          <Col className="d-flex justify-content-end gap-2 pb-1">
-            {canCreate && (
-              <Button variant="primary" size="sm" onClick={onCreateSubCategory} disabled={!company}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Sub Category
-              </Button>
-            )}
-            {canAuditViewModel && (
-              <Button variant="secondary" size="sm" onClick={onOpenHistory}>
-                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-              </Button>
-            )}
-          </Col>
-        </Row>
-      </CardBody>
-    </Card>
+              style={{ height: 38 }}
+            >
+              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Sub Category
+            </AppButton>
+          )}
+          <ModelHistoryButton
+            show={canAuditViewModel}
+            onClick={onOpenHistory}
+          />
+        </Col>
+      </Row>
+    </FilterContainer>
   )
 }
 

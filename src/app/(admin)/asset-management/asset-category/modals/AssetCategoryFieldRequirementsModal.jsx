@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Modal, Button, Alert, Spinner, Badge } from 'react-bootstrap'
+import { Modal, Spinner, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import useTimedState from '@/hooks/useTimedState'
+import { showToast } from '@/utils/toast'
 
 const REQUIREMENT_LEVELS = {
   OPTIONAL: { label: 'Optional', color: 'secondary' },
@@ -28,12 +29,11 @@ const AssetCategoryFieldRequirementsModal = ({
   requirementLevels = {},
   loading = false,
   error = '',
+  can = { view: true, create: true, update: true, delete: true, auditView: true },
 }) => {
   const [rows, setRows] = useState([])
-  const [notices, setNotices] = useState([])
   const [savingIndex, setSavingIndex] = useState(null)
   const [historyLoadingIndex, setHistoryLoadingIndex] = useState(null)
-  const [historyError, setHistoryError] = useTimedState('')
   const [historyData, setHistoryData] = useState(null)
   const [historyModalOpen, setHistoryModalOpen] = useState(false)
   const seededCategoryIdRef = useRef(null)
@@ -113,16 +113,14 @@ const AssetCategoryFieldRequirementsModal = ({
     if (seededCategoryIdRef.current === category.id) return
 
     seededCategoryIdRef.current = category.id
-    const normalized = normalizeRequirements(requirements)
-    setRows(ensureTrailingEmptyRow(normalized))
-    setNotices([])
+    const geographical = normalizeRequirements(requirements)
+    setRows(ensureTrailingEmptyRow(geographical))
   }, [show, category?.id, requirements, normalizeRequirements, ensureTrailingEmptyRow])
 
   useEffect(() => {
     if (!show) {
       setHistoryModalOpen(false)
       setHistoryData(null)
-      setHistoryError('')
     }
   }, [show])
 
@@ -151,27 +149,25 @@ const AssetCategoryFieldRequirementsModal = ({
     })
   }, [])
 
-  // ── Notice management ─────────────────────────────────────────────────────
-  const addNotice = useCallback((message, type) => {
-    const id = Date.now()
-    setNotices((prev) => [...prev, { id, message, type }])
-    setTimeout(() => setNotices((prev) => prev.filter((n) => n.id !== id)), 3000)
-  }, [])
 
-  // ── Delete row ────────────────────────────────────────────────────────────
+
   const handleDeleteRow = useCallback(
     async (index) => {
       const row = rows[index]
 
       if (row.id) {
+        if (!can.delete) {
+          showToast('You do not have permission to delete field requirements.', 'danger')
+          return
+        }
         // Server delete for persisted rows
         setSavingIndex(index)
         try {
           await onDeleteRequirement(row.id)
           setRows((prev) => ensureTrailingEmptyRow(prev.filter((_, i) => i !== index)))
-          addNotice('Field requirement deleted.', 'success')
+          showToast('Field requirement deleted.', 'success')
         } catch (err) {
-          addNotice(err.message || 'Failed to delete requirement.', 'danger')
+          showToast(err.message || 'Failed to delete requirement.', 'danger')
         } finally {
           setSavingIndex(null)
         }
@@ -180,20 +176,31 @@ const AssetCategoryFieldRequirementsModal = ({
         setRows((prev) => ensureTrailingEmptyRow(prev.filter((_, i) => i !== index)))
       }
     },
-    [rows, onDeleteRequirement, addNotice, ensureTrailingEmptyRow],
+    [rows, onDeleteRequirement, ensureTrailingEmptyRow, can.delete],
   )
 
-  // ── Save and add next row ─────────────────────────────────────────────────
   const handleAddAndSave = useCallback(
     async (index) => {
       const row = rows[index]
       if (!row.field) {
-        addNotice('Select a field before saving.', 'danger')
+        showToast('Select a field before saving.', 'danger')
         return
       }
       if (duplicateFields.includes(row.field)) {
-        addNotice('This field is already selected in another row.', 'danger')
+        showToast('This field is already selected in another row.', 'danger')
         return
+      }
+
+      if (row.id) {
+        if (!can.update) {
+          showToast('You do not have permission to update field requirements.', 'danger')
+          return
+        }
+      } else {
+        if (!can.create) {
+          showToast('You do not have permission to create field requirements.', 'danger')
+          return
+        }
       }
 
       setSavingIndex(index)
@@ -217,22 +224,25 @@ const AssetCategoryFieldRequirementsModal = ({
             ),
           )
         }
-        addNotice('Requirement saved.', 'success')
+        showToast('Requirement saved.', 'success')
       } catch (err) {
-        addNotice(err.message || 'Failed to save requirement.', 'danger')
+        showToast(err.message || 'Failed to save requirement.', 'danger')
       } finally {
         setSavingIndex(null)
       }
     },
-    [rows, duplicateFields, onAddRequirement, onUpdateRequirement, addNotice, ensureTrailingEmptyRow],
+    [rows, duplicateFields, onAddRequirement, onUpdateRequirement, ensureTrailingEmptyRow, can.create, can.update],
   )
 
-  // ── Update requirement level only after saved ─────────────────────────────
   const handleUpdateRequirement = useCallback(
     async (index, level) => {
+      if (!can.update) {
+        showToast('You do not have permission to update field requirements.', 'danger')
+        return
+      }
       const row = rows[index]
       if (!row.id) {
-        addNotice('Save the field first, then change the requirement.', 'danger')
+        showToast('Save the field first, then change the requirement.', 'danger')
         return
       }
 
@@ -240,14 +250,14 @@ const AssetCategoryFieldRequirementsModal = ({
       try {
         await onUpdateRequirement(row.id, { requirement: level })
         updateRow(index, { requirement: level })
-        addNotice('Requirement level updated.', 'success')
+        showToast('Requirement level updated.', 'success')
       } catch (err) {
-        addNotice(err.message || 'Failed to update requirement.', 'danger')
+        showToast(err.message || 'Failed to update requirement.', 'danger')
       } finally {
         setSavingIndex(null)
       }
     },
-    [rows, onUpdateRequirement, updateRow, addNotice],
+    [rows, onUpdateRequirement, updateRow, can.update],
   )
 
   const handleViewHistory = useCallback(
@@ -255,23 +265,22 @@ const AssetCategoryFieldRequirementsModal = ({
       if (!onGetRequirementHistory) return
       const row = rows[index]
       if (!row?.id) {
-        addNotice('Save the field requirement first to view history.', 'danger')
+        showToast('Save the field requirement first to view history.', 'danger')
         return
       }
 
       setHistoryLoadingIndex(index)
-      setHistoryError('')
       try {
         const history = await onGetRequirementHistory(row.id)
         setHistoryData(history)
         setHistoryModalOpen(true)
       } catch (err) {
-        setHistoryError(err.message || 'Failed to load requirement history.')
+        showToast(err.message || 'Failed to load requirement history.', 'danger')
       } finally {
         setHistoryLoadingIndex(null)
       }
     },
-    [rows, onGetRequirementHistory, addNotice],
+    [rows, onGetRequirementHistory],
   )
 
   const fieldOptions = useMemo(() => {
@@ -313,25 +322,12 @@ const AssetCategoryFieldRequirementsModal = ({
         <Modal.Body>
           <div ref={portalTargetRef} />
 
-          {error && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {error}
-            </Alert>
-          )}
-
-          {notices.map((notice) => (
-            <Alert
-              key={notice.id}
-              variant={notice.type}
-              className="mb-3"
-              dismissible
-              onClose={() => setNotices((prev) => prev.filter((n) => n.id !== notice.id))}>
-              {notice.message}
-            </Alert>
-          ))}
-
-          {loading ? (
+          {!can.view ? (
+            <div className="text-center text-danger py-4">
+              <IconifyIcon icon="solar:lock-keyhole-broken" className="me-2" style={{ fontSize: '1.5rem' }} />
+              You do not have permission to view field requirements.
+            </div>
+          ) : loading ? (
             <div className="text-center py-5">
               <Spinner animation="border" variant="primary" />
               <p className="mt-3 text-muted">Loading requirements…</p>
@@ -343,9 +339,11 @@ const AssetCategoryFieldRequirementsModal = ({
                   <tr>
                     <th className="px-3 py-2">Field</th>
                     <th className="px-3 py-2">Requirement Level</th>
-                    <th className="px-2 py-2" style={{ width: '150px' }}>
-                      Actions
-                    </th>
+                    {(can.create || can.update || can.delete || can.auditView) && (
+                      <th className="px-2 py-2" style={{ width: '150px' }}>
+                        Actions
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -368,11 +366,11 @@ const AssetCategoryFieldRequirementsModal = ({
                             showIcon={false}
                             renderInPortal
                             portalTarget={portalTargetRef.current}
-                            disabled={isSaved}
+                            disabled={isSaved || !can.create}
                           />
                           {isDuplicate && (
                             <small className="d-block text-warning mt-1">
-                              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                              <IconifyIcon icon="solar:info-circle-broken" className="" />
                               Duplicate field
                             </small>
                           )}
@@ -388,7 +386,7 @@ const AssetCategoryFieldRequirementsModal = ({
                               showIcon={false}
                               renderInPortal
                               portalTarget={portalTargetRef.current}
-                              disabled={isSaving}
+                              disabled={isSaving || !can.update}
                             />
                           ) : (
                             <UniversalSearchableDropdown
@@ -400,47 +398,56 @@ const AssetCategoryFieldRequirementsModal = ({
                               showIcon={false}
                               renderInPortal
                               portalTarget={portalTargetRef.current}
+                              disabled={!can.create}
                             />
                           )}
                         </td>
-                        <td className="px-2 py-2">
-                          {isSaved ? (
-                            <div className="d-flex align-items-center gap-1">
-                              <Button
-                                variant="soft-secondary"
-                                size="sm"
-                                onClick={() => handleViewHistory(index)}
-                                disabled={isSaving || isHistoryLoading || !onGetRequirementHistory}
-                                title="View requirement history">
-                                {isHistoryLoading ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:history-broken" />}
-                              </Button>
-                              <Button
-                                variant="soft-danger"
-                                size="sm"
-                                onClick={() => handleDeleteRow(index)}
-                                disabled={isSaving}
-                                title="Delete this requirement">
-                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />}
-                              </Button>
-                            </div>
-                          ) : (
-                            <div className="d-flex align-items-center gap-1">
-                              <Button
-                                variant="soft-primary"
-                                size="sm"
-                                onClick={() => handleAddAndSave(index)}
-                                disabled={isSaving || !row.field}
-                                title="Add field requirement">
-                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                              </Button>
-                              {canRemoveRow && (
-                                <Button variant="soft-danger" size="sm" onClick={() => handleDeleteRow(index)} title="Remove this row">
-                                  <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                </Button>
-                              )}
-                            </div>
-                          )}
-                        </td>
+                        {(can.create || can.update || can.delete || can.auditView) && (
+                          <td className="px-2 py-2">
+                            {isSaved ? (
+                              <div className="d-flex align-items-center gap-1">
+                                {can.auditView && (
+                                  <AppButton
+                                    variant="soft-secondary"
+                                    size="sm"
+                                    onClick={() => handleViewHistory(index)}
+                                    disabled={isSaving || isHistoryLoading || !onGetRequirementHistory}
+                                    title="View requirement history">
+                                    {isHistoryLoading ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:history-broken" />}
+                                  </AppButton>
+                                )}
+                                {can.delete && (
+                                  <AppButton
+                                    variant="soft-danger"
+                                    size="sm"
+                                    onClick={() => handleDeleteRow(index)}
+                                    disabled={isSaving}
+                                    title="Delete this requirement">
+                                    {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />}
+                                  </AppButton>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="d-flex align-items-center gap-1">
+                                {can.create && (
+                                  <AppButton
+                                    variant="soft-primary"
+                                    size="sm"
+                                    onClick={() => handleAddAndSave(index)}
+                                    disabled={isSaving || !row.field}
+                                    title="Add field requirement">
+                                    {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                                  </AppButton>
+                                )}
+                                {canRemoveRow && (
+                                  <AppButton variant="soft-danger" size="sm" onClick={() => handleDeleteRow(index)} title="Remove this row">
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                  </AppButton>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     )
                   })}
@@ -449,12 +456,7 @@ const AssetCategoryFieldRequirementsModal = ({
             </div>
           )}
 
-          {historyError && (
-            <Alert variant="danger" className="mt-3 mb-0">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {historyError}
-            </Alert>
-          )}
+
 
           {rows.length === 0 && !loading && (
             <div className="text-center py-5 text-muted">
@@ -465,9 +467,9 @@ const AssetCategoryFieldRequirementsModal = ({
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide}>
+          <AppButton variant="secondary" onClick={onHide}>
             Close
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Modal>
 
@@ -521,9 +523,9 @@ const AssetCategoryFieldRequirementsModal = ({
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setHistoryModalOpen(false)}>
+          <AppButton variant="secondary" onClick={() => setHistoryModalOpen(false)}>
             Close
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Modal>
     </>

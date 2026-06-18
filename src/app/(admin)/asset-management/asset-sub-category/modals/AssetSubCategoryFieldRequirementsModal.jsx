@@ -1,10 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Badge, Button, Form, Modal, Spinner, Table } from 'react-bootstrap'
+import { Badge, Form, Modal, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { showToast } from '@/utils/toast'
 
 const DEFAULT_LEVELS = {
   OPTIONAL: 'Optional',
@@ -32,9 +34,9 @@ const AssetSubCategoryFieldRequirementsModal = ({
   requirements = [],
   loading = false,
   error = '',
+  can = { view: false, create: false, update: false, delete: false, auditView: false },
 }) => {
   const [rows, setRows] = useState([])
-  const [notices, setNotices] = useState([])
   const [savingIndex, setSavingIndex] = useState(null)
   const seededSubCategoryIdRef = useRef(null)
 
@@ -93,7 +95,6 @@ const AssetSubCategoryFieldRequirementsModal = ({
     seededSubCategoryIdRef.current = subCategory.id
     const normalized = normalizeRequirements(requirements)
     setRows(ensureTrailingEmptyRow(normalized))
-    setNotices([])
   }, [show, subCategory?.id, requirements, normalizeRequirements, ensureTrailingEmptyRow])
 
   const selectedFields = useMemo(() => {
@@ -108,13 +109,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
     return Object.keys(counts).filter((field) => counts[field] > 1)
   }, [selectedFields])
 
-  const addNotice = useCallback((message, type) => {
-    const id = Date.now()
-    setNotices((prev) => [...prev, { id, message, type }])
-    setTimeout(() => {
-      setNotices((prev) => prev.filter((notice) => notice.id !== id))
-    }, 3000)
-  }, [])
+
 
   const updateRow = useCallback((index, updates) => {
     setRows((prev) => {
@@ -135,12 +130,17 @@ const AssetSubCategoryFieldRequirementsModal = ({
     async (index) => {
       const row = rows[index]
       if (!row?.field) {
-        addNotice('Select a field before saving.', 'danger')
+        showToast('Select a field before saving.', 'danger')
         return
       }
 
       if (duplicateFields.includes(row.field)) {
-        addNotice('This field is already selected in another custom row.', 'danger')
+        showToast('This field is already selected in another custom row.', 'danger')
+        return
+      }
+
+      if (!can.create) {
+        showToast('You do not have permission to create field requirements.', 'danger')
         return
       }
 
@@ -166,14 +166,14 @@ const AssetSubCategoryFieldRequirementsModal = ({
           ),
         )
 
-        addNotice('Requirement added.', 'success')
+        showToast('Requirement added.', 'success')
       } catch (err) {
-        addNotice(err.message || 'Failed to add requirement.', 'danger')
+        showToast(err.message || 'Failed to add requirement.', 'danger')
       } finally {
         setSavingIndex(null)
       }
     },
-    [rows, duplicateFields, onAddRequirement, addNotice, ensureTrailingEmptyRow],
+    [rows, duplicateFields, onAddRequirement, ensureTrailingEmptyRow, can.create],
   )
 
   const handleChangeRequirement = useCallback(
@@ -182,7 +182,16 @@ const AssetSubCategoryFieldRequirementsModal = ({
       const row = rows[index]
 
       if (!row?.id) {
+        if (!can.create) {
+          showToast('You do not have permission to create field requirements.', 'danger')
+          return
+        }
         updateRow(index, { requirement: normalizedLevel })
+        return
+      }
+
+      if (!can.update) {
+        showToast('You do not have permission to update field requirements.', 'danger')
         return
       }
 
@@ -190,14 +199,14 @@ const AssetSubCategoryFieldRequirementsModal = ({
       try {
         await onUpdateRequirement(row.id, { requirement: normalizedLevel })
         updateRow(index, { requirement: normalizedLevel })
-        addNotice('Requirement updated.', 'success')
+        showToast('Requirement updated.', 'success')
       } catch (err) {
-        addNotice(err.message || 'Failed to update requirement.', 'danger')
+        showToast(err.message || 'Failed to update requirement.', 'danger')
       } finally {
         setSavingIndex(null)
       }
     },
-    [rows, onUpdateRequirement, updateRow, addNotice],
+    [rows, onUpdateRequirement, updateRow, can.create, can.update],
   )
 
   const fieldOptions = useMemo(() => {
@@ -222,25 +231,12 @@ const AssetSubCategoryFieldRequirementsModal = ({
       </Modal.Header>
 
       <Modal.Body>
-        {error && (
-          <Alert variant="danger" className="mb-3">
-            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-            {error}
-          </Alert>
-        )}
-
-        {notices.map((notice) => (
-          <Alert
-            key={notice.id}
-            variant={notice.type}
-            className="mb-3"
-            dismissible
-            onClose={() => setNotices((prev) => prev.filter((n) => n.id !== notice.id))}>
-            {notice.message}
-          </Alert>
-        ))}
-
-        {loading ? (
+        {!can.view ? (
+          <div className="text-center text-danger py-4">
+            <IconifyIcon icon="solar:lock-keyhole-broken" className="me-2" style={{ fontSize: '1.5rem' }} />
+            You do not have permission to view field requirements.
+          </div>
+        ) : loading ? (
           <div className="text-center py-5">
             <Spinner animation="border" className="me-2" />
             Loading field requirements...
@@ -255,9 +251,9 @@ const AssetSubCategoryFieldRequirementsModal = ({
                   <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
                     {parentCategory.name || parentCategory.id || 'Category'}
                   </Badge>
-                  <Button as={Link} href="/asset-management/asset-category" variant="outline-primary" size="sm">
+                  <AppButton as={Link} href="/asset-management/asset-category" variant="outline-primary" size="sm">
                     Open category page
-                  </Button>
+                  </AppButton>
                 </div>
               )}
               {inheritedRequirements.length === 0 ? (
@@ -295,7 +291,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
                   <tr>
                     <th>Field</th>
                     <th style={{ width: 220 }}>Requirement</th>
-                    <th style={{ width: 180 }}>Action</th>
+                    {(can.create || can.update || can.delete || can.auditView) && <th style={{ width: 180 }}>Action</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -321,7 +317,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
                             onChange={(e) => updateRow(index, { field: e.target.value })}
                             placeholder="Select asset field..."
                             showIcon={false}
-                            disabled={!!row.id}
+                            disabled={!!row.id || !can.create}
                           />
                           {!!row.id && <small className="text-muted">Field cannot be changed after save.</small>}
                           {hasDuplicate && <div className="text-danger small mt-1">Duplicate field in custom rows.</div>}
@@ -331,7 +327,7 @@ const AssetSubCategoryFieldRequirementsModal = ({
                           <Form.Select
                             value={normalizeKey(row.requirement) || 'OPTIONAL'}
                             onChange={(e) => handleChangeRequirement(index, e.target.value)}
-                            disabled={isSaving}>
+                            disabled={isSaving || (row.id ? !can.update : !can.create)}>
                             {requirementOptions.map((opt) => (
                               <option key={opt.value} value={opt.value}>
                                 {opt.label}
@@ -340,25 +336,27 @@ const AssetSubCategoryFieldRequirementsModal = ({
                           </Form.Select>
                         </td>
 
-                        <td>
-                          <div className="d-flex gap-2">
-                            {!row.id && (
-                              <Button variant="soft-primary" size="sm" disabled={isSaving || !row.field} onClick={() => handleSaveRow(index)}>
-                                {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                              </Button>
-                            )}
+                        {(can.create || can.update || can.delete || can.auditView) && (
+                          <td>
+                            <div className="d-flex gap-2">
+                              {!row.id && can.create && (
+                                <AppButton variant="soft-primary" size="sm" disabled={isSaving || !row.field} onClick={() => handleSaveRow(index)}>
+                                  {isSaving ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                                </AppButton>
+                              )}
 
-                            {canRemoveRow && (
-                              <Button
-                                variant="outline-danger"
-                                size="sm"
-                                onClick={() => handleRemoveUnsavedRow(index)}
-                                disabled={isSaving || rows.length <= 1}>
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                              </Button>
-                            )}
-                          </div>
-                        </td>
+                              {canRemoveRow && (
+                                <AppButton
+                                  variant="outline-danger"
+                                  size="sm"
+                                  onClick={() => handleRemoveUnsavedRow(index)}
+                                  disabled={isSaving || rows.length <= 1}>
+                                  <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                </AppButton>
+                              )}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     )
                   })}
@@ -370,9 +368,9 @@ const AssetSubCategoryFieldRequirementsModal = ({
       </Modal.Body>
 
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide}>
+        <AppButton variant="secondary" onClick={onHide}>
           Close
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

@@ -1,5 +1,6 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardHeader, CardTitle, Alert } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import Link from 'next/link';
 
 const EmployeeDocuments = ({ employee }) => {
@@ -124,10 +125,10 @@ const EmployeeDocuments = ({ employee }) => {
             <CardHeader className="d-flex align-items-center justify-content-between">
                 <CardTitle as={'h4'}>Documents</CardTitle>
                 {/* <Link href={`/employees/${employee.employee_id}/documents`}>
-                    <Button variant="outline-primary" size="sm">
+                    <AppButton variant="outline-primary" size="sm">
                         <IconifyIcon icon="solar:eye-broken" className="me-1" />
                         Manage
-                    </Button>
+                    </AppButton>
                 </Link> */}
             </CardHeader>
             <CardBody>
@@ -149,22 +150,22 @@ const EmployeeDocuments = ({ employee }) => {
                                         </p>
                                     </div>
                                     <div className="d-flex gap-1">
-                                        <Button
+                                        <AppButton
                                             variant="light"
                                             size="sm"
                                             onClick={() => handleView(doc.url)}
                                             title="View Document"
                                         >
                                             <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                        </Button>
-                                        <Button
+                                        </AppButton>
+                                        <AppButton
                                             variant="light"
                                             size="sm"
                                             onClick={() => handleDownload(doc.url, doc.name)}
                                             title="Download Document"
                                         >
                                             <IconifyIcon icon="solar:download-broken" className="fs-16" />
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 </div>
                             ))}
@@ -172,10 +173,10 @@ const EmployeeDocuments = ({ employee }) => {
                             {documents.length > 6 && (
                                 <div className="text-center mt-2">
                                     <Link href={`/employees/${employee.employee_id}/documents`}>
-                                        <Button variant="outline-primary" size="sm">
+                                        <AppButton variant="outline-primary" size="sm">
                                             <IconifyIcon icon="solar:eye-broken" className="me-1" />
                                             View {documents.length - 6} More Documents
-                                        </Button>
+                                        </AppButton>
                                     </Link>
                                 </div>
                             )}
@@ -218,10 +219,10 @@ const EmployeeDocuments = ({ employee }) => {
                         <h6 className="text-muted">No Documents</h6>
                         <p className="text-muted mb-3">No documents have been uploaded for this employee.</p>
                         {/* <Link href={`/employees/${employee.employee_id}/edit`}>
-                            <Button variant="primary" size="sm">
+                            <AppButton variant="primary" size="sm">
                                 <IconifyIcon icon="solar:upload-broken" className="me-1" />
                                 Upload Documents
-                            </Button>
+                            </AppButton>
                         </Link> */}
                     </div>
                 )}

@@ -1,10 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal, Nav
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, Nav } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -133,7 +131,7 @@ const ApprovalDetailsSection = ({ approvals, showApprovalDetails, toggleApproval
 
     return (
         <div className="mb-4">
-            <Button
+            <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={toggleApprovalDetails}
@@ -147,7 +145,7 @@ const ApprovalDetailsSection = ({ approvals, showApprovalDetails, toggleApproval
                     {showApprovalDetails ? 'Hide' : 'Show'} Complete Approval Workflow
                 </span>
                 <Badge bg="info">{approvals.length} {approvals.length === 1 ? 'Layer' : 'Layers'}</Badge>
-            </Button>
+            </AppButton>
 
             {showApprovalDetails && (
                 <Card className="mt-3 border">
@@ -784,7 +782,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                             <Col>
                                 <CardTitle className="mb-0">
                                     {viewMode === 'single' && (
-                                        <Button
+                                        <AppButton
                                             variant="link"
                                             size="sm"
                                             onClick={handleBackToList}
@@ -792,7 +790,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                                         >
                                             <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
                                             Back to List
-                                        </Button>
+                                        </AppButton>
                                     )}
                                     <IconifyIcon icon="solar:map-point-wave-broken" className="me-2" />
                                     {viewMode === 'single' ? 'Transfer Request Details' : 'Location Transfer Requests'}
@@ -800,14 +798,14 @@ const EmployeeWorkingLocationTransferPage = () => {
                             </Col>
                             <Col xs="auto">
                                 {uiPermissions.canCreate && viewMode === 'list' && (
-                                    <Button
+                                    <AppButton
                                         variant="primary"
                                         size="sm"
                                         onClick={handleOpenCreateModal}
                                     >
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         New Request
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </Col>
                         </Row>
@@ -836,24 +834,24 @@ const EmployeeWorkingLocationTransferPage = () => {
                                             <Col xs="auto">
                                                 <div className="d-flex gap-2">
                                                     {uiPermissions.canUpdate && singleRequest.status === 'Pending' && (
-                                                        <Button
+                                                        <AppButton
                                                             variant="warning"
                                                             size="sm"
                                                             onClick={() => handleOpenEditModal(singleRequest)}
                                                         >
                                                             <IconifyIcon icon="solar:pen-broken" className="me-1" />
                                                             Edit
-                                                        </Button>
+                                                        </AppButton>
                                                     )}
                                                     {uiPermissions.canDelete && singleRequest.status === 'Pending' && (
-                                                        <Button
+                                                        <AppButton
                                                             variant="danger"
                                                             size="sm"
                                                             onClick={() => handleOpenDeleteModal(singleRequest)}
                                                         >
                                                             <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
                                                             Delete
-                                                        </Button>
+                                                        </AppButton>
                                                     )}
                                                 </div>
                                             </Col>
@@ -1050,10 +1048,10 @@ const EmployeeWorkingLocationTransferPage = () => {
                                 <div className="text-center py-5">
                                     <IconifyIcon icon="solar:folder-open-broken" className="fs-48 text-muted mb-3" />
                                     <p className="text-muted">Transfer request not found</p>
-                                    <Button variant="primary" size="sm" onClick={handleBackToList}>
+                                    <AppButton variant="primary" size="sm" onClick={handleBackToList}>
                                         <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
                                         Back to List
-                                    </Button>
+                                    </AppButton>
                                 </div>
                             )
                         ) : (
@@ -1151,7 +1149,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                                                 </Form.Group>
                                             </Col>
                                             {/* <Col md={4}>
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={() => fetchLocationHistory(selectedHistoryCompany, selectedHistoryLocation)}
                                             disabled={!selectedHistoryLocation}
@@ -1159,7 +1157,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Fetch Location History
-                                        </Button>
+                                        </AppButton>
                                     </Col> */}
 
                                             <Col md={2}>
@@ -1251,10 +1249,10 @@ const EmployeeWorkingLocationTransferPage = () => {
                                         <IconifyIcon icon="solar:folder-open-broken" className="fs-48 text-muted mb-3" />
                                         <p className="text-muted">No transfer requests found</p>
                                         {uiPermissions.canCreate && activeTab === 'my-requests' && (
-                                            <Button variant="primary" size="sm" onClick={handleOpenCreateModal}>
+                                            <AppButton variant="primary" size="sm" onClick={handleOpenCreateModal}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create First Request
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -1304,27 +1302,27 @@ const EmployeeWorkingLocationTransferPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1 justify-content-end">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-info"
                                                                     onClick={() => handleOpenDetailsModal(request)}
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canUpdate && activeTab === 'my-requests' && request.status === 'Pending' && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-warning"
                                                                         onClick={() => handleOpenEditModal(request)}
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canDelete && activeTab === 'my-requests' && request.status === 'Pending' && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         onClick={() => handleOpenDeleteModal(request)}
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -1344,32 +1342,32 @@ const EmployeeWorkingLocationTransferPage = () => {
                                                     </Col>
                                                     <Col xs="auto">
                                                         <div className="d-flex gap-1">
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-secondary"
                                                                 size="sm"
                                                                 onClick={() => paginate(currentPage - 1)}
                                                                 disabled={currentPage === 1}
                                                             >
                                                                 <IconifyIcon icon="solar:alt-arrow-left-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                             {[...Array(totalPages)].map((_, idx) => (
-                                                                <Button
+                                                                <AppButton
                                                                     key={idx}
                                                                     variant={currentPage === idx + 1 ? "primary" : "outline-secondary"}
                                                                     size="sm"
                                                                     onClick={() => paginate(idx + 1)}
                                                                 >
                                                                     {idx + 1}
-                                                                </Button>
+                                                                </AppButton>
                                                             ))}
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-secondary"
                                                                 size="sm"
                                                                 onClick={() => paginate(currentPage + 1)}
                                                                 disabled={currentPage === totalPages}
                                                             >
                                                                 <IconifyIcon icon="solar:alt-arrow-right-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                         </div>
                                                     </Col>
                                                 </Row>
@@ -1555,10 +1553,10 @@ const EmployeeWorkingLocationTransferPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseModal} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleSubmit}
                             disabled={submitting}
@@ -1574,7 +1572,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                                     {modalMode === 'create' ? 'Create Request' : 'Update Request'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1767,9 +1765,9 @@ const EmployeeWorkingLocationTransferPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1817,11 +1815,11 @@ const EmployeeWorkingLocationTransferPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseDeleteModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseDeleteModal} disabled={submitting}>
                             <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={deleteTransferRequest}
                             disabled={submitting}
@@ -1837,7 +1835,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                                     Yes, Delete Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

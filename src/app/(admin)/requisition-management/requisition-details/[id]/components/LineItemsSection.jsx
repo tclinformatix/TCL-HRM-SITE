@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Badge, Button, Card, CardBody, Form, InputGroup, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, Form, InputGroup, Spinner, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmt } from '../../../requisition-list/utils/helper'
 
@@ -86,9 +87,9 @@ const DataRow = ({
         </div>
 
         {canViewRequisitionList && (
-          <Button variant="soft-info" size="sm" title="Item Requisition History" onClick={() => onItemHistory(item)}>
+          <AppButton variant="soft-info" size="sm" title="Item Requisition History" onClick={() => onItemHistory(item)}>
             <IconifyIcon icon="solar:info-circle-broken" className="fs-16" />
-          </Button>
+          </AppButton>
         )}
       </div>
     </td>
@@ -128,7 +129,7 @@ const DataRow = ({
       <div className="d-flex gap-1 justify-content-center">
         {canEdit && (
           <>
-            <Button
+            <AppButton
               variant="soft-primary"
               size="sm"
               title="Edit"
@@ -136,8 +137,8 @@ const DataRow = ({
               className="d-inline-flex align-items-center justify-content-center"
               style={{ width: 32, height: 32, padding: 0 }}>
               <IconifyIcon icon="solar:pen-2-broken" className="fs-18" />
-            </Button>
-            <Button
+            </AppButton>
+            <AppButton
               variant="soft-danger"
               size="sm"
               title="Delete"
@@ -145,11 +146,11 @@ const DataRow = ({
               className="d-inline-flex align-items-center justify-content-center"
               style={{ width: 32, height: 32, padding: 0 }}>
               <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-18" />
-            </Button>
+            </AppButton>
           </>
         )}
         {canAuditView && (
-          <Button
+          <AppButton
             variant="soft-secondary"
             size="sm"
             title="History"
@@ -157,7 +158,7 @@ const DataRow = ({
             className="d-inline-flex align-items-center justify-content-center"
             style={{ width: 32, height: 32, padding: 0 }}>
             <IconifyIcon icon="solar:history-broken" className="fs-18" />
-          </Button>
+          </AppButton>
         )}
       </div>
     </td>
@@ -226,54 +227,73 @@ const LineItemsSection = ({
                 onChange={(e) => onSearchChange(e.target.value)}
               />
               {searchText && (
-                <Button variant="outline-secondary" onClick={onClearSearch}>
+                <AppButton variant="outline-secondary" onClick={onClearSearch}>
                   <IconifyIcon icon="solar:close-circle-broken" />
-                </Button>
+                </AppButton>
               )}
             </InputGroup>
 
             {selectionMode === null ? (
               <>
-                {canShowAddToSummary && (
-                  <Button variant="outline-primary" size="sm" onClick={() => setSelectionMode('summary')} style={{ whiteSpace: 'nowrap' }}>
-                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                    Add to Summary
-                  </Button>
-                )}
-
-                {canShowRaiseForPo && (
-                  <Button variant="outline-primary" size="sm" onClick={() => setSelectionMode('po')} style={{ whiteSpace: 'nowrap' }}>
-                    <IconifyIcon icon="solar:cart-large-bold-duotone" className="me-1" />
-                    Raise for PO
-                  </Button>
+                {(canShowAddToSummary || canShowRaiseForPo) && (
+                  <Dropdown>
+                    <Dropdown.Toggle variant="outline-primary" size="sm" id="requisition-actions-dropdown" className="arrow-none">
+                      <IconifyIcon icon="solar:settings-broken" className="" />
+                      Actions
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu className="border-0 shadow-lg p-2" align="end" style={{ minWidth: '180px' }}>
+                      {canShowAddToSummary && (
+                        <Dropdown.Item 
+                          onClick={() => setSelectionMode('summary')}
+                          className="d-flex align-items-center rounded-2 py-2 px-3 mb-1"
+                        >
+                          <div className="d-flex align-items-center justify-content-center bg-primary-subtle rounded-circle me-2" style={{ width: '28px', height: '28px', flexShrink: 0 }}>
+                            <IconifyIcon icon="solar:add-circle-broken" className="text-primary fs-16" />
+                          </div>
+                          <span className="fw-medium text-secondary fs-14">Add to Summary</span>
+                        </Dropdown.Item>
+                      )}
+                      {canShowRaiseForPo && (
+                        <Dropdown.Item 
+                          onClick={() => setSelectionMode('po')}
+                          className="d-flex align-items-center rounded-2 py-2 px-3"
+                        >
+                          <div className="d-flex align-items-center justify-content-center bg-primary-subtle rounded-circle me-2" style={{ width: '28px', height: '28px', flexShrink: 0 }}>
+                            <IconifyIcon icon="solar:cart-large-bold-duotone" className="text-primary fs-16" />
+                          </div>
+                          <span className="fw-medium text-secondary fs-14">Raise for PO</span>
+                        </Dropdown.Item>
+                      )}
+                    </Dropdown.Menu>
+                  </Dropdown>
                 )}
 
                 {canEdit && (
-                  <Button variant="primary" size="sm" onClick={onAddItem} style={{ whiteSpace: 'nowrap' }}>
-                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                  <AppButton variant="primary" size="sm" onClick={onAddItem} style={{ whiteSpace: 'nowrap' }}>
+                    <IconifyIcon icon="solar:add-circle-broken" className="" />
                     Add Item
-                  </Button>
+                  </AppButton>
                 )}
               </>
             ) : selectionMode === 'summary' ? (
               <>
-                <Button variant="outline-secondary" size="sm" onClick={() => setSelectionMode(null)} style={{ whiteSpace: 'nowrap' }}>
+                <AppButton variant="outline-secondary" size="sm" onClick={() => setSelectionMode(null)} style={{ whiteSpace: 'nowrap' }}>
                   Cancel Selection
-                </Button>
-                <Button variant="primary" size="sm" onClick={onOpenSummary} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
-                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                </AppButton>
+                <AppButton variant="primary" size="sm" onClick={onOpenSummary} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
+                  <IconifyIcon icon="solar:check-circle-broken" className="" />
                   Confirm Summary ({selectedLineIds.length})
-                </Button>
+                </AppButton>
               </>
             ) : selectionMode === 'po' ? (
               <>
-                <Button variant="outline-secondary" size="sm" onClick={() => setSelectionMode(null)} style={{ whiteSpace: 'nowrap' }}>
+                <AppButton variant="outline-secondary" size="sm" onClick={() => setSelectionMode(null)} style={{ whiteSpace: 'nowrap' }}>
                   Cancel Selection
-                </Button>
-                <Button variant="primary" size="sm" onClick={onOpenRaiseForPo} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
-                  <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                </AppButton>
+                <AppButton variant="primary" size="sm" onClick={onOpenRaiseForPo} disabled={selectedLineIds.length === 0} style={{ whiteSpace: 'nowrap' }}>
+                  <IconifyIcon icon="solar:check-circle-broken" className="" />
                   Confirm Raise for PO ({selectedLineIds.length})
-                </Button>
+                </AppButton>
               </>
             ) : null}
           </div>
@@ -343,10 +363,10 @@ const LineItemsSection = ({
                     {searchText ? `No items match "${searchText}".` : 'No line items yet. Add an item to get started.'}
                     {canEdit && !searchText && (
                       <div className="mt-2">
-                        <Button variant="primary" size="sm" onClick={onAddItem}>
-                          <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                        <AppButton variant="primary" size="sm" onClick={onAddItem}>
+                          <IconifyIcon icon="solar:add-circle-broken" className="" />
                           Add Item
-                        </Button>
+                        </AppButton>
                       </div>
                     )}
                   </td>
@@ -373,7 +393,7 @@ const LineItemsSection = ({
               )}
             </tbody>
 
-            {lineTotal != null && (
+            {lineTotal != null && lineItems.length > 0 && (
               <tfoot>
                 <tr className="table-light">
                   <td colSpan={selectionMode ? 11 : 10} className="text-end fw-semibold" style={{ fontSize: '0.85rem' }}>

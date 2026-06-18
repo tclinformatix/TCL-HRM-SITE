@@ -346,7 +346,7 @@ export const MENU_ITEMS = [
       },
     ],
   },
-  {
+    {
     key: 'mess-fooding',
     label: 'Mess Fooding',
     icon: 'ri:restaurant-2-line',
@@ -369,7 +369,7 @@ export const MENU_ITEMS = [
         url: '/mess-fooding/mess-fooding-disbursement',
         parentKey: 'mess-fooding',
       },
-      {
+       {
         key: 'mess-fooding-collection',
         label: 'Mess Fooding Collection',
         url: '/mess-fooding/mess-fooding-collection',
@@ -666,7 +666,7 @@ export const MENU_ITEMS = [
       },
       {
         key: 'voucher-type-management',
-        label: 'Voucher Type Management',
+        label: 'Voucher Types',
         url: '/accounting/voucher-type-management',
         parentKey: 'accounting',
       },
@@ -675,6 +675,96 @@ export const MENU_ITEMS = [
         label: 'Voucher Management',
         url: '/accounting/voucher-management',
         parentKey: 'accounting',
+      },
+      {
+        key: 'payment-management',
+        label: 'Payments (AP)',
+        url: '/accounting/payment-management',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'accounting-reports',
+        label: 'Financial Reports',
+        url: '/accounting/accounting-reports',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'bank-management',
+        label: 'Bank Management',
+        url: '/accounting/bank-management',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'bank-accounts',
+        label: 'Bank Accounts',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'cheque-management',
+        label: 'Cheque Management',
+        url: '/accounting/cheque-management',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'bank-reconciliation',
+        label: 'Bank Reconciliation',
+        url: '/accounting/bank-reconciliation',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'electronic-banking',
+        label: 'Electronic Banking',
+        url: '/accounting/electronic-banking',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'cash-management',
+        label: 'Cash Management',
+        url: '/accounting/cash-management',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'reconcile-entry',
+        label: 'Reconcile Entry',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'bank-statements',
+        label: 'Bank Statements',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'reconciliations',
+        label: 'Reconciliations',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'pdc-register',
+        label: 'PDC Register',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'cheque-book',
+        label: 'Cheque Book',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'deposit-slip',
+        label: 'Deposit Slip',
+        parentKey: 'accounting',
+        hideInMenu: true,
+      },
+      {
+        key: 'print-templates',
+        label: 'Print Templates',
+        parentKey: 'accounting',
+        hideInMenu: true,
       },
     ],
   },
@@ -691,7 +781,7 @@ export const MENU_ITEMS = [
       },
       {
         key: 'project',
-        label: 'Project',
+        label: 'Projects',
         url: '/project-management/project',
         parentKey: 'project-management',
       },
@@ -724,7 +814,8 @@ export const MENU_ITEMS = [
   {
     key: 'requisition-management',
     label: 'Requisition Management',
-    icon: 'ri:lock-line',
+    icon: 'ri:file-add-line',
+    // forceTwoLines: true,
     children: [
       {
         key: 'requisition-list',
@@ -737,13 +828,92 @@ export const MENU_ITEMS = [
         label: 'Approved Requisitions',
         url: '/requisition-management/approved-requisitions',
         parentKey: 'requisition-management',
-      },
-      {
+      },{
         key: 'requisition-summarizer',
         label: 'Requisition Summarizer',
         url: '/requisition-management/requisition-summarizer',
         parentKey: 'requisition-management',
       },
+    ],
+  },
+  {
+    key: 'procurement-management',
+    label: 'Procurement Management',
+    icon: 'ri:file-list-3-line',
+    children: [
+      {
+        key: 'raised-requisitions-for-purchase',
+        label: 'Raised Requisitions For Purchase',
+        url: '/procurement-management/raised-requisitions-for-purchase',
+        parentKey: 'procurement-management',
+      },
+      {
+        key: 'request-for-quotation',
+        label: 'Request For Quotation (RFQ)',
+        url: '/procurement-management/request-for-quotation',
+        parentKey: 'procurement-management',
+      },
+      {
+        key: 'supplier-quotation',
+        label: 'Supplier Quotation',
+        url: '/procurement-management/supplier-quotation',
+        parentKey: 'procurement-management',
+      },
+      {
+        key: 'comparative-statement',
+        label: 'Comparative Statement',
+        url: '/procurement-management/comparative-statement',
+        parentKey: 'procurement-management',
+      },
+      {
+        key: 'purchase-order',
+        label: 'Purchase Order',
+        url: '/procurement-management/purchase-order',
+        parentKey: 'procurement-management',
+      },
+    ],
+  },
+  {
+    key: 'inventory-management',
+    label: 'Inventory Management',
+    icon: 'ri:archive-line',
+    children: [
+      {
+        key: 'unit-of-measurement',
+        label: 'Unit of Measurement',
+        url: '/inventory-management/unit-of-measurement',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'item-category',
+        label: 'Item Category',
+        url: '/inventory-management/item-category',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'item-sub-category',
+        label: 'Item Sub Category',
+        url: '/inventory-management/item-sub-category',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'item',
+        label: 'Item',
+        url: '/inventory-management/item',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'warehouse-management',
+        label: 'Warehouse Management',
+        url: '/inventory-management/warehouse-management',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'bin-location',
+        label: 'Bin Location',
+        url: '/inventory-management/bin-location',
+        parentKey: 'inventory-management',
+      }
     ],
   },
   {
@@ -829,6 +999,7 @@ export const MENU_ITEMS = [
         url: '/asset-management/asset-maintenance-plan',
         parentKey: 'asset-management',
       },
+
     ],
   },
   {
@@ -881,7 +1052,7 @@ export const MENU_ITEMS = [
       },
     ],
   },
-
+  
   {
     key: 'settings',
     label: 'Settings',

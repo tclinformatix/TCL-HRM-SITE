@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { Card, Button, Row, Col, Spinner, InputGroup, Form } from 'react-bootstrap'
+import { Card, Row, Col, Spinner, InputGroup, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -316,14 +317,14 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
 
             <div className="d-flex align-items-center gap-2 flex-wrap justify-content-end">
               {summarizeStatus === 'SUCCESS' && headers.length > 0 && permissions.canCreate && (
-                <Button variant="primary" size="sm" onClick={handleSummarize} disabled={submitting} className="d-flex align-items-center gap-1">
+                <AppButton variant="primary" size="sm" onClick={handleSummarize} disabled={submitting} className="d-flex align-items-center gap-1">
                   {submitting ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-18" />}
                   {submitting ? 'Regenerating...' : 'Re-generate'}
-                </Button>
+                </AppButton>
               )}
               {permissions.canExport && (
                 <>
-                  <Button
+                  <AppButton
                     variant="soft-danger"
                     size="sm"
                     onClick={() => handleExport('pdf')}
@@ -331,8 +332,8 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                     className="d-flex align-items-center gap-1">
                     <IconifyIcon icon="solar:file-text-broken" />
                     PDF Export
-                  </Button>
-                  <Button
+                  </AppButton>
+                  <AppButton
                     variant="soft-success"
                     size="sm"
                     onClick={() => handleExport('excel')}
@@ -340,14 +341,14 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                     className="d-flex align-items-center gap-1">
                     <IconifyIcon icon="solar:document-broken" />
                     Excel Export
-                  </Button>
+                  </AppButton>
                 </>
               )}
               {permissions.canAuditViewModel && (
-                <Button variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
+                <AppButton variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
                   <IconifyIcon icon="solar:history-broken" />
                   Model History
-                </Button>
+                </AppButton>
               )}
             </div>
           </div>
@@ -365,9 +366,9 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                     onChange={(e) => setSearchText(e.target.value)}
                   />
                   {searchText && (
-                    <Button variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
+                    <AppButton variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
                       <IconifyIcon icon="solar:close-circle-broken" />
-                    </Button>
+                    </AppButton>
                   )}
                 </InputGroup>
               </div>
@@ -401,10 +402,10 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                 Click the button below to generate a new top-sheet daily requisition summary for {formatDate(date)}.
               </p>
               {permissions.canCreate && (
-                <Button variant="primary" onClick={handleSummarize} disabled={submitting} className="d-flex align-items-center gap-2 mx-auto">
+                <AppButton variant="primary" onClick={handleSummarize} disabled={submitting} className="d-flex align-items-center gap-2 mx-auto">
                   {submitting ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-18" />}
                   Summarize Requisition
-                </Button>
+                </AppButton>
               )}
             </div>
           )}

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { summarizerApi } from '../utils/summarizerApi'
@@ -147,10 +148,10 @@ const EditLineItemModal = ({ show, onHide, onSave, lineItem, headerTypeChoices }
         </Modal.Body>
 
         <Modal.Footer className="border-0 pt-0">
-          <Button variant="outline-secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
+          </AppButton>
+          <AppButton variant="primary" type="submit" disabled={submitting}>
             {submitting ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
@@ -162,7 +163,7 @@ const EditLineItemModal = ({ show, onHide, onSave, lineItem, headerTypeChoices }
                 Update Requisition
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

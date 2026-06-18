@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -631,10 +629,10 @@ const PayrollApprovalPage = () => {
                                         {singleViewMode ? `Payroll Approval Details - #${singleApprovalId}` : 'Payroll Approvals Management'}
                                     </CardTitle>
                                     {singleViewMode && (
-                                        <Button variant="primary" onClick={handleSeeAll}>
+                                        <AppButton variant="primary" onClick={handleSeeAll}>
                                             <IconifyIcon icon="solar:list-check-broken" className="me-2" />
                                             See All Approvals
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
 
@@ -677,7 +675,7 @@ const PayrollApprovalPage = () => {
                                             <Col md={2}>
                                                 <Form.Group>
                                                     <Form.Label className="small">&nbsp;</Form.Label>
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-secondary"
                                                         className="w-100"
                                                         onClick={clearFilters}
@@ -685,7 +683,7 @@ const PayrollApprovalPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                         Clear
-                                                    </Button>
+                                                    </AppButton>
                                                 </Form.Group>
                                             </Col>
                                         </Row>
@@ -738,10 +736,10 @@ const PayrollApprovalPage = () => {
                                         <p className="text-muted mb-3">
                                             The payroll approval with ID #{singleApprovalId} does not exist or you don&apos;t have permission to view it.
                                         </p>
-                                        <Button variant="primary" onClick={handleSeeAll}>
+                                        <AppButton variant="primary" onClick={handleSeeAll}>
                                             <IconifyIcon icon="solar:list-check-broken" className="me-2" />
                                             View All Approvals
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 ) : currentApprovals.length === 0 ? (
                                     <div className="text-center py-5">
@@ -756,10 +754,10 @@ const PayrollApprovalPage = () => {
                                             }
                                         </p>
                                         {!singleViewMode && filteredApprovals.length === 0 && allApprovals.length > 0 && (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -837,19 +835,19 @@ const PayrollApprovalPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-info"
                                                                     size="sm"
                                                                     onClick={() => handleShowDetails(approval)}
                                                                     title="View Details"
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                </AppButton>
 
                                                                 {uiPermissions.canApprove && (
                                                                     (approval.status === 'Pending' ||
                                                                         (approval.can_override && approval.status === 'Rejected')) && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant={approval.status === 'Rejected' ? 'success' : 'soft-success'}
                                                                             size="sm"
                                                                             onClick={() => handleShowApprovalModal('approve', approval)}
@@ -859,14 +857,14 @@ const PayrollApprovalPage = () => {
                                                                                 : "Approve"}
                                                                         >
                                                                             <IconifyIcon icon="solar:check-circle-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )
                                                                 )}
 
                                                                 {uiPermissions.canReject && (
                                                                     (approval.status === 'Pending' ||
                                                                         (approval.can_override && approval.status === 'Approved')) && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant={approval.status === 'Approved' ? 'danger' : 'soft-danger'}
                                                                             size="sm"
                                                                             onClick={() => handleShowApprovalModal('reject', approval)}
@@ -876,7 +874,7 @@ const PayrollApprovalPage = () => {
                                                                                 : "Reject"}
                                                                         >
                                                                             <IconifyIcon icon="solar:close-circle-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )
                                                                 )}
                                                             </div>
@@ -899,14 +897,14 @@ const PayrollApprovalPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -923,26 +921,26 @@ const PayrollApprovalPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1113,10 +1111,10 @@ const PayrollApprovalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseApprovalModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseApprovalModal} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={approvalAction === 'approve' ? 'success' : 'danger'}
                             onClick={handleSubmitApproval}
                             disabled={submitting || (
@@ -1161,7 +1159,7 @@ const PayrollApprovalPage = () => {
                                     })()}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1288,9 +1286,9 @@ const PayrollApprovalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseDetailsModal}>
+                        <AppButton variant="secondary" onClick={handleCloseDetailsModal}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1458,9 +1456,9 @@ const PayrollApprovalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleClosePayrollModal}>
+                        <AppButton variant="secondary" onClick={handleClosePayrollModal}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1630,15 +1628,15 @@ const PayrollApprovalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer className="border-0 pt-0">
-                        <Button
+                        <AppButton
                             variant="outline-secondary"
                             onClick={handleOverrideCancelled}
                             className="px-4"
                         >
                             <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={pendingOverrideAction?.isApproveOverride ? "success" : "danger"}
                             onClick={handleOverrideConfirmed}
                             className="px-4"
@@ -1648,7 +1646,7 @@ const PayrollApprovalPage = () => {
                                 className="me-2"
                             />
                             {pendingOverrideAction?.isApproveOverride ? "Proceed to Approve" : "Proceed to Reject"}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

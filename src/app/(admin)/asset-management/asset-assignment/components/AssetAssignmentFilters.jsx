@@ -1,8 +1,10 @@
-'use client'
-
-import { Button, Card, CardBody, Col, Row, Form } from 'react-bootstrap'
+import React, { useMemo } from 'react'
+import { Col, Row, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import FilterContainer from '@/components/FilterContainer'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 
 function AssetAssignmentFilters({
   companyOptions = [],
@@ -35,137 +37,163 @@ function AssetAssignmentFilters({
   onOpenHistory,
   disabled = false,
 }) {
+  const activeFilterCount = useMemo(() => {
+    return [status, asset, operator, location, project, assignedFrom, assignedTo].filter(Boolean).length
+  }, [status, asset, operator, location, project, assignedFrom, assignedTo])
+
   return (
-    <Card className="mb-3">
-      <CardBody className="py-2">
-        <Row className="align-items-end g-2">
-          <Col xs={12} sm={6} lg={3}>
-            <UniversalSearchableDropdown
-              label="Company"
-              required
-              options={companyOptions}
-              value={company}
-              onChange={(e) => onCompanyChange(e.target.value)}
-              placeholder="Select company..."
-              showIcon={false}
-              disabled={disabled}
-            />
-          </Col>
+    <FilterContainer activeFilterCount={activeFilterCount}>
+      <Row className="g-2 align-items-stretch">
+        <Col xs={12} sm={6} lg={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Company"
+            required
+            options={companyOptions}
+            value={company}
+            onChange={(e) => onCompanyChange(e.target.value)}
+            placeholder="Select company..."
+            showIcon={false}
+            disabled={disabled}
+          />
+        </Col>
 
-          <Col xs={12} sm={6} lg={2}>
-            <UniversalSearchableDropdown
-              label="Status"
-              options={statusOptions}
-              value={status}
-              onChange={(e) => onStatusChange(e.target.value)}
-              placeholder="All Statuses..."
-              showIcon={false}
+        <Col xs={12} sm={6} lg={2} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Status"
+            options={statusOptions}
+            value={status}
+            onChange={(e) => onStatusChange(e.target.value)}
+            placeholder="All Statuses..."
+            showIcon={false}
+            disabled={disabled || !company}
+            isClearable
+            compact
+          />
+        </Col>
+
+        <Col xs={12} sm={6} lg={2} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Asset"
+            options={assetOptions}
+            value={asset}
+            onChange={(e) => onAssetChange(e.target.value)}
+            placeholder="All assets..."
+            showIcon={false}
+            disabled={disabled || !company}
+            isClearable
+            compact
+          />
+        </Col>
+
+        <Col xs={12} sm={6} lg={2} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Operator"
+            options={operatorOptions}
+            value={operator}
+            onChange={(e) => onOperatorChange(e.target.value)}
+            placeholder="All operators..."
+            showIcon={false}
+            disabled={disabled || !company}
+            isClearable
+            compact
+          />
+        </Col>
+
+        <Col xs={12} sm={6} lg={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Location"
+            options={locationOptions}
+            value={location}
+            onChange={(e) => onLocationChange(e.target.value)}
+            placeholder="All locations..."
+            showIcon={false}
+            disabled={disabled || !company}
+            isClearable
+            compact
+          />
+        </Col>
+
+        <Col xs={12} sm={6} lg={4} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Project"
+            options={projectOptions}
+            value={project}
+            onChange={(e) => onProjectChange(e.target.value)}
+            placeholder="All projects..."
+            showIcon={false}
+            disabled={disabled || !company}
+            isClearable
+            compact
+          />
+        </Col>
+
+        <Col xs={12} sm={6} lg={2} className="d-flex">
+          <div className="w-100 d-flex flex-column h-100 justify-content-end">
+            <Form.Label className="mb-2">Assigned From</Form.Label>
+            <Form.Control
+              type="date"
+              value={assignedFrom || ''}
+              onChange={(e) => onAssignedFromChange?.(e.target.value)}
               disabled={disabled || !company}
-              isClearable
-              compact
+              style={{ height: 38 }}
             />
-          </Col>
+          </div>
+        </Col>
 
-          <Col xs={12} sm={6} lg={2}>
-            <UniversalSearchableDropdown
-              label="Asset"
-              options={assetOptions}
-              value={asset}
-              onChange={(e) => onAssetChange(e.target.value)}
-              placeholder="All assets..."
-              showIcon={false}
+        <Col xs={12} sm={6} lg={2} className="d-flex">
+          <div className="w-100 d-flex flex-column h-100 justify-content-end">
+            <Form.Label className="mb-2">Assigned To</Form.Label>
+            <Form.Control
+              type="date"
+              value={assignedTo || ''}
+              onChange={(e) => onAssignedToChange?.(e.target.value)}
               disabled={disabled || !company}
-              isClearable
-              compact
+              style={{ height: 38 }}
             />
-          </Col>
+          </div>
+        </Col>
+      </Row>
 
-          <Col xs={12} sm={6} lg={2}>
-            <UniversalSearchableDropdown
-              label="Operator"
-              options={operatorOptions}
-              value={operator}
-              onChange={(e) => onOperatorChange(e.target.value)}
-              placeholder="All operators..."
-              showIcon={false}
+      <Row className="mt-2">
+        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+          {canCreate && typeof onCreateAssignment === 'function' && (
+            <AppButton
+              variant="primary"
+              size="sm"
+              className="d-inline-flex align-items-center gap-1"
+              onClick={onCreateAssignment}
               disabled={disabled || !company}
-              isClearable
-              compact
-            />
-          </Col>
+              style={{ height: 38 }}
+            >
+              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Add Assignment
+            </AppButton>
+          )}
 
-          <Col xs={12} sm={6} lg={3} className="d-flex flex-wrap justify-content-lg-end justify-content-center gap-2 pb-1">
-            <Button variant="light" size="sm" className="text-nowrap" onClick={onResetFilter} disabled={disabled || !canResetFilter}>
-              <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
-            </Button>
-            {canCreate && typeof onCreateAssignment === 'function' && (
-              <Button variant="primary" size="sm" className="text-nowrap" onClick={onCreateAssignment} disabled={disabled || !company}>
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Assignment
-              </Button>
-            )}
-            {canAuditViewModel && typeof onOpenHistory === 'function' && (
-              <Button variant="secondary" size="sm" className="text-nowrap" onClick={onOpenHistory} disabled={disabled}>
-                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-              </Button>
-            )}
-          </Col>
-        </Row>
+          <AppButton
+            variant="outline-secondary"
+            size="sm"
+            className="d-inline-flex align-items-center gap-1"
+            onClick={onResetFilter}
+            disabled={disabled || !canResetFilter}
+            style={{ height: 38 }}
+          >
+            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
+          </AppButton>
 
-        <Row className="align-items-end g-2 mt-2">
-          <Col xs={12} sm={6} lg={4}>
-            <UniversalSearchableDropdown
-              label="Location"
-              options={locationOptions}
-              value={location}
-              onChange={(e) => onLocationChange(e.target.value)}
-              placeholder="All locations..."
-              showIcon={false}
-              disabled={disabled || !company}
-              isClearable
-              compact
-            />
-          </Col>
-
-          <Col xs={12} sm={6} lg={4}>
-            <UniversalSearchableDropdown
-              label="Project"
-              options={projectOptions}
-              value={project}
-              onChange={(e) => onProjectChange(e.target.value)}
-              placeholder="All projects..."
-              showIcon={false}
-              disabled={disabled || !company}
-              isClearable
-              compact
-            />
-          </Col>
-
-          <Col xs={12} sm={6} lg={2}>
-            <Form.Group>
-              <Form.Label className="small mb-1">Assigned From</Form.Label>
-              <Form.Control
-                type="date"
-                value={assignedFrom || ''}
-                onChange={(e) => onAssignedFromChange?.(e.target.value)}
-                disabled={disabled || !company}
-              />
-            </Form.Group>
-          </Col>
-
-          <Col xs={12} sm={6} lg={2}>
-            <Form.Group>
-              <Form.Label className="small mb-1">Assigned To</Form.Label>
-              <Form.Control
-                type="date"
-                value={assignedTo || ''}
-                onChange={(e) => onAssignedToChange?.(e.target.value)}
-                disabled={disabled || !company}
-              />
-            </Form.Group>
-          </Col>
-        </Row>
-      </CardBody>
-    </Card>
+          <ModelHistoryButton
+            show={canAuditViewModel && typeof onOpenHistory === 'function'}
+            onClick={onOpenHistory}
+            disabled={disabled}
+          />
+        </Col>
+      </Row>
+    </FilterContainer>
   )
 }
 

@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, ProgressBar, Dropdown
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, ProgressBar, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -1403,17 +1401,17 @@ const SalaryAdvanceManagementPage = () => {
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canExport && (
                                             <>
-                                                <Button
+                                                <AppButton
                                                     variant="info"
                                                     onClick={() => setShowPeriodicExportModal(true)}
                                                 >
                                                     <IconifyIcon icon="solar:calendar-broken" className="me-1" />
                                                     Export Periodic Breakdown
-                                                </Button>
+                                                </AppButton>
                                             </>
                                         )}
                                         {uiPermissions.canExport && (
-                                            <Button
+                                            <AppButton
                                                 variant="outline-primary"
                                                 onClick={() => {
                                                     setExportFilters(prev => ({
@@ -1425,7 +1423,7 @@ const SalaryAdvanceManagementPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
                                                 Export Report
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         <Dropdown>
                                             <Dropdown.Toggle variant="outline-primary" id="table-dropdown">
@@ -1446,13 +1444,13 @@ const SalaryAdvanceManagementPage = () => {
                                             </Dropdown.Menu>
                                         </Dropdown>
                                         {uiPermissions.canCreate && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={() => setShowCreateModal(true)}
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Salary Advance
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -1522,14 +1520,14 @@ const SalaryAdvanceManagementPage = () => {
                                         <Form.Group>
                                             <Form.Label>&nbsp;</Form.Label>
                                             <div className="d-grid">
-                                                <Button
+                                                <AppButton
                                                     variant="outline-secondary"
                                                     onClick={clearFilters}
                                                     disabled={!filters.status && !filters.employeeId && !filters.advanceDate && !searchTerm.trim()}
                                                 >
                                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                     Clear Filters
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </Form.Group>
                                     </Col>
@@ -1548,13 +1546,13 @@ const SalaryAdvanceManagementPage = () => {
                                             }
                                         </p>
                                         {uiPermissions.canCreate && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={() => setShowCreateModal(true)}
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Salary Advance
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -1612,7 +1610,7 @@ const SalaryAdvanceManagementPage = () => {
                                                             </td>
                                                             <td>
                                                                 <div className="d-flex gap-1">
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="light"
                                                                         title="View Details"
                                                                         onClick={async () => {
@@ -1621,19 +1619,19 @@ const SalaryAdvanceManagementPage = () => {
                                                                         }}
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
 
                                                                     {advance.status === 'PENDING' && uiPermissions.canUpdate && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             title="Edit"
                                                                             onClick={() => handleEdit(advance)}>
                                                                             <IconifyIcon icon="solar:pen-2-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {advance.status === 'PENDING' && uiPermissions.canApprove && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-success"
                                                                             title="Approve"
                                                                             onClick={async () => {
@@ -1642,11 +1640,11 @@ const SalaryAdvanceManagementPage = () => {
                                                                             }}
                                                                         >
                                                                             <IconifyIcon icon="solar:check-circle-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {advance.status === 'PENDING' && uiPermissions.canReject && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             title="Reject"
                                                                             onClick={async () => {
@@ -1655,11 +1653,11 @@ const SalaryAdvanceManagementPage = () => {
                                                                             }}
                                                                         >
                                                                             <IconifyIcon icon="solar:close-circle-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {advance.status === 'APPROVED' && uiPermissions.canUpdate && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             title="Mark as Paid"
                                                                             onClick={async () => {
@@ -1668,11 +1666,11 @@ const SalaryAdvanceManagementPage = () => {
                                                                             }}
                                                                         >
                                                                             <IconifyIcon icon="solar:card-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {advance.status === 'PENDING' && uiPermissions.canDelete && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-danger"
                                                                             title="Delete"
                                                                             onClick={async () => {
@@ -1681,16 +1679,16 @@ const SalaryAdvanceManagementPage = () => {
                                                                             }}
                                                                         >
                                                                             <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {uiPermissions.canExport && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-info"
                                                                             title="Export Employee Report"
                                                                             onClick={() => openExportModalForEmployee(advance.employee_id)}
                                                                         >
                                                                             <IconifyIcon icon="solar:download-minimalistic-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -1905,10 +1903,10 @@ const SalaryAdvanceManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={createSalaryAdvance}
                             disabled={submitting || !formData.employee || !formData.advance_amount || !formData.recovery_start_period}
@@ -1924,7 +1922,7 @@ const SalaryAdvanceManagementPage = () => {
                                     Create Salary Advance
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2090,10 +2088,10 @@ const SalaryAdvanceManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={updateSalaryAdvance}
                             disabled={submitting || !formData.advance_amount || !formData.recovery_start_period}
@@ -2109,7 +2107,7 @@ const SalaryAdvanceManagementPage = () => {
                                     Update Salary Advance
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2152,10 +2150,10 @@ const SalaryAdvanceManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowApprovalModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowApprovalModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="success"
                             onClick={approveAdvance}
                             disabled={submitting}
@@ -2171,7 +2169,7 @@ const SalaryAdvanceManagementPage = () => {
                                     Approve Advance
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2364,9 +2362,9 @@ const SalaryAdvanceManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowTableModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowTableModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2479,9 +2477,9 @@ const SalaryAdvanceManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDetailModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDetailModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2525,10 +2523,10 @@ const SalaryAdvanceManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowRejectModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowRejectModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={rejectAdvance}
                             disabled={submitting || !rejectionData.remarks.trim()}
@@ -2544,7 +2542,7 @@ const SalaryAdvanceManagementPage = () => {
                                     Reject Advance
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2580,10 +2578,10 @@ const SalaryAdvanceManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={deleteAdvance}
                             disabled={submitting}
@@ -2599,7 +2597,7 @@ const SalaryAdvanceManagementPage = () => {
                                     Delete Permanently
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2764,14 +2762,14 @@ const SalaryAdvanceManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={clearExportFilters}>
+                        <AppButton variant="secondary" onClick={clearExportFilters}>
                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                             Clear Filters
-                        </Button>
-                        <Button variant="secondary" onClick={() => setShowExportModal(false)}>
+                        </AppButton>
+                        <AppButton variant="secondary" onClick={() => setShowExportModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={() => exportAdvances('pdf')}
                             disabled={exportLoading || !exportFilters.company_id}
@@ -2787,9 +2785,9 @@ const SalaryAdvanceManagementPage = () => {
                                     Export PDF
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canExportExcel && (
-                            <Button
+                            <AppButton
                                 variant="success"
                                 onClick={() => exportAdvances('excel')}
                                 disabled={exportLoading || !exportFilters.company_id}
@@ -2805,7 +2803,7 @@ const SalaryAdvanceManagementPage = () => {
                                         Export Excel
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -2860,10 +2858,10 @@ const SalaryAdvanceManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowMarkAsPaidModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowMarkAsPaidModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={markAsPaid}
                             disabled={submitting}
@@ -2879,7 +2877,7 @@ const SalaryAdvanceManagementPage = () => {
                                     Confirm Mark as Paid
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2978,11 +2976,11 @@ const SalaryAdvanceManagementPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handlePeriodicExportModalClose} disabled={periodicExportLoading}>
+                        <AppButton variant="secondary" onClick={handlePeriodicExportModalClose} disabled={periodicExportLoading}>
                             Cancel
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canExport && (
-                            <Button
+                            <AppButton
                                 variant="danger"
                                 onClick={handlePeriodicExportPDF}
                                 disabled={periodicExportLoading || !periodicExportFilters.company}
@@ -2998,10 +2996,10 @@ const SalaryAdvanceManagementPage = () => {
                                         Export PDF
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         )}
                         {uiPermissions.canExportExcel && (
-                            <Button
+                            <AppButton
                                 variant="success"
                                 onClick={handlePeriodicExportExcel}
                                 disabled={periodicExportLoading || !periodicExportFilters.company}
@@ -3017,7 +3015,7 @@ const SalaryAdvanceManagementPage = () => {
                                         Export Excel
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>

@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -690,10 +691,10 @@ const EmployeeIDSettingsManagementPage = () => {
                                     <CardTitle as={'h4'} className="mb-0">Employee ID Settings</CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                            <AppButton variant="primary" size="sm" onClick={handleAddClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Add Settings
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -725,7 +726,7 @@ const EmployeeIDSettingsManagementPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
@@ -733,7 +734,7 @@ const EmployeeIDSettingsManagementPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -781,17 +782,17 @@ const EmployeeIDSettingsManagementPage = () => {
                                             }
                                         </p>
                                         {filteredSettings.length === 0 && settings.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleAddClick}>
+                                                    <AppButton variant="primary" onClick={handleAddClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Add Settings
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </>
 
@@ -863,63 +864,63 @@ const EmployeeIDSettingsManagementPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="light"
                                                                     size="sm"
                                                                     title="View Settings"
                                                                     onClick={() => handleViewClick(setting)}
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canPreview && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-info"
                                                                         size="sm"
                                                                         title="Preview ID"
                                                                         onClick={() => handlePreviewClick(setting)}
                                                                     >
                                                                         <IconifyIcon icon="solar:document-text-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canAnalyze && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-warning"
                                                                         size="sm"
                                                                         title="Analysis"
                                                                         onClick={() => handleAnalysisClick(setting)}
                                                                     >
                                                                         <IconifyIcon icon="solar:chart-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canGenerate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-success"
                                                                         size="sm"
                                                                         title="Generate ID"
                                                                         onClick={() => handleGenerateClick(setting)}
                                                                     >
                                                                         <IconifyIcon icon="solar:add-circle-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         size="sm"
                                                                         title="Edit Settings"
                                                                         onClick={() => handleEditClick(setting)}
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         size="sm"
                                                                         title="Delete Settings"
                                                                         onClick={() => handleDeleteClick(setting)}
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -968,14 +969,14 @@ const EmployeeIDSettingsManagementPage = () => {
                                                 <nav aria-label="Page navigation">
                                                     <ul className="pagination justify-content-end mb-0">
                                                         <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(currentPage - 1)}
                                                                 disabled={currentPage === 1}
                                                             >
                                                                 Previous
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
 
                                                         {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -992,26 +993,26 @@ const EmployeeIDSettingsManagementPage = () => {
 
                                                             return (
                                                                 <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                                    <Button
+                                                                    <AppButton
                                                                         className="page-link"
                                                                         variant="link"
                                                                         onClick={() => setCurrentPage(pageNum)}
                                                                     >
                                                                         {pageNum}
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 </li>
                                                             );
                                                         })}
 
                                                         <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(currentPage + 1)}
                                                                 disabled={currentPage === totalPages}
                                                             >
                                                                 Next
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     </ul>
                                                 </nav>
@@ -1259,10 +1260,10 @@ const EmployeeIDSettingsManagementPage = () => {
                         </Tabs>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAddModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAddSubmit}
                             disabled={submitLoading}
@@ -1280,7 +1281,7 @@ const EmployeeIDSettingsManagementPage = () => {
                                     Create Settings
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1519,10 +1520,10 @@ const EmployeeIDSettingsManagementPage = () => {
                         </Tabs>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -1540,7 +1541,7 @@ const EmployeeIDSettingsManagementPage = () => {
                                     Update Settings
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1670,10 +1671,10 @@ const EmployeeIDSettingsManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowPreviewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowPreviewModal(false)}>
                             Close
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleGeneratePreview}
                             disabled={submitLoading || !previewForm.location_id}
@@ -1691,7 +1692,7 @@ const EmployeeIDSettingsManagementPage = () => {
                                     Generate Preview
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1863,11 +1864,11 @@ const EmployeeIDSettingsManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAnalysisModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAnalysisModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowAnalysisModal(false);
@@ -1876,7 +1877,7 @@ const EmployeeIDSettingsManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Settings
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1938,14 +1939,14 @@ const EmployeeIDSettingsManagementPage = () => {
                                         <label className="form-label fw-semibold">Generated Employee ID</label>
                                         <div className="d-flex align-items-center gap-3">
                                             <code className="fs-4 text-primary fw-bold">{generatedID}</code>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-primary"
                                                 size="sm"
                                                 onClick={() => navigator.clipboard.writeText(generatedID)}
                                             >
                                                 <IconifyIcon icon="solar:copy-broken" className="me-1" />
                                                 Copy
-                                            </Button>
+                                            </AppButton>
                                         </div>
                                     </div>
                                 )}
@@ -1953,10 +1954,10 @@ const EmployeeIDSettingsManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowGenerateModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowGenerateModal(false)}>
                             Close
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="success"
                             onClick={handleGenerateID}
                             disabled={submitLoading || !generateForm.location_id}
@@ -1974,7 +1975,7 @@ const EmployeeIDSettingsManagementPage = () => {
                                     Generate ID
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2099,11 +2100,11 @@ const EmployeeIDSettingsManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -2112,7 +2113,7 @@ const EmployeeIDSettingsManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Settings
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -2146,10 +2147,10 @@ const EmployeeIDSettingsManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -2167,7 +2168,7 @@ const EmployeeIDSettingsManagementPage = () => {
                                     Delete Settings
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

@@ -3,26 +3,31 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
-    Card, CardBody, CardHeader, Col, Row, Alert, Spinner, Form, Button, InputGroup, Table, Badge, ButtonGroup, Accordion
+    Card, CardBody, CardHeader, Col, Row, Spinner, Form, InputGroup, Table, Badge, ButtonGroup, Accordion
 } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
-import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import Button from '@/components/AppButton';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import useOpt from '@/hooks/useOpt';
+import useUrlFilter from '@/hooks/useUrlFilter';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import BackToSetupLink from '../accounting-configuration/shared/BackToSetupLink';
 import { accountApi } from './utils/accountApi';
+import { useLazyAccountTree } from './hooks/useLazyAccountTree';
 import AccountModal from './modals/AccountModal';
 import AccountTreeNode from './components/AccountTreeNode';
 import DeleteConfirmModal from '../../../../components/modals/DeleteConfirmModal';
 import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
+import ModelHistoryButton from '@/components/ModelHistoryButton';
+import { showToast } from '@/utils/toast';
 
 const ChartOfAccountsPage = () => {
-    const router = useRouter();
-    const pathname = usePathname();
     const searchParams = useSearchParams();
     // Permissions
     const {
-        permissions,
         loading: permissionsLoading,
         hasPermission,
         isSuperUser
@@ -39,31 +44,39 @@ const ChartOfAccountsPage = () => {
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
 
+    const patchUrl = useUrlFilter();
+
     // State Management
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
     const [companies, setCompanies] = useState([]);
-    const [selectedCompany, setSelectedCompany] = useState('');
+    const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || searchParams.get('company_id') || '');
     const [loadingUtils, setLoadingUtils] = useState(true);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [expandAll, setExpandAll] = useState(false);
+    const [expanding, setExpanding] = useState(false);
+    const [allExpanded, setAllExpanded] = useState(false);
     const [activeAccordionKeys, setActiveAccordionKeys] = useState([]);
 
-    // Account State
-    const [accounts, setAccounts] = useState([]);
-    const [accountTree, setAccountTree] = useState([]);
-    const [accountsByLevel, setAccountsByLevel] = useState({}); // For multiple COA
+    // Lazy-loaded tree store (loads one level at a time, caches children).
+    const tree = useLazyAccountTree();
 
-    // NEW: Separate state for mother and entity COA
-    const [motherCoa, setMotherCoa] = useState([]);
-    const [entityCoa, setEntityCoa] = useState({});
-    const [totalAccountCount, setTotalAccountCount] = useState(0);
+    // Flat account list — only used by the SINGLE-COA "List View" (opt-in).
+    const [listAccounts, setListAccounts] = useState([]);
 
     const [utilityData, setUtilityData] = useState(null);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [filterAccountType, setFilterAccountType] = useState('');
-    const [showInactive, setShowInactive] = useState(false);
-    const [viewMode, setViewMode] = useState('tree'); // 'tree' or 'list'
+    const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || searchParams.get('searchTerm') || '');
+    const [debouncedSearch, setDebouncedSearch] = useState(() => searchParams.get('search') || searchParams.get('searchTerm') || '');
+    const [filterAccountType, setFilterAccountType] = useState(() => searchParams.get('account_type') || '');
+    const [showInactive, setShowInactive] = useState(() => searchParams.get('show_inactive') === 'true');
+    const [viewMode, setViewMode] = useState(() => searchParams.get('view_mode') || 'tree'); // 'tree' or 'list'
+
+    const companyOptions = useOpt(companies, 'id', 'company_name');
+
+    const accountTypeOptions = useMemo(() => {
+        return utilityData?.account_types?.map(type => ({
+            value: type.toUpperCase(),
+            label: type
+        })) || [];
+    }, [utilityData]);
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -92,10 +105,9 @@ const ChartOfAccountsPage = () => {
     };
 
     // Helper function to show alerts
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
+    const showAlert = useCallback((message, type) => {
+        showToast(message, type);
+    }, []);
 
     // Fetch initial utilities (companies only)
     const fetchInitialUtilities = async () => {
@@ -112,11 +124,7 @@ const ChartOfAccountsPage = () => {
             } else if (data.companies && data.companies.length > 0) {
                 const firstCompanyId = data.companies[0].id.toString();
                 setSelectedCompany(firstCompanyId);
-
-                // Sync URL
-                const params = new URLSearchParams(searchParams.toString());
-                params.set('company', firstCompanyId);
-                router.replace(`${pathname}?${params.toString()}`);
+                patchUrl('company', firstCompanyId);
             }
         } catch (error) {
             showAlert(`Failed to load companies: ${error.message}`, 'danger');
@@ -140,57 +148,30 @@ const ChartOfAccountsPage = () => {
         }
     };
 
-    // NEW: Updated fetchAccounts function
-    const fetchAccounts = async () => {
-        if (!selectedCompany) return;
+    const isMultipleCOA = utilityData?.coa_type === 'MULTIPLE';
+    const isListView = !isMultipleCOA && viewMode === 'list';
 
+    // Load the flat account list for the SINGLE-COA "List View" (opt-in only).
+    const fetchListAccounts = async () => {
+        if (!selectedCompany) return;
         try {
             setLoading(true);
             const data = await accountApi.getAll(selectedCompany);
-
-            // NEW: Extract mother_coa and entity_coa from response
-            const motherCoaData = Array.isArray(data?.mother_coa) ? data.mother_coa : [];
-            const entityCoaData = data?.entity_coa || {};
-
-            setMotherCoa(motherCoaData);
-            setEntityCoa(entityCoaData);
-
-            // Calculate total account count
-            const entityCoaCount = Object.values(entityCoaData).flat().length;
-            const totalCount = motherCoaData.length + entityCoaCount;
-            setTotalAccountCount(totalCount);
-
-            // Check if COA type is MULTIPLE
-            if (utilityData?.coa_type === 'MULTIPLE') {
-                // For MULTIPLE COA, combine all accounts for display
-                const allAccounts = [...motherCoaData, ...Object.values(entityCoaData).flat()];
-                setAccounts(allAccounts);
-
-                // Build tree for mother COA
-                if (motherCoaData.length > 0) {
-                    buildAccountTree(motherCoaData);
-                } else {
-                    setAccountTree([]);
-                }
-
-                // Store entity COA trees separately for accordion display
-                setAccountsByLevel(entityCoaData);
-            } else {
-                // For SINGLE COA, only use mother_coa
-                setAccounts(motherCoaData);
-                setAccountsByLevel({});
-                buildAccountTree(motherCoaData);
-            }
+            setListAccounts(Array.isArray(data?.mother_coa) ? data.mother_coa : []);
         } catch (error) {
             showAlert(`Failed to load accounts: ${error.message}`, 'danger');
-            setAccounts([]);
-            setAccountTree([]);
-            setMotherCoa([]);
-            setEntityCoa({});
-            setAccountsByLevel({});
-            setTotalAccountCount(0);
+            setListAccounts([]);
         } finally {
             setLoading(false);
+        }
+    };
+
+    // After a create/edit/delete, refresh only the affected slice of the view.
+    const refreshAfterMutation = async (affectedParentId) => {
+        if (isListView) {
+            await fetchListAccounts();
+        } else {
+            await tree.reloadParent(affectedParentId);
         }
     };
 
@@ -201,64 +182,9 @@ const ChartOfAccountsPage = () => {
             await accountApi.getModelHistory();
     }
 
-    // Build hierarchical tree structure for a given set of accounts
-    const buildAccountTree = (accountsData) => {
-        if (!Array.isArray(accountsData) || accountsData.length === 0) {
-            setAccountTree([]);
-            return;
-        }
-
-        // Create a map of all accounts by ID
-        const accountMap = {};
-        accountsData.forEach(account => {
-            accountMap[account.id] = { ...account, children: [] };
-        });
-
-        // Build the tree structure
-        const tree = [];
-        accountsData.forEach(account => {
-            if (account.parent && accountMap[account.parent]) {
-                accountMap[account.parent].children.push(accountMap[account.id]);
-            } else {
-                tree.push(accountMap[account.id]);
-            }
-        });
-
-        setAccountTree(tree);
-    };
-
-    // Build tree for a specific level's accounts
-    const buildLevelTree = (levelAccounts) => {
-        if (!Array.isArray(levelAccounts) || levelAccounts.length === 0) {
-            return [];
-        }
-
-        const accountMap = {};
-        levelAccounts.forEach(account => {
-            accountMap[account.id] = { ...account, children: [] };
-        });
-
-        const tree = [];
-        levelAccounts.forEach(account => {
-            if (account.parent && accountMap[account.parent]) {
-                accountMap[account.parent].children.push(accountMap[account.id]);
-            } else {
-                tree.push(accountMap[account.id]);
-            }
-        });
-
-        return tree;
-    };
-
-    // Get filtered tree based on search and filters
-    const getFilteredTree = () => {
-        return accountTree.filter(account => filterAccount(account));
-    };
-
-    // Get filtered accounts for list view
+    // Filtered accounts for the SINGLE-COA List View (client-side over the flat list).
     const getFilteredAccounts = () => {
-        return accounts.filter(account => {
-            // Search filter
+        return listAccounts.filter(account => {
             if (searchTerm) {
                 const search = searchTerm.toLowerCase();
                 const matchesSearch =
@@ -266,97 +192,25 @@ const ChartOfAccountsPage = () => {
                     account.code?.toLowerCase().includes(search);
                 if (!matchesSearch) return false;
             }
-
-            // Account type filter
             if (filterAccountType && account.account_type?.toUpperCase() !== filterAccountType) {
                 return false;
             }
-
-            // Active/Inactive filter
             if (!showInactive && !account.is_active) {
                 return false;
             }
-
             return true;
         });
-    };
-
-    // Filter individual account and its children
-    const filterAccount = (account) => {
-        // Search filter
-        if (searchTerm) {
-            const search = searchTerm.toLowerCase();
-            const matchesSearch =
-                account.name?.toLowerCase().includes(search) ||
-                account.code?.toLowerCase().includes(search);
-
-            // If account matches, include it
-            if (matchesSearch) return true;
-
-            // If any child matches, include the parent
-            if (account.children && account.children.length > 0) {
-                const hasMatchingChild = account.children.some(child => filterAccount(child));
-                if (hasMatchingChild) return true;
-            }
-
-            return false;
-        }
-
-        // Account type filter
-        if (filterAccountType && account.account_type?.toUpperCase() !== filterAccountType) {
-            // But if it has children that match, include it
-            if (account.children && account.children.length > 0) {
-                const hasMatchingChild = account.children.some(child => filterAccount(child));
-                if (hasMatchingChild) return true;
-            }
-            return false;
-        }
-
-        // Active/Inactive filter
-        if (!showInactive && !account.is_active) {
-            return false;
-        }
-
-        return true;
-    };
-
-    // Filter accounts for a specific level
-    const filterLevelAccounts = (levelAccounts) => {
-        return levelAccounts.filter(account => {
-            // Search filter
-            if (searchTerm) {
-                const search = searchTerm.toLowerCase();
-                const matchesSearch =
-                    account.name?.toLowerCase().includes(search) ||
-                    account.code?.toLowerCase().includes(search);
-                if (!matchesSearch) return false;
-            }
-
-            // Account type filter
-            if (filterAccountType && account.account_type?.toUpperCase() !== filterAccountType) {
-                return false;
-            }
-
-            // Active/Inactive filter
-            if (!showInactive && !account.is_active) {
-                return false;
-            }
-
-            return true;
-        });
-    };
-
-    // Modal Handlers
-    const handleShowModal = (mode, account = null, parent = null, entityId = '') => {
+    };    // Modal Handlers
+    const handleShowModal = useCallback((mode, account = null, parent = null, entityId = '') => {
         setModalMode(mode);
         setSelectedAccount(account);
         setParentAccount(parent);
         setSelectedEntityId(entityId);
         setModalError('');
         setShowModal(true);
-    };
+    }, []);
 
-    const handleShowRecordHistoryModal = (account = null) => {
+    const handleShowRecordHistoryModal = useCallback((account = null) => {
         if(!uiPermissions.canAuditView){
             showAlert('You do not have permission to view history', 'warning');
             return;
@@ -364,7 +218,22 @@ const ChartOfAccountsPage = () => {
         setSelectedAccount(account);
         setModalError('');
         setShowRecordHistoryModal(true);
-    }
+    }, [uiPermissions.canAuditView]);
+
+    // Delete Handlers
+    const handleShowDeleteModal = useCallback((account) => {
+        setAccountToDelete(account);
+        setDeleteError('');
+        setShowDeleteModal(true);
+    }, []);
+    // Shared handlers passed to every tree node.
+    const treeHandlers = useMemo(() => ({
+        onAddChild: (acc) => handleShowModal('create', null, acc),
+        onEdit: (acc) => handleShowModal('edit', acc),
+        onView: (acc) => handleShowModal('view', acc),
+        onViewHistory: (acc) => handleShowRecordHistoryModal(acc),
+        onDelete: (acc) => handleShowDeleteModal(acc),
+    }), [handleShowModal, handleShowRecordHistoryModal, handleShowDeleteModal]);
 
     const handleShowHistoryModal = ()=>{
         if(!uiPermissions.canAuditViewModel){
@@ -388,16 +257,19 @@ const ChartOfAccountsPage = () => {
             setSubmitting(true);
             setModalError('');
 
+            let affectedParentId = null;
             if (modalMode === 'create') {
                 await accountApi.create(formData);
                 showAlert('Account created successfully', 'success');
+                affectedParentId = parentAccount?.id ?? null;
             } else if (modalMode === 'edit') {
                 await accountApi.update(selectedAccount.id, formData);
                 showAlert('Account updated successfully', 'success');
+                affectedParentId = selectedAccount?.parent ?? null;
             }
 
-            // Fetch fresh data from API without page reload
-            await fetchAccounts();
+            // Refresh only the affected level (no full reload)
+            await refreshAfterMutation(affectedParentId);
             handleCloseModal();
         } catch (error) {
             setModalError(error.message);
@@ -407,11 +279,6 @@ const ChartOfAccountsPage = () => {
     };
 
     // Delete Handlers
-    const handleShowDeleteModal = (account) => {
-        setAccountToDelete(account);
-        setDeleteError('');
-        setShowDeleteModal(true);
-    };
 
     const handleCloseDeleteModal = () => {
         setShowDeleteModal(false);
@@ -428,8 +295,8 @@ const ChartOfAccountsPage = () => {
             await accountApi.delete(accountToDelete.id);
             showAlert('Account deleted successfully', 'success');
 
-            // Fetch fresh data from API without page reload
-            await fetchAccounts();
+            // Refresh only the affected level (no full reload)
+            await refreshAfterMutation(accountToDelete?.parent ?? null);
             handleCloseDeleteModal();
         } catch (error) {
             setDeleteError(error.message);
@@ -438,8 +305,9 @@ const ChartOfAccountsPage = () => {
         }
     };
 
-    const isMultipleCOA = utilityData?.coa_type === 'MULTIPLE';
-    const levels = isMultipleCOA ? Object.keys(accountsByLevel).sort() : [];
+    // Entity COA sections (MULTIPLE COA), keyed by reference_id, only those with roots.
+    const entityGroups = tree.entityRootGroups;
+    const levels = isMultipleCOA ? Object.keys(entityGroups).sort() : [];
 
     // Effects
     useEffect(() => {
@@ -452,11 +320,103 @@ const ChartOfAccountsPage = () => {
         }
     }, [selectedCompany]);
 
+    // Debounce the search box and sync to URL.
     useEffect(() => {
-        if (selectedCompany && utilityData) {
-            fetchAccounts();
+        const t = setTimeout(() => {
+            setDebouncedSearch(searchTerm);
+            patchUrl('search', searchTerm);
+        }, 300);
+        return () => clearTimeout(t);
+    }, [searchTerm, patchUrl]);
+
+    // Keep URL parameter state synchronized on back/forward or external changes
+    useEffect(() => {
+        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
+        if (urlCompanyId && urlCompanyId !== selectedCompany) {
+            setSelectedCompany(urlCompanyId);
         }
-    }, [selectedCompany, utilityData]);
+
+        const urlSearch = searchParams.get('search') || '';
+        if (urlSearch !== searchTerm) {
+            setSearchTerm(urlSearch);
+        }
+
+        const urlAccountType = searchParams.get('account_type') || '';
+        if (urlAccountType !== filterAccountType) {
+            setFilterAccountType(urlAccountType);
+        }
+
+        const urlShowInactive = searchParams.get('show_inactive') === 'true';
+        if (urlShowInactive !== showInactive) {
+            setShowInactive(urlShowInactive);
+        }
+
+        const urlViewMode = searchParams.get('view_mode') || 'tree';
+        if (urlViewMode !== viewMode) {
+            setViewMode(urlViewMode);
+        }
+    }, [searchParams]);
+
+    const handleCompanyChange = (value) => {
+        setSelectedCompany(value);
+        if (value) {
+            patchUrl('company', value);
+        } else {
+            patchUrl({}, ['company', 'company_id']);
+        }
+    };
+
+    const handleAccountTypeChange = (value) => {
+        setFilterAccountType(value);
+        patchUrl('account_type', value);
+    };
+
+    const handleShowInactiveChange = (checked) => {
+        setShowInactive(checked);
+        patchUrl('show_inactive', checked ? 'true' : '');
+    };
+
+    const handleViewModeChange = (mode) => {
+        setViewMode(mode);
+        patchUrl('view_mode', mode === 'tree' ? '' : mode);
+    };
+
+    // Primary data effect: load the lazy tree (roots) or run a server-side search.
+    // Re-runs when the company, COA config, server-side filters, or search change.
+    useEffect(() => {
+        if (!selectedCompany || !utilityData) return;
+        if (isListView) return; // list view loads its own flat data below
+        let cancelled = false;
+        (async () => {
+            try {
+                setLoading(true);
+                setAllExpanded(false);
+                const q = debouncedSearch.trim();
+                if (q) {
+                    await tree.search(q);
+                } else {
+                    await tree.loadRoots({
+                        companyId: selectedCompany,
+                        accountType: filterAccountType,
+                        showInactive,
+                    });
+                }
+            } catch (error) {
+                if (!cancelled) showAlert(`Failed to load accounts: ${error.message}`, 'danger');
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        })();
+        return () => { cancelled = true; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedCompany, utilityData, filterAccountType, showInactive, debouncedSearch, isListView]);
+
+    // List view (SINGLE COA only) loads the flat account set on demand.
+    useEffect(() => {
+        if (!selectedCompany || !utilityData || !isListView) return;
+        fetchListAccounts();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedCompany, utilityData, isListView]);
 
     // Initialize accordion keys when levels change
     useEffect(() => {
@@ -464,20 +424,27 @@ const ChartOfAccountsPage = () => {
             // Open first accordion by default
             setActiveAccordionKeys(['0']);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [levels.length, isMultipleCOA]);
 
-    // Expand/Collapse All Handler
-    const handleExpandCollapseAll = () => {
-        const newExpandState = !expandAll;
-        setExpandAll(newExpandState);
-
-        // If expanding, open all accordion items
-        if (newExpandState && isMultipleCOA) {
-            const allKeys = levels.map((_, index) => index.toString());
-            setActiveAccordionKeys(allKeys);
-        } else if (!newExpandState && isMultipleCOA) {
-            // When collapsing, keep accordions open but collapse tree nodes
-            // Or optionally close accordions: setActiveAccordionKeys([]);
+    // Expand/Collapse All Handler (lazily loads levels while expanding)
+    const handleExpandCollapseAll = async () => {
+        if (allExpanded) {
+            tree.collapseAll();
+            setAllExpanded(false);
+            return;
+        }
+        try {
+            setExpanding(true);
+            await tree.expandAll();
+            setAllExpanded(true);
+            if (isMultipleCOA) {
+                setActiveAccordionKeys(levels.map((_, index) => index.toString()));
+            }
+        } catch (error) {
+            showAlert(`Failed to expand all: ${error.message}`, 'danger');
+        } finally {
+            setExpanding(false);
         }
     };
 
@@ -501,180 +468,188 @@ const ChartOfAccountsPage = () => {
                     title="Chart of Accounts"
                 />
 
-                {/* Alert */}
-                {alert.show && (
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                        {alert.message}
-                    </Alert>
-                )}
+                <BackToSetupLink />
 
-                {/* Company Selection */}
-                <Row className="mb-3">
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody>
-                                <Row className="align-items-center">
-                                    <Col md={4}>
-                                        <Form.Group>
-                                            <Form.Label className="mb-2">
-                                                <IconifyIcon icon="solar:buildings-2-broken" className="me-1" />
-                                                Select Company
-                                            </Form.Label>
-                                            <Form.Select
-                                                value={selectedCompany}
-                                                onChange={(e) => {
-                                                    const value = e.target.value;
-                                                    setSelectedCompany(value);
-                                                    
-                                                    // Sync URL
-                                                    const params = new URLSearchParams(searchParams.toString());
-                                                    if (value) params.set('company', value);
-                                                    else params.delete('company');
-                                                    router.replace(`${pathname}?${params.toString()}`);
-                                                }}
-                                                disabled={loadingUtils}
-                                            >
-                                                <option value="">Choose a company...</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.company_name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    {selectedCompany && utilityData && (
-                                        <Col md={8}>
-                                            <div className="d-flex gap-2 align-items-center justify-content-end">
-                                                <Badge bg="info" className="px-3 py-2">
-                                                    <IconifyIcon icon="solar:document-text-broken" className="me-1" />
-                                                    COA Type: {utilityData.coa_type || 'N/A'}
-                                                </Badge>
-                                                {utilityData.coa_entity_type && (
-                                                    <Badge bg="secondary" className="px-3 py-2">
-                                                        <IconifyIcon icon="solar:tag-broken" className="me-1" />
-                                                        Entity: {utilityData.coa_entity_type}
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                        </Col>
+                {/* Filters Card */}
+                <Card className="mb-3 border shadow-sm">
+                    <CardHeader className="py-2 border-bottom bg-transparent">
+                        <div className="d-flex justify-content-between align-items-center">
+                            <span className="fw-medium d-flex align-items-center gap-2">
+                                <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
+                                Filters
+                                {((searchTerm || filterAccountType || showInactive) ? 1 : 0) > 0 && (
+                                    <span className="badge bg-primary rounded-pill ms-1">
+                                        {[(searchTerm ? 1 : 0), (filterAccountType ? 1 : 0), (showInactive ? 1 : 0)].reduce((a, b) => a + b, 0)}
+                                    </span>
+                                )}
+                            </span>
+                        </div>
+                    </CardHeader>
+                    <CardBody className="py-3">
+                        <Row className="g-3 align-items-end">
+                            {/* Company Selection */}
+                            <Col xs={12} md={4}>
+                                <UniversalSearchableDropdown
+                                    options={companyOptions}
+                                    value={selectedCompany}
+                                    label="Company"
+                                    onChange={(e) => handleCompanyChange(e.target.value)}
+                                    placeholder="Select Company"
+                                    showIcon={false}
+                                    required
+                                />
+                            </Col>
+
+                            {/* Account Type Selection */}
+                            <Col xs={12} md={4}>
+                                <UniversalSearchableDropdown
+                                    options={accountTypeOptions}
+                                    value={filterAccountType}
+                                    label="Account Type"
+                                    onChange={(e) => handleAccountTypeChange(e.target.value)}
+                                    placeholder="All Account Types"
+                                    showIcon={false}
+                                    disabled={!selectedCompany}
+                                />
+                            </Col>
+
+                            {/* Show Inactive Switch */}
+                            <Col xs={12} md={4} className="d-flex align-items-center pb-2">
+                                <Form.Check
+                                    type="switch"
+                                    id="show-inactive-switch"
+                                    label="Show Inactive Accounts"
+                                    checked={showInactive}
+                                    onChange={(e) => handleShowInactiveChange(e.target.checked)}
+                                    disabled={!selectedCompany}
+                                    className="fw-medium cursor-pointer"
+                                />
+                            </Col>
+                        </Row>
+
+                        {/* Actions and Mode toggles */}
+                        {selectedCompany && (
+                            <Row className="mt-3 pt-3 border-top g-2 align-items-center">
+                                <Col xs={12} md={4} className="d-flex align-items-center gap-2 flex-wrap">
+                                    <ButtonGroup size="sm">
+                                        {!isMultipleCOA && (
+                                            <>
+                                                <Button
+                                                    variant={viewMode === 'tree' ? 'primary' : 'outline-primary'}
+                                                    onClick={() => handleViewModeChange('tree')}
+                                                >
+                                                    <IconifyIcon icon="solar:sidebar-code-broken" className="" />
+                                                    Tree View
+                                                </Button>
+                                                <Button
+                                                    variant={viewMode === 'list' ? 'primary' : 'outline-primary'}
+                                                    onClick={() => handleViewModeChange('list')}
+                                                >
+                                                    <IconifyIcon icon="solar:list-broken" className="" />
+                                                    List View
+                                                </Button>
+                                            </>
+                                        )}
+                                    </ButtonGroup>
+                                </Col>
+                                <Col xs={12} md={8} className="d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+                                    {uiPermissions.canCreate && (
+                                        <Button
+                                            variant="primary"
+                                            onClick={() => handleShowModal('create')}
+                                            disabled={loading}
+                                            className="gap-1"
+                                        >
+                                            <IconifyIcon icon="solar:plus-broken" className="fs-16" />
+                                            Add Root Account
+                                        </Button>
                                     )}
-                                </Row>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
+                                    {(viewMode === 'tree' || isMultipleCOA) && (
+                                        <Button
+                                            variant="outline-secondary"
+                                            onClick={handleExpandCollapseAll}
+                                            disabled={expanding}
+                                            title={allExpanded ? 'Collapse all accounts' : 'Expand all accounts'}
+                                            className="gap-1"
+                                        >
+                                            {expanding ? (
+                                                <Spinner animation="border" size="sm" />
+                                            ) : (
+                                                <IconifyIcon
+                                                    icon={allExpanded ? "solar:minimize-square-2-broken" : "solar:maximize-square-2-broken"}
+                                                    className="fs-16"
+                                                />
+                                            )}
+                                            {allExpanded ? 'Collapse All' : 'Expand All'}
+                                        </Button>
+                                    )}
+                                    <Button
+                                        variant="outline-secondary"
+                                        onClick={() => {
+                                            setFilterAccountType('');
+                                            setSearchTerm('');
+                                            setShowInactive(false);
+                                            patchUrl({}, ['account_type', 'search', 'show_inactive']);
+                                        }}
+                                        disabled={!searchTerm && !filterAccountType && !showInactive}
+                                        className="gap-1"
+                                    >
+                                        <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
+                                    </Button>
+                                    <ModelHistoryButton
+                                        show={uiPermissions.canAuditViewModel}
+                                        onClick={handleShowHistoryModal}
+                                        disabled={loading}
+                                    />
+                                </Col>
+                            </Row>
+                        )}
+                    </CardBody>
+                </Card>
 
                 {/* Main Content */}
                 {selectedCompany ? (
-                    <Row>
-                        <Col xl={12}>
-                            <Card>
-                                <CardHeader>
-                                    <Row className="align-items-center">
-                                        <Col>
-                                            <h4 className="mb-0">
-                                                <IconifyIcon icon="solar:folder-open-broken" className="me-2" />
-                                                Accounts
-                                            </h4>
-                                        </Col>
-                                        <Col xs="auto" className="d-flex gap-2">
-                                            {uiPermissions.canCreate && (
-                                                <Button
-                                                    variant="primary"
-                                                    onClick={() => handleShowModal('create')}
-                                                    disabled={loading}
-                                                >
-                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                    Add Root Account
-                                                </Button>
+                    <Card className="border shadow-sm">
+                        <CardHeader className="py-2 border-bottom bg-transparent">
+                            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                <span className="fw-medium d-flex align-items-center gap-2">
+                                    <IconifyIcon icon="solar:folder-open-broken" className="fs-16 text-primary" />
+                                    Accounts
+                                    {selectedCompany && utilityData && (
+                                        <div className="d-inline-flex gap-1 ms-2">
+                                            <Badge bg="soft-info" text="info" className="px-2 py-1">
+                                                COA Type: {utilityData.coa_type || 'N/A'}
+                                            </Badge>
+                                            {utilityData.coa_entity_type && (
+                                                <Badge bg="soft-secondary" text="secondary" className="px-2 py-1">
+                                                    Entity: {utilityData.coa_entity_type}
+                                                </Badge>
                                             )}
-                                            {uiPermissions.canAuditViewModel && (
-                                                <Button
-                                                    variant="secondary"
-                                                    onClick={handleShowHistoryModal}
-                                                    disabled={loading}
-                                                >
-                                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
-                                                    History
-                                                </Button>
-                                            )}
-                                        </Col>
-                                    </Row>
-                                </CardHeader>
+                                        </div>
+                                    )}
+                                </span>
 
-                                <CardBody>
-                                    {/* Filters and Actions */}
-                                    <Row className="mb-3">
-                                        <Col md={4}>
-                                            <InputGroup>
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                                <Form.Control
-                                                    placeholder="Search accounts..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                                />
-                                            </InputGroup>
-                                        </Col>
-                                        <Col md={3}>
-                                            <Form.Select
-                                                value={filterAccountType}
-                                                onChange={(e) => setFilterAccountType(e.target.value)}
-                                            >
-                                                <option value="">All Account Types</option>
-                                                {utilityData?.account_types?.map(type => (
-                                                    <option key={type} value={type.toUpperCase()}>
-                                                        {type}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Col>
-                                        <Col md={5} className="text-end">
-                                            <ButtonGroup>
-                                                {!isMultipleCOA && (
-                                                    <>
-                                                        <Button
-                                                            variant={viewMode === 'tree' ? 'primary' : 'outline-primary'}
-                                                            onClick={() => setViewMode('tree')}
-                                                        >
-                                                            <IconifyIcon icon="solar:sidebar-code-broken" className="me-1" />
-                                                            Tree View
-                                                        </Button>
-                                                        <Button
-                                                            variant={viewMode === 'list' ? 'primary' : 'outline-primary'}
-                                                            onClick={() => setViewMode('list')}
-                                                        >
-                                                            <IconifyIcon icon="solar:list-broken" className="me-1" />
-                                                            List View
-                                                        </Button>
-                                                    </>
-                                                )}
-                                            </ButtonGroup>
-                                            {(viewMode === 'tree' || isMultipleCOA) && (
-                                                <Button
-                                                    variant="outline-secondary"
-                                                    onClick={handleExpandCollapseAll}
-                                                    className="ms-2"
-                                                    title={expandAll ? 'Collapse all accounts' : 'Expand all accounts'}
-                                                >
-                                                    <IconifyIcon
-                                                        icon={expandAll ? "solar:minimize-square-2-broken" : "solar:maximize-square-2-broken"}
-                                                        className="me-1"
-                                                    />
-                                                    {expandAll ? 'Collapse All' : 'Expand All'}
-                                                </Button>
-                                            )}
-                                            <Form.Check
-                                                type="switch"
-                                                label="Show Inactive"
-                                                checked={showInactive}
-                                                onChange={(e) => setShowInactive(e.target.checked)}
-                                                className="d-inline-block ms-3"
-                                            />
-                                        </Col>
-                                    </Row>
+                                <div style={{ maxWidth: 320, width: '100%' }}>
+                                    <InputGroup size="sm">
+                                        <InputGroup.Text className="bg-light border-end-0">
+                                            <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                        </InputGroup.Text>
+                                        <Form.Control
+                                            className="border-start-0 bg-light"
+                                            placeholder="Search accounts..."
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                        />
+                                        {searchTerm && (
+                                            <Button variant="outline-secondary" onClick={() => setSearchTerm('')} style={{ padding: '0.25rem 0.5rem' }}>
+                                                <IconifyIcon icon="solar:close-circle-broken" />
+                                            </Button>
+                                        )}
+                                    </InputGroup>
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardBody className={viewMode === 'list' && !isMultipleCOA ? "p-0" : "p-3"}>
 
                                     {/* Content */}
                                     {loading ? (
@@ -686,10 +661,10 @@ const ChartOfAccountsPage = () => {
                                         </div>
                                     ) : isMultipleCOA ? (
                                         /* MULTIPLE COA - Show Mother COA + Entity COA in Accordions */
-                                        (motherCoa.length > 0 || levels.length > 0) ? (
+                                        (tree.motherRootNodes.length > 0 || levels.length > 0) ? (
                                             <>
                                                 {/* Mother COA Section - Always show if exists */}
-                                                {motherCoa.length > 0 && (
+                                                {tree.motherRootNodes.length > 0 && (
                                                     <div className="mother-coa-section mt-4">
                                                         <div className="mother-coa-header">
                                                             <div className="d-flex align-items-center justify-content-between">
@@ -708,7 +683,7 @@ const ChartOfAccountsPage = () => {
                                                                 </div>
                                                                 <div className="d-flex align-items-center gap-2">
                                                                     <span className="section-badge section-badge-mother">
-                                                                        {filterLevelAccounts(motherCoa).length} {filterLevelAccounts(motherCoa).length === 1 ? 'Account' : 'Accounts'}
+                                                                        {tree.motherRootNodes.length} Root {tree.motherRootNodes.length === 1 ? 'Account' : 'Accounts'}
                                                                     </span>
                                                                     {uiPermissions.canCreate && (
                                                                         <Button
@@ -717,7 +692,7 @@ const ChartOfAccountsPage = () => {
                                                                             onClick={() => handleShowModal('create', null, null, 'MOTHER_COA')}
                                                                             title="Add Root Account to Mother COA"
                                                                         >
-                                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                                            <IconifyIcon icon="solar:add-circle-broken" className="" />
                                                                             Add Account
                                                                         </Button>
                                                                     )}
@@ -725,7 +700,7 @@ const ChartOfAccountsPage = () => {
                                                             </div>
                                                         </div>
                                                         <div className="mother-coa-body">
-                                                            {filterLevelAccounts(motherCoa).length > 0 ? (
+                                                            {tree.motherRootNodes.length > 0 ? (
                                                                 <div className="table-responsive">
                                                                     <Table className="mb-0 account-tree-table">
                                                                         <thead>
@@ -739,19 +714,21 @@ const ChartOfAccountsPage = () => {
                                                                             </tr>
                                                                         </thead>
                                                                         <tbody>
-                                                                            {buildLevelTree(filterLevelAccounts(motherCoa)).map(account => (
+                                                                            {tree.motherRootNodes.map(account => (
                                                                                 <AccountTreeNode
-                                                                                    key={`${account.id}-${expandAll}`}
+                                                                                    key={account.id}
                                                                                     account={account}
                                                                                     level={0}
+                                                                                    isExpanded={tree.isExpanded(account.id)}
+                                                                                    isLoading={tree.isLoading(account.id)}
+                                                                                    childNodes={tree.getChildNodes(account.id)}
+                                                                                    onToggle={tree.toggle}
+                                                                                    onIsExpanded={tree.isExpanded}
+                                                                                    onIsLoading={tree.isLoading}
+                                                                                    onGetChildNodes={tree.getChildNodes}
                                                                                     uiPermissions={uiPermissions}
-                                                                                    onAddChild={(acc) => handleShowModal('create', null, acc)}
-                                                                                    onEdit={(acc) => handleShowModal('edit', acc)}
-                                                                                    onView={(acc) => handleShowModal('view', acc)}
-                                                                                    onViewHistory={(acc) => handleShowRecordHistoryModal(acc)}
-                                                                                    onDelete={handleShowDeleteModal}
+                                                                                    {...treeHandlers}
                                                                                     accountTypeColors={accountTypeColors}
-                                                                                    expandAll={expandAll}
                                                                                 />
                                                                             ))}
                                                                         </tbody>
@@ -782,15 +759,16 @@ const ChartOfAccountsPage = () => {
                                                             alwaysOpen
                                                         >
                                                             {levels.map((level, index) => {
-                                                                const levelAccounts = accountsByLevel[level] || [];
-                                                                const filteredLevelAccounts = filterLevelAccounts(levelAccounts);
-                                                                const levelTree = buildLevelTree(filteredLevelAccounts);
+                                                                const levelRootNodes = entityGroups[level] || [];
 
-                                                                // Extract the actual entity UUID from the first account in this level
-                                                                const entityId = levelAccounts.length > 0 ? levelAccounts[0].coa_entity_id : level;
+                                                                // Extract the actual entity UUID / name from the first root in this level
+                                                                const entityId = levelRootNodes.length > 0 ? levelRootNodes[0].coa_entity_id : level;
+                                                                const entityLabel = levelRootNodes.length > 0
+                                                                    ? (levelRootNodes[0].coa_entity_name || level)
+                                                                    : level;
 
-                                                                // Skip rendering this level if no accounts match filters
-                                                                if (filteredLevelAccounts.length === 0) {
+                                                                // Level only appears here if it has roots (server-side filtered)
+                                                                if (levelRootNodes.length === 0) {
                                                                     return null;
                                                                 }
 
@@ -802,14 +780,14 @@ const ChartOfAccountsPage = () => {
                                                                                     <IconifyIcon icon="solar:document-bold-duotone" style={{ fontSize: '1.3rem', color: '#0dcaf0' }} />
                                                                                 </div>
                                                                                 <div className="flex-grow-1">
-                                                                                    <div className="entity-title">{level}</div>
+                                                                                    <div className="entity-title">{entityLabel}</div>
                                                                                     <div className="entity-subtitle">
                                                                                         Entity-specific chart of accounts
                                                                                     </div>
                                                                                 </div>
                                                                                 <div className="d-flex align-items-center gap-2" onClick={(e) => e.stopPropagation()}>
                                                                                     <span className="section-badge section-badge-entity">
-                                                                                        {filteredLevelAccounts.length} {filteredLevelAccounts.length === 1 ? 'Account' : 'Accounts'}
+                                                                                        {levelRootNodes.length} Root {levelRootNodes.length === 1 ? 'Account' : 'Accounts'}
                                                                                     </span>
                                                                                     {uiPermissions.canCreate && (
                                                                                         <Button
@@ -819,9 +797,9 @@ const ChartOfAccountsPage = () => {
                                                                                                 e.stopPropagation();
                                                                                                 handleShowModal('create', null, null, entityId);
                                                                                             }}
-                                                                                            title={`Add Root Account to ${level}`}
+                                                                                            title={`Add Root Account to ${entityLabel}`}
                                                                                         >
-                                                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                                                            <IconifyIcon icon="solar:add-circle-broken" className="" />
                                                                                             Add Account
                                                                                         </Button>
                                                                                     )}
@@ -829,7 +807,7 @@ const ChartOfAccountsPage = () => {
                                                                             </div>
                                                                         </Accordion.Header>
                                                                         <Accordion.Body>
-                                                                            {filteredLevelAccounts.length > 0 ? (
+                                                                            {levelRootNodes.length > 0 ? (
                                                                                 <div className="table-responsive">
                                                                                     <Table className="mb-0 account-tree-table">
                                                                                         <thead>
@@ -843,19 +821,21 @@ const ChartOfAccountsPage = () => {
                                                                                             </tr>
                                                                                         </thead>
                                                                                         <tbody>
-                                                                                            {levelTree.map(account => (
+                                                                                            {levelRootNodes.map(account => (
                                                                                                 <AccountTreeNode
-                                                                                                    key={`${account.id}-${expandAll}`}
+                                                                                                    key={account.id}
                                                                                                     account={account}
                                                                                                     level={0}
+                                                                                                    isExpanded={tree.isExpanded(account.id)}
+                                                                                                    isLoading={tree.isLoading(account.id)}
+                                                                                                    childNodes={tree.getChildNodes(account.id)}
+                                                                                                    onToggle={tree.toggle}
+                                                                                                    onIsExpanded={tree.isExpanded}
+                                                                                                    onIsLoading={tree.isLoading}
+                                                                                                    onGetChildNodes={tree.getChildNodes}
                                                                                                     uiPermissions={uiPermissions}
-                                                                                                    onAddChild={(acc) => handleShowModal('create', null, acc)}
-                                                                                                    onEdit={(acc) => handleShowModal('edit', acc)}
-                                                                                                    onView={(acc) => handleShowModal('view', acc)}
-                                                                                                    onViewHistory={(acc) => handleShowRecordHistoryModal(acc)}
-                                                                                                    onDelete={handleShowDeleteModal}
+                                                                                                    {...treeHandlers}
                                                                                                     accountTypeColors={accountTypeColors}
-                                                                                                    expandAll={expandAll}
                                                                                                 />
                                                                                             ))}
                                                                                         </tbody>
@@ -884,7 +864,7 @@ const ChartOfAccountsPage = () => {
                                         )
                                     ) : viewMode === 'tree' ? (
                                         /* SINGLE COA - Tree View */
-                                        getFilteredTree().length > 0 ? (
+                                        tree.motherRootNodes.length > 0 ? (
                                             <div className="table-responsive">
                                                 <Table className="mb-0 account-tree-table">
                                                     <thead className="table-light">
@@ -898,19 +878,21 @@ const ChartOfAccountsPage = () => {
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {getFilteredTree().map(account => (
+                                                        {tree.motherRootNodes.map(account => (
                                                             <AccountTreeNode
                                                                 key={account.id}
                                                                 account={account}
                                                                 level={0}
+                                                                isExpanded={tree.isExpanded(account.id)}
+                                                                isLoading={tree.isLoading(account.id)}
+                                                                childNodes={tree.getChildNodes(account.id)}
+                                                                onToggle={tree.toggle}
+                                                                onIsExpanded={tree.isExpanded}
+                                                                onIsLoading={tree.isLoading}
+                                                                onGetChildNodes={tree.getChildNodes}
                                                                 uiPermissions={uiPermissions}
-                                                                onAddChild={(acc) => handleShowModal('create', null, acc)}
-                                                                onEdit={(acc) => handleShowModal('edit', acc)}
-                                                                onView={(acc) => handleShowModal('view', acc)}
-                                                                onViewHistory={(acc) => handleShowRecordHistoryModal(acc)}
-                                                                onDelete={handleShowDeleteModal}
+                                                                {...treeHandlers}
                                                                 accountTypeColors={accountTypeColors}
-                                                                expandAll={expandAll}
                                                             />
                                                         ))}
                                                     </tbody>
@@ -947,10 +929,20 @@ const ChartOfAccountsPage = () => {
                                                         {getFilteredAccounts().map(account => (
                                                             <tr key={account.id}>
                                                                 <td>
-                                                                    <code className="text-primary">{account.code}</code>
+                                                                    <code
+                                                                        className="text-primary text-hover-underline cursor-pointer"
+                                                                        onClick={() => handleShowModal('view', account)}
+                                                                    >
+                                                                        {account.code}
+                                                                    </code>
                                                                 </td>
                                                                 <td>
-                                                                    <div className="fw-semibold">{account.name}</div>
+                                                                    <div
+                                                                        className="fw-semibold text-primary text-hover-underline cursor-pointer"
+                                                                        onClick={() => handleShowModal('view', account)}
+                                                                    >
+                                                                        {account.name}
+                                                                    </div>
                                                                     {account.description && (
                                                                         <small className="text-muted">
                                                                             {account.description.substring(0, 50)}
@@ -987,37 +979,61 @@ const ChartOfAccountsPage = () => {
                                                                         {uiPermissions.canCreate && (
                                                                             <Button
                                                                                 variant="soft-success"
+                                                                                size="sm"
+                                                                                className="d-inline-flex align-items-center justify-content-center"
+                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
                                                                                 onClick={() => handleShowModal('create', null, account)}
                                                                                 title="Add Child"
                                                                             >
-                                                                                <IconifyIcon icon="solar:add-folder-bold" />
+                                                                                <IconifyIcon icon="solar:add-folder-bold" className="fs-18" />
                                                                             </Button>
                                                                         )}
                                                                         <Button
                                                                             variant="soft-info"
+                                                                            size="sm"
+                                                                            className="d-inline-flex align-items-center justify-content-center"
+                                                                            style={{ width: '32px', height: '32px', padding: 0 }}
                                                                             onClick={() => handleShowModal('view', account)}
                                                                             title="View"
                                                                         >
-                                                                            <IconifyIcon icon="solar:eye-broken" />
+                                                                            <IconifyIcon icon="solar:eye-broken" className="fs-18" />
                                                                         </Button>
                                                                         {uiPermissions.canUpdate && (
                                                                             <Button
-                                                                                variant="soft-primary"
+                                                                                variant="soft-warning"
+                                                                                size="sm"
+                                                                                className="d-inline-flex align-items-center justify-content-center"
+                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
                                                                                 onClick={() => handleShowModal('edit', account)}
                                                                                 disabled={submitting}
                                                                                 title="Edit"
                                                                             >
-                                                                                <IconifyIcon icon="solar:pen-2-broken" />
+                                                                                <IconifyIcon icon="solar:pen-2-broken" className="fs-18" />
                                                                             </Button>
                                                                         )}
                                                                         {uiPermissions.canDelete && (
                                                                             <Button
                                                                                 variant="soft-danger"
+                                                                                size="sm"
+                                                                                className="d-inline-flex align-items-center justify-content-center"
+                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
                                                                                 onClick={() => handleShowDeleteModal(account)}
                                                                                 disabled={submitting}
                                                                                 title="Delete"
                                                                             >
-                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-18" />
+                                                                            </Button>
+                                                                        )}
+                                                                        {uiPermissions.canAuditView && (
+                                                                            <Button
+                                                                                variant="soft-secondary"
+                                                                                size="sm"
+                                                                                className="d-inline-flex align-items-center justify-content-center"
+                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
+                                                                                onClick={() => handleShowRecordHistoryModal(account)}
+                                                                                title="View Edit History"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:history-broken" className="fs-18" />
                                                                             </Button>
                                                                         )}
                                                                     </div>
@@ -1039,36 +1055,31 @@ const ChartOfAccountsPage = () => {
                                             </div>
                                         )
                                     )}
-                                </CardBody>
+                        </CardBody>
 
-                                {/* Footer */}
-                                <div className="p-3 border-top">
-                                    <Row>
-                                        <Col md={6}>
-                                            <span className="text-muted">
-                                                Total Accounts: {accounts.length}
-                                                {!showInactive && ` (${accounts.filter(a => !a.is_active).length} inactive hidden)`}
-                                            </span>
-                                        </Col>
-                                    </Row>
-                                </div>
-                            </Card>
-                        </Col>
-                    </Row>
+                        {/* Footer */}
+                        <div className="p-3 border-top bg-light bg-opacity-25">
+                            <Row>
+                                <Col md={6}>
+                                    <span className="text-muted small">
+                                        {isListView
+                                            ? `Total Accounts: ${listAccounts.length}`
+                                            : `Loaded Accounts: ${tree.loadedCount} (loaded on demand as you expand)`}
+                                    </span>
+                                </Col>
+                            </Row>
+                        </div>
+                    </Card>
                 ) : (
-                    <Row>
-                        <Col xl={12}>
-                            <Card>
-                                <CardBody className="text-center py-5">
-                                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
-                                    <h5 className="text-muted">Please Select a Company</h5>
-                                    <p className="text-muted">
-                                        Select a company from the dropdown above to view and manage chart of accounts.
-                                    </p>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
+                    <Card className="border shadow-sm">
+                        <CardBody className="text-center py-5">
+                            <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
+                            <h5 className="text-muted">Please Select a Company</h5>
+                            <p className="text-muted">
+                                Select a company from the dropdown above to view and manage chart of accounts.
+                            </p>
+                        </CardBody>
+                    </Card>
                 )}
 
                 {/* Account Modal */}
@@ -1084,8 +1095,8 @@ const ChartOfAccountsPage = () => {
                     submitting={submitting}
                     error={modalError}
                     uiPermissions={uiPermissions}
-                    hasMotherCoa={motherCoa.length > 0}
-                    totalAccountCount={totalAccountCount}
+                    hasMotherCoa={tree.hasMotherCoa}
+                    totalAccountCount={tree.totalRootCount}
                     prefilledEntityId={selectedEntityId}  // NEW
                 />
 

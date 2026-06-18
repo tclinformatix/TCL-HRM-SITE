@@ -1,4 +1,4 @@
-import { Button } from 'react-bootstrap'
+import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 /**
@@ -32,14 +32,14 @@ const WorkflowActionPanel = ({
       {/* Global Submit Condition: Must be draft, allowed to submit, not resubmitable */}
       {!effectiveResubmitable && uiPermissions.canSubmit && isDraft && (
         <Button variant="success" disabled={loadingAction || disableSubmit} onClick={() => onAction('submit')}>
-          <IconifyIcon icon="solar:check-circle-broken" className="me-1" /> {submitLabel}
+          <IconifyIcon icon="solar:check-circle-broken" className="" /> {submitLabel}
         </Button>
       )}
 
       {/* Global Resubmit Condition: Must be draft, allowed to resubmit, is flagged resubmitable */}
       {effectiveResubmitable && uiPermissions.canResubmit && isDraft && (
         <Button variant="primary" disabled={loadingAction || disableSubmit} onClick={() => onAction('resubmit')}>
-          <IconifyIcon icon="solar:restart-broken" className="me-1" /> {resubmitLabel}
+          <IconifyIcon icon="solar:restart-broken" className="" /> {resubmitLabel}
         </Button>
       )}
     </div>

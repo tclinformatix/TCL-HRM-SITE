@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Card, CardBody, CardHeader, Button, InputGroup, Form, Badge, Row, Col } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, InputGroup, Form, Badge, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
@@ -81,7 +82,7 @@ function MessFoodingCollectionTableSection({
         <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
           <div className="d-flex align-items-center gap-2">
             {company && payPeriod && header && canCreate && (
-              <Button 
+              <AppButton 
                 variant={showQuickAdd ? "soft-danger" : "soft-primary"} 
                 size="sm" 
                 className="rounded-pill px-3 py-1 fw-bold border" 
@@ -90,7 +91,7 @@ function MessFoodingCollectionTableSection({
               >
                 <IconifyIcon icon={showQuickAdd ? "solar:close-circle-broken" : "solar:add-circle-bold"} className="me-1" />
                 {showQuickAdd ? "Close" : "Quick Add"}
-              </Button>
+              </AppButton>
             )}
             <small className="text-muted ms-2">
               {company && payPeriod && header && !loading && (
@@ -124,9 +125,9 @@ function MessFoodingCollectionTableSection({
                     autoComplete="off"
                   />
                   {searchText && (
-                    <Button variant="outline-secondary" onClick={onClearSearch}>
+                    <AppButton variant="outline-secondary" onClick={onClearSearch}>
                       <IconifyIcon icon="solar:close-circle-broken" />
-                    </Button>
+                    </AppButton>
                   )}
                 </InputGroup>
               </div>
@@ -174,7 +175,7 @@ function MessFoodingCollectionTableSection({
                     />
                   </Col>
                   <Col md={2}>
-                    <Button 
+                    <AppButton 
                       type="submit"
                       variant="success" 
                       size="sm" 
@@ -186,7 +187,7 @@ function MessFoodingCollectionTableSection({
                       ) : (
                         "Save"
                       )}
-                    </Button>
+                    </AppButton>
                   </Col>
                 </Row>
               </Form>

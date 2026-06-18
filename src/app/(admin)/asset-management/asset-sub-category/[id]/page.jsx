@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -18,6 +19,7 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import AssetTableSection from '../../asset/components/AssetTableSection'
 import { assetApi } from '../../asset/utils/assetApi'
+import { authManager } from '@/utils/secureTokenManager'
 
 const EMPTY_EDIT_FORM = {
   name: '',
@@ -78,12 +80,31 @@ const AssetSubCategoryDetailsPage = (props) => {
     'audit-view-model',
   ])
 
+  const { loading: fieldReqPermissionsLoading, hasPermission: hasFieldReqPermission } = usePagePermissions('asset-field-requirement', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+  ])
+
   const can = useMemo(
     () => ({
       update: hasPermission('update'),
       auditView: hasPermission('audit-view'),
     }),
     [hasPermission],
+  )
+
+  const fieldReqCan = useMemo(
+    () => ({
+      view: hasFieldReqPermission('view'),
+      create: hasFieldReqPermission('create'),
+      update: hasFieldReqPermission('update'),
+      delete: hasFieldReqPermission('delete'),
+      auditView: hasFieldReqPermission('audit-view'),
+    }),
+    [hasFieldReqPermission],
   )
 
   const [subCategory, setSubCategory] = useState(null)
@@ -185,7 +206,8 @@ const AssetSubCategoryDetailsPage = (props) => {
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="asset-name-link fw-medium text-dark">{value ?? '—'}</span>,
+        underlineOnHover: true,
+        render: (value) => <span className="fw-medium text-dark">{value ?? '—'}</span>,
       },
       { key: 'category_name', label: 'Category' },
       { key: 'sub_category_name', label: 'Sub Category' },
@@ -451,6 +473,10 @@ const AssetSubCategoryDetailsPage = (props) => {
   )
 
   const handleAddRequirementInline = useCallback(async () => {
+    if (!fieldReqCan.create) {
+      showToast('You do not have permission to create field requirements.', 'danger')
+      return
+    }
     console.log('handleAddRequirementInline clicked!')
     console.log('newRequirement:', newRequirement)
 
@@ -490,19 +516,29 @@ const AssetSubCategoryDetailsPage = (props) => {
     } finally {
       setAddingRequirement(false)
     }
-  }, [newRequirement, requirementsList, inheritedRequirements, handleAddFieldRequirement, requirementLevels])
+  }, [newRequirement, requirementsList, inheritedRequirements, handleAddFieldRequirement, requirementLevels, fieldReqCan.create])
 
   const handleUpdateFieldRequirement = useCallback(
     async (requirementId, data) => {
+      if (!fieldReqCan.update) {
+        showToast('You do not have permission to update field requirements.', 'danger')
+        return
+      }
       setSavingRequirementId(requirementId)
-      const updated = await assetSubCategoryApi.updateFieldRequirement(subCategoryId, requirementId, {
-        requirement: data.requirement,
-      })
-      setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? { ...item, ...updated } : item)))
-      setSavingRequirementId(null)
-      return updated
+      try {
+        const updated = await assetSubCategoryApi.updateFieldRequirement(subCategoryId, requirementId, {
+          requirement: data.requirement,
+        })
+        setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? { ...item, ...updated } : item)))
+        showToast('Field requirement updated successfully.', 'success')
+        return updated
+      } catch (err) {
+        showToast(err.message || 'Failed to update field requirement.', 'danger')
+      } finally {
+        setSavingRequirementId(null)
+      }
     },
-    [subCategoryId],
+    [subCategoryId, fieldReqCan.update],
   )
 
   const handleDeleteFieldRequirement = useCallback(
@@ -514,6 +550,10 @@ const AssetSubCategoryDetailsPage = (props) => {
   )
 
   const handleDeleteRequirementInline = useCallback(async () => {
+    if (!fieldReqCan.delete) {
+      showToast('You do not have permission to delete field requirements.', 'danger')
+      return
+    }
     if (!itemToDelete) return
     setDeletingRequirementId(itemToDelete.id)
     try {
@@ -526,36 +566,43 @@ const AssetSubCategoryDetailsPage = (props) => {
     } finally {
       setDeletingRequirementId(null)
     }
-  }, [itemToDelete, handleDeleteFieldRequirement])
+  }, [itemToDelete, handleDeleteFieldRequirement, fieldReqCan.delete])
 
   const confirmDeleteRequirement = useCallback((item) => {
+    if (!fieldReqCan.delete) {
+      showToast('You do not have permission to delete field requirements.', 'danger')
+      return
+    }
     setItemToDelete(item)
     setShowDeleteModal(true)
-  }, [])
+  }, [fieldReqCan.delete])
 
   const handleOpenHistory = useCallback((item) => {
+    if (!fieldReqCan.auditView) {
+      showToast('You do not have permission to view field requirements history.', 'danger')
+      return
+    }
     setHistoryItem(item)
     setShowHistoryModal(true)
-  }, [])
+  }, [fieldReqCan.auditView])
 
   const requirementOptions = useMemo(() => {
     const levels = Object.keys(requirementLevels).length > 0 ? requirementLevels : DEFAULT_LEVELS
     return Object.entries(levels).map(([value, label]) => ({ value, label }))
   }, [requirementLevels])
 
-  if (permissionsLoading || pageLoading) {
+  if (permissionsLoading || pageLoading || fieldReqPermissionsLoading) {
     return (
       <LoadingComponent
         subName="Asset Management"
         title="Asset Sub Category Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading details...'}
+        message={permissionsLoading || fieldReqPermissionsLoading ? 'Checking Permissions...' : 'Loading details...'}
       />
     )
   }
 
   return (
     <PageAccessGuard featureName="asset-sub-category" requiredAction="view">
-      <>
         <PageTitle subName="Asset Management" title="Asset Sub Category Details" />
 
         <Row>
@@ -563,10 +610,10 @@ const AssetSubCategoryDetailsPage = (props) => {
             <Card>
               <CardHeader className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
                 <div className="d-flex align-items-center gap-3 flex-wrap">
-                  <Button variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset-sub-category')}>
-                    <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset-sub-category')}>
+                    <IconifyIcon icon="solar:arrow-left-broken" className="" />
                     Back
-                  </Button>
+                  </AppButton>
                   <div>
                     <h5 className="mb-0">{subCategory?.name || '-'}</h5>
                     <small className="text-muted">Code: {subCategory?.code_prefix || '-'}</small>
@@ -574,24 +621,24 @@ const AssetSubCategoryDetailsPage = (props) => {
                 </div>
                 <div className="d-flex gap-2">
                   {can.update && !editMode && (
-                    <Button variant="warning" onClick={() => setEditMode(true)}>
-                      <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                    <AppButton variant="warning" onClick={() => setEditMode(true)}>
+                      <IconifyIcon icon="solar:pen-2-broken" className="" />
                       Edit Sub Category
-                    </Button>
+                    </AppButton>
                   )}
                   {can.update && editMode && (
                     <>
-                      <Button variant="light" onClick={handleCancelEdit} disabled={savingEdit}>
+                      <AppButton variant="light" onClick={handleCancelEdit} disabled={savingEdit}>
                         Cancel
-                      </Button>
-                      <Button variant="primary" onClick={handleSaveInlineEdit} disabled={savingEdit}>
+                      </AppButton>
+                      <AppButton variant="primary" onClick={handleSaveInlineEdit} disabled={savingEdit}>
                         {savingEdit ? (
-                          <Spinner animation="border" size="sm" className="me-1" />
+                          <Spinner animation="border" size="sm" className="" />
                         ) : (
-                          <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                          <IconifyIcon icon="solar:diskette-broken" className="" />
                         )}
                         Save
-                      </Button>
+                      </AppButton>
                     </>
                   )}
                 </div>
@@ -648,160 +695,169 @@ const AssetSubCategoryDetailsPage = (props) => {
                   </Col>
 
                   <Col lg={editMode ? 12 : 8}>
-                    <div className={`border rounded p-3 d-flex flex-column ${!editMode ? 'h-100' : ''}`}>
-                      <div className="border rounded p-3 mb-3">
-                        <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
-                          <small className="text-muted mb-0">Inherited From Category:</small>
-                          {parentCategoryForRequirements && (
-                            <Button
-                              as="a"
-                              variant="link"
-                              size="sm"
-                              className="p-0 text-decoration-none lh-sm"
-                              href={
-                                parentCategoryForRequirements.id ? `/asset-management/asset-category/${parentCategoryForRequirements.id}` : undefined
-                              }
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={`Open category: ${parentCategoryForRequirements.name}`}>
-                              {parentCategoryForRequirements.name}
-                              <IconifyIcon icon="solar:arrow-right-up-linear" className="ms-1" />
-                            </Button>
+                    {!fieldReqCan.view ? (
+                      <div className="h-100 d-flex align-items-center justify-content-center border rounded p-3 bg-light-subtle">
+                        <div className="text-center py-4">
+                          <IconifyIcon icon="solar:lock-keyhole-broken" className="text-muted mb-2" style={{ fontSize: '2rem' }} />
+                          <p className="text-muted mb-0 fs-14">You do not have permission to view field requirements.</p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className={`border rounded p-3 d-flex flex-column ${!editMode ? 'h-100' : ''}`}>
+                        <div className="border rounded p-3 mb-3">
+                          <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
+                            <small className="text-muted mb-0">Inherited From Category:</small>
+                            {parentCategoryForRequirements && (
+                              <AppButton
+                                as="a"
+                                variant="link"
+                                size="sm"
+                                className="p-0 text-decoration-none lh-sm"
+                                href={
+                                  parentCategoryForRequirements.id ? `/asset-management/asset-category/${parentCategoryForRequirements.id}` : undefined
+                                }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={`Open category: ${parentCategoryForRequirements.name}`}>
+                                {parentCategoryForRequirements.name}
+                                <IconifyIcon icon="solar:arrow-right-up-linear" className="ms-1" />
+                              </AppButton>
+                            )}
+                          </div>
+                          {inheritedRequirements.length === 0 ? (
+                            <span className="text-muted">No inherited requirements available.</span>
+                          ) : (
+                            <Table responsive bordered className="align-middle mb-0">
+                              <thead className="table-light">
+                                <tr>
+                                  <th>Field Name</th>
+                                  <th style={{ width: 220 }}>Requirement</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {inheritedRequirements.map((item) => (
+                                  <tr key={`inherited-${item.id}`}>
+                                    <td>{item.field_name || '-'}</td>
+                                    <td>
+                                      <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                                        {requirementLevels[String(item.requirement).toUpperCase()] || item.requirement || '-'}
+                                      </Badge>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </Table>
                           )}
                         </div>
-                        {inheritedRequirements.length === 0 ? (
-                          <span className="text-muted">No inherited requirements available.</span>
-                        ) : (
+
+                        <div className="border rounded p-3">
+                          <small className="text-muted d-block mb-2">Asset Sub Category Specific Requirements For: {subCategory?.name || '-'}</small>
+
                           <Table responsive bordered className="align-middle mb-0">
                             <thead className="table-light">
                               <tr>
                                 <th>Field Name</th>
-                                <th style={{ width: 220 }}>Requirement</th>
+                                <th style={{ width: 260 }}>Requirement</th>
+                                {(fieldReqCan.update || fieldReqCan.delete || fieldReqCan.auditView) && <th style={{ width: 140, textAlign: 'center' }}>Action</th>}
                               </tr>
                             </thead>
                             <tbody>
-                              {inheritedRequirements.map((item) => (
-                                <tr key={`inherited-${item.id}`}>
-                                  <td>{item.field_name || '-'}</td>
+                              {requirementsList.map((item) => (
+                                <tr key={item.id}>
+                                  <td>{item.field_name || item.field || '-'}</td>
                                   <td>
-                                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                      {requirementLevels[String(item.requirement).toUpperCase()] || item.requirement || '-'}
-                                    </Badge>
+                                    {fieldReqCan.update ? (
+                                      <Form.Select
+                                        value={(item.requirement || 'OPTIONAL').toUpperCase()}
+                                        onChange={(e) => handleUpdateFieldRequirement(item.id, { requirement: e.target.value })}
+                                        disabled={savingRequirementId === item.id || deletingRequirementId === item.id}>
+                                        {requirementOptions.map((option) => (
+                                          <option key={option.value} value={option.value}>
+                                            {option.label}
+                                          </option>
+                                        ))}
+                                      </Form.Select>
+                                    ) : (
+                                      <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                                        {requirementLevels[String(item.requirement).toUpperCase()] || item.requirement || 'OPTIONAL'}
+                                      </Badge>
+                                    )}
                                   </td>
+                                  {(fieldReqCan.update || fieldReqCan.delete || fieldReqCan.auditView) && (
+                                    <td>
+                                      <div className="d-flex align-items-center justify-content-center gap-1">
+                                        {fieldReqCan.auditView && (
+                                          <AppButton
+                                            variant="soft-secondary"
+                                            size="sm"
+                                            onClick={() => handleOpenHistory(item)}
+                                            title="View requirement history">
+                                            <IconifyIcon icon="solar:history-broken" />
+                                          </AppButton>
+                                        )}
+                                        {fieldReqCan.delete && (
+                                          <AppButton
+                                            variant="soft-danger"
+                                            size="sm"
+                                            onClick={() => confirmDeleteRequirement(item)}
+                                            disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
+                                            title="Delete requirement">
+                                            {deletingRequirementId === item.id ? (
+                                              <Spinner animation="border" size="sm" />
+                                            ) : (
+                                              <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                            )}
+                                          </AppButton>
+                                        )}
+                                      </div>
+                                    </td>
+                                  )}
                                 </tr>
                               ))}
-                            </tbody>
-                          </Table>
-                        )}
-                      </div>
 
-                      <div className="border rounded p-3">
-                        <small className="text-muted d-block mb-2">Asset Sub Category Specific Requirements For: {subCategory?.name || '-'}</small>
-
-                        <Table responsive bordered className="align-middle mb-0">
-                          <thead className="table-light">
-                            <tr>
-                              <th>Field Name</th>
-                              <th style={{ width: 260 }}>Requirement</th>
-                              {(can.update || can.auditView) && <th style={{ width: 140, textAlign: 'center' }}>Action</th>}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {requirementsList.map((item) => (
-                              <tr key={item.id}>
-                                <td>{item.field_name || item.field || '-'}</td>
-                                <td>
-                                  {can.update ? (
+                              {fieldReqCan.create && (
+                                <tr>
+                                  <td>
+                                    <UniversalSearchableDropdown
+                                      options={filteredRequirementFields}
+                                      value={newRequirement.field_name}
+                                      onChange={(e) => setNewRequirement((prev) => ({ ...prev, field_name: e.target.value }))}
+                                      placeholder="Select field..."
+                                      showIcon={false}
+                                      compact
+                                    />
+                                  </td>
+                                  <td>
                                     <Form.Select
-                                      value={(item.requirement || 'OPTIONAL').toUpperCase()}
-                                      onChange={(e) => handleUpdateFieldRequirement(item.id, { requirement: e.target.value })}
-                                      disabled={savingRequirementId === item.id || deletingRequirementId === item.id}>
+                                      value={newRequirement.requirement}
+                                      onChange={(e) => setNewRequirement((prev) => ({ ...prev, requirement: e.target.value }))}
+                                      disabled={addingRequirement}>
                                       {requirementOptions.map((option) => (
                                         <option key={option.value} value={option.value}>
                                           {option.label}
                                         </option>
                                       ))}
                                     </Form.Select>
-                                  ) : (
-                                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                      {requirementLevels[String(item.requirement).toUpperCase()] || item.requirement || 'OPTIONAL'}
-                                    </Badge>
-                                  )}
-                                </td>
-                                {(can.update || can.auditView) && (
+                                  </td>
                                   <td>
-                                    <div className="d-flex align-items-center justify-content-center gap-1">
-                                      {can.auditView && (
-                                        <Button
-                                          variant="soft-secondary"
-                                          size="sm"
-                                          onClick={() => handleOpenHistory(item)}
-                                          title="View requirement history">
-                                          <IconifyIcon icon="solar:history-broken" />
-                                        </Button>
-                                      )}
-                                      {can.update && (
-                                        <Button
-                                          variant="soft-danger"
-                                          size="sm"
-                                          onClick={() => confirmDeleteRequirement(item)}
-                                          disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
-                                          title="Delete requirement">
-                                          {deletingRequirementId === item.id ? (
-                                            <Spinner animation="border" size="sm" />
-                                          ) : (
-                                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                          )}
-                                        </Button>
-                                      )}
+                                    <div className="d-flex align-items-center justify-content-center">
+                                      <AppButton
+                                        variant="soft-primary"
+                                        size="sm"
+                                        className="w-100"
+                                        onClick={handleAddRequirementInline}
+                                        disabled={addingRequirement || !newRequirement.field_name || deletingRequirementId !== null}>
+                                        {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                                      </AppButton>
                                     </div>
                                   </td>
-                                )}
-                              </tr>
-                            ))}
-
-                            {can.update && (
-                              <tr>
-                                <td>
-                                  <UniversalSearchableDropdown
-                                    options={filteredRequirementFields}
-                                    value={newRequirement.field_name}
-                                    onChange={(e) => setNewRequirement((prev) => ({ ...prev, field_name: e.target.value }))}
-                                    placeholder="Select field..."
-                                    showIcon={false}
-                                    compact
-                                  />
-                                </td>
-                                <td>
-                                  <Form.Select
-                                    value={newRequirement.requirement}
-                                    onChange={(e) => setNewRequirement((prev) => ({ ...prev, requirement: e.target.value }))}
-                                    disabled={addingRequirement}>
-                                    {requirementOptions.map((option) => (
-                                      <option key={option.value} value={option.value}>
-                                        {option.label}
-                                      </option>
-                                    ))}
-                                  </Form.Select>
-                                </td>
-                                <td>
-                                  <div className="d-flex align-items-center justify-content-center">
-                                    <Button
-                                      variant="soft-primary"
-                                      size="sm"
-                                      className="w-100"
-                                      onClick={handleAddRequirementInline}
-                                      disabled={addingRequirement || !newRequirement.field_name || deletingRequirementId !== null}>
-                                      {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                                    </Button>
-                                  </div>
-                                </td>
-                              </tr>
-                            )}
-                          </tbody>
-                        </Table>
+                                </tr>
+                              )}
+                            </tbody>
+                          </Table>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </Col>
                 </Row>
               </CardBody>
@@ -882,16 +938,7 @@ const AssetSubCategoryDetailsPage = (props) => {
           }}
           modelName="Asset Sub Category Field Requirement"
         />
-
-        <style jsx global>{`
-          .asset-list-row:hover .asset-name-link {
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 2px;
-          }
-        `}</style>
-      </>
-    </PageAccessGuard>
+      </PageAccessGuard>
   )
 }
 

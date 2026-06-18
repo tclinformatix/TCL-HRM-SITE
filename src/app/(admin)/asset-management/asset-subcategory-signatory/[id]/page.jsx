@@ -2,14 +2,16 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import EmployeeCheckbox from '@/components/EmployeeCheckbox'
+import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
@@ -17,7 +19,6 @@ import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatory
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useTimedState from '@/hooks/useTimedState'
-import { usePathname } from 'next/navigation'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -46,7 +47,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const recordHistory = useModal()
   const recordId = params?.id
   const patchUrl = useUrlFilter()
-  const pathname = usePathname()
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-subcategory-signatory', ['view', 'update', 'audit-view'])
 
@@ -62,7 +62,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
-  const [editError, setEditError] = useTimedState('')
   const [editForm, setEditForm] = useState({ level_number: '', name: '', signatory_employee_ids: [] })
   const [employeeOptions, setEmployeeOptions] = useState([])
   const [loadingChoices, setLoadingChoices] = useState(false)
@@ -182,16 +181,20 @@ const AssetSubCategorySignatoryDetailsPage = () => {
 
   const signatories = useMemo(() => getSignatories(detail), [detail])
 
-  const filteredEmployees = useMemo(
-    () =>
-      employeeOptions.filter((employee) => {
-        const empId = String(employee.employee_id)
+  const formattedEmployees = useMemo(() => {
+    return employeeOptions
+      .filter((emp) => {
+        const empId = String(emp.employee_id)
         const isExcluded = excludedEmployeeIds.has(empId)
         const isCurrentlySelected = editForm.signatory_employee_ids.includes(empId)
         return !isExcluded || isCurrentlySelected
-      }),
-    [employeeOptions, excludedEmployeeIds, editForm.signatory_employee_ids],
-  )
+      })
+      .map((emp) => ({
+        id: String(emp.employee_id),
+        name: emp.employee_full_name,
+        subtitle: emp.employee_designation?.title || '',
+      }))
+  }, [employeeOptions, excludedEmployeeIds, editForm.signatory_employee_ids])
 
   const toggleEmployee = useCallback((employeeId) => {
     setEditForm((prev) => ({
@@ -200,15 +203,23 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     }))
   }, [])
 
+  const handleSelectAll = useCallback((ids, select) => {
+    if (select) {
+      const newSelection = Array.from(new Set([...editForm.signatory_employee_ids, ...ids]))
+      setEditForm((prev) => ({ ...prev, signatory_employee_ids: newSelection }))
+    } else {
+      const newSelection = editForm.signatory_employee_ids.filter((id) => !ids.includes(id))
+      setEditForm((prev) => ({ ...prev, signatory_employee_ids: newSelection }))
+    }
+  }, [editForm.signatory_employee_ids])
+
   const handleStartEdit = useCallback(() => {
-    setEditError('')
     setEditForm(buildEditForm(detail))
     setEditMode(true)
   }, [buildEditForm, detail])
 
   const handleCancelEdit = useCallback(() => {
     setEditMode(false)
-    setEditError('')
     setEditForm(buildEditForm(detail))
   }, [buildEditForm, detail])
 
@@ -219,17 +230,17 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     const levelNumber = Number(editForm.level_number)
 
     if (!name) {
-      setEditError('Layer name is required.')
+      showToast('Layer name is required.', 'danger')
       return
     }
 
     if (!Number.isFinite(levelNumber) || levelNumber < 1) {
-      setEditError('Level number is required.')
+      showToast('Level number is required.', 'danger')
       return
     }
 
     if (!Array.isArray(editForm.signatory_employee_ids) || editForm.signatory_employee_ids.length === 0) {
-      setEditError('Please select at least one signatory employee.')
+      showToast('Please select at least one signatory employee.', 'danger')
       return
     }
 
@@ -245,7 +256,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     }
 
     setSavingEdit(true)
-    setEditError('')
     try {
       const updated = await assetSubCategorySignatoryApi.update(recordId, payload)
       if (updated) {
@@ -257,7 +267,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
       setEditMode(false)
       showToast('Signatory layer updated successfully.', 'success')
     } catch (err) {
-      setEditError(err.message || 'Failed to update signatory layer.')
+      showToast(err.message || 'Failed to update signatory layer.', 'danger')
     } finally {
       setSavingEdit(false)
     }
@@ -287,41 +297,40 @@ const AssetSubCategorySignatoryDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <div className="d-flex align-items-center gap-2">
-                <Button variant="outline-secondary" size="sm" onClick={handleBack}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                <AppButton variant="outline-secondary" size="sm" onClick={handleBack}>
+                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
                   Back
-                </Button>
+                </AppButton>
                 <h5 className="mb-0">{toText(detail?.name)}</h5>
               </div>
 
               <div className="d-flex align-items-center gap-2">
                 {can.update && !editMode && (
-                  <Button variant="warning" size="sm" onClick={handleStartEdit}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                  <AppButton variant="warning" size="sm" onClick={handleStartEdit}>
+                    <IconifyIcon icon="solar:pen-2-broken" className="" />
                     Edit Layer
-                  </Button>
+                  </AppButton>
                 )}
                 {can.update && editMode && (
                   <>
-                    <Button variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
+                    <AppButton variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
                       Cancel
-                    </Button>
-                    <Button variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
+                    </AppButton>
+                    <AppButton variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
                       {savingEdit ? (
-                        <Spinner animation="border" size="sm" className="me-1" />
+                        <Spinner animation="border" size="sm" className="" />
                       ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                        <IconifyIcon icon="solar:diskette-broken" className="" />
                       )}
                       Save
-                    </Button>
+                    </AppButton>
                   </>
                 )}
-                {can.auditView && (
-                  <Button variant="soft-secondary" size="sm" onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    History
-                  </Button>
-                )}
+                <ModelHistoryButton
+                  show={can.auditView}
+                  size="sm"
+                  onClick={recordHistory.show}
+                />
               </div>
             </div>
           </Col>
@@ -333,13 +342,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
               <CardBody>
                 {editMode && (
                   <>
-                    {editError && (
-                      <Alert variant="danger" dismissible onClose={() => setEditError('')} className="mb-3">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                        {editError}
-                      </Alert>
-                    )}
-
                     <Row className="g-3 mb-4">
                       <Col md={3}>
                         <Form.Group>
@@ -380,61 +382,24 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                       </Col>
                       <Col md={12}>
                         <Form.Group>
-                          <Form.Label>
-                            Signatory Employees <span className="text-danger">*</span>
-                          </Form.Label>
                           {loadingChoices ? (
-                            <Alert variant="light" className="mb-0">
+                            <div className="alert alert-light mb-0">
                               <Spinner animation="border" size="sm" className="me-2" />
                               Loading employees...
-                            </Alert>
-                          ) : (
-                            <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                              {filteredEmployees.length > 0 ? (
-                                <>
-                                  {editForm.signatory_employee_ids.length > 0 && (
-                                    <>
-                                      <div className="text-muted small px-1 mb-2 fw-semibold">
-                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
-                                        Selected ({editForm.signatory_employee_ids.length})
-                                      </div>
-                                      {filteredEmployees
-                                        .filter((e) => editForm.signatory_employee_ids.includes(String(e.employee_id)))
-                                        .map((emp) => (
-                                          <EmployeeCheckbox
-                                            key={emp.employee_id}
-                                            emp={emp}
-                                            checked={true}
-                                            onToggle={toggleEmployee}
-                                            disabled={savingEdit}
-                                          />
-                                        ))}
-                                      <hr className="my-2" />
-                                    </>
-                                  )}
-                                  <div className="text-muted small px-1 mb-2 fw-semibold">
-                                    {editForm.signatory_employee_ids.length > 0 ? 'Others' : 'Available Employees'}
-                                  </div>
-                                  {filteredEmployees
-                                    .filter((e) => !editForm.signatory_employee_ids.includes(String(e.employee_id)))
-                                    .map((emp) => (
-                                      <EmployeeCheckbox
-                                        key={emp.employee_id}
-                                        emp={emp}
-                                        checked={false}
-                                        onToggle={toggleEmployee}
-                                        disabled={savingEdit}
-                                      />
-                                    ))}
-                                </>
-                              ) : (
-                                <div className="text-muted text-center py-4">No employees available</div>
-                              )}
                             </div>
+                          ) : (
+                            <SearchableCheckboxList
+                              label="Signatory Employees"
+                              required
+                              items={formattedEmployees}
+                              selectedIds={editForm.signatory_employee_ids}
+                              onToggle={toggleEmployee}
+                              onSelectAll={handleSelectAll}
+                              placeholder="Search employee by name, ID, or designation..."
+                              disabled={savingEdit}
+                              maxHeight="320px"
+                            />
                           )}
-                          <Form.Text className="text-muted">
-                            Selected: {editForm.signatory_employee_ids.length} employee{editForm.signatory_employee_ids.length !== 1 ? 's' : ''}
-                          </Form.Text>
                         </Form.Group>
                       </Col>
                     </Row>
@@ -478,10 +443,10 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                 </div>
 
                 {signatories.length === 0 ? (
-                  <Alert variant="light" className="mb-0">
+                  <div className="alert alert-light mb-0">
                     <IconifyIcon icon="solar:inbox-broken" className="me-2" />
                     No signatories found for this layer.
-                  </Alert>
+                  </div>
                 ) : (
                   <div className="table-responsive">
                     <Table hover className="mb-0 align-middle">

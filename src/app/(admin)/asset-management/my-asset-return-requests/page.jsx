@@ -107,22 +107,23 @@ const MyAssetReturnRequestsPage = () => {
   )
 
   const loadOptions = useCallback(
-    async (companyId, categoryId = null) => {
+    async (companyId, categoryId = null, subCategoryId = null) => {
       if (!companyId) {
         setCategoryOptions([])
         setSubCategoryOptions([])
         setStatusFilterOptions([])
+        setAssignmentOptions([])
         return
       }
 
       try {
-        const utils = await assetReturnRequestApi.getUtils(companyId, categoryId)
+        const utils = await assetReturnRequestApi.getUtils(companyId, categoryId, subCategoryId)
         if (!categoryId) {
           setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories : [])
           setStatusFilterOptions(toStatusOptionsFromUtils(utils))
         }
         setSubCategoryOptions(Array.isArray(utils?.sub_categories) ? utils.sub_categories : [])
-        setAssignmentOptions(Array.isArray(utils?.assignments) ? utils.assignments : [])
+        setAssignmentOptions(subCategoryId && Array.isArray(utils?.assignments) ? utils.assignments : [])
       } catch (err) {
         showToast(err.message || 'Failed to load options.', 'danger')
       }
@@ -147,6 +148,7 @@ const MyAssetReturnRequestsPage = () => {
         if (companyList.length > 0) {
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           const urlCategoryId = searchParams.get('category_id')
+          const urlSubCategoryId = searchParams.get('sub_category_id')
           let targetCompanyId = urlCompanyId
           
           if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
@@ -154,7 +156,7 @@ const MyAssetReturnRequestsPage = () => {
           }
 
           setCompany(targetCompanyId)
-          await loadOptions(targetCompanyId, urlCategoryId)
+          await loadOptions(targetCompanyId, urlCategoryId, urlSubCategoryId)
 
           if (!urlCompanyId) {
             patchUrl('company', targetCompanyId)
@@ -213,10 +215,13 @@ const MyAssetReturnRequestsPage = () => {
     if (key === 'category_id') {
       patchUrl({ category_id: value, page: '1' }, ['sub_category_id', 'assignment_id'])
       await loadOptions(company, value)
+    } else if (key === 'sub_category_id') {
+      patchUrl({ sub_category_id: value, page: '1' }, ['assignment_id'])
+      await loadOptions(company, categoryId, value)
     } else {
       patchUrl({ [key]: value, page: '1' })
     }
-  }, [patchUrl, company, loadOptions])
+  }, [patchUrl, company, categoryId, loadOptions])
 
   const handleResetFilter = useCallback(async () => {
     setSearchText('')
@@ -237,7 +242,6 @@ const MyAssetReturnRequestsPage = () => {
   // ── Modals ────────────────────────────────────────────────────────────────
   const [selectedRequest, setSelectedRequest] = useState(null)
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useTimedState('')
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useTimedState('')
 
@@ -248,7 +252,6 @@ const MyAssetReturnRequestsPage = () => {
 
   const handleSave = async (data) => {
     setSubmitting(true)
-    setModalError('')
     try {
       const response = await assetReturnRequestApi.create(data)
       showToast('Asset return request created successfully.', 'success')
@@ -260,7 +263,7 @@ const MyAssetReturnRequestsPage = () => {
         fetchRequests(company, page, pageSize, activeFilters)
       }
     } catch (err) {
-      setModalError(err.message || 'Failed to create asset return request.')
+      showToast(err.message || 'Failed to create asset return request.', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -304,7 +307,6 @@ const MyAssetReturnRequestsPage = () => {
 
   return (
     <PageAccessGuard featureName="my-asset-return-requests" requiredAction="view">
-      <>
         <PageTitle subName="Asset Management" title="My Asset Return Requests" />
         <Row>
           <Col xl={12}>
@@ -356,7 +358,6 @@ const MyAssetReturnRequestsPage = () => {
           company={company}
           categoryOptions={filterCategoryOptions}
           submitting={submitting}
-          error={modalError}
         />
 
         <DeleteConfirmModal
@@ -388,16 +389,7 @@ const MyAssetReturnRequestsPage = () => {
           fetchData={() => assetReturnRequestApi.getHistory(selectedRequest?.pk)}
           modelName={`Asset Return Request #${selectedRequest?.pk}`}
         />
-
-        <style jsx global>{`
-          .entity-list-row:hover .entity-name-link {
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 2px;
-          }
-        `}</style>
-      </>
-    </PageAccessGuard>
+      </PageAccessGuard>
   )
 }
 

@@ -1,12 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Badge, Button, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap';
+import { Badge, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useModal }    from '@/hooks/useModalView';
-import { projectApi }  from '@/utils/projectManagementApi';
+import { projectApi }  from '../../../project/utils/projectApi';
 import ProjectModal from '../../../project/components/ProjectModal';
 import formatDateText from '@/utils/formatDateText';
+
+import { formatAmount } from '@/utils/numberFormatter';
 
 const Field = ({ label, children, md = 3 }) => (
     <Col md={md} xs={6}>
@@ -56,9 +59,9 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
                 <CardHeader className="py-2 border-bottom">
                     <div className="d-flex align-items-center justify-content-between">
                         <div className="d-flex align-items-center gap-4">
-                            <Button variant="outline-secondary" size="sm" onClick={() => router.back()}>
-                                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
-                            </Button>
+                            <AppButton variant="outline-secondary" size="sm" onClick={() => router.back()}>
+                                <IconifyIcon icon="solar:arrow-left-broken" className="" /> Back
+                            </AppButton>
                             <span className="fw-semibold d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:buildings-2-broken" className="fs-18" />
                                 Project Information
@@ -66,10 +69,10 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
                         </div>
 
                         {canUpdate && (
-                            <Button variant="soft-warning" size="sm"
+                            <AppButton variant="soft-warning" size="sm"
                                 onClick={() => { setModalError(''); projectModal.show(); }}>
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" /> Edit
-                            </Button>
+                                <IconifyIcon icon="solar:pen-2-broken" className="" /> Edit
+                            </AppButton>
                         )}
                     </div>
                 </CardHeader>
@@ -84,9 +87,15 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
                         <Field label="Short Name"    md={3}>{data.short_name}</Field>
                         <Field label="Project Type"  md={3}>{data.project_type?.type_name}</Field>
                         <Field label="Company"       md={3}>{data.project_type?.company?.company_name}</Field>
-                        <Field label="Location"      md={3}>{data.project_location}</Field>
-                        <Field label="Manager"       md={3}>{data.manager}</Field>
-                        <Field label="Project Value" md={3}>{data.project_value}</Field>
+                        <Field label="Location"      md={3}>
+                            {data.project_location?.location_name ?? (typeof data.project_location === 'string' ? data.project_location : null)}
+                        </Field>
+                        <Field label="Manager"       md={3}>
+                            {data.manager?.employee_full_name 
+                                ? `${data.manager.employee_full_name}${data.manager.employee_id ? ` (${data.manager.employee_id})` : ''}` 
+                                : (typeof data.manager === 'string' ? data.manager : null)}
+                        </Field>
+                        <Field label="Project Value" md={3}>{data.project_value ? formatAmount(data.project_value) : null}</Field>
                         <Field label="Created"       md={3}>{formatDateText(data.created_at)}</Field>
                         <Field label="Last Updated"  md={3}>{formatDateText(data.updated_at)}</Field>
                     </Row>
@@ -96,10 +105,7 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
             <ProjectModal
                 show={projectModal.open}
                 mode="edit"
-                project={{
-                    project_type_name: data?.project_type?.type_name || "",
-                    project_name: data?.project_name || "",
-                }}
+                project={data}
                 onHide={() => { projectModal.hide(); setModalError(''); }}
                 onSave={handleSave}
                 submitting={submitting}

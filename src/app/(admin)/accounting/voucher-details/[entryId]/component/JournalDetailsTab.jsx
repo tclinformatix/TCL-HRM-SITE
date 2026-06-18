@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Table, Form, InputGroup, Spinner } from 'react-bootstrap'
+import { Row, Col, Card, CardBody, CardHeader, Badge, Table, Form, InputGroup, Spinner, Modal, Alert } from 'react-bootstrap'
+import Button from '@/components/AppButton'
+import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { journalEntryApi, journalLineApi } from '../../../voucher-management/utils/journalApi'
+import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi'
 import LoadingComponent from '@/components/LoadingComponent'
-import { fmt, toOpt } from '../../../voucher-management/utils/helper'
+import { fmt } from '../../../voucher-management/utils/helper'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import WorkflowActionPanel from '@/components/signatory/WorkflowActionPanel'
 import EntryInfoSection from './EntryInfoSection'
@@ -16,8 +18,6 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const EMPTY_LINE = { account: '', cost_center: '', description: '', debit: '0.00', credit: '0.00' }
 
-const COMMENT_REQUIRED = new Set(['reject', 'overrideReject'])
-
 const ENTRY_ACTIONS = {
   submit: { icon: 'solar:check-circle-broken', actionName: 'Submit', variant: 'success', label: 'posted' },
   resubmit: { icon: 'solar:restart-circle-broken', actionName: 'Resubmit', variant: 'primary', label: 'resubmitted' },
@@ -25,7 +25,7 @@ const ENTRY_ACTIONS = {
 }
 
 const BASE_TABLE_COLS = [
-  //["#","center"],
+  ['#', 'center'],
   ['Account', 'start'],
   ['Cost Center', 'start'],
   ['Description', 'start'],
@@ -38,8 +38,6 @@ const BASE_TABLE_COLS = [
 const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, showAlert }) => {
   // ── Data ───────────────────────────────────────────────────────────────
   const [entry, setEntry] = useState(null)
-  const [accountOptions, setAccountOptions] = useState([])
-  const [costCenterOptions, setCostCenterOptions] = useState([])
   const [resubmitable, setResubmitable] = useState(false)
 
   // ── Line editing ───────────────────────────────────────────────────────
@@ -50,7 +48,15 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   const [lineSearch, setLineSearch] = useState('')
 
   // ── Loading ────────────────────────────────────────────────────────────
-  const [loading, setLoading] = useState({ entry: false, utils: false, action: false, adding: false, export: false })
+  const [loading, setLoading] = useState({
+    entry: false,
+    utils: false,
+    action: false,
+    adding: false,
+    export: false,
+    downloadTemplate: false,
+    bulkUpload: false,
+  })
   const [lineOp, setLineOp] = useState({ saving: null, deleting: null })
 
   // ── Modal state ────────────────────────────────────────────────────────
@@ -58,6 +64,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   const [lineToDelete, setLineToDelete] = useState(null)
   const [modalError, setModalError] = useState('')
   const [reversalReason, setReversalReason] = useState('')
+
+  // ── Bulk Upload States ─────────────────────────────────────────────────
+  const [showBulkModal, setShowBulkModal] = useState(false)
+  const [bulkFile, setBulkFile] = useState(null)
+  const [bulkError, setBulkError] = useState('')
 
   // ── Helpers ────────────────────────────────────────────────────────────
   const setLoad = (key, val) => setLoading((p) => ({ ...p, [key]: val }))
@@ -67,26 +78,69 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   }
 
   const refreshLines = useCallback(async () => {
-    const data = await journalLineApi.get(entryId)
+    const data = await voucherLineApi.get(entryId)
     if (data?.journal_lines) setEntry((prev) => ({ ...prev, lines: data.journal_lines }))
   }, [entryId])
+
+  const handleDownloadTemplate = async () => {
+    if (!entryId) return
+    setLoad('downloadTemplate', true)
+    try {
+      const blob = await voucherLineApi.downloadTemplate(entryId)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.style.display = 'none'
+      a.href = url
+      a.download = `journal_line_template_${entryId}.xlsx`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      showAlert('Template downloaded successfully', 'success')
+    } catch (err) {
+      showAlert(err.message || 'Failed to download template', 'danger')
+    } finally {
+      setLoad('downloadTemplate', false)
+    }
+  }
+
+  const handleBulkUpload = async (e) => {
+    e.preventDefault()
+    if (!bulkFile) {
+      showAlert('Please select a file first', 'warning')
+      return
+    }
+
+    setLoad('bulkUpload', true)
+    setBulkError('')
+    try {
+      const formData = new FormData()
+      formData.append('journal_entry_id', entryId)
+      formData.append('file', bulkFile)
+
+      await voucherLineApi.bulkUpload(formData)
+
+      showAlert('Voucher lines uploaded successfully', 'success')
+      setBulkFile(null)
+      setShowBulkModal(false)
+      await loadEntry()
+      await refreshLines()
+    } catch (err) {
+      setBulkError(err.message || 'Failed to upload voucher lines')
+      showAlert(err.message || 'Failed to upload voucher lines', 'danger')
+    } finally {
+      setLoad('bulkUpload', false)
+    }
+  }
 
   // ── Fetchers ───────────────────────────────────────────────────────────
 
   const loadEntry = useCallback(async () => {
     setLoad('entry', true)
     try {
-      const data = await journalEntryApi.get(entryId)
+      const data = await voucherApi.get(entryId)
       setEntry(data)
-
-      // Resubmit capability is optional for this screen; if the user lacks
-      // resubmit permission, keep view access and just hide the action.
-      try {
-        const resubRes = await journalEntryApi.canResubmitted(entryId)
-        setResubmitable(Boolean(resubRes?.can_resubmit))
-      } catch {
-        setResubmitable(false)
-      }
+      setResubmitable(Boolean(data?.can_resubmit))
     } catch (err) {
       showAlert(err.message || 'Failed to load entry', 'danger')
     } finally {
@@ -94,38 +148,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     }
   }, [entryId, showAlert])
 
-  const loadUtils = useCallback(async () => {
-    if (!compId) return
-    setLoad('utils', true)
-    try {
-      const data = await journalLineApi.getUtils(compId)
-      if (data?.accounts)
-        setAccountOptions(
-          toOpt(
-            data.accounts,
-            (a) => a.id,
-            (a) => a.name,
-          ),
-        )
-      if (data?.cost_centers)
-        setCostCenterOptions(
-          toOpt(
-            data.cost_centers,
-            (c) => c.id,
-            (c) => c.cost_center_name,
-          ),
-        )
-    } catch (err) {
-      showAlert(err.message || 'Failed to load dropdowns', 'danger')
-    } finally {
-      setLoad('utils', false)
-    }
-  }, [compId, showAlert])
+
 
   useEffect(() => {
     loadEntry()
-    loadUtils()
-  }, [loadEntry, loadUtils])
+  }, [loadEntry])
 
   // ── Line CRUD ──────────────────────────────────────────────────────────
 
@@ -157,7 +184,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
 
     setLoad('adding', true)
     try {
-      await journalLineApi.create({
+      await voucherLineApi.create({
         entry_id: entryId,
         account_id: newLine.account,
         cost_center_id: newLine.cost_center,
@@ -188,7 +215,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     }
     setLineOp((p) => ({ ...p, saving: line.id }))
     try {
-      await journalLineApi.update(line.id, {
+      await voucherLineApi.update(line.id, {
         account_id: d.account,
         cost_center_id: d.cost_center,
         description: d.description || '',
@@ -213,7 +240,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
 
     setLineOp((p) => ({ ...p, deleting: lineToDelete.id }))
     try {
-      await journalLineApi.delete(lineToDelete.id)
+      await voucherLineApi.delete(lineToDelete.id)
       showAlert('Line deleted successfully', 'success')
       cancelEdit()
       await refreshLines()
@@ -248,9 +275,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
       }
 
       const apiMap = {
-        submit: () => journalEntryApi.submitJournal(entry.id),
-        resubmit: () => journalEntryApi.resubmit(entry.id),
-        reverse: () => journalEntryApi.reverse(entry.id, { reversal_date: new Date().toLocaleDateString('en-CA'), reason: reversalReason }),
+        submit: () => voucherApi.submitJournal(entry.id),
+        resubmit: () => voucherApi.resubmit(entry.id),
+        reverse: () => voucherApi.reverse(entry.id, { reversal_date: new Date().toLocaleDateString('en-CA'), reason: reversalReason }),
       }
 
       setLoad('action', true)
@@ -273,7 +300,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     if (!entry?.id) return
     try {
       setLoad('export', true)
-      const blob = await journalEntryApi.getExport(entry.id)
+      const blob = await voucherApi.getExport(entry.id)
       const url = window.URL.createObjectURL(blob)
       window.open(url, '_blank')
       showAlert('Voucher report opened in a new tab', 'success')
@@ -333,12 +360,40 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     <>
       <div className="p-3">
         {/* ── Page Header ────────────────────────────────────────── */}
-        <section className="d-flex align-items-center justify-content-between">
-          <div className="d-flex align-items-center gap-3 mb-3">
-            <Button variant="outline-secondary" size="sm" onClick={onBack}>
-              <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
-            </Button>
+        <section className="d-flex align-items-center justify-content-between mb-3">
+          <div className="d-flex align-items-center gap-3">
+            <BackButton onClick={onBack} />
             <h5 className="mb-0 fw-bold">Voucher No: {docNo}</h5>
+          </div>
+          <div className="d-flex align-items-center gap-2">
+            <WorkflowActionPanel
+              status={entry.status}
+              resubmitable={resubmitable}
+              uiPermissions={uiPermissions}
+              onAction={(action) => setActiveModal(action)}
+              disableSubmit={!isBalanced || editingEntry}
+              loadingAction={loading.action}
+            >
+              {uiPermissions.canExport && (
+                <Button variant="info" onClick={handleExport} disabled={!entry || loading.export}>
+                  {loading.export ? (
+                    <span>
+                      <Spinner size="sm" /> Exporting
+                    </span>
+                  ) : (
+                    <span>
+                      <IconifyIcon icon="solar:download-broken" /> Export
+                    </span>
+                  )}
+                </Button>
+              )}
+
+              {(entry.status === 'POSTED' || entry.status === 'Approved' || entry.status === 'APPROVED') && uiPermissions.canOverride && (
+                <Button variant="info" disabled={loading.action} onClick={() => setActiveModal('reverse')}>
+                  <IconifyIcon icon="solar:restart-broken" className="" /> Reverse
+                </Button>
+              )}
+            </WorkflowActionPanel>
           </div>
         </section>
 
@@ -353,6 +408,34 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
               showAlert={showAlert}
             />
           </Col>
+
+          {uiPermissions.canBulkUpload && isDraft && (
+            <Col xs={12} className="d-flex justify-content-end gap-2 mb-n1">
+              <Button
+                variant="soft-secondary"
+                size="sm"
+                onClick={handleDownloadTemplate}
+                disabled={loading.downloadTemplate}
+                className="d-inline-flex align-items-center gap-1"
+              >
+                {loading.downloadTemplate ? (
+                  <Spinner size="sm" />
+                ) : (
+                  <IconifyIcon icon="solar:download-broken" className="fs-16" />
+                )}
+                Download Template
+              </Button>
+              <Button
+                variant="soft-primary"
+                size="sm"
+                onClick={() => setShowBulkModal(true)}
+                className="d-inline-flex align-items-center gap-1"
+              >
+                <IconifyIcon icon="solar:upload-broken" className="fs-16" />
+                Bulk Upload
+              </Button>
+            </Col>
+          )}
 
           {/* ── Voucher Lines ──────────────────────────────────── */}
           <Col xs={12}>
@@ -397,18 +480,20 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredLines.map((line) =>
+                      {filteredLines.map((line, index) =>
                         editingLineId === line.id && canEditLines ? (
                           <LineRow
                             key={line.id}
                             mode="edit"
+                            line={line}
+                            compId={compId}
+                            coaEntityId={entry?.coa_entity_id ?? null}
                             formData={editingData}
                             onChange={(f, v) => setEditingData((p) => ({ ...p, [f]: v }))}
                             onSubmit={() => handleSaveLine(line)}
                             onCancel={cancelEdit}
-                            accountOptions={accountOptions}
-                            costCenterOptions={costCenterOptions}
                             actionLoading={lineOp.saving === line.id}
+                            serialNo={index + 1}
                           />
                         ) : (
                           <LineRow
@@ -427,6 +512,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                             showActionCell={canShowLineActions}
                             isSaving={lineOp.saving === line.id}
                             isDeleting={lineOp.deleting === line.id}
+                            serialNo={index + 1}
                           />
                         ),
                       )}
@@ -434,17 +520,18 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                       {canCreateLines && (
                         <LineRow
                           mode="new"
+                          compId={compId}
+                          coaEntityId={entry?.coa_entity_id ?? null}
                           formData={newLine}
                           onChange={(f, v) => setNewLine((p) => ({ ...p, [f]: v }))}
                           onSubmit={handleAddLine}
-                          accountOptions={accountOptions}
-                          costCenterOptions={costCenterOptions}
                           actionLoading={loading.adding}
+                          serialNo={filteredLines.length + 1}
                         />
                       )}
 
                       <tr className="table-light fw-bold">
-                        <td colSpan={3} className="text-end pe-3 text-muted small">
+                        <td colSpan={4} className="text-end pe-3 text-muted small">
                           Totals
                         </td>
                         <td className="text-end text-success">{fmt(totals.debit)}</td>
@@ -458,40 +545,12 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
             </Card>
           </Col>
 
-          {/* ── Action Buttons ─────────────────────────────────── */}
-          <Col xs={12} className="d-flex align-items-center justify-content-between">
-            {entry.signatory_details?.['1'] && <h4 className="fw-bold px-1">Voucher Posting Signatory Layer</h4>}
-            <div className="d-flex flex-column align-items-end gap-1 ms-auto">
-              <WorkflowActionPanel
-                status={entry.status}
-                resubmitable={resubmitable}
-                uiPermissions={uiPermissions}
-                onAction={(action) => setActiveModal(action)}
-                disableSubmit={!isBalanced || editingEntry}
-                loadingAction={loading.action}
-              >
-                {uiPermissions.canExport && (
-                  <Button variant="info" onClick={handleExport} disabled={!entry || loading.export}>
-                    {loading.export ? (
-                      <span>
-                        <Spinner size="sm" /> Exporting
-                      </span>
-                    ) : (
-                      <span>
-                        <IconifyIcon icon="solar:download-broken" /> Export
-                      </span>
-                    )}
-                  </Button>
-                )}
-
-                {(entry.status === 'POSTED' || entry.status === 'Approved' || entry.status === 'APPROVED') && uiPermissions.canOverride && (
-                  <Button variant="info" disabled={loading.action} onClick={() => setActiveModal('reverse')}>
-                    <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reverse
-                  </Button>
-                )}
-              </WorkflowActionPanel>
-            </div>
-          </Col>
+          {/* ── Signatory Section Header ───────────────────────── */}
+          {entry.signatory_details?.['1'] && (
+            <Col xs={12}>
+              <h4 className="fw-bold px-1">Voucher Posting Signatory Layer</h4>
+            </Col>
+          )}
 
           {/* Signatories full row */}
           <Col xs={12}>
@@ -566,6 +625,100 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
           submitting={lineOp.deleting === lineToDelete?.id}
         />
       )}
+
+      {/* ── Bulk Upload Modal ────────────────────────────────────── */}
+      <Modal
+        show={showBulkModal}
+        onHide={() => {
+          if (!loading.bulkUpload) {
+            setShowBulkModal(false)
+            setBulkFile(null)
+            setBulkError('')
+          }
+        }}
+        centered
+        backdrop="static"
+      >
+        <Form onSubmit={handleBulkUpload}>
+          <Modal.Header closeButton={!loading.bulkUpload}>
+            <Modal.Title className="d-flex align-items-center gap-2 fs-5">
+              <IconifyIcon icon="solar:upload-broken" /> Bulk Upload Voucher Lines
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            {bulkError && <Alert variant="danger" className="py-2">{bulkError}</Alert>}
+            <div className="mb-3">
+              <Form.Label>Excel File <span className="text-danger">*</span></Form.Label>
+              <Form.Control
+                type="file"
+                accept=".xlsx, .xls"
+                onChange={(e) => {
+                  const file = e.target.files[0]
+                  if (!file) {
+                    setBulkFile(null)
+                    return
+                  }
+                  // Basic validation
+                  const maxSize = 10 * 1024 * 1024
+                  if (file.size > maxSize) {
+                    showAlert('File size should not exceed 10MB', 'danger')
+                    e.target.value = ''
+                    setBulkFile(null)
+                    return
+                  }
+                  const allowedTypes = [
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'application/vnd.ms-excel',
+                  ]
+                  const fileExt = file.name.split('.').pop().toLowerCase()
+                  if (!allowedTypes.includes(file.type) && fileExt !== 'xlsx' && fileExt !== 'xls') {
+                    showAlert('Please select a valid Excel file (.xlsx or .xls)', 'danger')
+                    e.target.value = ''
+                    setBulkFile(null)
+                    return
+                  }
+                  setBulkFile(file)
+                }}
+                required
+                disabled={loading.bulkUpload}
+              />
+              <Form.Text className="text-muted">
+                Only Excel files (.xlsx, .xls) up to 10MB are supported.
+              </Form.Text>
+            </div>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="light"
+              onClick={() => {
+                setShowBulkModal(false)
+                setBulkFile(null)
+                setBulkError('')
+              }}
+              disabled={loading.bulkUpload}
+              className="d-inline-flex align-items-center gap-1"
+            >
+              <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={loading.bulkUpload || !bulkFile}
+              className="d-inline-flex align-items-center gap-1"
+            >
+              {loading.bulkUpload ? (
+                <>
+                  <Spinner size="sm" className="" /> Uploading…
+                </>
+              ) : (
+                <>
+                  <IconifyIcon icon="solar:diskette-broken" className="fs-16" /> Upload Template
+                </>
+              )}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
     </>
   )
 }

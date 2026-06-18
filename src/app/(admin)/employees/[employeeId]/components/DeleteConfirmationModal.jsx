@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, Button, Alert } from 'react-bootstrap';
+import { Modal, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const DeleteConfirmationModal = ({
@@ -75,15 +76,15 @@ const DeleteConfirmationModal = ({
             </Modal.Body>
 
             <Modal.Footer>
-                <Button
+                <AppButton
                     variant="outline-secondary"
                     onClick={onHide}
                     disabled={loading}
                 >
                     <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="danger"
                     onClick={onConfirm}
                     disabled={loading}
@@ -99,7 +100,7 @@ const DeleteConfirmationModal = ({
                             Yes, Delete Employee
                         </>
                     )}
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );

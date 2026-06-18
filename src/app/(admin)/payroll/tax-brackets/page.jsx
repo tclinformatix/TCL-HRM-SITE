@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -716,14 +717,14 @@ const TaxBracketPage = () => {
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
                                             <>
-                                                {/* <Button variant="outline-primary" size="sm" onClick={handleBulkCreateClick}>
+                                                {/* <AppButton variant="outline-primary" size="sm" onClick={handleBulkCreateClick}>
                                                     <IconifyIcon icon="solar:add-square-broken" className="me-1" />
                                                     Bulk Create
-                                                </Button> */}
-                                                <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                                </AppButton> */}
+                                                <AppButton variant="primary" size="sm" onClick={handleCreateClick}>
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Create Tax Bracket
-                                                </Button>
+                                                </AppButton>
                                             </>
                                         )}
                                     </div>
@@ -778,7 +779,7 @@ const TaxBracketPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={3}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
@@ -786,7 +787,7 @@ const TaxBracketPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -816,17 +817,17 @@ const TaxBracketPage = () => {
                                             }
                                         </p>
                                         {filteredTaxBrackets.length === 0 && taxBrackets.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleCreateClick}>
+                                                    <AppButton variant="primary" onClick={handleCreateClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Create Tax Bracket
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </>
                                         )}
@@ -898,43 +899,43 @@ const TaxBracketPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap align-items-center">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-info"
                                                                     onClick={() => handleViewClick(bracket)}
                                                                     className="d-flex align-items-center"
                                                                     title="View bracket details"
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canUpdate && (
                                                                     <>
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             onClick={() => handleEditClick(bracket)}
                                                                             className="d-flex align-items-center"
                                                                             title="Edit bracket details"
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-2-broken" />
-                                                                        </Button>
-                                                                        <Button
+                                                                        </AppButton>
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             onClick={() => handleToggleStatusClick(bracket)}
                                                                             className="d-flex align-items-center"
                                                                             title={bracket.is_active ? 'Deactivate bracket' : 'Activate bracket'}
                                                                         >
                                                                             <IconifyIcon icon={bracket.is_active ? "solar:pause-broken" : "solar:play-broken"} />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     </>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         onClick={() => handleDeleteClick(bracket)}
                                                                         className="d-flex align-items-center"
                                                                         title="Delete bracket"
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -956,14 +957,14 @@ const TaxBracketPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -980,26 +981,26 @@ const TaxBracketPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1183,10 +1184,10 @@ const TaxBracketPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleCreateSubmit}
                             disabled={submitLoading}
@@ -1202,7 +1203,7 @@ const TaxBracketPage = () => {
                                     Create Tax Bracket
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1379,10 +1380,10 @@ const TaxBracketPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -1398,7 +1399,7 @@ const TaxBracketPage = () => {
                                     Update Tax Bracket
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1467,17 +1468,17 @@ const TaxBracketPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button variant="primary" onClick={() => {
+                            <AppButton variant="primary" onClick={() => {
                                 setShowViewModal(false);
                                 handleEditClick(selectedTaxBracket);
                             }}>
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Tax Bracket
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1530,10 +1531,10 @@ const TaxBracketPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -1549,7 +1550,7 @@ const TaxBracketPage = () => {
                                     Delete Tax Bracket
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1574,13 +1575,13 @@ const TaxBracketPage = () => {
                                     <div className="d-flex justify-content-between align-items-center mb-3">
                                         <h6 className="mb-0">Tax Bracket #{index + 1}</h6>
                                         {bulkCreateData.tax_brackets.length > 1 && (
-                                            <Button
+                                            <AppButton
                                                 variant="outline-danger"
                                                 size="sm"
                                                 onClick={() => removeBulkBracket(index)}
                                             >
                                                 <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
 
@@ -1683,17 +1684,17 @@ const TaxBracketPage = () => {
                         </div>
 
                         <div className="text-center mt-3">
-                            <Button variant="outline-primary" onClick={addBulkBracket}>
+                            <AppButton variant="outline-primary" onClick={addBulkBracket}>
                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                 Add Another Tax Bracket
-                            </Button>
+                            </AppButton>
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkCreateModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkCreateModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkCreateSubmit}
                             disabled={submitLoading}
@@ -1709,7 +1710,7 @@ const TaxBracketPage = () => {
                                     Create {bulkCreateData.tax_brackets.length} Tax Brackets
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
                 {/* Toggle Status Confirmation Modal */}
@@ -1767,7 +1768,7 @@ const TaxBracketPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => {
                                 setShowToggleStatusModal(false);
@@ -1776,8 +1777,8 @@ const TaxBracketPage = () => {
                             disabled={submitLoading}
                         >
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={selectedTaxBracket?.is_active ? "warning" : "success"}
                             onClick={handleToggleStatusConfirm}
                             disabled={submitLoading}
@@ -1796,7 +1797,7 @@ const TaxBracketPage = () => {
                                     {selectedTaxBracket?.is_active ? 'Deactivate' : 'Activate'} Tax Bracket
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

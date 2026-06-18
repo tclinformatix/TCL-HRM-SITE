@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { Button, Form } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 export const useDailySiteTableConfig = ({
@@ -73,7 +74,8 @@ export const useDailySiteTableConfig = ({
         key: 'requisition_no',
         label: 'ERP Requisition No.',
         width: 130,
-        render: (val, row) => <span className="fw-semibold rs-erp-link">{resolveRequisitionNo(row)}</span>,
+        underlineOnHover: true,
+        render: (val, row) => <span className="fw-semibold font-monospace fs-14">{resolveRequisitionNo(row)}</span>,
       },
       {
         key: 'description',

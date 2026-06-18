@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Badge, Col, Row } from 'react-bootstrap'
+import { Badge, Col, Row } from 'react-bootstrap'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -55,8 +55,6 @@ const AssetSubCategoryPage = () => {
 
   const [selected, setSelected] = useState(null)
   const [modalMode, setModalMode] = useState('view')
-  const [modalError, setModalError] = useTimedState('')
-  const [deleteError, setDeleteError] = useTimedState('')
   const [submitting, setSubmitting] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -73,7 +71,6 @@ const AssetSubCategoryPage = () => {
   const [requirementsList, setRequirementsList] = useState([])
   const [inheritedRequirements, setInheritedRequirements] = useState([])
   const [requirementsLoading, setRequirementsLoading] = useState(false)
-  const [requirementsError, setRequirementsError] = useTimedState('')
 
   const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-sub-category', [
     'view',
@@ -82,6 +79,14 @@ const AssetSubCategoryPage = () => {
     'delete',
     'audit-view',
     'audit-view-model',
+  ])
+
+  const { loading: fieldReqPermissionsLoading, hasPermission: hasFieldReqPermission } = usePagePermissions('asset-field-requirement', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
   ])
 
   const can = useMemo(
@@ -94,6 +99,17 @@ const AssetSubCategoryPage = () => {
       auditViewModel: hasPermission('audit-view-model'),
     }),
     [hasPermission],
+  )
+
+  const fieldReqCan = useMemo(
+    () => ({
+      view: hasFieldReqPermission('view'),
+      create: hasFieldReqPermission('create'),
+      update: hasFieldReqPermission('update'),
+      delete: hasFieldReqPermission('delete'),
+      auditView: hasFieldReqPermission('audit-view'),
+    }),
+    [hasFieldReqPermission],
   )
 
 
@@ -219,7 +235,6 @@ const AssetSubCategoryPage = () => {
     async (subCategory) => {
       setRequirementsSubCategory(subCategory)
       setRequirementsLoading(true)
-      setRequirementsError('')
 
       try {
         let currentFieldChoices = fieldChoices
@@ -246,7 +261,7 @@ const AssetSubCategoryPage = () => {
         }))
         setRequirementsFields(fieldsArray)
       } catch (err) {
-        setRequirementsError(err.message || 'Failed to load field requirements.')
+        showToast(err.message || 'Failed to load field requirements.', 'danger')
         setInheritedRequirements([])
         setRequirementsList([])
       } finally {
@@ -331,7 +346,6 @@ const AssetSubCategoryPage = () => {
     setCreatePrefillCategoryId(categoryId)
     setModalMode('create')
     setSelected(null)
-    setModalError('')
     autoOpenCreateHandledRef.current = true
     subCategoryModal.show()
 
@@ -407,7 +421,6 @@ const AssetSubCategoryPage = () => {
   const handleSave = useCallback(
     async (payload) => {
       setSubmitting(true)
-      setModalError('')
 
       try {
         if (modalMode === 'create') {
@@ -432,7 +445,7 @@ const AssetSubCategoryPage = () => {
         setSelected(null)
         fetchSubCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current, selectedCategory)
       } catch (err) {
-        setModalError(err.message || 'Failed to save asset sub-category.')
+        showToast(err.message || 'Failed to save asset sub-category.', 'danger')
       } finally {
         setSubmitting(false)
       }
@@ -442,7 +455,6 @@ const AssetSubCategoryPage = () => {
 
   const handleDeleteConfirm = useCallback(async () => {
     setDeleting(true)
-    setDeleteError('')
 
     try {
       await assetSubCategoryApi.delete(selected.id)
@@ -451,7 +463,7 @@ const AssetSubCategoryPage = () => {
       setSelected(null)
       fetchSubCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current, selectedCategory)
     } catch (err) {
-      setDeleteError(err.message || 'Failed to delete asset sub-category.')
+      showToast(err.message || 'Failed to delete asset sub-category.', 'danger')
     } finally {
       setDeleting(false)
     }
@@ -461,7 +473,6 @@ const AssetSubCategoryPage = () => {
     (mode, item = null, prefill = {}) => {
       setModalMode(mode)
       setSelected(item)
-      setModalError('')
       setCreatePrefillCategoryId(String(prefill?.categoryId || selectedCategory || ''))
       subCategoryModal.show()
     },
@@ -477,17 +488,17 @@ const AssetSubCategoryPage = () => {
     router,
     can,
     setSelected,
-    setDeleteError,
+    setDeleteError: () => {},
     deleteModal,
     recordHistory,
   })
 
-  if (permissionsLoading || initLoading) {
+  if (permissionsLoading || initLoading || fieldReqPermissionsLoading) {
     return (
       <LoadingComponent
         subName="Asset Management"
         title="Asset Sub Categories"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+        message={permissionsLoading || fieldReqPermissionsLoading ? 'Checking Permissions...' : 'Loading...'}
       />
     )
   }
@@ -551,11 +562,9 @@ const AssetSubCategoryPage = () => {
           onHide={() => {
             subCategoryModal.hide()
             setSelected(null)
-            setModalError('')
           }}
           onSave={handleSave}
           submitting={submitting}
-          error={modalError}
         />
 
         <AssetSubCategoryFieldRequirementsModal
@@ -565,7 +574,6 @@ const AssetSubCategoryPage = () => {
           onHide={() => {
             fieldRequirementsModal.hide()
             setRequirementsSubCategory(null)
-            setRequirementsError('')
           }}
           onAddRequirement={handleAddFieldRequirement}
           onUpdateRequirement={handleUpdateFieldRequirement}
@@ -574,7 +582,7 @@ const AssetSubCategoryPage = () => {
           inheritedRequirements={inheritedRequirements}
           requirements={requirementsList}
           loading={requirementsLoading}
-          error={requirementsError}
+          can={fieldReqCan}
         />
 
         <DeleteConfirmModal
@@ -582,14 +590,12 @@ const AssetSubCategoryPage = () => {
           onHide={() => {
             deleteModal.hide()
             setSelected(null)
-            setDeleteError('')
           }}
           onConfirm={handleDeleteConfirm}
           title="Delete Asset Sub Category"
           message="Are you sure you want to delete this asset sub-category?"
           itemName={selected?.name}
           submitting={deleting}
-          error={deleteError}
         />
 
         <HistoryViewModal show={historyModal.open} fetchData={assetSubCategoryApi.getHistory} onHide={historyModal.hide} />

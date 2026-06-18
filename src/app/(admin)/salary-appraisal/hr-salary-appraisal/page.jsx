@@ -3,10 +3,8 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal, Dropdown
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -1017,7 +1015,7 @@ const HRSalaryAppraisalPage = () => {
                         <Col>
                             <Card>
                                 <CardBody>
-                                    <Button
+                                    <AppButton
                                         variant="outline-primary"
                                         size="sm"
                                         onClick={() => {
@@ -1027,7 +1025,7 @@ const HRSalaryAppraisalPage = () => {
                                     >
                                         <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                         Back to List
-                                    </Button>
+                                    </AppButton>
 
                                     {loading ? (
                                         <div className="text-center py-5">
@@ -1071,10 +1069,10 @@ const HRSalaryAppraisalPage = () => {
                                             {/* Actions */}
                                             {uiPermissions.canApprove && singleApprovalData?.status === 'Approved' && !singleApprovalData?.hr_approved && (
                                                 <div className="text-center mt-3">
-                                                    <Button variant="success" size="lg" onClick={() => openApprovalModal(singleApprovalData)}>
+                                                    <AppButton variant="success" size="lg" onClick={() => openApprovalModal(singleApprovalData)}>
                                                         <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
                                                         Approve Request
-                                                    </Button>
+                                                    </AppButton>
                                                 </div>
                                             )}
                                         </>
@@ -1101,7 +1099,7 @@ const HRSalaryAppraisalPage = () => {
                                         <Col xs="auto">
                                             {/* Add Create button for Appraisals tab */}
                                             {activeTab === 'appraisals' && uiPermissions.canCreate && (
-                                                <Button
+                                                <AppButton
                                                     variant="success"
                                                     size="sm"
                                                     className="me-2"
@@ -1109,12 +1107,12 @@ const HRSalaryAppraisalPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Create Appraisal
-                                                </Button>
+                                                </AppButton>
                                             )}
 
                                             {/* Tab buttons with permission checks */}
                                             {uiPermissions.canViewSalaryRequests && (
-                                                <Button
+                                                <AppButton
                                                     variant={activeTab === 'requests' ? 'primary' : 'outline-primary'}
                                                     size="sm"
                                                     className="me-2"
@@ -1122,10 +1120,10 @@ const HRSalaryAppraisalPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:document-add-broken" className="me-1" />
                                                     Salary Requests
-                                                </Button>
+                                                </AppButton>
                                             )}
                                             {uiPermissions.canViewSalaryAppraisals && (
-                                                <Button
+                                                <AppButton
                                                     variant={activeTab === 'appraisals' ? 'primary' : 'outline-primary'}
                                                     size="sm"
                                                     className="me-2"
@@ -1133,18 +1131,18 @@ const HRSalaryAppraisalPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:document-text-broken" className="me-1" />
                                                     Salary Appraisals
-                                                </Button>
+                                                </AppButton>
                                             )}
                                             {/* Generate Report button */}
                                             {uiPermissions.canExport && (
-                                                <Button
+                                                <AppButton
                                                     variant="info"
                                                     size="sm"
                                                     onClick={() => setShowReportModal(true)}
                                                 >
                                                     <IconifyIcon icon="solar:document-text-broken" className="me-1" />
                                                     Generate Report
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </Col>
                                     </Row>
@@ -1256,23 +1254,23 @@ const HRSalaryAppraisalPage = () => {
                                                                         </td>
                                                                         <td>
                                                                             <div className="d-flex gap-2">
-                                                                                <Button
+                                                                                <AppButton
                                                                                     variant="info"
                                                                                     size="sm"
                                                                                     onClick={() => handleShowDetails(request)}
                                                                                     title="View Details"
                                                                                 >
                                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                                </Button>
+                                                                                </AppButton>
                                                                                 {uiPermissions.canApprove && request.status === 'Approved' && !request.hr_approved && (
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant="success"
                                                                                         size="sm"
                                                                                         onClick={() => openApprovalModal(request)}
                                                                                         title="Approve Request"
                                                                                     >
                                                                                         <IconifyIcon icon="solar:check-circle-broken" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 )}
                                                                             </div>
                                                                         </td>
@@ -1338,37 +1336,37 @@ const HRSalaryAppraisalPage = () => {
                                                                         </td>
                                                                         <td>
                                                                             <div className="d-flex gap-2">
-                                                                                <Button
+                                                                                <AppButton
                                                                                     variant="info"
                                                                                     size="sm"
                                                                                     onClick={() => handleShowDetails(appraisal)}
                                                                                     title="View Details"
                                                                                 >
                                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                                </Button>
+                                                                                </AppButton>
 
                                                                                 {/* Edit button - only for non-applied appraisals */}
                                                                                 {uiPermissions.canUpdate && !appraisal.is_applied && isCreatedByHR(appraisal) && (
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant="warning"
                                                                                         size="sm"
                                                                                         onClick={() => openEditAppraisalModal(appraisal)}
                                                                                         title="Edit Appraisal"
                                                                                     >
                                                                                         <IconifyIcon icon="solar:pen-broken" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 )}
 
                                                                                 {/* Delete button only shows for HR-created appraisals */}
                                                                                 {uiPermissions.canDelete && !appraisal.is_applied && isCreatedByHR(appraisal) && (
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant="danger"
                                                                                         size="sm"
                                                                                         onClick={() => openDeleteModal(appraisal)}
                                                                                         title="Delete Appraisal"
                                                                                     >
                                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 )}
                                                                             </div>
                                                                         </td>
@@ -1397,25 +1395,25 @@ const HRSalaryAppraisalPage = () => {
                                                             </small>
                                                         </div>
                                                         <div>
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-primary"
                                                                 size="sm"
                                                                 disabled={currentPage === 1}
                                                                 onClick={() => setCurrentPage(currentPage - 1)}
                                                             >
                                                                 Previous
-                                                            </Button>
+                                                            </AppButton>
                                                             <span className="mx-2">
                                                                 Page {currentPage} of {totalPages}
                                                             </span>
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-primary"
                                                                 size="sm"
                                                                 disabled={currentPage === totalPages}
                                                                 onClick={() => setCurrentPage(currentPage + 1)}
                                                             >
                                                                 Next
-                                                            </Button>
+                                                            </AppButton>
                                                         </div>
                                                     </Col>
                                                 </Row>
@@ -1499,10 +1497,10 @@ const HRSalaryAppraisalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowApprovalModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowApprovalModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="success"
                             onClick={handleApproveRequest}
                             disabled={submitting || !effectiveFrom}
@@ -1518,7 +1516,7 @@ const HRSalaryAppraisalPage = () => {
                                     Approve
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1579,10 +1577,10 @@ const HRSalaryAppraisalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAppraisalApprovalModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAppraisalApprovalModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="success"
                             onClick={handleApproveAppraisal}
                             disabled={submitting || !effectiveFrom}
@@ -1598,7 +1596,7 @@ const HRSalaryAppraisalPage = () => {
                                     Approve
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1623,10 +1621,10 @@ const HRSalaryAppraisalPage = () => {
                         </p>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteAppraisal}
                             disabled={submitting}
@@ -1642,7 +1640,7 @@ const HRSalaryAppraisalPage = () => {
                                     Delete
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1877,9 +1875,9 @@ const HRSalaryAppraisalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2182,10 +2180,10 @@ const HRSalaryAppraisalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateAppraisalModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateAppraisalModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleCreateAppraisal}
                             disabled={submitting}
@@ -2201,7 +2199,7 @@ const HRSalaryAppraisalPage = () => {
                                     Create Appraisal
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2466,10 +2464,10 @@ const HRSalaryAppraisalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditAppraisalModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditAppraisalModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleUpdateAppraisal}
                             disabled={submitting}
@@ -2485,7 +2483,7 @@ const HRSalaryAppraisalPage = () => {
                                     Update Appraisal
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2639,7 +2637,7 @@ const HRSalaryAppraisalPage = () => {
                         </Alert>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => {
+                        <AppButton variant="secondary" onClick={() => {
                             setShowReportModal(false);
                             setModalError('');
                             setSelectedCompany('');
@@ -2653,24 +2651,24 @@ const HRSalaryAppraisalPage = () => {
                             });
                         }}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={() => handleGenerateReport('pdf')}
                             disabled={!selectedCompany}
                         >
                             <IconifyIcon icon="solar:file-broken" className="me-1" />
                             Generate PDF
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canExportExcel && (
-                            <Button
+                            <AppButton
                                 variant="success"
                                 onClick={() => handleGenerateReport('excel')}
                                 disabled={!selectedCompany}
                             >
                                 <IconifyIcon icon="solar:document-broken" className="me-1" />
                                 Generate Excel
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>

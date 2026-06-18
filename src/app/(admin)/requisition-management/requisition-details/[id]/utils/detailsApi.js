@@ -47,6 +47,32 @@ export const detailsApi = {
       headers: getHeaders(),
     }).then(handleResponse),
 
+  exportPdf: async (requisitionId) => {
+    const response = await fetch(`${API_BASE}/api/requisition-management/requisitions-export/pdf/?requisition_id=${requisitionId}`, {
+      headers: {
+        Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
+      },
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to export PDF' }))
+      throw new Error(error.error || error.detail || 'Failed to export PDF')
+    }
+    return response.blob()
+  },
+
+  exportExcel: async (requisitionId) => {
+    const response = await fetch(`${API_BASE}/api/requisition-management/requisitions-export/excel/?requisition_id=${requisitionId}`, {
+      headers: {
+        Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
+      },
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to export Excel' }))
+      throw new Error(error.error || error.detail || 'Failed to export Excel')
+    }
+    return response.blob()
+  },
+
   // ─── Line Items ───────────────────────────────────────────────────────────
   getLineItems: async (requisitionId) => {
     const data = await fetch(`${API_BASE}/api/requisition-management/line-items/by-requisition/${requisitionId}/`, { headers: getHeaders() }).then(

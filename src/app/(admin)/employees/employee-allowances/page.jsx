@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -939,18 +940,18 @@ const EmployeeAllowancePage = () => {
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
                                             <>
-                                                <Button variant="outline-primary" size="sm" onClick={handleBulkUploadClick}>
+                                                <AppButton variant="outline-primary" size="sm" onClick={handleBulkUploadClick}>
                                                     <IconifyIcon icon="solar:upload-broken" className="me-1" />
                                                     Bulk Upload
-                                                </Button>
-                                                <Button variant="outline-primary" size="sm" onClick={handleBulkAddClick}>
+                                                </AppButton>
+                                                <AppButton variant="outline-primary" size="sm" onClick={handleBulkAddClick}>
                                                     <IconifyIcon icon="solar:list-arrow-up-broken" className="me-1" />
                                                     Bulk Add
-                                                </Button>
-                                                <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                </AppButton>
+                                                <AppButton variant="primary" size="sm" onClick={handleAddClick}>
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Add Allowance
-                                                </Button>
+                                                </AppButton>
                                             </>
                                         )}
                                     </div>
@@ -1069,14 +1070,14 @@ const EmployeeAllowancePage = () => {
                                     <Col md={1}>
                                         <Form.Group>
                                             <Form.Label>&nbsp;</Form.Label>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-secondary"
                                                 className="w-100"
                                                 onClick={clearFilters}
                                                 disabled={!searchTerm && !employeeFilter && !typeFilter && !companyFilter && statusFilter === 'active'}
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" />
-                                            </Button>
+                                            </AppButton>
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -1107,22 +1108,22 @@ const EmployeeAllowancePage = () => {
                                             }
                                         </p>
                                         {filteredAllowances.length === 0 && allowances.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
                                                     <div className="d-flex gap-2 justify-content-center">
-                                                        <Button variant="outline-primary" onClick={handleBulkAddClick}>
+                                                        <AppButton variant="outline-primary" onClick={handleBulkAddClick}>
                                                             <IconifyIcon icon="solar:list-arrow-up-broken" className="me-1" />
                                                             Bulk Add
-                                                        </Button>
-                                                        <Button variant="primary" onClick={handleAddClick}>
+                                                        </AppButton>
+                                                        <AppButton variant="primary" onClick={handleAddClick}>
                                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                             Add Allowance
-                                                        </Button>
+                                                        </AppButton>
                                                     </div>
                                                 )}
                                             </>
@@ -1198,35 +1199,35 @@ const EmployeeAllowancePage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap align-items-center">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="light"
                                                                     onClick={() => handleViewClick(allowance)}
                                                                     className="d-flex align-items-center"
                                                                     title="View allowance details"
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                </AppButton>
 
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         onClick={() => handleEditClick(allowance)}
                                                                         className="d-flex align-items-center"
                                                                         title="Edit allowance"
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-2-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
 
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         onClick={() => handleDeleteClick(allowance)}
                                                                         className="d-flex align-items-center"
                                                                         title="Delete allowance"
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -1248,14 +1249,14 @@ const EmployeeAllowancePage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1272,26 +1273,26 @@ const EmployeeAllowancePage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1361,7 +1362,7 @@ const EmployeeAllowancePage = () => {
                                                         allowance types, and sample data
                                                     </small>
                                                 </div>
-                                                <Button
+                                                <AppButton
                                                     variant="outline-primary"
                                                     onClick={handleDownloadTemplate}
                                                     disabled={!selectedCompanyForBulk || downloadingTemplate}
@@ -1377,7 +1378,7 @@ const EmployeeAllowancePage = () => {
                                                             Download Template
                                                         </>
                                                     )}
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </div>
                                     </Col>
@@ -1492,26 +1493,26 @@ const EmployeeAllowancePage = () => {
                                 )}
 
                                 <div className="text-center mt-3">
-                                    <Button
+                                    <AppButton
                                         variant="outline-primary"
                                         onClick={() => setBulkResults(null)}
                                         className="me-2"
                                     >
                                         Upload Another File
-                                    </Button>
-                                    <Button variant="primary" onClick={handleBulkUploadModalClose}>
+                                    </AppButton>
+                                    <AppButton variant="primary" onClick={handleBulkUploadModalClose}>
                                         Close
-                                    </Button>
+                                    </AppButton>
                                 </div>
                             </div>
                         )}
                     </Modal.Body>
                     {!bulkResults && (
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={handleBulkUploadModalClose}>
+                            <AppButton variant="secondary" onClick={handleBulkUploadModalClose}>
                                 Cancel
-                            </Button>
-                            <Button
+                            </AppButton>
+                            <AppButton
                                 variant="primary"
                                 onClick={handleBulkUpload}
                                 disabled={!selectedCompanyForBulk || !bulkFile || bulkLoading}
@@ -1527,7 +1528,7 @@ const EmployeeAllowancePage = () => {
                                         Upload Allowances
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     )}
                 </Modal>
@@ -1764,10 +1765,10 @@ const EmployeeAllowancePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowAddModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAddSubmit}
                             disabled={submitLoading || !formData.company}
@@ -1783,7 +1784,7 @@ const EmployeeAllowancePage = () => {
                                     Add Allowance
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1944,10 +1945,10 @@ const EmployeeAllowancePage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -1963,7 +1964,7 @@ const EmployeeAllowancePage = () => {
                                     Update Allowance
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2045,9 +2046,9 @@ const EmployeeAllowancePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2080,10 +2081,10 @@ const EmployeeAllowancePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -2099,7 +2100,7 @@ const EmployeeAllowancePage = () => {
                                     Delete Allowance
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2239,7 +2240,7 @@ const EmployeeAllowancePage = () => {
                                                         />
                                                     </td>
                                                     <td>
-                                                        <Button
+                                                        <AppButton
                                                             variant="danger"
                                                             size="sm"
                                                             onClick={() => removeBulkRow(index)}
@@ -2247,7 +2248,7 @@ const EmployeeAllowancePage = () => {
                                                             title="Remove row"
                                                         >
                                                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                        </Button>
+                                                        </AppButton>
                                                     </td>
                                                 </tr>
                                             ))}
@@ -2256,10 +2257,10 @@ const EmployeeAllowancePage = () => {
                                 </div>
 
                                 <div className="d-flex justify-content-between align-items-center">
-                                    <Button variant="outline-primary" onClick={addBulkRow}>
+                                    <AppButton variant="outline-primary" onClick={addBulkRow}>
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Add Row
-                                    </Button>
+                                    </AppButton>
                                     <small className="text-muted">
                                         {bulkFormData.filter(item => item.employee && item.allowance_type).length} of {bulkFormData.length} rows are complete
                                     </small>
@@ -2274,10 +2275,10 @@ const EmployeeAllowancePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkAddModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkAddModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkSubmit}
                             disabled={submitLoading || !bulkFormCompany || bulkFormData.filter(item => item.employee && item.allowance_type).length === 0}
@@ -2293,7 +2294,7 @@ const EmployeeAllowancePage = () => {
                                     Create Allowances ({bulkFormData.filter(item => item.employee && item.allowance_type).length})
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

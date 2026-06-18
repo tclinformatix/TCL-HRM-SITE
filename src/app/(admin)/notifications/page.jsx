@@ -1,19 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-    Container,
-    Row,
-    Col,
-    Card,
-    Badge,
-    Button,
-    Form,
-    Pagination,
-    Spinner,
-    Alert,
-    Modal,
-} from 'react-bootstrap';
+import { Container, Row, Col, Card, Badge, Form, Pagination, Spinner, Alert, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
@@ -225,10 +214,10 @@ const NotificationCard = ({ userNotification, onMarkAsRead, onSelect, isSelected
                                 )}
                             </div>
                             {!read && (
-                                <Button variant="outline-primary" size="sm" onClick={handleMarkAsRead}>
+                                <AppButton variant="outline-primary" size="sm" onClick={handleMarkAsRead}>
                                     <IconifyIcon icon="ri:check-line" className="me-1" />
                                     Mark as Read
-                                </Button>
+                                </AppButton>
                             )}
                         </div>
                     </div>
@@ -269,14 +258,14 @@ const BulkActions = ({ selectedNotifications, onMarkAsRead, onClearSelection, to
                 </span>
                 <div className="d-flex gap-2">
                     {unreadSelected.length > 0 && (
-                        <Button variant="outline-primary" size="sm" onClick={() => setShowConfirm(true)}>
+                        <AppButton variant="outline-primary" size="sm" onClick={() => setShowConfirm(true)}>
                             <IconifyIcon icon="ri:check-line" className="me-1" />
                             Mark as Read ({unreadSelected.length})
-                        </Button>
+                        </AppButton>
                     )}
-                    <Button variant="outline-secondary" size="sm" onClick={onClearSelection}>
+                    <AppButton variant="outline-secondary" size="sm" onClick={onClearSelection}>
                         Clear Selection
-                    </Button>
+                    </AppButton>
                 </div>
             </Alert>
 
@@ -293,10 +282,10 @@ const BulkActions = ({ selectedNotifications, onMarkAsRead, onClearSelection, to
                     )}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowConfirm(false)}>Cancel</Button>
-                    <Button variant="primary" onClick={handleBulkMarkAsRead} disabled={unreadSelected.length === 0}>
+                    <AppButton variant="secondary" onClick={() => setShowConfirm(false)}>Cancel</AppButton>
+                    <AppButton variant="primary" onClick={handleBulkMarkAsRead} disabled={unreadSelected.length === 0}>
                         Mark as Read ({unreadSelected.length})
-                    </Button>
+                    </AppButton>
                 </Modal.Footer>
             </Modal>
         </>
@@ -508,7 +497,7 @@ const AllNotificationsPage = () => {
                 <Alert variant="danger">
                     <Alert.Heading>Authentication Required</Alert.Heading>
                     <p>Please log in to view your notifications.</p>
-                    <Button variant="primary" href="/login">Go to Login</Button>
+                    <AppButton variant="primary" href="/login">Go to Login</AppButton>
                 </Alert>
             </Container>
         );
@@ -572,19 +561,19 @@ const AllNotificationsPage = () => {
                             </p>
                         </div>
                         <div className="d-flex gap-2">
-                            <Button
+                            <AppButton
                                 variant="outline-primary"
                                 onClick={() => currentPage === 1 ? fetchAll() : fetchNotificationsFromAPI(currentPage)}
                                 disabled={loading}
                             >
                                 <IconifyIcon icon="ri:refresh-line" className="me-1" />
                                 Refresh
-                            </Button>
+                            </AppButton>
                             {notifications.some(n => !n.read) && (
-                                <Button variant="primary" onClick={handleMarkAllAsReadLocal}>
+                                <AppButton variant="primary" onClick={handleMarkAllAsReadLocal}>
                                     <IconifyIcon icon="ri:check-double-line" className="me-1" />
                                     Mark All Read
-                                </Button>
+                                </AppButton>
                             )}
                         </div>
                     </div>

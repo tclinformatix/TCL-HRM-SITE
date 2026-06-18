@@ -1,7 +1,8 @@
 'use client'
 
 import { memo } from 'react'
-import { Button, Spinner } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -16,6 +17,7 @@ const ActionButton = memo(({ action, record }) => {
     visibleWhen, // ← NEW: per-row guard (record) => boolean
     onClick,
     disabled = false,
+    loading = false,
   } = action
 
   // 1. Global permission gate — if false, never render for any row
@@ -25,16 +27,23 @@ const ActionButton = memo(({ action, record }) => {
   // 2. Per-row condition — if provided and returns false, hide for this row
   if (typeof visibleWhen === 'function' && !visibleWhen(record)) return null
 
+  const isLoading = typeof loading === 'function' ? loading(record) : loading
+  const isDisabled = (typeof disabled === 'function' ? disabled(record) : disabled) || isLoading
+
   return (
     <Button
       variant={variant}
       size="sm"
       title={label}
-      onClick={() => onClick?.(record)}
-      disabled={typeof disabled === 'function' ? disabled(record) : disabled}
+      onClick={() => !isLoading && onClick?.(record)}
+      disabled={isDisabled}
       className="d-inline-flex align-items-center justify-content-center"
       style={{ width: '32px', height: '32px', padding: 0 }}>
-      {icon && <IconifyIcon icon={icon} className="fs-18" />}
+      {isLoading ? (
+        <Spinner animation="border" size="sm" style={{ width: '1rem', height: '1rem' }} />
+      ) : (
+        icon && <IconifyIcon icon={icon} className="fs-18" />
+      )}
     </Button>
   )
 })
@@ -55,7 +64,7 @@ const TableView = ({
   emptyText = 'No records found.',
   emptyAction = null,
   striped = false,
-  bordered = false,
+  bordered = true,
   onRowClick = null,
   srStartsFrom = 0,
   showSerial = true,
@@ -65,6 +74,7 @@ const TableView = ({
    * Renders a <tfoot> row after all data rows.
    */
   footerCells = null,
+  underlineColumn = '', // ← NEW: specify column key to underline on row hover
 }) => {
   const hasActions = actions.length > 0
   const colSpan = columns.length + (hasActions ? 1 : 0) + (showSerial ? 1 : 0)
@@ -100,7 +110,7 @@ const TableView = ({
             <span className="text-muted d-block">{emptyText}</span>
             {emptyAction?.onClick && (
               <Button variant={emptyAction.variant || 'primary'} size="sm" className="mt-3" onClick={emptyAction.onClick}>
-                {emptyAction.icon && <IconifyIcon icon={emptyAction.icon} className="me-1" />}
+                {emptyAction.icon && <IconifyIcon icon={emptyAction.icon} className="" />}
                 {emptyAction.label || 'Create'}
               </Button>
             )}
@@ -119,12 +129,20 @@ const TableView = ({
           onClick={(e) => onRowClick?.(record, e)}>
           {showSerial && (
             <td className="text-muted" style={{ width: 40 }}>
-              {idx + srStartsFrom + 1}
+              {underlineColumn === 'serial' || underlineColumn === '#' ? (
+                <span className="row-hover-underline">{idx + srStartsFrom + 1}</span>
+              ) : (
+                idx + srStartsFrom + 1
+              )}
             </td>
           )}
 
           {columns.map((col) => {
             const value = col.key != null ? record[col.key] : undefined
+            let cellContent = typeof col.render === 'function' ? col.render(value, record) : <span className="text-dark">{value ?? '—'}</span>
+            if (col.underlineOnHover || (underlineColumn && col.key === underlineColumn)) {
+              cellContent = <span className="row-hover-underline">{cellContent}</span>
+            }
             return (
               <td
                 key={col.id ?? col.key}
@@ -134,7 +152,7 @@ const TableView = ({
                   whiteSpace: 'nowrap',
                   verticalAlign: 'middle',
                 }}>
-                {typeof col.render === 'function' ? col.render(value, record) : <span className="text-dark">{value ?? '—'}</span>}
+                {cellContent}
               </td>
             )
           })}
@@ -177,7 +195,7 @@ const TableView = ({
           </tr>
         </thead>
         <tbody>{renderBody()}</tbody>
-        {footerCells && footerCells.length > 0 && (
+        {footerCells && footerCells.length > 0 && data.length > 0 && (
           <tfoot>
             <tr style={{ borderTop: '2px solid var(--bs-border-color)', backgroundColor: 'var(--bs-light-bg-subtle)', verticalAlign: 'middle' }}>
               {footerCells.map((cell, i) => (

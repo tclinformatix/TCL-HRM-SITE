@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -676,7 +677,7 @@ const EmployeeResignationPage = () => {
                                     </CardTitle>
                                     {uiPermissions.canCreate && (
                                         <div className="d-flex gap-2 align-items-center">
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 size="sm"
                                                 onClick={handleCreateClick}
@@ -691,7 +692,7 @@ const EmployeeResignationPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Resignation
-                                            </Button>
+                                            </AppButton>
                                         </div>
                                     )}
                                 </div>
@@ -719,7 +720,7 @@ const EmployeeResignationPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={() => {
@@ -728,7 +729,7 @@ const EmployeeResignationPage = () => {
                                             }}
                                         >
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
                             </CardHeader>
@@ -745,19 +746,19 @@ const EmployeeResignationPage = () => {
                                             }
                                         </p>
                                         {filteredResignations.length === 0 && resignations.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={() => {
+                                            <AppButton variant="outline-primary" onClick={() => {
                                                 setSearchTerm('');
                                                 setStatusFilter('');
                                             }}>
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleCreateClick} disabled={!canCreateResignation()}>
+                                                    <AppButton variant="primary" onClick={handleCreateClick} disabled={!canCreateResignation()}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Submit Resignation
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </>
                                         )}
@@ -808,16 +809,16 @@ const EmployeeResignationPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="light"
                                                                     size="sm"
                                                                     title="View"
                                                                     onClick={() => handleViewClick(resignation)}
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         size="sm"
                                                                         title="Edit"
@@ -825,10 +826,10 @@ const EmployeeResignationPage = () => {
                                                                         disabled={['completed', 'cancelled', 'approved'].includes(resignation.status)}
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         size="sm"
                                                                         title="Cancel"
@@ -836,7 +837,7 @@ const EmployeeResignationPage = () => {
                                                                         disabled={['completed'].includes(resignation.status)}
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -857,14 +858,14 @@ const EmployeeResignationPage = () => {
                                         <nav>
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                                                     let pageNum = i + 1;
@@ -875,25 +876,25 @@ const EmployeeResignationPage = () => {
                                                     }
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1080,8 +1081,8 @@ const EmployeeResignationPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-                        <Button
+                        <AppButton variant="secondary" onClick={() => setShowCreateModal(false)}>Cancel</AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleCreate}
                             disabled={submitLoading || !canCreateResignation() || !uiPermissions.canCreate}
@@ -1109,7 +1110,7 @@ const EmployeeResignationPage = () => {
                                     Submit Resignation
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1278,8 +1279,8 @@ const EmployeeResignationPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>Cancel</Button>
-                        <Button variant="primary" onClick={handleEdit} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>Cancel</AppButton>
+                        <AppButton variant="primary" onClick={handleEdit} disabled={submitLoading}>
                             {submitLoading ? (
                                 <>
                                     <div className="spinner-border spinner-border-sm me-2" role="status">
@@ -1293,7 +1294,7 @@ const EmployeeResignationPage = () => {
                                     Update Resignation
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1397,13 +1398,13 @@ const EmployeeResignationPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => {
+                        <AppButton variant="secondary" onClick={() => {
                             setShowViewModal(false);
                             setSelectedResignation(null);
                             setViewLoading(false);
-                        }}>Close</Button>
+                        }}>Close</AppButton>
                         {!viewLoading && selectedResignation && uiPermissions.canCreate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1414,7 +1415,7 @@ const EmployeeResignationPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1500,15 +1501,15 @@ const EmployeeResignationPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={handleCloseDeleteModal}
                             disabled={deleteLoading}
                         >
                             <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                             Keep Resignation
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleConfirmDelete}
                             disabled={deleteLoading || resignationToDelete?.status === 'completed'}
@@ -1526,7 +1527,7 @@ const EmployeeResignationPage = () => {
                                     Yes, Cancel Resignation
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

@@ -2,26 +2,8 @@
 
 import PageTitle from '@/components/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import {
-  Button,
-  Card,
-  CardBody,
-  CardHeader,
-  CardTitle,
-  Col,
-  Row,
-  Form,
-  Modal,
-  InputGroup,
-  Alert,
-  Badge,
-  Spinner,
-  Accordion,
-  Table,
-  OverlayTrigger,
-  Tooltip,
-  Dropdown,
-} from 'react-bootstrap'
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Accordion, Table, OverlayTrigger, Tooltip, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import BaseURL from '@/components/BaseURL'
 import { usePagePermissions } from '@/hooks/usePermissions'
@@ -1562,7 +1544,7 @@ const EmployeePermissionPage = () => {
 
                   {/* Action Button */}
                   {isAssigned ? (
-                    <Button
+                    <AppButton
                       variant="outline-danger"
                       size="sm"
                       onClick={() => {
@@ -1571,15 +1553,15 @@ const EmployeePermissionPage = () => {
                       }}
                       title="Remove this permission">
                       <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
-                    </Button>
+                    </AppButton>
                   ) : (
-                    <Button
+                    <AppButton
                       variant={isSelected ? 'success' : 'outline-primary'}
                       size="sm"
                       onClick={() => togglePermissionSelection(permission.id)}
                       title={isSelected ? 'Remove from selection' : 'Add to selection'}>
                       <IconifyIcon icon={isSelected ? 'solar:check-circle-bold' : 'solar:add-circle-broken'} className="fs-14" />
-                    </Button>
+                    </AppButton>
                   )}
                 </div>
               )}
@@ -1633,7 +1615,15 @@ const EmployeePermissionPage = () => {
                         </div>
                       </div>
                       <div>
-                        <h5 className="mb-1 fw-semibold">{feature.description}</h5>
+                        <h5 className="mb-1 fw-semibold">
+                          {feature.description ||
+                            (feature.name
+                              ? feature.name
+                                  .split(/[-_]/)
+                                  .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                                  .join(' ')
+                              : '')}
+                        </h5>
                         {feature.description && <small className="text-muted">{}</small>}
                       </div>
                     </div>
@@ -1776,10 +1766,10 @@ const EmployeePermissionPage = () => {
                 </h4>
                 <p className="text-muted mb-0">Manage employee permissions and access controls</p>
               </div>
-              <Button variant="outline-secondary" onClick={clearFilters}>
+              <AppButton variant="outline-secondary" onClick={clearFilters}>
                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                 Clear All Filters
-              </Button>
+              </AppButton>
             </div>
           </Col>
         </Row>
@@ -1907,10 +1897,10 @@ const EmployeePermissionPage = () => {
                                       </Badge>
                                     </td>
                                     <td>
-                                      <Button variant="outline-primary" size="sm" onClick={() => handleEmployeeSelect(employee)}>
+                                      <AppButton variant="outline-primary" size="sm" onClick={() => handleEmployeeSelect(employee)}>
                                         <IconifyIcon icon="solar:settings-broken" className="me-1" />
                                         Manage Permissions
-                                      </Button>
+                                      </AppButton>
                                     </td>
                                   </tr>
                                 ))}
@@ -1947,15 +1937,15 @@ const EmployeePermissionPage = () => {
                               <small className="text-muted">Denied</small>
                             </div>
                             {uiPermissions.canAddLocationPermission && (
-                              <Button variant="info" size="sm" onClick={() => setShowCompanyAccessModal(true)} className="fw-semibold">
+                              <AppButton variant="info" size="sm" onClick={() => setShowCompanyAccessModal(true)} className="fw-semibold">
                                 <IconifyIcon icon="solar:buildings-3-broken" className="me-2" />
                                 Manage Access Companies & Locations
-                              </Button>
+                              </AppButton>
                             )}
-                            <Button variant="outline-primary" size="sm" onClick={handleChangeEmployee}>
+                            <AppButton variant="outline-primary" size="sm" onClick={handleChangeEmployee}>
                               <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                               Change Employee
-                            </Button>
+                            </AppButton>
                           </div>
                         </div>
                       </div>
@@ -1980,16 +1970,16 @@ const EmployeePermissionPage = () => {
                     </CardTitle>
                     <div className="d-flex gap-2">
                       {uiPermissions.canCreate && (
-                        <Button
+                        <AppButton
                           variant="success"
                           size="sm"
                           onClick={() => setShowAssignModal(true)}
                           disabled={selectedPermissions.size === 0 || loadingStates.saving}>
                           <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                           Assign Selected ({selectedPermissions.size})
-                        </Button>
+                        </AppButton>
                       )}
-                      {/* <Button
+                      {/* <AppButton
                                             variant="outline-info"
                                             size="sm"
                                             onClick={() => setShowHistoryModal(true)}
@@ -1997,7 +1987,7 @@ const EmployeePermissionPage = () => {
                                         >
                                             <IconifyIcon icon="solar:document-broken" className="me-1" />
                                             History
-                                        </Button> */}
+                                        </AppButton> */}
                       <Dropdown>
                         <Dropdown.Toggle variant="outline-secondary" size="sm">
                           <IconifyIcon icon="solar:settings-broken" className="me-1" />
@@ -2046,7 +2036,7 @@ const EmployeePermissionPage = () => {
                       </Form.Select>
                     </Col>
                     <Col md={3}>
-                      <Button
+                      <AppButton
                         variant="outline-secondary"
                         className="w-100"
                         onClick={() => {
@@ -2055,7 +2045,7 @@ const EmployeePermissionPage = () => {
                         }}>
                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                         Clear Filters
-                      </Button>
+                      </AppButton>
                     </Col>
                   </Row>
                 </CardHeader>
@@ -2123,10 +2113,10 @@ const EmployeePermissionPage = () => {
             </div>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
+            <AppButton variant="secondary" onClick={() => setShowAssignModal(false)}>
               Cancel
-            </Button>
-            <Button variant="success" onClick={assignPermissions} disabled={loadingStates.saving}>
+            </AppButton>
+            <AppButton variant="success" onClick={assignPermissions} disabled={loadingStates.saving}>
               {loadingStates.saving ? (
                 <>
                   <Spinner animation="border" size="sm" className="me-2" />
@@ -2138,7 +2128,7 @@ const EmployeePermissionPage = () => {
                   Confirm Assignment
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -2181,10 +2171,10 @@ const EmployeePermissionPage = () => {
             </div>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowRemoveModal(false)}>
+            <AppButton variant="secondary" onClick={() => setShowRemoveModal(false)}>
               Cancel
-            </Button>
-            <Button variant="danger" onClick={removePermissions} disabled={loadingStates.saving}>
+            </AppButton>
+            <AppButton variant="danger" onClick={removePermissions} disabled={loadingStates.saving}>
               {loadingStates.saving ? (
                 <>
                   <Spinner animation="border" size="sm" className="me-2" />
@@ -2196,7 +2186,7 @@ const EmployeePermissionPage = () => {
                   Confirm Removal
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -2262,10 +2252,10 @@ const EmployeePermissionPage = () => {
             </Alert>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowBulkAssignModal(false)}>
+            <AppButton variant="secondary" onClick={() => setShowBulkAssignModal(false)}>
               Cancel
-            </Button>
-            <Button variant="warning" disabled={loadingStates.saving}>
+            </AppButton>
+            <AppButton variant="warning" disabled={loadingStates.saving}>
               {loadingStates.saving ? (
                 <>
                   <Spinner animation="border" size="sm" className="me-2" />
@@ -2277,7 +2267,7 @@ const EmployeePermissionPage = () => {
                   Bulk Assign
                 </>
               )}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 
@@ -2297,9 +2287,9 @@ const EmployeePermissionPage = () => {
             </div>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowHistoryModal(false)}>
+            <AppButton variant="secondary" onClick={() => setShowHistoryModal(false)}>
               Close
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
         {/* Company & Location Access Modal */}
@@ -2355,7 +2345,7 @@ const EmployeePermissionPage = () => {
                   return (
                     newItemsCount > 0 &&
                     uiPermissions.canCreate && (
-                      <Button variant="success" onClick={saveUserExtendedPermissions} disabled={loadingStates.savingExtended}>
+                      <AppButton variant="success" onClick={saveUserExtendedPermissions} disabled={loadingStates.savingExtended}>
                         {loadingStates.savingExtended ? (
                           <>
                             <Spinner animation="border" size="sm" className="me-2" />
@@ -2367,14 +2357,14 @@ const EmployeePermissionPage = () => {
                             Save Access Settings ({newItemsCount})
                           </>
                         )}
-                      </Button>
+                      </AppButton>
                     )
                   )
                 })()}
 
                 {/* Remove Selected Access Button */}
                 {(companiesToRemove.size > 0 || locationsToRemove.size > 0) && uiPermissions.canDelete && (
-                  <Button variant="danger" onClick={removeUserExtendedPermissions} disabled={loadingStates.savingExtended}>
+                  <AppButton variant="danger" onClick={removeUserExtendedPermissions} disabled={loadingStates.savingExtended}>
                     {loadingStates.savingExtended ? (
                       <>
                         <Spinner animation="border" size="sm" className="me-2" />
@@ -2386,14 +2376,14 @@ const EmployeePermissionPage = () => {
                         Remove Selected Access ({companiesToRemove.size + locationsToRemove.size})
                       </>
                     )}
-                  </Button>
+                  </AppButton>
                 )}
               </div>
 
               {/* Close Button */}
-              <Button variant="secondary" onClick={() => setShowCompanyAccessModal(false)} disabled={loadingStates.savingExtended}>
+              <AppButton variant="secondary" onClick={() => setShowCompanyAccessModal(false)} disabled={loadingStates.savingExtended}>
                 Close
-              </Button>
+              </AppButton>
             </div>
           </Modal.Footer>
         </Modal>

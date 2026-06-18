@@ -26,7 +26,8 @@ export const useAssetCategoryTableConfig = ({
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncateText(value, 25)}</span>,
+        underlineOnHover: true,
+        render: (value) => <span className="fw-medium text-dark">{truncateText(value, 25)}</span>,
       },
       {
         key: 'default_depreciation_method',
@@ -36,6 +37,7 @@ export const useAssetCategoryTableConfig = ({
       {
         key: 'default_is_depreciable',
         label: 'Is Depreciable',
+        align: 'center',
         render: (val) => (
           <Badge bg={val ? 'success' : 'danger'} className="bg-opacity-10 text-capitalize" style={{ color: val ? 'var(--bs-success)' : 'var(--bs-danger)' }}>
             {val ? 'Yes' : 'No'}
@@ -45,42 +47,56 @@ export const useAssetCategoryTableConfig = ({
       {
         key: 'sub_category_counts',
         label: 'Sub Categories Count',
+        align: 'center',
         render: (val, row) => {
           const count = Number(val ?? 0)
           const isClickable = count > 0
 
           return (
-            <span
-              className={isClickable ? 'text-primary fw-medium' : 'text-dark fw-medium'}
-              style={isClickable ? { cursor: 'pointer', textDecoration: 'underline' } : { cursor: 'default' }}
+            <Badge
+              bg={isClickable ? 'primary' : 'light'}
+              className={`font-monospace fs-12 px-2.5 py-1 border rounded-pill ${
+                isClickable
+                  ? 'bg-opacity-10 text-primary border-primary border-opacity-25 cursor-pointer text-decoration-underline'
+                  : 'text-dark border-light-subtle'
+              }`}
               onClick={(e) => {
                 if (!isClickable) return
                 e.stopPropagation()
                 router.push(`/asset-management/asset-sub-category?page=1&page_size=20&company=${company}&category_id=${row.id}`)
-              }}>
+              }}
+              style={isClickable ? { cursor: 'pointer' } : {}}
+            >
               {count}
-            </span>
+            </Badge>
           )
         },
       },
       {
         key: 'asset_count',
         label: 'Assets Count',
+        align: 'center',
         render: (val, row) => {
           const count = Number(val ?? 0)
           const isClickable = count > 0
 
           return (
-            <span
-              className={isClickable ? 'text-primary fw-medium' : 'text-dark fw-medium'}
-              style={isClickable ? { cursor: 'pointer', textDecoration: 'underline' } : { cursor: 'default' }}
+            <Badge
+              bg={isClickable ? 'primary' : 'light'}
+              className={`font-monospace fs-12 px-2.5 py-1 border rounded-pill ${
+                isClickable
+                  ? 'bg-opacity-10 text-primary border-primary border-opacity-25 cursor-pointer text-decoration-underline'
+                  : 'text-dark border-light-subtle'
+              }`}
               onClick={(e) => {
                 if (!isClickable) return
                 e.stopPropagation()
                 router.push(`/asset-management/asset?page=1&page_size=20&company=${company}&category_id=${row.id}`)
-              }}>
+              }}
+              style={isClickable ? { cursor: 'pointer' } : {}}
+            >
               {count}
-            </span>
+            </Badge>
           )
         },
       },

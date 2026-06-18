@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -445,13 +443,13 @@ const InvestmentApprovalPage = () => {
                                         )}
                                     </CardTitle>
                                     {singleApprovalMode && (
-                                        <Button
+                                        <AppButton
                                             variant="outline-primary"
                                             onClick={() => router.push('/investment/investment-approval')}
                                         >
                                             <IconifyIcon icon="solar:list-broken" className="me-1" />
                                             See All Requests
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
 
@@ -492,7 +490,7 @@ const InvestmentApprovalPage = () => {
                                         <Col md={2}>
                                             <Form.Group>
                                                 <Form.Label className="small">&nbsp;</Form.Label>
-                                                <Button
+                                                <AppButton
                                                     variant="outline-secondary"
                                                     className="w-100"
                                                     onClick={clearFilters}
@@ -500,7 +498,7 @@ const InvestmentApprovalPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                     Clear
-                                                </Button>
+                                                </AppButton>
                                             </Form.Group>
                                         </Col>
                                     </Row>
@@ -532,10 +530,10 @@ const InvestmentApprovalPage = () => {
                                             }
                                         </p>
                                         {filteredApprovals.length === 0 && allApprovals.length > 0 && (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -593,36 +591,36 @@ const InvestmentApprovalPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-info"
                                                                     onClick={() => handleShowDetails(approval)}
                                                                     title="View Details"
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                </AppButton>
 
                                                                 {/* Approve Button */}
                                                                 {uiPermissions.canApprove && approval.approval_status === 'Pending' && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-success"
                                                                         onClick={() => handleShowApprovalModal('approve', approval)}
                                                                         disabled={submitting}
                                                                         title="Approve"
                                                                     >
                                                                         <IconifyIcon icon="solar:check-circle-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
 
                                                                 {/* Reject Button */}
                                                                 {uiPermissions.canReject && approval.approval_status === 'Pending' && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         onClick={() => handleShowApprovalModal('reject', approval)}
                                                                         disabled={submitting}
                                                                         title="Reject"
                                                                     >
                                                                         <IconifyIcon icon="solar:close-circle-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -644,14 +642,14 @@ const InvestmentApprovalPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                                                     let pageNum;
@@ -667,25 +665,25 @@ const InvestmentApprovalPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -786,10 +784,10 @@ const InvestmentApprovalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseApprovalModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseApprovalModal} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={approvalAction === 'approve' ? 'success' : 'danger'}
                             onClick={handleSubmitApproval}
                             disabled={submitting || (approvalAction === 'reject' && !comments.trim())}
@@ -808,7 +806,7 @@ const InvestmentApprovalPage = () => {
                                     {approvalAction === 'approve' ? 'Approve' : 'Reject'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -908,9 +906,9 @@ const InvestmentApprovalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseDetailsModal}>
+                        <AppButton variant="secondary" onClick={handleCloseDetailsModal}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

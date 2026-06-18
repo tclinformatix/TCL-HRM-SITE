@@ -1,18 +1,20 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Badge, Button, Card, CardBody, CardHeader, Collapse, Form, InputGroup, Spinner } from 'react-bootstrap';
+import { Badge, Card, CardBody, CardHeader, Collapse, Form, InputGroup, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon                  from '@/components/wrappers/IconifyIcon';
 import PaginationBar                from '@/components/PaginationBar';
 import BudgetItemsTable             from './BudgetItemsTable';
 import UniversalSearchableDropdown  from '@/components/UniversalSearchableDropdown';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
+import ModelHistoryButton from '@/components/ModelHistoryButton';
 import DeleteConfirmModal  from '@/components/modals/DeleteConfirmModal';
 import ActionConfirmModal  from '@/components/modals/ActionConfirmModal';
 import BudgetItemModal     from './BudgetItemModal';
 import { useModal }       from '@/hooks/useModalView';
-import { boqBudgetingApi, boqBudgetingLineApi } from '@/utils/projectManagementApi';
+import { boqBudgetingApi, boqBudgetingLineApi } from '../../../utils/budgetApi';
 import formatDateText     from '@/utils/formatDateText';
 
 const formatUom = (name, symbol) => {
@@ -48,6 +50,8 @@ const BudgetItemsSection = ({
     uiPermissions,
     showAlert,
     onRefresh,
+    remainingAmount,
+    onGrandTotalChange,
 }) => {
 
     // ── Utils ─────────────────────────────────────────────────────────────────
@@ -156,6 +160,13 @@ const BudgetItemsSection = ({
             setPageTotal(results.page_total || null);
             allItemsRef.current = Object.values(sectionData).flatMap(t => t.categories.flatMap(c => c.data));
 
+            if (onGrandTotalChange) {
+                onGrandTotalChange({
+                    total_cost: Number(results.grand_total?.total_cost || 0),
+                    total_quantity: Number(results.grand_total?.total_quantity || 0),
+                });
+            }
+
             setPagination({
                 currentPage:  data.current_page ?? 1,
                 totalPage:    data.total_pages  ?? 1,
@@ -168,7 +179,7 @@ const BudgetItemsSection = ({
         } finally {
             setTableLoading(false);
         }
-    }, [budgetHeaderId, selectedVersionId, showAlert]);
+    }, [budgetHeaderId, selectedVersionId, showAlert, onGrandTotalChange]);
 
     useEffect(() => { fetchItems(); }, [fetchItems]);
 
@@ -321,10 +332,10 @@ const BudgetItemsSection = ({
 
     // ── Table actions ─────────────────────────────────────────────────────────
     const tableActions = useMemo(() => [
-        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,    onClick: r => openEditModal(r),    disabled: itemLoading },
-        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,    onClick: r => openDeleteModal(r) },
+        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate && isDraft,    onClick: r => openEditModal(r),    disabled: itemLoading },
+        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete && isDraft,    onClick: r => openDeleteModal(r) },
         { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: r => openRecordHistory(r) },
-    ], [uiPermissions, itemLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+    ], [uiPermissions, itemLoading, isDraft]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -342,32 +353,20 @@ const BudgetItemsSection = ({
                                 {pagination.totalRecords}
                             </Badge>
 
-                            {!tableLoading && grandTotal && (
-                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fs-14 fw-normal p-2 ms-2">
-                                    <div className="d-flex gap-2"  style={{ letterSpacing: '0.06em' }}>
-                                        <span className="text-uppercase text-muted fw-semibold" >
-                                            Grand Total
-                                        </span>
-                                        
-                                        <span className="text-muted">Quantity: <strong className="text-dark">{Number(grandTotal.total_quantity).toFixed(3)}</strong></span>
-                                        <span className="text-muted">Cost: <strong className="text-primary">{Number(grandTotal.total_cost).toFixed(3)}</strong></span>
-                                    </div>
-                                </Badge>
-                            )}
+
                         </span>
 
                         <div className="d-flex gap-2 align-items-center flex-wrap">
 
-                            {uiPermissions.canCreate && (
-                                <Button variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
-                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add Budget Item
-                                </Button>
+                            {uiPermissions.canCreate && isDraft && (
+                                <AppButton variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
+                                    <IconifyIcon icon="solar:add-circle-broken" className="" /> Add Budget Item
+                                </AppButton>
                             )}
-                            {uiPermissions.canAuditViewModel && (
-                                <Button variant="secondary" size="sm" onClick={historyModal.show}>
-                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                </Button>
-                            )}
+                            <ModelHistoryButton
+                                show={uiPermissions.canAuditViewModel}
+                                onClick={historyModal.show}
+                            />
                         </div>
                     </div>
                 </CardHeader>
@@ -414,9 +413,9 @@ const BudgetItemsSection = ({
                                         onChange={e => setSearchText(e.target.value)}
                                     />
                                     {searchText && (
-                                        <Button variant="outline-secondary" onClick={() => setSearchText('')}>
+                                        <AppButton variant="outline-secondary" onClick={() => setSearchText('')}>
                                             <IconifyIcon icon="solar:close-circle-broken" />
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </InputGroup>
                             </div>
@@ -520,6 +519,7 @@ const BudgetItemsSection = ({
                 itemCategories={itemCategories}
                 units={units}
                 companyId={companyId}
+                remainingAmount={remainingAmount}
             />
 
             <DeleteConfirmModal

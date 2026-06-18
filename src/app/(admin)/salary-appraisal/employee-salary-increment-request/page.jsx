@@ -1,10 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal, Nav, ProgressBar
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, Nav, ProgressBar } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -635,14 +633,14 @@ const EmployeeSalaryIncrementPage = () => {
                                         My Increment Requests
                                     </CardTitle>
                                     {uiPermissions.canCreate && hasActiveSalaryAssignment && (
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={() => handleOpenModal('create')}
                                             disabled={submitting}
                                         >
                                             <IconifyIcon icon="bi-plus-circle" className="me-1" />
                                             Request Increment
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
 
@@ -709,13 +707,13 @@ const EmployeeSalaryIncrementPage = () => {
                                             }
                                         </p>
                                         {uiPermissions.canCreate && hasActiveSalaryAssignment && incrementRequests.length === 0 && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={() => handleOpenModal('create')}
                                             >
                                                 <IconifyIcon icon="bi-plus-circle" className="me-1" />
                                                 Submit Your First Request
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -778,32 +776,32 @@ const EmployeeSalaryIncrementPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-info"
                                                                     onClick={() => fetchRequestDetails(request.id)}
                                                                     title="View Details"
                                                                 >
                                                                     <IconifyIcon icon="bi-eye" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canUpdate && request.status === 'Pending' && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         onClick={() => handleOpenModal('edit', request)}
                                                                         disabled={submitting}
                                                                         title="Edit Request"
                                                                     >
                                                                         <IconifyIcon icon="bi-pencil" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canDelete && request.status === 'Pending' && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         onClick={() => handleShowDeleteModal(request)}
                                                                         disabled={submitting}
                                                                         title="Delete Request"
                                                                     >
                                                                         <IconifyIcon icon="bi-trash" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -948,10 +946,10 @@ const EmployeeSalaryIncrementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseModal} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleSubmit}
                             disabled={submitting || !formData.increment_percentage || parseFloat(formData.increment_percentage) <= 0 || modalError.show}
@@ -967,7 +965,7 @@ const EmployeeSalaryIncrementPage = () => {
                                     {modalMode === 'create' ? 'Submit Request' : 'Update Request'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1320,9 +1318,9 @@ const EmployeeSalaryIncrementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1369,11 +1367,11 @@ const EmployeeSalaryIncrementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseDeleteModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseDeleteModal} disabled={submitting}>
                             <IconifyIcon icon="bi-x-circle" className="me-1" />
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={deleteIncrementRequest}
                             disabled={submitting}
@@ -1389,7 +1387,7 @@ const EmployeeSalaryIncrementPage = () => {
                                     Yes, Delete Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

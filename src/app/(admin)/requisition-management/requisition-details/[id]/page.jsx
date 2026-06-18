@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Button, Col, Form, Modal } from 'react-bootstrap'
+import { Col, Form, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -12,7 +13,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import useTimedState from '@/hooks/useTimedState'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 
 import RequisitionInfoHeader from './components/RequisitionInfoHeader'
@@ -21,7 +22,7 @@ import EditRequisitionModal from './modals/EditRequisitionModal'
 import AddEditLineItemModal from './modals/AddEditLineItemModal'
 import { detailsApi } from './utils/detailsApi'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-import ItemRequisitionHistoryModal from '@/components/ItemRequisitionHistoryModal'
+import ItemRequisitionHistoryModal from './modals/ItemRequisitionHistoryModal'
 import { raisedRequisitionApi } from '../../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
 import RaiseLineItemsForPoModal from './modals/RaiseLineItemsForPoModal'
 
@@ -32,31 +33,48 @@ const RequisitionDetailsPage = () => {
   const searchParams = useSearchParams()
   const from = searchParams.get('from')
 
+  const featuresConfig = useMemo(() => ({
+    requisition: [
+      'view',
+      'create',
+      'update',
+      'delete',
+      'audit-view',
+      'audit-view-model',
+      'approve',
+      'reject',
+      'submit',
+      'export',
+      'excel_export',
+    ],
+    'requisition-list': ['view'],
+    'raised-requisitions-for-purchase': ['create'],
+  }), [])
+
   const {
     loading: permissionsLoading,
     hasPermission,
     isSuperUser,
-  } = usePagePermissions('requisition', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'submit'])
-
-  const { loading: listPermLoading, hasPermission: hasListPermission } = usePagePermissions('requisition-list', ['view'])
-  const { loading: raisePermLoading, hasPermission: hasRaisePermission } = usePagePermissions('raised-requisitions-for-purchase', ['create'])
+  } = useBulkPagePermissions(featuresConfig)
 
   const uiPermissions = useMemo(
     () => ({
-      canView: hasPermission('view'),
-      canCreate: hasPermission('create'),
-      canUpdate: hasPermission('update'),
-      canDelete: hasPermission('delete'),
-      canAuditView: hasPermission('audit-view'),
-      canAuditViewModel: hasPermission('audit-view-model'),
-      canApprove: hasPermission('approve'),
-      canReject: hasPermission('reject'),
-      canSubmit: hasPermission('submit'),
-      canViewRequisitionList: hasListPermission('view'),
-      canRaisePo: hasRaisePermission('create'),
+      canView: hasPermission('requisition', 'view'),
+      canCreate: hasPermission('requisition', 'create'),
+      canUpdate: hasPermission('requisition', 'update'),
+      canDelete: hasPermission('requisition', 'delete'),
+      canAuditView: hasPermission('requisition', 'audit-view'),
+      canAuditViewModel: hasPermission('requisition', 'audit-view-model'),
+      canApprove: hasPermission('requisition', 'approve'),
+      canReject: hasPermission('requisition', 'reject'),
+      canSubmit: hasPermission('requisition', 'submit'),
+      canExport: hasPermission('requisition', 'export'),
+      canExportExcel: hasPermission('requisition', 'excel_export'),
+      canViewRequisitionList: hasPermission('requisition-list', 'view'),
+      canRaisePo: hasPermission('raised-requisitions-for-purchase', 'create'),
       isSuperUser,
     }),
-    [hasPermission, hasListPermission, hasRaisePermission, isSuperUser],
+    [hasPermission, isSuperUser],
   )
 
   // ── Modals ─────────────────────────────────────────────────────────────
@@ -79,6 +97,8 @@ const RequisitionDetailsPage = () => {
   const [loadingDetail, setLoadingDetail] = useState(true)
   const [loadingItems, setLoadingItems] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [exportingPdf, setExportingPdf] = useState(false)
+  const [exportingExcel, setExportingExcel] = useState(false)
   const [modalError, setModalError] = useTimedState('')
   const [summaryError, setSummaryError] = useTimedState('')
   const [selectedItem, setSelectedItem] = useState(null)
@@ -412,8 +432,49 @@ const RequisitionDetailsPage = () => {
     [id, selectedLineIds, requisition, router, fetchRequisition, fetchLineItems, raiseForPoModal, setRaiseForPoError],
   )
 
+  // ── Export Handlers ───────────────────────────────────────────────────
+  const handleExportPdf = useCallback(async () => {
+    setExportingPdf(true)
+    try {
+      const blob = await detailsApi.exportPdf(id)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `Requisition_${requisition?.requisition_no || id}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      showToast('Requisition PDF exported successfully.', 'success')
+    } catch (err) {
+      showToast(err.message || 'Failed to export PDF.', 'danger')
+    } finally {
+      setExportingPdf(false)
+    }
+  }, [id, requisition])
+
+  const handleExportExcel = useCallback(async () => {
+    setExportingExcel(true)
+    try {
+      const blob = await detailsApi.exportExcel(id)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `Requisition_${requisition?.requisition_no || id}.xlsx`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      showToast('Requisition Excel exported successfully.', 'success')
+    } catch (err) {
+      showToast(err.message || 'Failed to export Excel.', 'danger')
+    } finally {
+      setExportingExcel(false)
+    }
+  }, [id, requisition])
+
   // ── Loading gate ───────────────────────────────────────────────────────
-  if (permissionsLoading || listPermLoading || raisePermLoading || loadingDetail) {
+  if (permissionsLoading || loadingDetail) {
     return (
       <LoadingComponent
         subName="Requisition Management"
@@ -437,6 +498,12 @@ const RequisitionDetailsPage = () => {
               canSubmit={canSubmit}
               canDelete={canDelete}
               canAuditView={uiPermissions.canAuditView}
+              canExportPdf={uiPermissions.canExport}
+              canExportExcel={uiPermissions.canExportExcel}
+              onExportPdf={handleExportPdf}
+              onExportExcel={handleExportExcel}
+              exportingPdf={exportingPdf}
+              exportingExcel={exportingExcel}
               onBack={() => {
                 if (from === 'approved') {
                   router.push('/requisition-management/approved-requisitions')
@@ -449,9 +516,6 @@ const RequisitionDetailsPage = () => {
               onDelete={() => {
                 setModalError('')
                 deleteReqModal.show()
-              }}
-              onDownloadPdf={() => {
-                /* PDF download — to be implemented */
               }}
               onHistory={historyModal.show}
             />
@@ -687,7 +751,7 @@ const RequisitionDetailsPage = () => {
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
-            <Button
+            <AppButton
               variant="outline-secondary"
               onClick={() => {
                 summaryModal.hide()
@@ -695,10 +759,10 @@ const RequisitionDetailsPage = () => {
               }}
               disabled={summarySubmitting}>
               Cancel
-            </Button>
-            <Button variant="primary" onClick={handleSubmitSummary} disabled={summarySubmitting || !selectedLineIds.length || !headerType}>
+            </AppButton>
+            <AppButton variant="primary" onClick={handleSubmitSummary} disabled={summarySubmitting || !selectedLineIds.length || !headerType}>
               {summarySubmitting ? 'Saving...' : 'Add to Summary'}
-            </Button>
+            </AppButton>
           </Modal.Footer>
         </Modal>
 

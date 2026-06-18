@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import useTimedState from '@/hooks/useTimedState'
+import { showToast } from '@/utils/toast'
 import { assetApi } from '../utils/assetApi'
 
 const EMPTY_FORM = {
@@ -157,43 +158,7 @@ const isValidIpAddress = (value) => {
   return isValidIPv4(value) || isValidIPv6(value)
 }
 
-const toAlertErrorMessage = (value) => {
-  if (!value) return ''
 
-  if (typeof value === 'string') {
-    const raw = value.trim()
-    if (!raw) return ''
-
-    if ((raw.startsWith('{') && raw.endsWith('}')) || (raw.startsWith('[') && raw.endsWith(']'))) {
-      try {
-        return toAlertErrorMessage(JSON.parse(raw))
-      } catch {
-        return raw
-      }
-    }
-
-    return raw
-  }
-
-  if (typeof value === 'object') {
-    if (typeof value.error === 'string' && value.error.trim()) return value.error
-    if (typeof value.detail === 'string' && value.detail.trim()) return value.detail
-
-    if (Array.isArray(value.non_field_errors) && value.non_field_errors.length > 0) {
-      return String(value.non_field_errors[0])
-    }
-
-    const firstArrayEntry = Object.entries(value).find(([, entryValue]) => Array.isArray(entryValue) && entryValue.length > 0)
-    if (firstArrayEntry) {
-      const [field, messages] = firstArrayEntry
-      return `${field}: ${messages[0]}`
-    }
-
-    return JSON.stringify(value)
-  }
-
-  return String(value)
-}
 
 const AssetModal = ({
   show,
@@ -206,23 +171,18 @@ const AssetModal = ({
   onHide,
   onSave,
   submitting,
-  error,
 }) => {
   const [formData, setFormData] = useState(EMPTY_FORM)
   const [dynamicRequirements, setDynamicRequirements] = useState([])
   const [dynamicValues, setDynamicValues] = useState({})
   const [requirementsLoading, setRequirementsLoading] = useState(false)
-  const [requirementsError, setRequirementsError] = useTimedState('')
   const [assetUtilsLoading, setAssetUtilsLoading] = useState(false)
-  const [assetUtilsError, setAssetUtilsError] = useTimedState('')
-  const [clientValidationError, setClientValidationError] = useTimedState('')
   const [assetUtilsSubCategories, setAssetUtilsSubCategories] = useState([])
   const [locationOptions, setLocationOptions] = useState([])
   const [projectOptions, setProjectOptions] = useState([])
   const [employeeOptions, setEmployeeOptions] = useState([])
   const [landAreaUnitOptions, setLandAreaUnitOptions] = useState({})
   const [categoryDefaultsLoading, setCategoryDefaultsLoading] = useState(false)
-  const [categoryDefaultsError, setCategoryDefaultsError] = useTimedState('')
 
   useEffect(() => {
     if (!show) return
@@ -234,17 +194,13 @@ const AssetModal = ({
     setDynamicRequirements([])
     setDynamicValues({})
     setRequirementsLoading(false)
-    setRequirementsError('')
     setAssetUtilsLoading(false)
-    setAssetUtilsError('')
-    setClientValidationError('')
     setAssetUtilsSubCategories([])
     setLocationOptions([])
     setProjectOptions([])
     setEmployeeOptions([])
     setLandAreaUnitOptions({})
     setCategoryDefaultsLoading(false)
-    setCategoryDefaultsError('')
   }, [show, company, initialCategoryId, initialSubCategoryId])
 
   const landAreaUnitDropdownOptions = useMemo(
@@ -306,8 +262,6 @@ const AssetModal = ({
     [filteredSubCategoryOptions, formData.sub_category],
   )
 
-  const modalErrorMessage = useMemo(() => toAlertErrorMessage(error), [error])
-
   useEffect(() => {
     if (!formData.sub_category) return
     const stillVisible = filteredSubCategoryOptions.some((item) => String(item.id) === String(formData.sub_category))
@@ -315,21 +269,18 @@ const AssetModal = ({
       setFormData((prev) => ({ ...prev, sub_category: '' }))
       setDynamicRequirements([])
       setDynamicValues({})
-      setRequirementsError('')
     }
   }, [filteredSubCategoryOptions, formData.sub_category])
 
   useEffect(() => {
     if (!formData.category) {
       setAssetUtilsLoading(false)
-      setAssetUtilsError('')
       setAssetUtilsSubCategories([])
       setLocationOptions([])
       setProjectOptions([])
       setEmployeeOptions([])
       setLandAreaUnitOptions({})
       setCategoryDefaultsLoading(false)
-      setCategoryDefaultsError('')
       return
     }
 
@@ -337,9 +288,7 @@ const AssetModal = ({
 
     ;(async () => {
       setAssetUtilsLoading(true)
-      setAssetUtilsError('')
       setCategoryDefaultsLoading(true)
-      setCategoryDefaultsError('')
       try {
         const utils = await assetApi.getUtils(company, formData.category)
         if (!active) return
@@ -356,8 +305,7 @@ const AssetModal = ({
         setProjectOptions([])
         setEmployeeOptions([])
         setLandAreaUnitOptions({})
-        setAssetUtilsError(err.message || 'Failed to load asset options.')
-        setCategoryDefaultsError(err.message || 'Failed to load category defaults.')
+        showToast(err.message || 'Failed to load asset options.', 'danger')
       } finally {
         if (active) {
           setAssetUtilsLoading(false)
@@ -376,12 +324,10 @@ const AssetModal = ({
       setDynamicRequirements([])
       setDynamicValues({})
       setRequirementsLoading(false)
-      setRequirementsError('')
       return
     }
 
     setRequirementsLoading(true)
-    setRequirementsError('')
 
     try {
       const inheritedRequirements = Array.isArray(selectedSubCategoryDetails?.inherited_field_requirements)
@@ -433,7 +379,7 @@ const AssetModal = ({
     } catch (err) {
       setDynamicRequirements([])
       setDynamicValues({})
-      setRequirementsError(err.message || 'Failed to load field requirements.')
+      showToast(err.message || 'Failed to load field requirements.', 'danger')
     } finally {
       setRequirementsLoading(false)
     }
@@ -463,9 +409,6 @@ const AssetModal = ({
       }))
       setDynamicRequirements([])
       setDynamicValues({})
-      setRequirementsError('')
-      setAssetUtilsError('')
-      setCategoryDefaultsError('')
       return
     }
 
@@ -482,30 +425,25 @@ const AssetModal = ({
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    setClientValidationError('')
 
     if (!formData.category) {
-      setClientValidationError('Category is required.')
+      showToast('Category is required.', 'danger')
       return
     }
     if (!formData.sub_category) {
-      setClientValidationError('Sub Category is required.')
+      showToast('Sub Category is required.', 'danger')
       return
     }
     if (!formData.name.trim()) {
-      setClientValidationError('Name is required.')
+      showToast('Name is required.', 'danger')
       return
     }
     if (!formData.current_location) {
-      setClientValidationError('Current Location is required.')
-      return
-    }
-    if (!formData.project) {
-      setClientValidationError('Project is required.')
+      showToast('Current Location is required.', 'danger')
       return
     }
     if (!formData.custodian) {
-      setClientValidationError('Custodian is required.')
+      showToast('Custodian is required.', 'danger')
       return
     }
 
@@ -532,12 +470,12 @@ const AssetModal = ({
     })
 
     if (dynamicValidationError) {
-      setClientValidationError(dynamicValidationError)
+      showToast(dynamicValidationError, 'danger')
       return
     }
 
     if (dynamicPayload.ip_address && !isValidIpAddress(dynamicPayload.ip_address)) {
-      setClientValidationError('ip_address: Enter a valid IPv4 or IPv6 address.')
+      showToast('ip_address: Enter a valid IPv4 or IPv6 address.', 'danger')
       return
     }
 
@@ -570,20 +508,6 @@ const AssetModal = ({
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {modalErrorMessage && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {modalErrorMessage}
-            </Alert>
-          )}
-
-          {clientValidationError && (
-            <Alert variant="danger" className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {clientValidationError}
-            </Alert>
-          )}
-
           <Row className="g-3">
             {/* <Col md={12}>
               <Form.Group>
@@ -646,13 +570,13 @@ const AssetModal = ({
             <Col md={6}>
               <UniversalSearchableDropdown
                 label="Project"
-                required
                 options={projectDropdownOptions}
                 value={formData.project}
                 onChange={(e) => handleChange('project', e.target.value)}
                 placeholder="Select project..."
                 showIcon={false}
                 disabled={assetUtilsLoading || !formData.category}
+                isClearable
               />
             </Col>
 
@@ -669,48 +593,21 @@ const AssetModal = ({
               />
             </Col>
 
-            {requirementsError && (
-              <Col md={12}>
-                <Alert variant="danger" className="mb-0">
-                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                  {requirementsError}
-                </Alert>
-              </Col>
-            )}
-
             {requirementsLoading && (
               <Col md={12}>
-                <Alert variant="light" className="mb-0">
-                  <IconifyIcon icon="solar:refresh-broken" className="me-2" />
+                <div className="d-flex align-items-center text-muted mb-0 py-2">
+                  <IconifyIcon icon="solar:refresh-broken" className="spinner-border spinner-border-sm me-2" />
                   Loading field requirements...
-                </Alert>
-              </Col>
-            )}
-
-            {categoryDefaultsError && (
-              <Col md={12}>
-                <Alert variant="danger" className="mb-0">
-                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                  {categoryDefaultsError}
-                </Alert>
-              </Col>
-            )}
-
-            {assetUtilsError && (
-              <Col md={12}>
-                <Alert variant="danger" className="mb-0">
-                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                  {assetUtilsError}
-                </Alert>
+                </div>
               </Col>
             )}
 
             {(categoryDefaultsLoading || assetUtilsLoading) && (
               <Col md={12}>
-                <Alert variant="light" className="mb-0">
-                  <IconifyIcon icon="solar:refresh-broken" className="me-2" />
+                <div className="d-flex align-items-center text-muted mb-0 py-2">
+                  <IconifyIcon icon="solar:refresh-broken" className="spinner-border spinner-border-sm me-2" />
                   Loading category defaults and asset options...
-                </Alert>
+                </div>
               </Col>
             )}
 
@@ -792,33 +689,30 @@ const AssetModal = ({
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button
+          </AppButton>
+          <AppButton
             variant="primary"
             type="submit"
             disabled={
               submitting ||
               assetUtilsLoading ||
               categoryDefaultsLoading ||
-              requirementsLoading ||
-              (Boolean(formData.category) && Boolean(assetUtilsError)) ||
-              (Boolean(formData.category) && Boolean(categoryDefaultsError)) ||
-              (Boolean(formData.sub_category) && Boolean(requirementsError))
+              requirementsLoading
             }>
             {submitting ? (
               <>
-                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                <IconifyIcon icon="solar:refresh-broken" className="" />
                 Saving...
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                <IconifyIcon icon="solar:diskette-broken" className="" />
                 Create
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

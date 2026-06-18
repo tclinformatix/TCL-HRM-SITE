@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Modal, Alert, Card, CardBody, Row, Col, Table, Badge, Form, Button, Spinner } from 'react-bootstrap';
+import { Modal, Alert, Card, CardBody, Row, Col, Table, Badge, Form, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 /**
  * ApprovalRejectModal Component
@@ -159,10 +160,10 @@ const ApprovalRejectModal = ({
 
             {/* Footer */}
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant={action === 'approve' ? 'success' : 'danger'}
                     onClick={onSubmit}
                     disabled={submitting || (action === 'reject' && !comments.trim())}
@@ -181,7 +182,7 @@ const ApprovalRejectModal = ({
                             {action === 'approve' ? 'Approve Request' : 'Reject Request'}
                         </>
                     )}
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );

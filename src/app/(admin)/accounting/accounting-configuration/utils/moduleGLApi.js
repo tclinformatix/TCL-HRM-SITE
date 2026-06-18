@@ -1,0 +1,153 @@
+import { ERP_BASE_URL } from '@/components/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
+
+const API_BASE_URL = ERP_BASE_URL;
+
+const getHeaders = () => {
+    const token = secureTokenManager.getToken('access_token');
+    return {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+    };
+};
+
+const handleApiError = async (response) => {
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
+        const err = new Error(error.error || error.detail || 'API request failed');
+        err.status = response.status;
+        throw err;
+    }
+    return response.json();
+};
+
+// ---- Procurement (GR-IR) config: company resolved from the user session ----
+export const procurementConfigApi = {
+    get: async () => {
+        const res = await fetch(`${API_BASE_URL}/api/procurement/accounting-config/fetch/`, { headers: getHeaders() });
+        return handleApiError(res);
+    },
+    setup: async (data) => {
+        const res = await fetch(`${API_BASE_URL}/api/procurement/accounting-config/setup/`, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(res);
+    },
+};
+
+// ---- Treasury config: company scoped via ?company= ----
+export const treasuryConfigApi = {
+    get: async (companyId) => {
+        const res = await fetch(`${API_BASE_URL}/api/accounting/treasury-config/get/?company=${companyId}`, {
+            headers: getHeaders(),
+        });
+        return handleApiError(res);
+    },
+    create: async (data) => {
+        const res = await fetch(`${API_BASE_URL}/api/accounting/treasury-config/create/`, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(res);
+    },
+    update: async (id, data) => {
+        const res = await fetch(`${API_BASE_URL}/api/accounting/treasury-config/${id}/update/`, {
+            method: 'PUT',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(res);
+    },
+};
+
+// ---- Asset Category GL configs (per category) ----
+export const assetGLConfigApi = {
+    getConfigs: async (search = '') => {
+        const q = search ? `?search=${encodeURIComponent(search)}` : '';
+        const res = await fetch(`${API_BASE_URL}/api/accounting/gl-config/fetch-configs/${q}`, { headers: getHeaders() });
+        return handleApiError(res);
+    },
+    create: async (data) => {
+        const res = await fetch(`${API_BASE_URL}/api/accounting/gl-config/create-config/`, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(res);
+    },
+    update: async (id, data) => {
+        const res = await fetch(`${API_BASE_URL}/api/accounting/gl-config/${id}/update-config/`, {
+            method: 'PUT',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(res);
+    },
+};
+
+// Field groups for the Treasury config form (model field name → label)
+export const TREASURY_FIELD_GROUPS = [
+    {
+        title: 'Journals',
+        type: 'journal',
+        fields: [
+            ['bank_journal', 'Bank Journal'],
+            ['payment_journal', 'Payment Journal'],
+            ['receipt_journal', 'Receipt Journal'],
+        ],
+    },
+    {
+        title: 'P&L / Clearing Accounts',
+        type: 'account',
+        fields: [
+            ['bank_charge_expense', 'Bank Charge Expense'],
+            ['interest_income', 'Interest Income'],
+            ['interest_expense', 'Interest Expense'],
+            ['cash_in_transit', 'Cash in Transit (transfers)'],
+            ['round_off', 'Round-off'],
+        ],
+    },
+    {
+        title: 'FX Gain / Loss',
+        type: 'account',
+        fields: [
+            ['fx_realized_gain', 'FX Realized Gain'],
+            ['fx_realized_loss', 'FX Realized Loss'],
+            ['fx_unrealized_gain', 'FX Unrealized Gain'],
+            ['fx_unrealized_loss', 'FX Unrealized Loss'],
+        ],
+    },
+    {
+        title: 'Control Accounts',
+        type: 'account',
+        fields: [
+            ['default_ar_control', 'AR Control'],
+            ['default_ap_control', 'AP Control'],
+            ['customer_advance_account', 'Customer Advance'],
+            ['security_deposit_account', 'Security Deposit'],
+        ],
+    },
+    {
+        title: 'Cheque Clearing',
+        type: 'account',
+        fields: [
+            ['cheques_in_hand_account', 'Cheques in Hand (asset)'],
+            ['outstanding_cheques_clearing', 'Outstanding Cheques (liability)'],
+            ['cheque_bounce_fee_expense', 'Cheque Bounce Fee Expense'],
+        ],
+    },
+];
+
+// Asset GL config account fields (model field name → [label, required])
+export const ASSET_GL_FIELDS = [
+    ['asset_account', 'Asset / PPE Account', true],
+    ['accumulated_depreciation_account', 'Accumulated Depreciation', false],
+    ['depreciation_expense_account', 'Depreciation Expense', false],
+    ['impairment_loss_account', 'Impairment Loss', false],
+    ['gain_on_disposal_account', 'Gain on Disposal', false],
+    ['loss_on_disposal_account', 'Loss on Disposal', false],
+    ['revaluation_surplus_account', 'Revaluation Surplus', false],
+];

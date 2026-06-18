@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -1462,10 +1463,10 @@ const WorkShiftsManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">Work Shifts</CardTitle>
                                     {uiPermissions.canCreate && (
-                                        <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                        <AppButton variant="primary" size="sm" onClick={handleAddClick}>
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                             Add Work Shift
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
 
@@ -1524,7 +1525,7 @@ const WorkShiftsManagementPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
@@ -1532,7 +1533,7 @@ const WorkShiftsManagementPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -1563,15 +1564,15 @@ const WorkShiftsManagementPage = () => {
                                             }
                                         </p>
                                         {filteredWorkshifts.length === 0 && workshifts.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
-                                            <Button variant="primary" onClick={handleAddClick}>
+                                            <AppButton variant="primary" onClick={handleAddClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Add Work Shift
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -1710,53 +1711,53 @@ const WorkShiftsManagementPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="light"
                                                                     size="sm"
                                                                     title="View Shift"
                                                                     onClick={() => handleViewClick(workshift)}
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-warning"
                                                                         size="sm"
                                                                         title="Assign Employees"
                                                                         onClick={() => handleEmployeeAssignmentClick(workshift)}
                                                                     >
                                                                         <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-info"
                                                                         size="sm"
                                                                         title="Time Settings"
                                                                         onClick={() => handleTimeSettingsClick(workshift)}
                                                                     >
                                                                         <IconifyIcon icon="solar:clock-circle-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         size="sm"
                                                                         title="Edit Shift"
                                                                         onClick={() => handleEditClick(workshift)}
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         size="sm"
                                                                         title="Delete Shift"
                                                                         onClick={() => handleDeleteClick(workshift)}
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -1778,14 +1779,14 @@ const WorkShiftsManagementPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1802,26 +1803,26 @@ const WorkShiftsManagementPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1983,7 +1984,7 @@ const WorkShiftsManagementPage = () => {
 
                                                     {/* Select All Button */}
                                                     <Col md={2}>
-                                                        <Button
+                                                        <AppButton
                                                             variant={selectedEmployees.length === filteredEmployees.length ? "outline-danger" : "outline-primary"}
                                                             size="sm"
                                                             onClick={handleSelectAllEmployees}
@@ -1996,7 +1997,7 @@ const WorkShiftsManagementPage = () => {
                                                                     : "solar:check-square-broken"}
                                                             />
                                                             {selectedEmployees.length === filteredEmployees.length ? 'Deselect All' : 'Select All'}
-                                                        </Button>
+                                                        </AppButton>
                                                     </Col>
                                                 </Row>
 
@@ -2068,7 +2069,7 @@ const WorkShiftsManagementPage = () => {
                                                                 />
                                                             </span>
                                                         )}
-                                                        <Button
+                                                        <AppButton
                                                             variant="link"
                                                             size="sm"
                                                             className="p-0 text-decoration-none"
@@ -2079,7 +2080,7 @@ const WorkShiftsManagementPage = () => {
                                                         >
                                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                             Clear All Filters
-                                                        </Button>
+                                                        </AppButton>
                                                     </div>
                                                 )}
                                             </div>
@@ -2102,13 +2103,13 @@ const WorkShiftsManagementPage = () => {
                                                                 </small>
                                                             </div>
                                                         </div>
-                                                        <Button
+                                                        <AppButton
                                                             variant="outline-primary"
                                                             size="sm"
                                                             onClick={() => setSelectedEmployees([])}
                                                         >
                                                             Clear Selection
-                                                        </Button>
+                                                        </AppButton>
                                                     </div>
                                                 </div>
                                             )}
@@ -2139,16 +2140,16 @@ const WorkShiftsManagementPage = () => {
                                                     </p>
                                                     <div className="d-flex gap-2 justify-content-center">
                                                         {employeeSearchTerm && (
-                                                            <Button variant="outline-secondary" size="sm" onClick={() => setEmployeeSearchTerm('')}>
+                                                            <AppButton variant="outline-secondary" size="sm" onClick={() => setEmployeeSearchTerm('')}>
                                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                                 Clear Search
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                         {employeeFilter.status && (
-                                                            <Button variant="outline-primary" size="sm" onClick={() => setEmployeeFilter({ status: '' })}>
+                                                            <AppButton variant="outline-primary" size="sm" onClick={() => setEmployeeFilter({ status: '' })}>
                                                                 <IconifyIcon icon="solar:filter-broken" className="me-1" />
                                                                 Clear Filter
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                     </div>
                                                 </div>
@@ -2385,17 +2386,17 @@ const WorkShiftsManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEmployeeSelectionModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEmployeeSelectionModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleProceedToAssignment}
                             disabled={selectedEmployees.length === 0 || !employeeAssignmentData.company_id}
                         >
                             <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
                             Proceed with {selectedEmployees.length} Employee{selectedEmployees.length !== 1 ? 's' : ''} Selected
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
                 <Modal
@@ -2488,7 +2489,7 @@ const WorkShiftsManagementPage = () => {
                                 <div className="mb-3">
                                     <div className="d-flex justify-content-between align-items-center mb-3">
                                         <h6 className="mb-0">Selected Employees ({selectedEmployees.length})</h6>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             size="sm"
                                             onClick={() => {
@@ -2498,7 +2499,7 @@ const WorkShiftsManagementPage = () => {
                                         >
                                             <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                             Modify Selection
-                                        </Button>
+                                        </AppButton>
                                     </div>
 
                                     <div className="border rounded p-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
@@ -2538,7 +2539,7 @@ const WorkShiftsManagementPage = () => {
                                                                 </div>
                                                             )}
                                                         </div>
-                                                        <Button
+                                                        <AppButton
                                                             variant="link"
                                                             size="sm"
                                                             className="text-danger p-0"
@@ -2548,7 +2549,7 @@ const WorkShiftsManagementPage = () => {
                                                             title="Remove from selection"
                                                         >
                                                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="fs-16" />
-                                                        </Button>
+                                                        </AppButton>
                                                     </div>
                                                 </div>
                                             );
@@ -2587,13 +2588,13 @@ const WorkShiftsManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => setShowAssignmentConfirmationModal(false)}
                         >
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="outline-primary"
                             onClick={() => {
                                 setShowAssignmentConfirmationModal(false);
@@ -2602,8 +2603,8 @@ const WorkShiftsManagementPage = () => {
                         >
                             <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                             Back to Selection
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="success"
                             onClick={handleEmployeeAssignmentSubmit}
                             disabled={submitLoading || selectedEmployees.length === 0 || !assignmentConfirmationData.effective_from || !assignmentConfirmationData.effective_to}
@@ -2621,7 +2622,7 @@ const WorkShiftsManagementPage = () => {
                                     Confirm Assignment ({selectedEmployees.length} Employee{selectedEmployees.length !== 1 ? 's' : ''})
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3006,10 +3007,10 @@ const WorkShiftsManagementPage = () => {
                         <CompletionSummary />
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAddModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAddSubmit}
                             disabled={submitLoading}
@@ -3027,7 +3028,7 @@ const WorkShiftsManagementPage = () => {
                                     Create Shift
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3444,10 +3445,10 @@ const WorkShiftsManagementPage = () => {
                         <CompletionSummary />
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -3465,7 +3466,7 @@ const WorkShiftsManagementPage = () => {
                                     Update Shift
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3612,10 +3613,10 @@ const WorkShiftsManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowTimeSettingsModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowTimeSettingsModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleTimeSettingsSubmit}
                             disabled={submitLoading}
@@ -3633,7 +3634,7 @@ const WorkShiftsManagementPage = () => {
                                     Update Time Settings
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3816,11 +3817,11 @@ const WorkShiftsManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="warning"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -3830,10 +3831,10 @@ const WorkShiftsManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
                                 Assign Employees
-                            </Button>
+                            </AppButton>
                         )}
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="info"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -3843,10 +3844,10 @@ const WorkShiftsManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
                                 Time Settings
-                            </Button>
+                            </AppButton>
                         )}
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -3855,7 +3856,7 @@ const WorkShiftsManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Shift
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -3898,10 +3899,10 @@ const WorkShiftsManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -3919,7 +3920,7 @@ const WorkShiftsManagementPage = () => {
                                     Delete Shift
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

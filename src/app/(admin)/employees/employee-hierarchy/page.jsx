@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs, Dropdown } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -1413,14 +1414,14 @@ const EmployeeHierarchyManagementPage = () => {
                 {/* Pan Controls */}
                 <div className="position-absolute top-0 end-0 m-2" style={{ zIndex: 10 }}>
                     <div className="d-flex gap-2">
-                        <Button
+                        <AppButton
                             variant="outline-secondary"
                             size="sm"
                             onClick={resetPan}
                             title="Reset Position"
                         >
                             <IconifyIcon icon="solar:refresh-broken" />
-                        </Button>
+                        </AppButton>
                         <div className="bg-white border rounded px-2 py-1 small text-muted">
                             <IconifyIcon icon="solar:hand-stars-broken" className="me-1" />
                             Drag to move
@@ -1630,21 +1631,21 @@ const EmployeeHierarchyManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">Employee Hierarchies</CardTitle>
                                     <div className="d-flex gap-2">
-                                        <Button variant="outline-secondary" size="sm" onClick={handleTreeViewClick}>
+                                        <AppButton variant="outline-secondary" size="sm" onClick={handleTreeViewClick}>
                                             <IconifyIcon icon="solar:hierarchy-square-2-broken" className="me-1" />
                                             Tree View
-                                        </Button>
+                                        </AppButton>
                                         {uiPermissions.canUpdate && (
-                                            <Button variant="outline-primary" size="sm" onClick={() => setShowBulkUpdateModal(true)}>
+                                            <AppButton variant="outline-primary" size="sm" onClick={() => setShowBulkUpdateModal(true)}>
                                                 <IconifyIcon icon="solar:layers-minimalistic-broken" className="me-1" />
                                                 Bulk Update
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                            <AppButton variant="primary" size="sm" onClick={handleAddClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Add Hierarchy
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -1745,14 +1746,14 @@ const EmployeeHierarchyManagementPage = () => {
                                     </Col>
 
                                     <Col md={1}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
                                             disabled={!searchTerm && !levelFilter && !statusFilter && !managerFilter && !selectedCompany && !locationFilter && !departmentFilter}
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" />
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                     {/* <Col md={3}>
                                         <Form.Select
@@ -1797,15 +1798,15 @@ const EmployeeHierarchyManagementPage = () => {
                                             }
                                         </p>
                                         {filteredHierarchies.length === 0 && hierarchies.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
-                                            <Button variant="primary" onClick={handleAddClick}>
+                                            <AppButton variant="primary" onClick={handleAddClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Add Hierarchy
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -1885,43 +1886,43 @@ const EmployeeHierarchyManagementPage = () => {
                                                             </td>
                                                             <td>
                                                                 <div className="d-flex gap-1">
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="light"
                                                                         size="sm"
                                                                         title="View Hierarchy"
                                                                         onClick={() => handleViewClick(hierarchy)}
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                     {uiPermissions.canUpdate && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             size="sm"
                                                                             title="Edit Hierarchy"
                                                                             onClick={() => handleEditClick(hierarchy)}
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {uiPermissions.canUpdate && hierarchy.is_active && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             size="sm"
                                                                             title="Deactivate"
                                                                             onClick={() => handleDeactivateClick(hierarchy)} // Changed from handleDeactivateHierarchy(hierarchy.employee)
                                                                         >
                                                                             <IconifyIcon icon="solar:pause-broken" className="align-middle fs-16" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {uiPermissions.canDelete && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-danger"
                                                                             size="sm"
                                                                             title="Delete Hierarchy"
                                                                             onClick={() => handleDeleteClick(hierarchy)}
                                                                         >
                                                                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -1944,14 +1945,14 @@ const EmployeeHierarchyManagementPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1968,26 +1969,26 @@ const EmployeeHierarchyManagementPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -2027,10 +2028,10 @@ const EmployeeHierarchyManagementPage = () => {
                         <Card>
                             <CardHeader className="d-flex justify-content-between align-items-center">
                                 <CardTitle as={'h5'} className="mb-0">Hierarchy Tree Preview</CardTitle>
-                                <Button variant="outline-primary" size="sm" onClick={() => setShowTreeModal(true)}>
+                                <AppButton variant="outline-primary" size="sm" onClick={() => setShowTreeModal(true)}>
                                     <IconifyIcon icon="solar:eye-broken" className="me-1" />
                                     View Full
-                                </Button>
+                                </AppButton>
                             </CardHeader>
                             <CardBody>
                                 <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
@@ -2064,10 +2065,10 @@ const EmployeeHierarchyManagementPage = () => {
                                         <div className="text-center py-4">
                                             <IconifyIcon icon="solar:hierarchy-square-2-broken" className="fs-48 text-muted mb-2" />
                                             <p className="text-muted mb-0">Select a company to view hierarchy tree</p>
-                                            <Button variant="outline-primary" size="sm" onClick={() => setShowTreeModal(true)} className="mt-2">
+                                            <AppButton variant="outline-primary" size="sm" onClick={() => setShowTreeModal(true)} className="mt-2">
                                                 <IconifyIcon icon="solar:hierarchy-square-2-broken" className="me-1" />
                                                 Generate Tree
-                                            </Button>
+                                            </AppButton>
                                         </div>
                                     )}
                                 </div>
@@ -2172,10 +2173,10 @@ const EmployeeHierarchyManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAddModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAddSubmit}
                             disabled={submitLoading}
@@ -2193,7 +2194,7 @@ const EmployeeHierarchyManagementPage = () => {
                                     Create Hierarchy
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2292,10 +2293,10 @@ const EmployeeHierarchyManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -2313,7 +2314,7 @@ const EmployeeHierarchyManagementPage = () => {
                                     Update Hierarchy
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2400,11 +2401,11 @@ const EmployeeHierarchyManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -2413,7 +2414,7 @@ const EmployeeHierarchyManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Hierarchy
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -2442,7 +2443,7 @@ const EmployeeHierarchyManagementPage = () => {
 
                         <div className="d-flex justify-content-between align-items-center mb-3">
                             <h6 className="mb-0">Hierarchy Updates ({bulkUpdateData.hierarchy_updates.length})</h6>
-                            <Button
+                            <AppButton
                                 variant="outline-primary"
                                 size="sm"
                                 onClick={() => {
@@ -2461,7 +2462,7 @@ const EmployeeHierarchyManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                 Add Row
-                            </Button>
+                            </AppButton>
                         </div>
 
                         {bulkUpdateData.hierarchy_updates.length === 0 ? (
@@ -2475,7 +2476,7 @@ const EmployeeHierarchyManagementPage = () => {
                                     <div key={index} className={`p-3 ${index < bulkUpdateData.hierarchy_updates.length - 1 ? 'border-bottom' : ''} bg-white`}>
                                         <div className="d-flex justify-content-between align-items-start mb-2">
                                             <h6 className="mb-0 text-primary">Update #{index + 1}</h6>
-                                            <Button
+                                            <AppButton
                                                 variant="soft-danger"
                                                 size="sm"
                                                 onClick={() => {
@@ -2487,7 +2488,7 @@ const EmployeeHierarchyManagementPage = () => {
                                                 }}
                                             >
                                                 <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                            </Button>
+                                            </AppButton>
                                         </div>
                                         <Row className="g-3">
                                             <Col md={5}>
@@ -2552,10 +2553,10 @@ const EmployeeHierarchyManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkUpdateModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkUpdateModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkUpdate}
                             disabled={submitLoading || bulkUpdateData.hierarchy_updates.length === 0}
@@ -2573,7 +2574,7 @@ const EmployeeHierarchyManagementPage = () => {
                                     Update {bulkUpdateData.hierarchy_updates.length} Hierarchies
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2691,7 +2692,7 @@ const EmployeeHierarchyManagementPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={() => {
                                                 if (!selectedCompany) {
@@ -2705,7 +2706,7 @@ const EmployeeHierarchyManagementPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             {loadingStates.tree ? 'Loading...' : 'Generate'}
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
                             )}
@@ -2740,7 +2741,7 @@ const EmployeeHierarchyManagementPage = () => {
                                         />
                                     </Col>
                                     <Col md={3}>
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={() => {
                                                 if (!selectedCompany) {
@@ -2758,7 +2759,7 @@ const EmployeeHierarchyManagementPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             {loadingStates.tree ? 'Loading...' : 'Generate Tree'}
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
                             )}
@@ -2772,7 +2773,7 @@ const EmployeeHierarchyManagementPage = () => {
                                         </Alert>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={() => fetchHierarchyTree()}
                                             disabled={loadingStates.tree}
@@ -2780,7 +2781,7 @@ const EmployeeHierarchyManagementPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             {loadingStates.tree ? 'Loading...' : 'Generate'}
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
                             )}
@@ -2809,9 +2810,9 @@ const EmployeeHierarchyManagementPage = () => {
                         <HierarchyTreeVisualizer />
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowTreeModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowTreeModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2854,10 +2855,10 @@ const EmployeeHierarchyManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -2875,7 +2876,7 @@ const EmployeeHierarchyManagementPage = () => {
                                     Delete Hierarchy
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2923,10 +2924,10 @@ const EmployeeHierarchyManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeactivateModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeactivateModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="warning"
                             onClick={handleDeactivateConfirm}
                             disabled={submitLoading}
@@ -2944,7 +2945,7 @@ const EmployeeHierarchyManagementPage = () => {
                                     Deactivate Hierarchy
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Badge, Button, Card, CardBody, CardHeader, Col, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Row, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -117,14 +119,14 @@ const AssetReturnRequestDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <div className="d-flex align-items-center gap-3">
-                <Button
+                <AppButton
                   variant="outline-secondary"
                   size="sm"
                   onClick={() => router.push(`/asset-management/all-asset-return-requests${companyId ? `?company=${companyId}` : ''}`)}
                 >
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
                   Back to List
-                </Button>
+                </AppButton>
                 <h5 className="mb-0">Return Request Details</h5>
                 <Badge bg={getStatusColor(request?.status)} className="bg-opacity-25 text-dark fw-bold px-2 py-1">
                   {request?.status || 'Unknown'}
@@ -132,12 +134,11 @@ const AssetReturnRequestDetailsPage = () => {
               </div>
 
               <div className="d-flex gap-2">
-                {hasPermission('audit-view') && (
-                  <Button variant="secondary" size="sm" onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    History
-                  </Button>
-                )}
+                <ModelHistoryButton
+                  show={hasPermission('audit-view')}
+                  size="sm"
+                  onClick={recordHistory.show}
+                />
               </div>
             </div>
           </Col>
@@ -220,10 +221,10 @@ const AssetReturnRequestDetailsPage = () => {
                   </Table>
                 </CardBody>
                 <CardHeader className="py-2 border-top border-bottom-0">
-                  <Button variant="link" size="sm" className="p-0 text-decoration-none" onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
+                  <AppButton variant="link" size="sm" className="p-0 text-decoration-none" onClick={recordHistory.show}>
+                    <IconifyIcon icon="solar:history-broken" className="" />
                     View History
-                  </Button>
+                  </AppButton>
                 </CardHeader>
               </Card>
             </div>

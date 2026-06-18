@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Modal, Button, Form, Alert, Row, Col, Spinner } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import { assetCategoryApi } from '../utils/assetCategoryApi'
 
 const PERMISSION_LEVELS = {
   NONE: { label: 'None', color: 'secondary' },
@@ -12,12 +12,9 @@ const PERMISSION_LEVELS = {
   WRITE: { label: 'Write', color: 'warning' },
 }
 
-const EMPTY_ROW = { field: '', permission: 'READ' }
-
 // ─────────────────────────────────────────────────────────────────────────────
-const AssetCategoryFieldPermissionsModal = ({ show, category, onHide, fields = [], permissions = [], loading = false, error = '' }) => {
+const AssetCategoryFieldPermissionsModal = ({ show, category, onHide, fields = [], permissions = [], loading = false }) => {
   const [rows, setRows] = useState([])
-  const [notices, setNotices] = useState([])
 
   useEffect(() => {
     if (!show) {
@@ -41,12 +38,6 @@ const AssetCategoryFieldPermissionsModal = ({ show, category, onHide, fields = [
       updated[index] = { ...updated[index], ...updates }
       return updated
     })
-  }, [])
-
-  const addNotice = useCallback((message, type) => {
-    const id = Date.now()
-    setNotices((prev) => [...prev, { id, message, type }])
-    setTimeout(() => setNotices((prev) => prev.filter((n) => n.id !== id)), 3000)
   }, [])
 
   const fieldOptions = useMemo(() => {
@@ -75,24 +66,6 @@ const AssetCategoryFieldPermissionsModal = ({ show, category, onHide, fields = [
       </Modal.Header>
 
       <Modal.Body>
-        {error && (
-          <Alert variant="danger" className="mb-3">
-            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-            {error}
-          </Alert>
-        )}
-
-        {notices.map((notice) => (
-          <Alert
-            key={notice.id}
-            variant={notice.type}
-            className="mb-3"
-            dismissible
-            onClose={() => setNotices((prev) => prev.filter((n) => n.id !== notice.id))}>
-            {notice.message}
-          </Alert>
-        ))}
-
         {loading ? (
           <div className="text-center py-5">
             <Spinner animation="border" variant="primary" />
@@ -138,9 +111,9 @@ const AssetCategoryFieldPermissionsModal = ({ show, category, onHide, fields = [
       </Modal.Body>
 
       <Modal.Footer>
-        <Button variant="primary" onClick={onHide}>
+        <AppButton variant="primary" onClick={onHide}>
           Done
-        </Button>
+        </AppButton>
       </Modal.Footer>
     </Modal>
   )

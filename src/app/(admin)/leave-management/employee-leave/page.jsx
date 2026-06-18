@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal, ProgressBar, Nav
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, ProgressBar, Nav } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -1311,20 +1309,20 @@ const EmployeeLeavePage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {singleViewMode && (
-                                            <Button variant="primary" onClick={handleSeeAll}>
+                                            <AppButton variant="primary" onClick={handleSeeAll}>
                                                 <IconifyIcon icon="solar:list-check-broken" className="me-2" />
                                                 See All Requests
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {!singleViewMode && uiPermissions.canCreate && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={() => handleShowModal('create')}
                                                 disabled={submitting}
                                             >
                                                 <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                                 Request Leave
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -1365,10 +1363,10 @@ const EmployeeLeavePage = () => {
                                         <p className="text-muted mb-3">
                                             The leave request with ID #{singleRequestId} does not exist or you don&apos;t have permission to view it.
                                         </p>
-                                        <Button variant="primary" onClick={handleSeeAll}>
+                                        <AppButton variant="primary" onClick={handleSeeAll}>
                                             <IconifyIcon icon="solar:list-check-broken" className="me-2" />
                                             View All Requests
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 ) : singleViewMode || activeTab === 'requests' ? (
                                     <>
@@ -1440,13 +1438,13 @@ const EmployeeLeavePage = () => {
                                                     }
                                                 </p>
                                                 {!singleViewMode && uiPermissions.canCreate && leaveRequests.length === 0 && (
-                                                    <Button
+                                                    <AppButton
                                                         variant="primary"
                                                         onClick={() => handleShowModal('create')}
                                                     >
                                                         <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                                         Submit Your First Request
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </div>
                                         ) : (
@@ -1491,41 +1489,41 @@ const EmployeeLeavePage = () => {
                                                                 </td>
                                                                 <td>
                                                                     <div className="d-flex gap-1">
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-info"
                                                                             onClick={() => handleShowDetails(request)}
                                                                             title="View Details"
                                                                         >
                                                                             <IconifyIcon icon="solar:eye-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                         {uiPermissions.canUpdate && request.status === 'Pending' && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="soft-primary"
                                                                                 onClick={() => handleShowModal('edit', request)}
                                                                                 disabled={submitting}
                                                                                 title="Edit Request"
                                                                             >
                                                                                 <IconifyIcon icon="solar:pen-2-broken" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                         {uiPermissions.canDelete && request.status === 'Pending' && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="soft-danger"
                                                                                 onClick={() => cancelLeaveRequest(request)}
                                                                                 disabled={submitting}
                                                                                 title="Cancel Request"
                                                                             >
                                                                                 <IconifyIcon icon="solar:close-circle-broken" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             onClick={() => handleDownloadIndividualPDF(request)}
                                                                             disabled={downloadingPDF}
                                                                             title="Download PDF"
                                                                         >
                                                                             <IconifyIcon icon="solar:download-minimalistic-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     </div>
                                                                 </td>
                                                             </tr>
@@ -1872,7 +1870,7 @@ const EmployeeLeavePage = () => {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <Button
+                                                    <AppButton
                                                         variant="soft-danger"
                                                         size="sm"
                                                         onClick={() => handleRemoveExistingDocument(doc.id)}
@@ -1880,7 +1878,7 @@ const EmployeeLeavePage = () => {
                                                         title="Remove document"
                                                     >
                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                                    </Button>
+                                                    </AppButton>
                                                 </div>
                                             ))}
                                         </div>
@@ -1918,7 +1916,7 @@ const EmployeeLeavePage = () => {
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <Button
+                                                        <AppButton
                                                             variant="soft-danger"
                                                             size="sm"
                                                             onClick={() => handleRemoveNewDocument(index)}
@@ -1926,7 +1924,7 @@ const EmployeeLeavePage = () => {
                                                             title="Remove file"
                                                         >
                                                             <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                                        </Button>
+                                                        </AppButton>
                                                     </div>
                                                 ))}
                                             </div>
@@ -2030,10 +2028,10 @@ const EmployeeLeavePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseModal} disabled={submitting || modalDataLoading}>
+                        <AppButton variant="secondary" onClick={handleCloseModal} disabled={submitting || modalDataLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleSubmit}
                             disabled={
@@ -2057,7 +2055,7 @@ const EmployeeLeavePage = () => {
                                     {modalMode === 'create' ? 'Submit Request' : 'Update Request'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2124,7 +2122,7 @@ const EmployeeLeavePage = () => {
                                                             Uploaded: {formatDate(doc.uploaded_at)}
                                                         </div>
                                                     </div>
-                                                    <Button
+                                                    <AppButton
                                                         variant="soft-primary"
                                                         size="sm"
                                                         as="a"
@@ -2133,7 +2131,7 @@ const EmployeeLeavePage = () => {
                                                         rel="noopener noreferrer"
                                                     >
                                                         <IconifyIcon icon="solar:download-minimalistic-broken" />
-                                                    </Button>
+                                                    </AppButton>
                                                 </div>
                                             ))}
                                         </div>
@@ -2159,9 +2157,9 @@ const EmployeeLeavePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
                 {/* Cancel Confirmation Modal */}
@@ -2203,11 +2201,11 @@ const EmployeeLeavePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseCancelModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseCancelModal} disabled={submitting}>
                             <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                             Keep Request
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleConfirmCancel}
                             disabled={submitting}
@@ -2223,7 +2221,7 @@ const EmployeeLeavePage = () => {
                                     Yes, Cancel Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

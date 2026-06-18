@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import EmployeeCheckbox from '@/components/EmployeeCheckbox'
+import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
-import useTimedState from '@/hooks/useTimedState'
+import { showToast } from '@/utils/toast'
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
 
 const INITIAL_FORM = {
@@ -18,9 +19,7 @@ const AssetSubCategorySignatoryModal = ({
   show,
   onHide,
   onSave,
-  onDismissError,
   submitting,
-  error,
   companyId,
   companyName,
   categoryId,
@@ -32,14 +31,12 @@ const AssetSubCategorySignatoryModal = ({
   const [formData, setFormData] = useState(INITIAL_FORM)
   const [employees, setEmployees] = useState([])
   const [employeesLoading, setEmployeesLoading] = useState(false)
-  const [localError, setLocalError] = useTimedState('')
 
   useEffect(() => {
     if (!show) {
       setFormData(INITIAL_FORM)
       setEmployees([])
       setEmployeesLoading(false)
-      setLocalError('')
       return
     }
 
@@ -50,7 +47,6 @@ const AssetSubCategorySignatoryModal = ({
       signatory_employee_ids: prev.signatory_employee_ids || [],
     }))
   }, [show])
-
 
   useEffect(() => {
     let active = true
@@ -71,7 +67,7 @@ const AssetSubCategorySignatoryModal = ({
       } catch (err) {
         if (!active) return
         setEmployees([])
-        setLocalError(err.message || 'Failed to load employees.')
+        showToast(err.message || 'Failed to load employees.', 'danger')
       } finally {
         if (active) {
           setEmployeesLoading(false)
@@ -86,14 +82,15 @@ const AssetSubCategorySignatoryModal = ({
     }
   }, [show, companyId, categoryId])
 
-  const filteredEmployees = useMemo(
-    () =>
-      employees.filter((employee) => {
-        const empId = String(employee.employee_id)
-        return !excludedEmployeeIds.has(empId)
-      }),
-    [employees, excludedEmployeeIds],
-  )
+  const formattedEmployees = useMemo(() => {
+    return employees
+      .filter((emp) => !excludedEmployeeIds.has(String(emp.employee_id)))
+      .map((emp) => ({
+        id: String(emp.employee_id),
+        name: emp.employee_full_name,
+        subtitle: emp.employee_designation?.title || '',
+      }))
+  }, [employees, excludedEmployeeIds])
 
   const toggleEmployee = (employeeId) => {
     setFormData((prev) => ({
@@ -102,28 +99,37 @@ const AssetSubCategorySignatoryModal = ({
     }))
   }
 
+  const handleSelectAll = (ids, select) => {
+    if (select) {
+      const newSelection = Array.from(new Set([...formData.signatory_employee_ids, ...ids]))
+      setFormData((prev) => ({ ...prev, signatory_employee_ids: newSelection }))
+    } else {
+      const newSelection = formData.signatory_employee_ids.filter((id) => !ids.includes(id))
+      setFormData((prev) => ({ ...prev, signatory_employee_ids: newSelection }))
+    }
+  }
+
   const handleSubmit = (e) => {
     e.preventDefault()
-    setLocalError('')
 
     if (!companyId || !categoryId || !subCategoryId) {
-      setLocalError('Please select company, category, and sub category first.')
+      showToast('Please select company, category, and sub category first.', 'danger')
       return
     }
 
     const levelNumber = Number(formData.level_number)
     if (!levelNumber || levelNumber < 1) {
-      setLocalError('Level number is required.')
+      showToast('Level number is required.', 'danger')
       return
     }
 
     if (!formData.name.trim()) {
-      setLocalError('Layer name is required.')
+      showToast('Layer name is required.', 'danger')
       return
     }
 
     if (!formData.signatory_employee_ids.length) {
-      setLocalError('Please select at least one employee.')
+      showToast('Please select at least one employee.', 'danger')
       return
     }
 
@@ -146,27 +152,6 @@ const AssetSubCategorySignatoryModal = ({
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {(error || localError) && (
-            <Alert
-              variant="danger"
-              dismissible
-              onClose={() => {
-                setLocalError('')
-                if (typeof onDismissError === 'function') onDismissError()
-              }}
-              className="mb-3">
-              <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-              {error || localError}
-            </Alert>
-          )}
-
-          {employeesLoading && (
-            <Alert variant="light" className="mb-3">
-              <Spinner animation="border" size="sm" className="me-2" />
-              Loading choices...
-            </Alert>
-          )}
-
           <Row className="g-3 mb-3">
             <Col md={4}>
               <Form.Group>
@@ -222,71 +207,46 @@ const AssetSubCategorySignatoryModal = ({
 
             <Col md={12}>
               <Form.Group>
-                <Form.Label>
-                  Signatory Employees <span className="text-danger">*</span>
-                </Form.Label>
                 {employeesLoading ? (
-                  <Alert variant="light" className="mb-0">
+                  <div className="d-flex align-items-center text-muted p-3 bg-light rounded border">
                     <Spinner animation="border" size="sm" className="me-2" />
                     Loading employees...
-                  </Alert>
-                ) : (
-                  <div className="border rounded p-3" style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                    {filteredEmployees.length > 0 ? (
-                      <>
-                        {formData.signatory_employee_ids.length > 0 && (
-                          <>
-                            <div className="text-muted small px-1 mb-2 fw-semibold">
-                              <IconifyIcon icon="solar:check-circle-broken" className="me-1 text-success" />
-                              Selected ({formData.signatory_employee_ids.length})
-                            </div>
-                            {filteredEmployees
-                              .filter((e) => formData.signatory_employee_ids.includes(String(e.employee_id)))
-                              .map((emp) => (
-                                <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={true} onToggle={toggleEmployee} disabled={submitting} />
-                              ))}
-                            <hr className="my-2" />
-                          </>
-                        )}
-                        <div className="text-muted small px-1 mb-2 fw-semibold">
-                          {formData.signatory_employee_ids.length > 0 ? 'Others' : 'Available Employees'}
-                        </div>
-                        {filteredEmployees
-                          .filter((e) => !formData.signatory_employee_ids.includes(String(e.employee_id)))
-                          .map((emp) => (
-                            <EmployeeCheckbox key={emp.employee_id} emp={emp} checked={false} onToggle={toggleEmployee} disabled={submitting} />
-                          ))}
-                      </>
-                    ) : (
-                      <div className="text-muted text-center py-4">No employees available</div>
-                    )}
                   </div>
+                ) : (
+                  <SearchableCheckboxList
+                    label="Signatory Employees"
+                    required
+                    items={formattedEmployees}
+                    selectedIds={formData.signatory_employee_ids}
+                    onToggle={toggleEmployee}
+                    onSelectAll={handleSelectAll}
+                    placeholder="Search employee by name, ID, or designation..."
+                    disabled={submitting}
+                    maxHeight="320px"
+                  />
                 )}
-                <Form.Text className="text-muted">
-                  Selected: {formData.signatory_employee_ids.length} employee{formData.signatory_employee_ids.length !== 1 ? 's' : ''}
-                </Form.Text>
               </Form.Group>
             </Col>
           </Row>
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button type="submit" variant="primary" disabled={submitting || employeesLoading || !companyId || !categoryId || !subCategoryId}>
+          </AppButton>
+          <AppButton type="submit" variant="primary" disabled={submitting || employeesLoading || !companyId || !categoryId || !subCategoryId}>
             {submitting ? (
               <>
-                <Spinner animation="border" size="sm" className="me-1" />
+                <Spinner animation="border" size="sm" />
                 Creating...
               </>
             ) : (
               <>
-                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                <IconifyIcon icon="solar:diskette-broken" />
                 Create Layer
               </>
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

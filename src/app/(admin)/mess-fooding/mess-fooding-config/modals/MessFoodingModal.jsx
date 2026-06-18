@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useTimedState from '@/hooks/useTimedState'
 import { messFoodingApi } from '../utils/messFoodingApi'
@@ -42,7 +43,7 @@ const MessFoodingModal = ({
       }
       setFormError('')
     }
-  }, [show, initialData])
+  }, [show, initialData, defaultCompany, setFormError])
 
   useEffect(() => {
     let active = true
@@ -62,14 +63,16 @@ const MessFoodingModal = ({
       }
     }
     loadLocations()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [show, formData.company])
 
   const handleChange = (key, value) => {
     setFormData((prev) => {
-        const next = { ...prev, [key]: value }
-        if (key === 'company') next.location = ''
-        return next
+      const next = { ...prev, [key]: value }
+      if (key === 'company') next.location = ''
+      return next
     })
   }
 
@@ -86,9 +89,7 @@ const MessFoodingModal = ({
   return (
     <Modal show={show} onHide={onHide} backdrop="static" centered>
       <Modal.Header closeButton className="bg-light">
-        <Modal.Title className="fs-16 fw-bold">
-          {mode === 'edit' ? 'Edit Mess Fooding' : 'Add Mess Fooding'}
-        </Modal.Title>
+        <Modal.Title className="fs-16 fw-bold">{mode === 'edit' ? 'Edit Mess Fooding' : 'Add Mess Fooding'}</Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit} autoComplete="off">
         <Modal.Body className="p-4">
@@ -121,10 +122,10 @@ const MessFoodingModal = ({
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light">
-          <Button variant="outline-secondary" onClick={onHide} disabled={submitting}>
+          <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={submitting} className="min-w-100">
+          </AppButton>
+          <AppButton variant="primary" type="submit" disabled={submitting} className="min-w-100">
             {submitting ? (
               <>
                 <Spinner animation="border" size="sm" className="me-1" />
@@ -135,7 +136,7 @@ const MessFoodingModal = ({
             ) : (
               'Save'
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

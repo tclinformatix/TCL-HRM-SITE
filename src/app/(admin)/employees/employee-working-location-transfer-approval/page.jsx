@@ -3,10 +3,8 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -20,7 +18,7 @@ const ApprovalDetailsSection = ({ approvals, showApprovalDetails, toggleApproval
 
     return (
         <div className="mb-4">
-            <Button
+            <AppButton
                 variant="outline-primary"
                 size="sm"
                 onClick={toggleApprovalDetails}
@@ -34,7 +32,7 @@ const ApprovalDetailsSection = ({ approvals, showApprovalDetails, toggleApproval
                     {showApprovalDetails ? 'Hide' : 'Show'} Complete Approval Workflow
                 </span>
                 <Badge bg="info">{approvals.length} {approvals.length === 1 ? 'Layer' : 'Layers'}</Badge>
-            </Button>
+            </AppButton>
 
             {showApprovalDetails && (
                 <Card className="mt-3 border">
@@ -669,10 +667,10 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                             <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
                             Transfer approval request not found.
                         </Alert>
-                        <Button variant="primary" onClick={handleSeeAll}>
+                        <AppButton variant="primary" onClick={handleSeeAll}>
                             <IconifyIcon icon="solar:arrow-left-broken" className="me-2" />
                             Back to Approvals
-                        </Button>
+                        </AppButton>
                     </div>
                 </PageAccessGuard>
             );
@@ -698,14 +696,14 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                         Override Available
                                                     </Badge>
                                                 )}
-                                                <Button
+                                                <AppButton
                                                     variant="outline-secondary"
                                                     className="shadow-sm"
                                                     onClick={handleSeeAll}
                                                 >
                                                     <IconifyIcon icon="solar:arrow-left-broken" className="me-2" />
                                                     Back to All Approvals
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </CardTitle>
                                     </Col>
@@ -768,13 +766,13 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                         </Badge>
                                                     </td>
                                                     <td className="px-3 py-3 text-center">
-                                                        <Button
+                                                        <AppButton
                                                             variant="outline-primary"
                                                             className="me-1"
                                                             onClick={() => handleViewDetails(singleApprovalData)}
                                                         >
                                                             <IconifyIcon icon="solar:eye-broken" />
-                                                        </Button>
+                                                        </AppButton>
 
                                                         {uiPermissions.canManage && (
                                                             <>
@@ -782,36 +780,36 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                 {(uiPermissions.canApprove || uiPermissions.canReject) && singleApprovalData.status === "Pending" && canApproveOrRejectMap[singleApprovalData.id] && (
                                                                     <>
                                                                         {uiPermissions.canApprove && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="outline-success"
                                                                                 className="me-1"
                                                                                 onClick={() => handleApprove(singleApprovalData)}
                                                                                 disabled={isCheckingPermissions[singleApprovalData.id]}
                                                                             >
                                                                                 <IconifyIcon icon="solar:check-circle-broken" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                         {uiPermissions.canReject && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="outline-danger"
                                                                                 className="me-1"
                                                                                 onClick={() => handleReject(singleApprovalData)}
                                                                                 disabled={isCheckingPermissions[singleApprovalData.id]}
                                                                             >
                                                                                 <IconifyIcon icon="solar:close-circle-broken" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                     </>
                                                                 )}
 
                                                                 {/* Show Override button if user has override permission */}
                                                                 {uiPermissions.canOverride && canOverride && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="outline-warning"
                                                                         onClick={() => handleOverride(singleApprovalData)}
                                                                     >
                                                                         <IconifyIcon icon="solar:shield-check-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </>
                                                         )}
@@ -948,7 +946,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                             <Modal.Footer className="border-top">
                                                 {selectedApproval && uiPermissions.canManage && selectedApproval.status_display === 'Pending' && (
                                                     <>
-                                                        <Button
+                                                        <AppButton
                                                             variant="success"
                                                             onClick={() => {
                                                                 setShowDetailsModal(false);
@@ -959,8 +957,8 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                         >
                                                             <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
                                                             Approve
-                                                        </Button>
-                                                        <Button
+                                                        </AppButton>
+                                                        <AppButton
                                                             variant="danger"
                                                             onClick={() => {
                                                                 setShowDetailsModal(false);
@@ -971,12 +969,12 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                         >
                                                             <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                                                             Reject
-                                                        </Button>
+                                                        </AppButton>
                                                     </>
                                                 )}
-                                                <Button variant="secondary" onClick={() => setShowDetailsModal(false)} className="px-4">
+                                                <AppButton variant="secondary" onClick={() => setShowDetailsModal(false)} className="px-4">
                                                     Close
-                                                </Button>
+                                                </AppButton>
                                             </Modal.Footer>
                                         </Modal>
 
@@ -1113,7 +1111,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                 )}
                                             </Modal.Body>
                                             <Modal.Footer className="border-top">
-                                                <Button
+                                                <AppButton
                                                     variant="secondary"
                                                     onClick={() => setShowApprovalModal(false)}
                                                     disabled={submitting}
@@ -1121,8 +1119,8 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                                                     Cancel
-                                                </Button>
-                                                <Button
+                                                </AppButton>
+                                                <AppButton
                                                     variant={approvalAction === 'approve' ? "success" : "danger"}
                                                     onClick={handleSubmitApproval}
                                                     disabled={submitting || (approvalAction === 'reject' && !comments.trim())}
@@ -1142,7 +1140,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                             {approvalAction === 'approve' ? 'Confirm Approval' : 'Confirm Rejection'}
                                                         </>
                                                     )}
-                                                </Button>
+                                                </AppButton>
                                             </Modal.Footer>
                                         </Modal>
 
@@ -1312,7 +1310,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                 )}
                                             </Modal.Body>
                                             <Modal.Footer className="border-top">
-                                                <Button
+                                                <AppButton
                                                     variant="secondary"
                                                     onClick={() => setShowOverrideActionModal(false)}
                                                     disabled={submitting}
@@ -1320,8 +1318,8 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                                                     Cancel
-                                                </Button>
-                                                <Button
+                                                </AppButton>
+                                                <AppButton
                                                     variant={overrideDecision === 'Approved' ? "success" : "danger"}
                                                     onClick={handleOverrideSubmit}
                                                     disabled={submitting || !comments.trim()}
@@ -1341,7 +1339,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                             Confirm Override & {overrideDecision === 'Approved' ? 'Approve' : 'Reject'}
                                                         </>
                                                     )}
-                                                </Button>
+                                                </AppButton>
                                             </Modal.Footer>
                                         </Modal>
                                     </>
@@ -1429,7 +1427,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     }}
                                                 />
                                                 {searchTerm && (
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-secondary"
                                                         onClick={() => {
                                                             setSearchTerm('');
@@ -1437,7 +1435,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                         }}
                                                     >
                                                         <IconifyIcon icon="solar:close-circle-broken" />
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </InputGroup>
                                         </Form.Group>
@@ -1496,7 +1494,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                     : 'No transfer requests match the selected filters'}
                                         </p>
                                         {searchTerm && (
-                                            <Button
+                                            <AppButton
                                                 variant="outline-primary"
                                                 size="sm"
                                                 onClick={() => {
@@ -1507,7 +1505,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-2" />
                                                 Clear Search
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -1565,13 +1563,13 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                             </Badge>
                                                         </td>
                                                         <td className="px-3 py-3 text-center">
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-primary"
                                                                 className="me-1"
                                                                 onClick={() => handleViewDetails(approval)}
                                                             >
                                                                 <IconifyIcon icon="solar:eye-broken" />
-                                                            </Button>
+                                                            </AppButton>
 
                                                             {uiPermissions.canManage && (
                                                                 <>
@@ -1579,36 +1577,36 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                     {(uiPermissions.canApprove || uiPermissions.canReject) && approval.status === "Pending" && canApproveOrRejectMap[approval.id] && (
                                                                         <>
                                                                             {uiPermissions.canApprove && (
-                                                                                <Button
+                                                                                <AppButton
                                                                                     variant="outline-success"
                                                                                     className="me-1"
                                                                                     onClick={() => handleApprove(approval)}
                                                                                     disabled={isCheckingPermissions[approval.id]}
                                                                                 >
                                                                                     <IconifyIcon icon="solar:check-circle-broken" />
-                                                                                </Button>
+                                                                                </AppButton>
                                                                             )}
                                                                             {uiPermissions.canReject && (
-                                                                                <Button
+                                                                                <AppButton
                                                                                     variant="outline-danger"
                                                                                     className="me-1"
                                                                                     onClick={() => handleReject(approval)}
                                                                                     disabled={isCheckingPermissions[approval.id]}
                                                                                 >
                                                                                     <IconifyIcon icon="solar:close-circle-broken" />
-                                                                                </Button>
+                                                                                </AppButton>
                                                                             )}
                                                                         </>
                                                                     )}
 
                                                                     {/* Show Override button if user has override permission */}
                                                                     {uiPermissions.canOverride && canOverride && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="outline-warning"
                                                                             onClick={() => handleOverride(approval)}
                                                                         >
                                                                             <IconifyIcon icon="solar:shield-check-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </>
                                                             )}
@@ -1627,7 +1625,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                             Showing <strong>{indexOfFirstItem + 1}</strong> to <strong>{Math.min(indexOfLastItem, filteredApprovals.length)}</strong> of <strong>{filteredApprovals.length}</strong> entries
                                                         </div>
                                                         <div className="d-flex gap-1">
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-primary"
                                                                 size="sm"
                                                                 onClick={() => paginate(currentPage - 1)}
@@ -1635,7 +1633,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                 className="d-flex align-items-center"
                                                             >
                                                                 <IconifyIcon icon="solar:alt-arrow-left-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                             {[...Array(totalPages)].map((_, index) => {
                                                                 // Show first page, last page, current page, and pages around current
                                                                 const pageNumber = index + 1;
@@ -1645,7 +1643,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                     (pageNumber >= currentPage - 1 && pageNumber <= currentPage + 1)
                                                                 ) {
                                                                     return (
-                                                                        <Button
+                                                                        <AppButton
                                                                             key={pageNumber}
                                                                             variant={currentPage === pageNumber ? "primary" : "outline-primary"}
                                                                             size="sm"
@@ -1653,7 +1651,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                             style={{ minWidth: '36px' }}
                                                                         >
                                                                             {pageNumber}
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     );
                                                                 } else if (
                                                                     pageNumber === currentPage - 2 ||
@@ -1663,7 +1661,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                 }
                                                                 return null;
                                                             })}
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-primary"
                                                                 size="sm"
                                                                 onClick={() => paginate(currentPage + 1)}
@@ -1671,7 +1669,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                                                 className="d-flex align-items-center"
                                                             >
                                                                 <IconifyIcon icon="solar:alt-arrow-right-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                         </div>
                                                     </div>
                                                 </CardBody>
@@ -1811,7 +1809,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                 {(uiPermissions.canApprove || uiPermissions.canReject) && selectedApproval.status === "Pending" && canApproveOrRejectMap[selectedApproval.id] && (
                                     <>
                                         {uiPermissions.canApprove && (
-                                            <Button
+                                            <AppButton
                                                 variant="success"
                                                 onClick={() => {
                                                     setShowDetailsModal(false);
@@ -1822,10 +1820,10 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
                                                 Approve
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canReject && (
-                                            <Button
+                                            <AppButton
                                                 variant="danger"
                                                 onClick={() => {
                                                     setShowDetailsModal(false);
@@ -1836,14 +1834,14 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                                                 Reject
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </>
                                 )}
 
                                 {/* Show Override button if user has override permission */}
                                 {uiPermissions.canOverride && canOverride && (
-                                    <Button
+                                    <AppButton
                                         variant="warning"
                                         onClick={() => {
                                             setShowDetailsModal(false);
@@ -1853,13 +1851,13 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                     >
                                         <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
                                         Override
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </>
                         )}
-                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)} className="px-4">
+                        <AppButton variant="secondary" onClick={() => setShowDetailsModal(false)} className="px-4">
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1995,7 +1993,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer className="border-top">
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => setShowApprovalModal(false)}
                             disabled={submitting}
@@ -2003,8 +2001,8 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                         >
                             <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={approvalAction === 'approve' ? "success" : "danger"}
                             onClick={handleSubmitApproval}
                             disabled={submitting || (approvalAction === 'reject' && !comments.trim())}
@@ -2024,7 +2022,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                     {approvalAction === 'approve' ? 'Confirm Approval' : 'Confirm Rejection'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2194,7 +2192,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer className="border-top">
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => setShowOverrideActionModal(false)}
                             disabled={submitting}
@@ -2202,8 +2200,8 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                         >
                             <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={overrideDecision === 'Approved' ? "success" : "danger"}
                             onClick={handleOverrideSubmit}
                             disabled={submitting || !comments.trim()}
@@ -2223,7 +2221,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                     Confirm Override & {overrideDecision === 'Approved' ? 'Approve' : 'Reject'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
+import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { boqHeaderApi } from '@/utils/projectManagementApi';
+import { boqApi } from '../utils/boqApi';
 
-// ─────────────────────────────────────────────────────────────────────────────
+// ── ───────────────────────────────────────────────────────────────────────────
 const BoqModal = ({
     show,
     mode,                        // 'create' | 'edit'
@@ -12,7 +13,6 @@ const BoqModal = ({
     onSave,
     submitting,
     error,
-    companies         = [],
     preselectedCompany = '',
     statuses           = [],
     // When provided in create mode, project + project work fields are locked
@@ -20,7 +20,7 @@ const BoqModal = ({
     // Shape: { project_code, project_name, project_work_id, project_work_name }
     prefilledWork      = null,
 }) => {
-    const [formData,       setFormData]       = useState({ project: '', projectWork: '', title: '', version: 1, status: 'draft' });
+    const [formData,       setFormData]       = useState({ project: '', projectWork: '', title: '', status: 'draft' });
     const [projects,       setProjects]       = useState([]);
     const [projectWorks,   setProjectWorks]   = useState([]);
     const [projectsLoading, setProjectsLoading] = useState(false);
@@ -35,12 +35,12 @@ const BoqModal = ({
                 setFormData({
                     project:     prefilledWork.project_code     || '',
                     projectWork: prefilledWork.project_work_id  || '',
-                    title: '', version: 1, status: 'draft',
+                    title: '', status: 'draft',
                 });
                 setProjects([]);
                 setProjectWorks([]);
             } else {
-                setFormData({ project: '', projectWork: '', title: '', version: 1, status: 'draft' });
+                setFormData({ project: '', projectWork: '', title: '', status: 'draft' });
                 setProjects([]);
                 setProjectWorks([]);
                 if (preselectedCompany) loadProjects(preselectedCompany);
@@ -50,7 +50,6 @@ const BoqModal = ({
                 project:     item.project_code     || '',
                 projectWork: item.project_work_id  || '',
                 title:       item.title            || '',
-                version:     item.version          ?? 1,
                 status:      item.status           || 'draft',
             });
         }
@@ -62,7 +61,7 @@ const BoqModal = ({
         setProjects([]);
         setProjectWorks([]);
         try {
-            const data = await boqHeaderApi.getUtils({ companyId });
+            const data = await boqApi.getUtils({ companyId });
             setProjects(data.projects || []);
         } catch {
             setProjects([]);
@@ -76,7 +75,7 @@ const BoqModal = ({
         setWorksLoading(true);
         setProjectWorks([]);
         try {
-            const data = await boqHeaderApi.getUtils({ companyId, projectCode });
+            const data = await boqApi.getUtils({ companyId, projectCode });
             setProjectWorks(data.project_works || []);
         } catch {
             setProjectWorks([]);
@@ -101,12 +100,10 @@ const BoqModal = ({
                 project:      formData.project,
                 project_work: formData.projectWork,
                 title:        formData.title.trim(),
-                version:      Number(formData.version),
             });
         } else {
             onSave({
                 title:   formData.title.trim(),
-                version: Number(formData.version),
                 status:  formData.status,
             });
         }
@@ -231,19 +228,7 @@ const BoqModal = ({
                             </Form.Group>
                         </Col>
 
-                        {/* Version */}
-                        <Col md={6}>
-                            <Form.Group>
-                                <Form.Label>Version <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
-                                    type="number"
-                                    min={1}
-                                    value={formData.version}
-                                    onChange={e => set('version', e.target.value)}
-                                    required
-                                />
-                            </Form.Group>
-                        </Col>
+
 
                         {/* Status (edit only) */}
                         {isEdit && (
@@ -277,13 +262,13 @@ const BoqModal = ({
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
-                    <Button variant="primary" type="submit" disabled={submitting || (!isLockedCreate && (projectsLoading || worksLoading))}>
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+                    <AppButton variant="primary" type="submit" disabled={submitting || (!isLockedCreate && (projectsLoading || worksLoading))}>
                         {submitting
-                            ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Saving…</>
-                            : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />{isEdit ? 'Save Changes' : 'Create BOQ Header'}</>
+                            ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
+                            : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Create BOQ Header'}</>
                         }
-                    </Button>
+                    </AppButton>
                 </Modal.Footer>
             </Form>
         </Modal>

@@ -1,10 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import PageTitle from '@/components/PageTitle';
@@ -538,13 +536,13 @@ const LoanSignatory = () => {
                                         Loan Signatory Layers
                                     </CardTitle>
                                     {uiPermissions.canCreate && (
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={handleShowCreateModal}
                                         >
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                             Add Signatory Layer
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
 
@@ -585,7 +583,7 @@ const LoanSignatory = () => {
                                     <Col md={2}>
                                         <Form.Group>
                                             <Form.Label className="small">&nbsp;</Form.Label>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-secondary"
                                                 className="w-100"
                                                 onClick={clearFilters}
@@ -593,7 +591,7 @@ const LoanSignatory = () => {
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear
-                                            </Button>
+                                            </AppButton>
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -635,19 +633,19 @@ const LoanSignatory = () => {
                                             }
                                         </p>
                                         {filteredLayers.length === 0 && signatoryLayers.length > 0 && (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {signatoryLayers.length === 0 && uiPermissions.canCreate && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={handleShowCreateModal}
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create First Layer
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -707,33 +705,33 @@ const LoanSignatory = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-info"
                                                                     size="sm"
                                                                     onClick={() => handleShowDetailsModal(layer)}
                                                                     title="View Details"
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         size="sm"
                                                                         onClick={() => handleShowEditModal(layer)}
                                                                         title="Edit Layer"
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         size="sm"
                                                                         onClick={() => handleShowDeleteModal(layer)}
                                                                         title="Delete Layer"
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -757,14 +755,14 @@ const LoanSignatory = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, paginationData.totalPages) }, (_, i) => {
@@ -784,26 +782,26 @@ const LoanSignatory = () => {
                                                             key={pageNum} 
                                                             className={`page-item ${currentPage === pageNum ? 'active' : ''}`}
                                                         >
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === paginationData.totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === paginationData.totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -965,11 +963,11 @@ const LoanSignatory = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseDetailsModal}>
+                        <AppButton variant="secondary" onClick={handleCloseDetailsModal}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && selectedLayer && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     handleCloseDetailsModal();
@@ -978,7 +976,7 @@ const LoanSignatory = () => {
                             >
                                 <IconifyIcon icon="solar:pen-broken" className="me-1" />
                                 Edit Layer
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1025,14 +1023,14 @@ const LoanSignatory = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button 
+                        <AppButton 
                             variant="secondary" 
                             onClick={() => setShowDeleteModal(false)} 
                             disabled={submitting}
                         >
                             Cancel
-                        </Button>
-                        <Button 
+                        </AppButton>
+                        <AppButton 
                             variant="danger" 
                             onClick={deleteSignatoryLayer} 
                             disabled={submitting}
@@ -1048,7 +1046,7 @@ const LoanSignatory = () => {
                                     Yes, Delete Layer
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

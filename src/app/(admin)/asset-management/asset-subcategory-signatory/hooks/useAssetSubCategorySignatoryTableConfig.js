@@ -17,6 +17,7 @@ export const useAssetSubCategorySignatoryTableConfig = ({
       {
         key: 'level_number',
         label: 'Level',
+        align: 'center',
         render: (value) => (
           <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14">
             {value}
@@ -26,14 +27,15 @@ export const useAssetSubCategorySignatoryTableConfig = ({
       {
         key: 'name',
         label: 'Layer Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncateText(value, 25)}</span>,
+        underlineOnHover: true,
+        render: (value) => <span className="fw-medium text-dark">{truncateText(value, 25)}</span>,
       },
       {
         key: 'signatory_count',
         label: 'Signatories',
         align: 'center',
         render: (value) => (
-          <Badge bg="info" className="bg-opacity-10 text-info fw-normal fs-12">
+          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
             {value}
           </Badge>
         ),
@@ -58,7 +60,7 @@ export const useAssetSubCategorySignatoryTableConfig = ({
         key: 'view',
         label: 'View Details',
         icon: 'solar:eye-broken',
-        variant: 'soft-primary',
+        variant: 'soft-info',
         visible: true,
         onClick: (row) => {
           const id = getRecordId(row)

@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { useSearchParams } from 'next/navigation';
+import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap';
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import useOpt from '@/hooks/useOpt';
+import InfoAlert from '@/components/InfoAlert';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -72,23 +77,53 @@ const SignatoryEngineModal = ({
     onSave,
     submitting,
 }) => {
+    const searchParams = useSearchParams();
+
+    // ── Mapped Options ────────────────────────────────────────────────────────
+    const companyOptions = useOpt(companies, "id", "company_name");
+    const contentOptions = useOpt(contents, "model_name", "model_name");
 
     // ── Form state ────────────────────────────────────────────────────────────
     const [formData,         setFormData]         = useState(EMPTY_FORM);
     const [validationErrors, setValidationErrors] = useState({});
-    const [modalError,       setModalError]       = useState("");
 
     // ── Populate / reset on open ──────────────────────────────────────────────
-    // FIX: original deps were `fiscalYear, companyId` which don't exist here.
-    //      Correct deps are `show, mode, record`.
     useEffect(() => {
         if (!show) return;
 
         setValidationErrors({});
-        setModalError("");
 
         if (mode === "create") {
-            setFormData(EMPTY_FORM);
+            const companyParam = searchParams.get('company') || searchParams.get('company_id') || "";
+            const contentTypeParam = searchParams.get('content_type') || "";
+
+            // Find matching company in companies list
+            let initialCompany = "";
+            if (companyParam && companies.length > 0) {
+                const matchedCompany = companies.find(
+                    (c) => String(c.id) === String(companyParam)
+                );
+                if (matchedCompany) {
+                    initialCompany = String(matchedCompany.id);
+                }
+            }
+
+            // Find matching task type in contents list
+            let initialContentType = "";
+            if (contentTypeParam && contents.length > 0) {
+                const matchedContent = contents.find(
+                    (c) => String(c.id) === String(contentTypeParam) || String(c.model_name) === String(contentTypeParam)
+                );
+                if (matchedContent) {
+                    initialContentType = matchedContent.model_name;
+                }
+            }
+
+            setFormData({
+                ...EMPTY_FORM,
+                company:                 initialCompany,
+                task_content_type:       initialContentType,
+            });
         } else if (record) {
             // Map record fields → formData (safe fallback to "" if a field is missing)
             setFormData({
@@ -101,7 +136,7 @@ const SignatoryEngineModal = ({
                 description:             record.description       ?? "",
             });
         }
-    }, [show, mode, record]);
+    }, [show, mode, record, companies, contents, searchParams]);
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -140,7 +175,6 @@ const SignatoryEngineModal = ({
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        setModalError("");
         if (validateForm()) onSave(formData);
     };
 
@@ -164,72 +198,45 @@ const SignatoryEngineModal = ({
             <Form onSubmit={handleSubmit} noValidate>
                 <Modal.Body>
 
-                    {/* API-level error from the parent (e.g. 400 / 500 response) */}
-                    {modalError && (
-                        <Alert
-                            variant="danger"
-                            dismissible
-                            onClose={() => setModalError("")}
-                            className="d-flex align-items-center gap-2"
-                        >
-                            <IconifyIcon icon="solar:danger-circle-broken" className="fs-18 flex-shrink-0" />
-                            {modalError}
-                        </Alert>
-                    )}
-
                     {/* ── Row 1: Company + Task Content Type ─────────────── */}
                     <Row>
                         {/* Company */}
                         <Col md={6}>
                             <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Company{" "}
-                                    {!isReadOnly && <span className="text-danger">*</span>}
-                                </Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    label="Company"
+                                    options={companyOptions}
                                     value={formData.company}
                                     onChange={(e) => handleChange("company", e.target.value)}
+                                    placeholder="Select Company"
+                                    showIcon={false}
                                     isInvalid={!!validationErrors.company}
                                     disabled={isReadOnly || mode === "edit"} // company cannot be changed in edit mode
-                                    aria-label="Select company"
-                                >
-                                    <option value="">— Select Company —</option>
-                                    {companies.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.company_name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
-                                <Form.Control.Feedback type="invalid">
-                                    {validationErrors.company}
-                                </Form.Control.Feedback>
+                                    required={!isReadOnly}
+                                />
+                                {validationErrors.company && (
+                                    <div className="text-danger small mt-1">{validationErrors.company}</div>
+                                )}
                             </Form.Group>
                         </Col>
 
                         {/* Task Content Type */}
                         <Col md={6}>
                             <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Task Content Type{" "}
-                                    {!isReadOnly && <span className="text-danger">*</span>}
-                                </Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    label="Task Content Type"
+                                    options={contentOptions}
                                     value={formData.task_content_type}
                                     onChange={(e) => handleChange("task_content_type", e.target.value)}
+                                    placeholder="Select Content Type"
+                                    showIcon={false}
                                     isInvalid={!!validationErrors.task_content_type}
                                     disabled={isReadOnly}
-                                    aria-label="Select task content type"
-                                >
-                                    <option value="">— Select Content Type —</option>
-                                    {contents.map((c) => (
-                                        <option key={c.id} value={c.model_name}>
-                                            {c.model_name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
-                                <Form.Control.Feedback type="invalid">
-                                    {validationErrors.task_content_type}
-                                </Form.Control.Feedback>
+                                    required={!isReadOnly}
+                                />
+                                {validationErrors.task_content_type && (
+                                    <div className="text-danger small mt-1">{validationErrors.task_content_type}</div>
+                                )}
                             </Form.Group>
                         </Col>
                     </Row>
@@ -325,48 +332,48 @@ const SignatoryEngineModal = ({
 
                     {/* ── Guidelines info box (create/edit only) ───────────── */}
                     {!isReadOnly && (
-                        <Alert variant="info" className="mb-0 d-flex align-items-start gap-2">
-                            <IconifyIcon icon="solar:info-circle-broken" className="fs-18 flex-shrink-0 mt-1" />
-                            <div>
-                                <strong>Guidelines</strong>
-                                <ul className="mb-0 mt-1 ps-3">
-                                    <li>Each company can have multiple signatory engines.</li>
-                                    <li>The task content type determines which tasks this engine applies to.</li>
-                                    <li>Name must be unique within the same company and content type.</li>
-                                </ul>
-                            </div>
-                        </Alert>
+                        <InfoAlert alignStart className="mb-0">
+                            <strong>Guidelines</strong>
+                            <ul className="mb-0 mt-1 ps-3">
+                                <li>Each company can have multiple signatory engines.</li>
+                                <li>The task content type determines which tasks this engine applies to.</li>
+                                <li>Name must be unique within the same company and content type.</li>
+                            </ul>
+                        </InfoAlert>
                     )}
                 </Modal.Body>
 
                 {/* ── Footer ───────────────────────────────────────────────── */}
                 <Modal.Footer>
-                    <Button
-                        variant="secondary"
+                    <AppButton
+                        variant="outline-secondary"
                         onClick={onHide}
                         disabled={submitting}
+                        className="d-inline-flex align-items-center gap-1"
                     >
+                        <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
                         {isReadOnly ? "Close" : "Cancel"}
-                    </Button>
+                    </AppButton>
 
                     {!isReadOnly && (
-                        <Button
+                        <AppButton
                             variant="primary"
                             type="submit"
                             disabled={submitting || Object.keys(validationErrors).length > 0}
+                            className="d-inline-flex align-items-center gap-1"
                         >
                             {submitting ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" size="sm" />
                                     {config.submitting}
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
                                     {config.submitLabel}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     )}
                 </Modal.Footer>
             </Form>

@@ -3,10 +3,8 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -364,9 +362,9 @@ const SalaryIncrementApprovalsPage = () => {
                         <Alert variant="warning" className="text-center">
                             <h4>Approval Not Found</h4>
                             <p>The requested approval could not be found.</p>
-                            <Button variant="primary" onClick={() => router.push('/salary-increment-approvals')}>
+                            <AppButton variant="primary" onClick={() => router.push('/salary-increment-approvals')}>
                                 Back to All Approvals
-                            </Button>
+                            </AppButton>
                         </Alert>
                     </div>
                 </PageAccessGuard>
@@ -391,10 +389,10 @@ const SalaryIncrementApprovalsPage = () => {
 
                     <Row className="mb-3">
                         <Col>
-                            <Button variant="secondary" onClick={() => router.push('/salary-increment-approvals')}>
+                            <AppButton variant="secondary" onClick={() => router.push('/salary-increment-approvals')}>
                                 <IconifyIcon icon="solar:arrow-left-line-duotone" className="me-2" />
                                 Back to All Approvals
-                            </Button>
+                            </AppButton>
                         </Col>
                     </Row>
 
@@ -691,23 +689,23 @@ const SalaryIncrementApprovalsPage = () => {
                                 <Row>
                                     <Col className="d-flex gap-2 justify-content-end">
                                         {uiPermissions.canApprove && (
-                                            <Button
+                                            <AppButton
                                                 variant="success"
                                                 onClick={() => handleApprovalAction(singleApprovalData, 'approve')}
                                             >
                                                 <IconifyIcon icon="solar:check-circle-bold-duotone" className="me-2" />
                                                 Approve
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canReject && (
 
-                                            <Button
+                                            <AppButton
                                                 variant="danger"
                                                 onClick={() => handleApprovalAction(singleApprovalData, 'reject')}
                                             >
                                                 <IconifyIcon icon="solar:close-circle-bold-duotone" className="me-2" />
                                                 Reject
-                                            </Button>
+                                            </AppButton>
                                         )}
 
                                     </Col>
@@ -773,7 +771,7 @@ const SalaryIncrementApprovalsPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             size="sm"
                                             variant="outline-secondary"
                                             className="w-100"
@@ -784,7 +782,7 @@ const SalaryIncrementApprovalsPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-linear" className="me-1" />
                                             Reset
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
                             </Col>
@@ -833,31 +831,31 @@ const SalaryIncrementApprovalsPage = () => {
                                                 </td>
                                                 <td>
                                                     <div className="d-flex gap-1">
-                                                        <Button
+                                                        <AppButton
                                                             size="sm"
                                                             variant="outline-primary"
                                                             onClick={() => handleViewDetails(approval)}
                                                         >
                                                             <IconifyIcon icon="solar:eye-linear" />
-                                                        </Button>
+                                                        </AppButton>
                                                         {uiPermissions.canApprove && approval.status === 'Pending' && (
-                                                            <Button
+                                                            <AppButton
                                                                 size="sm"
                                                                 variant="outline-success"
                                                                 onClick={() => handleApprovalAction(approval, 'approve')}
                                                             >
                                                                 <IconifyIcon icon="solar:check-circle-linear" />
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                         {uiPermissions.canReject && approval.status === 'Pending' && (
 
-                                                            <Button
+                                                            <AppButton
                                                                 size="sm"
                                                                 variant="outline-danger"
                                                                 onClick={() => handleApprovalAction(approval, 'reject')}
                                                             >
                                                                 <IconifyIcon icon="solar:close-circle-linear" />
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                     </div>
                                                 </td>
@@ -885,32 +883,32 @@ const SalaryIncrementApprovalsPage = () => {
                                 </Col>
                                 <Col md={6}>
                                     <div className="d-flex justify-content-end gap-2">
-                                        <Button
+                                        <AppButton
                                             size="sm"
                                             variant="outline-primary"
                                             disabled={currentPage === 1}
                                             onClick={() => setCurrentPage(prev => prev - 1)}
                                         >
                                             Previous
-                                        </Button>
+                                        </AppButton>
                                         {[...Array(totalPages)].map((_, idx) => (
-                                            <Button
+                                            <AppButton
                                                 key={idx + 1}
                                                 size="sm"
                                                 variant={currentPage === idx + 1 ? 'primary' : 'outline-primary'}
                                                 onClick={() => setCurrentPage(idx + 1)}
                                             >
                                                 {idx + 1}
-                                            </Button>
+                                            </AppButton>
                                         ))}
-                                        <Button
+                                        <AppButton
                                             size="sm"
                                             variant="outline-primary"
                                             disabled={currentPage === totalPages}
                                             onClick={() => setCurrentPage(prev => prev + 1)}
                                         >
                                             Next
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 </Col>
                             </Row>
@@ -1144,10 +1142,10 @@ const SalaryIncrementApprovalsPage = () => {
                         </Form.Group>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowApprovalModal(false)} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={() => setShowApprovalModal(false)} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={approvalAction === 'approve' ? 'success' : 'danger'}
                             onClick={handleSubmitApproval}
                             disabled={submitting}
@@ -1166,7 +1164,7 @@ const SalaryIncrementApprovalsPage = () => {
                                     {approvalAction === 'approve' ? 'Approve' : 'Reject'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1477,9 +1475,9 @@ const SalaryIncrementApprovalsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

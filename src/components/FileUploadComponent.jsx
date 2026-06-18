@@ -2,8 +2,9 @@
 'use client';
 
 import { useState } from 'react';
+import Button from '@/components/AppButton';
 import Image from 'next/image';
-import { Button, Card, Row, Col, Alert, ProgressBar } from 'react-bootstrap';
+import { Card, Row, Col, Alert, ProgressBar } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const FileUploadComponent = ({ onFilesChange, maxFiles = 5, allowedTypes = ['image/*', 'application/pdf', '.doc', '.docx'] }) => {
@@ -211,7 +212,7 @@ const FileUploadComponent = ({ onFilesChange, maxFiles = 5, allowedTypes = ['ima
                                                 {/* Success Check */}
                                                 {!uploadProgress[file.id] && (
                                                     <div className="text-success small mt-1">
-                                                        <IconifyIcon icon="solar:check-circle-bold" className="me-1" />
+                                                        <IconifyIcon icon="solar:check-circle-bold" className="" />
                                                         Uploaded
                                                     </div>
                                                 )}

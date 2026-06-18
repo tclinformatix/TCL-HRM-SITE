@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -27,10 +28,7 @@ const MessFoodingDetailsPage = () => {
   const pk = params?.pk
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-config', [
-    'view',
-    'update',
-  ])
+  const { loading: permissionsLoading, hasPermission } = usePagePermissions('mess-fooding-config', ['view', 'update'])
 
   const can = useMemo(
     () => ({
@@ -66,7 +64,7 @@ const MessFoodingDetailsPage = () => {
       // Load utils (companies/locations)
       const utils = await messFoodingApi.getUtils(null)
       setCompanies(utils.companies || [])
-      
+
       const companyId = data?.company_information?.id || data?.company
       if (companyId) {
         const locUtils = await messFoodingApi.getUtils(companyId)
@@ -77,7 +75,7 @@ const MessFoodingDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
-  }, [pk])
+  }, [pk, setError])
 
   useEffect(() => {
     loadRecord()
@@ -145,17 +143,16 @@ const MessFoodingDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <Button
+                <AppButton
                   variant="outline-secondary"
                   size="sm"
                   onClick={() => {
                     const params = new URLSearchParams(searchParams.toString())
                     router.push(`/mess-fooding/mess-fooding-config?${params.toString()}`)
-                  }}
-                >
+                  }}>
                   <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                   Back
-                </Button>
+                </AppButton>
                 <h5 className="mb-0">
                   #{record?.pk} - {record?.location_information?.name || 'Mess Fooding'}
                 </h5>
@@ -164,23 +161,22 @@ const MessFoodingDetailsPage = () => {
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {!editMode ? (
                   can.update && (
-                    <Button variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
+                    <AppButton variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                       Edit
-                    </Button>
+                    </AppButton>
                   )
                 ) : (
                   <>
-                    <Button variant="light" size="sm" className="text-nowrap" onClick={handleCancelEdit} disabled={savingEdit}>
+                    <AppButton variant="light" size="sm" className="text-nowrap" onClick={handleCancelEdit} disabled={savingEdit}>
                       Cancel
-                    </Button>
-                    <Button
+                    </AppButton>
+                    <AppButton
                       variant="primary"
                       size="sm"
                       className="d-inline-flex align-items-center text-nowrap"
                       onClick={handleSaveEdit}
-                      disabled={savingEdit}
-                    >
+                      disabled={savingEdit}>
                       {savingEdit ? (
                         <>
                           <Spinner animation="border" size="sm" className="me-1" />
@@ -192,7 +188,7 @@ const MessFoodingDetailsPage = () => {
                           Save Changes
                         </>
                       )}
-                    </Button>
+                    </AppButton>
                   </>
                 )}
               </div>
@@ -205,7 +201,9 @@ const MessFoodingDetailsPage = () => {
             <Col xl={12}>
               <Card>
                 <CardHeader className="py-2 d-flex align-items-center justify-content-between">
-                  <h6 className="mb-0 text-uppercase fw-bold text-muted" style={{ fontSize: '12px' }}>Update Mess Fooding</h6>
+                  <h6 className="mb-0 text-uppercase fw-bold text-muted" style={{ fontSize: '12px' }}>
+                    Update Mess Fooding
+                  </h6>
                   <small className="text-muted">Company is read-only.</small>
                 </CardHeader>
                 <CardBody>

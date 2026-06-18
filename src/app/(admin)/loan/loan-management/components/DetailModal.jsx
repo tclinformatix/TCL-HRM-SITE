@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Modal, Card, CardBody, CardHeader, Row, Col, Table, Badge, Button, ProgressBar } from 'react-bootstrap';
+import { Modal, Card, CardBody, CardHeader, Row, Col, Table, Badge, ProgressBar } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 /**
  * DetailModal Component
@@ -350,9 +351,9 @@ const DetailModal = ({
                 </Row>
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={onHide}>
+                <AppButton variant="secondary" onClick={onHide}>
                     Close
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );

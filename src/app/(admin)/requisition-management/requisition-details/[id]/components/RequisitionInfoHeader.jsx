@@ -1,4 +1,6 @@
-import { Badge, Button, Card, CardBody, Col, Row } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Row, Dropdown, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import {
@@ -27,10 +29,15 @@ const RequisitionInfoHeader = ({
   canSubmit,
   canDelete,
   canAuditView,
+  canExportPdf,
+  canExportExcel,
+  onExportPdf,
+  onExportExcel,
+  exportingPdf,
+  exportingExcel,
   onEdit,
   onSubmit,
   onDelete,
-  onDownloadPdf,
   onBack,
   onHistory,
 }) => {
@@ -84,34 +91,68 @@ const RequisitionInfoHeader = ({
           </div>
 
           <div className="d-flex gap-2 flex-wrap">
-            <Button variant="outline-secondary" size="sm" onClick={onDownloadPdf}>
-              <IconifyIcon icon="solar:file-download-broken" className="me-1" />
-              PDF
-            </Button>
+            {(canExportPdf || canExportExcel) && (
+              <Dropdown>
+                <Dropdown.Toggle
+                  variant="secondary"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap arrow-none"
+                  disabled={exportingPdf || exportingExcel}
+                >
+                  {exportingPdf || exportingExcel ? (
+                    <Spinner animation="border" size="sm" className="" />
+                  ) : (
+                    <IconifyIcon icon="solar:file-download-broken" className="" />
+                  )}
+                  Export
+                </Dropdown.Toggle>
+                <Dropdown.Menu className="border shadow-sm p-1" style={{ minWidth: '160px' }}>
+                  {canExportPdf && (
+                    <Dropdown.Item 
+                      onClick={onExportPdf} 
+                      disabled={exportingPdf || exportingExcel}
+                      className="d-flex align-items-center rounded-2 py-1.5 px-3 mb-1"
+                    >
+                      <IconifyIcon icon="solar:file-text-broken" className="text-danger fs-18 me-2" />
+                      <span className="fw-medium text-dark fs-14">PDF Export</span>
+                    </Dropdown.Item>
+                  )}
+                  {canExportExcel && (
+                    <Dropdown.Item 
+                      onClick={onExportExcel} 
+                      disabled={exportingPdf || exportingExcel}
+                      className="d-flex align-items-center rounded-2 py-1.5 px-3"
+                    >
+                      <IconifyIcon icon="solar:document-text-broken" className="text-success fs-18 me-2" />
+                      <span className="fw-medium text-dark fs-14">Excel Export</span>
+                    </Dropdown.Item>
+                  )}
+                </Dropdown.Menu>
+              </Dropdown>
+            )}
             {canEdit && (
-              <Button variant="soft-primary" size="sm" onClick={onEdit}>
-                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+              <AppButton variant="warning" size="sm" onClick={onEdit}>
+                <IconifyIcon icon="solar:pen-2-broken" className="" />
                 Edit
-              </Button>
+              </AppButton>
             )}
             {canSubmit && (
-              <Button variant="soft-success" size="sm" onClick={onSubmit}>
-                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+              <AppButton variant="success" size="sm" onClick={onSubmit}>
+                <IconifyIcon icon="solar:check-circle-broken" className="" />
                 Submit
-              </Button>
+              </AppButton>
             )}
             {canDelete && (
-              <Button variant="soft-danger" size="sm" onClick={onDelete}>
-                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+              <AppButton variant="danger" size="sm" onClick={onDelete}>
+                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="" />
                 Delete
-              </Button>
+              </AppButton>
             )}
-            {canAuditView && (
-              <Button variant="soft-secondary" size="sm" onClick={onHistory}>
-                <IconifyIcon icon="solar:history-broken" className="me-1" />
-                History
-              </Button>
-            )}
+            <ModelHistoryButton
+              show={canAuditView}
+              size="sm"
+              onClick={onHistory}
+            />
           </div>
         </div>
 

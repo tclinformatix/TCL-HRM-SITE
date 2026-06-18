@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Table } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -759,21 +760,21 @@ const EmployeeSpecificHolidayPage = () => {
                             <Col md={5} className="text-end">
                                 {uiPermissions.canCreate && (
                                     <>
-                                        <Button
+                                        <AppButton
                                             variant="info"
                                             className="me-2"
                                             onClick={handleOpenBulkUpdateModal}
                                         >
                                             <IconifyIcon icon="mdi:account-multiple" className="me-2" />
                                             Bulk Update
-                                        </Button>
-                                        <Button
+                                        </AppButton>
+                                        <AppButton
                                             variant="primary"
                                             onClick={handleOpenAddModal}
                                         >
                                             <IconifyIcon icon="mdi:plus" className="me-2" />
                                             Add Holiday
-                                        </Button>
+                                        </AppButton>
                                     </>
                                 )}
                             </Col>
@@ -861,27 +862,27 @@ const EmployeeSpecificHolidayPage = () => {
                                                 </td>
                                                 <td>
                                                     <div className="d-flex gap-2">
-                                                        <Button
+                                                        <AppButton
                                                             variant="soft-info"
                                                             onClick={() => handleOpenViewModal(holiday)}
                                                         >
                                                             <IconifyIcon icon="solar:eye-broken" />
-                                                        </Button>
+                                                        </AppButton>
                                                         {uiPermissions.canUpdate && (
-                                                            <Button
+                                                            <AppButton
                                                                 variant="soft-warning"
                                                                 onClick={() => handleOpenEditModal(holiday)}
                                                             >
                                                                 <IconifyIcon icon="solar:pen-2-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                         {uiPermissions.canDelete && (
-                                                            <Button
+                                                            <AppButton
                                                                 variant="soft-danger"
                                                                 onClick={() => handleOpenDeleteModal(holiday)}
                                                             >
                                                                 <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                     </div>
                                                 </td>
@@ -901,32 +902,32 @@ const EmployeeSpecificHolidayPage = () => {
                                     {filteredHolidays.length} entries
                                 </div>
                                 <div className="d-flex gap-2">
-                                    <Button
+                                    <AppButton
                                         size="sm"
                                         variant="outline-primary"
                                         onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                                         disabled={currentPage === 1}
                                     >
                                         <IconifyIcon icon="mdi:chevron-left" />
-                                    </Button>
+                                    </AppButton>
                                     {[...Array(totalPages)].map((_, index) => (
-                                        <Button
+                                        <AppButton
                                             key={index}
                                             size="sm"
                                             variant={currentPage === index + 1 ? 'primary' : 'outline-primary'}
                                             onClick={() => setCurrentPage(index + 1)}
                                         >
                                             {index + 1}
-                                        </Button>
+                                        </AppButton>
                                     ))}
-                                    <Button
+                                    <AppButton
                                         size="sm"
                                         variant="outline-primary"
                                         onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                                         disabled={currentPage === totalPages}
                                     >
                                         <IconifyIcon icon="mdi:chevron-right" />
-                                    </Button>
+                                    </AppButton>
                                 </div>
                             </div>
                         </CardFooter>
@@ -992,10 +993,10 @@ const EmployeeSpecificHolidayPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAddModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleCreate}
                             disabled={submitLoading}
@@ -1011,7 +1012,7 @@ const EmployeeSpecificHolidayPage = () => {
                                     Create
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1075,10 +1076,10 @@ const EmployeeSpecificHolidayPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleUpdate}
                             disabled={submitLoading}
@@ -1094,7 +1095,7 @@ const EmployeeSpecificHolidayPage = () => {
                                     Update
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1180,11 +1181,11 @@ const EmployeeSpecificHolidayPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="warning"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1193,7 +1194,7 @@ const EmployeeSpecificHolidayPage = () => {
                             >
                                 <IconifyIcon icon="mdi:pencil" className="me-2" />
                                 Edit
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1215,10 +1216,10 @@ const EmployeeSpecificHolidayPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDelete}
                             disabled={submitLoading}
@@ -1234,7 +1235,7 @@ const EmployeeSpecificHolidayPage = () => {
                                     Delete
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1338,22 +1339,22 @@ const EmployeeSpecificHolidayPage = () => {
                                     Select Employees ({selectedEmployees.length} selected)
                                 </Form.Label>
                                 <div className="d-flex gap-2">
-                                    <Button
+                                    <AppButton
                                         size="sm"
                                         variant="outline-primary"
                                         onClick={() => setSelectedEmployees(filteredEmployeesForBulk.map(emp => emp.employee_id))}
                                     >
                                         <IconifyIcon icon="mdi:checkbox-multiple-marked" className="me-1" />
                                         Select All
-                                    </Button>
-                                    <Button
+                                    </AppButton>
+                                    <AppButton
                                         size="sm"
                                         variant="outline-secondary"
                                         onClick={() => setSelectedEmployees([])}
                                     >
                                         <IconifyIcon icon="mdi:checkbox-multiple-blank-outline" className="me-1" />
                                         Deselect All
-                                    </Button>
+                                    </AppButton>
                                 </div>
                             </div>
                             <div className="border rounded" style={{ maxHeight: '300px', overflowY: 'auto' }}>
@@ -1456,10 +1457,10 @@ const EmployeeSpecificHolidayPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkUpdateModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkUpdateModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkUpdate}
                             disabled={submitLoading || selectedEmployees.length === 0 || selectedDays.length === 0}
@@ -1475,7 +1476,7 @@ const EmployeeSpecificHolidayPage = () => {
                                     Bulk Update
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

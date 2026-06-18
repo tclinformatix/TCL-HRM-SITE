@@ -2,11 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Form,
-    Modal, InputGroup, Alert, Badge, Spinner, Table,
-    OverlayTrigger, Tooltip, Dropdown
-} from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Table, OverlayTrigger, Tooltip, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -382,13 +379,13 @@ const RoleManagementPage = () => {
                                 <p className="text-muted mb-0">Create, edit, and manage system roles</p>
                             </div>
                             {uiPermissions.canCreate && (
-                                <Button
+                                <AppButton
                                     variant="primary"
                                     onClick={handleCreateRole}
                                 >
                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                     Create Role
-                                </Button>
+                                </AppButton>
                             )}
                         </div>
                     </Col>
@@ -487,12 +484,12 @@ const RoleManagementPage = () => {
                                                                     placement="top"
                                                                     overlay={<Tooltip>View Role</Tooltip>}
                                                                 >
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-info"
                                                                         onClick={() => handleViewRole(role)}
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 </OverlayTrigger>
 
                                                                 {!role.is_system_role && uiPermissions.canUpdate && (
@@ -500,12 +497,12 @@ const RoleManagementPage = () => {
                                                                         placement="top"
                                                                         overlay={<Tooltip>Edit Role</Tooltip>}
                                                                     >
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             onClick={() => handleEditRole(role)}
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     </OverlayTrigger>
                                                                 )}
 
@@ -514,12 +511,12 @@ const RoleManagementPage = () => {
                                                                         placement="top"
                                                                         overlay={<Tooltip>Delete Role</Tooltip>}
                                                                     >
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-danger"
                                                                             onClick={() => handleDeleteRole(role)}
                                                                         >
                                                                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     </OverlayTrigger>
                                                                 )}
                                                             </div>
@@ -575,10 +572,10 @@ const RoleManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateRoleModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateRoleModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={createRole}
                             disabled={loadingStates.saving || !roleForm.name.trim()}
@@ -594,7 +591,7 @@ const RoleManagementPage = () => {
                                     Create Role
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -638,10 +635,10 @@ const RoleManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditRoleModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditRoleModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="warning"
                             onClick={updateRole}
                             disabled={loadingStates.saving || !roleForm.name.trim()}
@@ -657,7 +654,7 @@ const RoleManagementPage = () => {
                                     Update Role
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -693,10 +690,10 @@ const RoleManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteRoleModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteRoleModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={deleteRole}
                             disabled={loadingStates.deleting}
@@ -712,7 +709,7 @@ const RoleManagementPage = () => {
                                     Delete Role
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -791,11 +788,11 @@ const RoleManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewRoleModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewRoleModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {selectedRole && !selectedRole.is_system_role && uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="warning"
                                 onClick={() => {
                                     setShowViewRoleModal(false);
@@ -804,7 +801,7 @@ const RoleManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-broken" className="me-1" />
                                 Edit
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>

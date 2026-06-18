@@ -10,7 +10,19 @@ const API_BASE_URL = BaseURL;
 // Define public menu items that everyone can access (no permission check needed)
 const PUBLIC_MENU_ITEMS = [
     'analytics', // Dashboard analytics is public
-    'settings'   // Settings page is also public
+    'settings',  // Settings page is also public
+    // TEMP (dev): expose Financial Reports without a role grant.
+    // Remove this for production once the `accounting-reports` feature
+    // permission is assigned to the appropriate roles.
+    'accounting-reports', //Remove 'accounting-reports' from PUBLIC_MENU_ITEMS in useMenuPermissions.js. in production
+    // TEMP (dev): expose Bank Management without a role grant. Remove for production
+    // once the `bank-management` feature permission is assigned to the appropriate roles.
+    'bank-management',
+    'cheque-management',
+    'electronic-banking',
+    'cash-management',
+    'bank-reconciliation',
+    'payment-management',
 ];
 
 export const useMenuPermissions = () => {
@@ -35,6 +47,11 @@ export const useMenuPermissions = () => {
         const filteredItems = [];
 
         for (const item of menuItems) {
+            // Skip hidden items
+            if (item.hideInMenu === true) {
+                continue;
+            }
+
             // Always include title items
             if (item.isTitle) {
                 filteredItems.push(item);
@@ -164,7 +181,8 @@ export const useMenuPermissions = () => {
                 // console.log('📊 Public items auto-granted:', PUBLIC_MENU_ITEMS);
 
                 setMenuPermissions(allPermissions);
-                setFilteredMenuItems(MENU_ITEMS); // Show all menu items for superuser
+                const filtered = filterMenuItemsHierarchical(MENU_ITEMS, allPermissions);
+                setFilteredMenuItems(filtered); // Filter out hideInMenu for superuser too
                 setInitialized(true);
                 return;
             }

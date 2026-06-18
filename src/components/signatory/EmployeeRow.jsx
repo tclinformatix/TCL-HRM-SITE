@@ -1,4 +1,5 @@
-import { Badge, Button } from 'react-bootstrap'
+import { Badge } from 'react-bootstrap'
+import Button from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { useModal } from '@/hooks/useModalView'
@@ -67,7 +68,7 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
                   : 'text-muted bg-light border'
               }`}
               style={{ fontSize: 11, width: 'fit-content' }}>
-              <IconifyIcon icon={empStatus === 'Rejected' ? 'solar:info-circle-broken' : 'solar:notes-broken'} className="me-1" width={12} />
+              <IconifyIcon icon={empStatus === 'Rejected' ? 'solar:info-circle-broken' : 'solar:notes-broken'} className="" width={12} />
               {approver.comments}
             </div>
           )}
@@ -81,7 +82,7 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
               disabled={actionLoading}
               onClick={() => onAction(approveAction, emp.pk)}
               style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-              <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+              <IconifyIcon icon="solar:check-circle-broken" className="" />
               {approveBtnLabel}
             </Button>
           )}
@@ -93,7 +94,7 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
               disabled={actionLoading}
               onClick={() => onAction(rejectAction, emp.pk)}
               style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-              <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+              <IconifyIcon icon="solar:close-circle-broken" className="" />
               {rejectBtnLabel}
             </Button>
           )}
@@ -107,7 +108,7 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
                 disabled={actionLoading}
                 onClick={() => onAction('overrideApprove', emp.pk)}
                 style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                <IconifyIcon icon="solar:check-circle-broken" className="" />
                 Override Approve
               </Button>
             )}
@@ -118,7 +119,7 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
                 disabled={actionLoading}
                 onClick={() => onAction('overrideReject', emp.pk)}
                 style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                <IconifyIcon icon="solar:close-circle-broken" className="" />
                 Override Reject
               </Button>
             )}

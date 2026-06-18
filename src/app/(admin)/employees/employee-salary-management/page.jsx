@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Table } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -610,10 +611,10 @@ const EmployeeSalaryManagementPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2 flex-wrap">
                                         {employeesWithoutStructure.length > 0 && uiPermissions.canCreate && (
-                                            <Button variant="outline-warning" size="sm" onClick={handleBulkAssignClick}>
+                                            <AppButton variant="outline-warning" size="sm" onClick={handleBulkAssignClick}>
                                                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
                                                 Bulk Assign ({employeesWithoutStructure.length})
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -686,14 +687,14 @@ const EmployeeSalaryManagementPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={1}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
                                             disabled={!searchTerm && !companyFilter && !locationFilter && !departmentFilter && statusFilter === 'with_structure'}
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" />
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -724,10 +725,10 @@ const EmployeeSalaryManagementPage = () => {
                                             }
                                         </p>
                                         {displayedEmployees.length === 0 && employees.length > 0 && (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -802,7 +803,7 @@ const EmployeeSalaryManagementPage = () => {
                                                             <td>
                                                                 <div className="d-flex gap-1 flex-wrap align-items-center">
                                                                     {hasStructure && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="outline-primary"
                                                                             size="sm"
                                                                             onClick={() => handleSalaryBreakdownClick(employee.employee_id)}
@@ -811,11 +812,11 @@ const EmployeeSalaryManagementPage = () => {
                                                                         >
                                                                             <IconifyIcon icon="solar:calculator-broken" className="me-1" />
                                                                             <span className="d-none d-lg-inline">Breakdown</span>
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {!hasStructure && uiPermissions.canCreate && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="outline-primary"
                                                                             size="sm"
                                                                             onClick={() => setBulkAssignData(prev => ({ ...prev, employee_ids: [employee.employee_id] })) || setShowBulkAssignModal(true)}
@@ -824,7 +825,7 @@ const EmployeeSalaryManagementPage = () => {
                                                                         >
                                                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                                             Assign Structure
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -847,14 +848,14 @@ const EmployeeSalaryManagementPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -871,26 +872,26 @@ const EmployeeSalaryManagementPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -984,9 +985,9 @@ const EmployeeSalaryManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowSalaryBreakdownModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowSalaryBreakdownModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1062,13 +1063,13 @@ const EmployeeSalaryManagementPage = () => {
                         <div className="mb-3">
                             <div className="d-flex justify-content-between align-items-center mb-2">
                                 <Form.Label>Select Employees <span className="text-danger">*</span></Form.Label>
-                                <Button
+                                <AppButton
                                     variant="outline-primary"
                                     size="sm"
                                     onClick={handleSelectAllEmployees}
                                 >
                                     {bulkAssignData.employee_ids.length === employeesWithoutStructure.length ? 'Deselect All' : 'Select All'}
-                                </Button>
+                                </AppButton>
                             </div>
 
                             {formErrors.employee_ids && (
@@ -1117,10 +1118,10 @@ const EmployeeSalaryManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkAssignModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkAssignModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkAssignSubmit}
                             disabled={submitLoading || bulkAssignData.employee_ids.length === 0}
@@ -1136,7 +1137,7 @@ const EmployeeSalaryManagementPage = () => {
                                     Assign to {bulkAssignData.employee_ids.length} Employee{bulkAssignData.employee_ids.length !== 1 ? 's' : ''}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1231,9 +1232,9 @@ const EmployeeSalaryManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAnalysisModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAnalysisModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1284,13 +1285,13 @@ const EmployeeSalaryManagementPage = () => {
                         </Form.Group>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowExportModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowExportModal(false)}>
                             Cancel
-                        </Button>
-                        <Button variant="primary" onClick={handleExportSubmit}>
+                        </AppButton>
+                        <AppButton variant="primary" onClick={handleExportSubmit}>
                             <IconifyIcon icon="solar:download-broken" className="me-1" />
                             Export
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

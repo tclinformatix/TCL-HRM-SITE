@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal, ProgressBar
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, ProgressBar } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -940,34 +938,34 @@ const LeaveBalancesPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canBulkUpload && (
-                                            <Button
+                                            <AppButton
                                                 variant="info"
                                                 onClick={() => setShowBulkModal(true)}
                                                 disabled={submitting || !selectedCompany || !selectedYear}
                                             >
                                                 <IconifyIcon icon="solar:upload-broken" className="me-1" />
                                                 Bulk Upload
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canUpdate && (
-                                            <Button
+                                            <AppButton
                                                 variant="warning"
                                                 onClick={() => setShowCarryForwardModal(true)}
                                                 disabled={submitting || !selectedCompany}
                                             >
                                                 <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
                                                 Bulk Carry Forward
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canCreate && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={() => handleShowModal('create')}
                                                 disabled={submitting}
                                             >
                                                 <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                                 Add Balance
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -1041,7 +1039,7 @@ const LeaveBalancesPage = () => {
                                     <Col md={2}>
                                         <Form.Group>
                                             <Form.Label className="small">&nbsp;</Form.Label>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-secondary"
                                                 className="w-100"
                                                 onClick={clearFilters}
@@ -1049,7 +1047,7 @@ const LeaveBalancesPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear
-                                            </Button>
+                                            </AppButton>
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -1100,15 +1098,15 @@ const LeaveBalancesPage = () => {
                                             }
                                         </p>
                                         {filteredBalances.length === 0 && allBalances.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : uiPermissions.canCreate && (
-                                            <Button variant="primary" onClick={() => handleShowModal('create')}>
+                                            <AppButton variant="primary" onClick={() => handleShowModal('create')}>
                                                 <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                                 Add Balance
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -1202,32 +1200,32 @@ const LeaveBalancesPage = () => {
                                                             </td>
                                                             <td>
                                                                 <div className="d-flex gap-1">
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-info"
                                                                         onClick={() => handleViewClick(balance)}
                                                                         title="View Details"
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                     {uiPermissions.canUpdate && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             onClick={() => handleShowModal('edit', balance)}
                                                                             disabled={submitting}
                                                                             title="Edit Balance"
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-2-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {uiPermissions.canUpdate && availableDays > 0 && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             onClick={() => handleOpenCarryForwardModal(balance)}
                                                                             disabled={submitting}
                                                                             title="Carry Forward to Next Year"
                                                                         >
                                                                             <IconifyIcon icon="solar:arrow-right-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -1250,14 +1248,14 @@ const LeaveBalancesPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1274,26 +1272,26 @@ const LeaveBalancesPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1456,10 +1454,10 @@ const LeaveBalancesPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseModal} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={handleCloseModal} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleSubmit}
                             disabled={
@@ -1480,7 +1478,7 @@ const LeaveBalancesPage = () => {
                                     {modalMode === 'create' ? 'Create Balance' : 'Update Balance'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1568,11 +1566,11 @@ const LeaveBalancesPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1581,7 +1579,7 @@ const LeaveBalancesPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Balance
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1669,7 +1667,7 @@ const LeaveBalancesPage = () => {
                                                         leave policies, and sample data
                                                     </small>
                                                 </div>
-                                                <Button
+                                                <AppButton
                                                     variant="outline-primary"
                                                     onClick={handleDownloadTemplate}
                                                     disabled={!selectedCompany || !selectedYear || downloadingTemplate}
@@ -1685,7 +1683,7 @@ const LeaveBalancesPage = () => {
                                                             Download Template
                                                         </>
                                                     )}
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </div>
                                     </Col>
@@ -1898,26 +1896,26 @@ const LeaveBalancesPage = () => {
                                 )}
 
                                 <div className="text-center mt-3">
-                                    <Button
+                                    <AppButton
                                         variant="outline-primary"
                                         onClick={() => setBulkResults(null)}
                                         className="me-2"
                                     >
                                         Upload Another File
-                                    </Button>
-                                    <Button variant="primary" onClick={handleBulkModalClose}>
+                                    </AppButton>
+                                    <AppButton variant="primary" onClick={handleBulkModalClose}>
                                         Close
-                                    </Button>
+                                    </AppButton>
                                 </div>
                             </div>
                         )}
                     </Modal.Body>
                     {!bulkResults && (
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={handleBulkModalClose}>
+                            <AppButton variant="secondary" onClick={handleBulkModalClose}>
                                 Cancel
-                            </Button>
-                            <Button
+                            </AppButton>
+                            <AppButton
                                 variant="primary"
                                 onClick={handleBulkUpload}
                                 disabled={!selectedCompany || !selectedYear || !bulkFile || bulkLoading || validatingFile || !isValidFile}
@@ -1938,7 +1936,7 @@ const LeaveBalancesPage = () => {
                                         Upload {validationResults?.validRows || 0} Leave Requests
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     )}
                 </Modal>
@@ -1973,10 +1971,10 @@ const LeaveBalancesPage = () => {
                         </Alert>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCarryForwardModal(false)} disabled={submitting}>
+                        <AppButton variant="secondary" onClick={() => setShowCarryForwardModal(false)} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="warning"
                             onClick={bulkCarryForward}
                             disabled={submitting || !selectedCompany}
@@ -1992,7 +1990,7 @@ const LeaveBalancesPage = () => {
                                     Carry Forward All
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
                 {/* Individual Carry Forward Confirmation Modal */}
@@ -2087,7 +2085,7 @@ const LeaveBalancesPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => {
                                 setShowIndividualCarryForwardModal(false);
@@ -2096,8 +2094,8 @@ const LeaveBalancesPage = () => {
                             disabled={submitting}
                         >
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="warning"
                             onClick={carryForwardBalance}
                             disabled={submitting || !carryForwardItem}
@@ -2113,7 +2111,7 @@ const LeaveBalancesPage = () => {
                                     Carry Forward
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

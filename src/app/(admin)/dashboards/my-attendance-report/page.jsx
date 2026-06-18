@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, Form, Modal, Table, Spinner, Dropdown } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Badge, Form, Modal, Table, Spinner, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
@@ -755,7 +756,7 @@ const EmployeeAttendanceReportPage = () => {
                 <Alert variant="danger" className="m-4">
                     <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
                     {error || userError || 'Error loading attendance data'}
-                    <Button
+                    <AppButton
                         variant="outline-danger"
                         size="sm"
                         className="ms-2"
@@ -763,7 +764,7 @@ const EmployeeAttendanceReportPage = () => {
                     >
                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                         Try Again
-                    </Button>
+                    </AppButton>
                 </Alert>
             </>
         );
@@ -801,14 +802,14 @@ const EmployeeAttendanceReportPage = () => {
                             </Col>
                             <Col md={4} className="text-end">
                                 {uiPermissions.canExport && (
-                                    <Button
+                                    <AppButton
                                         variant="success"
                                         onClick={() => setShowDownloadModal(true)}
                                         disabled={!attendanceData}
                                     >
                                         <IconifyIcon icon="solar:download-broken" className="me-1" />
                                         Download Report
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </Col>
                         </Row>
@@ -1219,14 +1220,14 @@ const EmployeeAttendanceReportPage = () => {
                                         )}
                                     </CardTitle>
                                     {filteredRecords.length !== (attendanceData?.records?.length || 0) && (
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             size="sm"
                                             onClick={clearAllFilters}
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear Filters
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
                             </CardHeader>
@@ -1451,7 +1452,7 @@ const EmployeeAttendanceReportPage = () => {
                                                             </td>
                                                             <td className="">
                                                                 {hasNotes ? (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="outline-primary"
                                                                         size="sm"
                                                                         onClick={() => showFullNotes(record.display_notes, record.date)}
@@ -1459,7 +1460,7 @@ const EmployeeAttendanceReportPage = () => {
                                                                     >
                                                                         <IconifyIcon icon="solar:document-text-broken" className="me-1" />
                                                                         View Notes
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 ) : (
                                                                     <span className="text-muted">
                                                                         <IconifyIcon icon="solar:document-broken" className="me-1" />
@@ -1478,10 +1479,10 @@ const EmployeeAttendanceReportPage = () => {
                                         <IconifyIcon icon="solar:magnifier-broken" className="fs-1 text-muted mb-3" />
                                         <h5 className="text-muted">No Records Match Your Filters</h5>
                                         <p className="text-muted">Try adjusting your search criteria or clearing the filters.</p>
-                                        <Button variant="outline-primary" onClick={clearAllFilters}>
+                                        <AppButton variant="outline-primary" onClick={clearAllFilters}>
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear All Filters
-                                        </Button>
+                                        </AppButton>
                                     </div>
                                 ) : (
                                     <div className="text-center py-5">
@@ -1559,14 +1560,14 @@ const EmployeeAttendanceReportPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => setShowDownloadModal(false)}
                             disabled={downloadLoading}
                         >
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={downloadAttendanceReport}
                             disabled={downloadLoading || !uiPermissions.canExport}
@@ -1576,7 +1577,7 @@ const EmployeeAttendanceReportPage = () => {
                                 className="me-1"
                             />
                             {downloadLoading ? 'Downloading...' : 'Download Report'}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1600,9 +1601,9 @@ const EmployeeAttendanceReportPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowNotesModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

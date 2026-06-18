@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, ProgressBar, Spinner } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, ProgressBar, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -1167,22 +1168,22 @@ const SalaryStructureManagementPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {selectedStructures.length > 0 && uiPermissions.canAnalysis && (
-                                            <Button variant="outline-info" size="sm" onClick={handleCompareSubmit}>
+                                            <AppButton variant="outline-info" size="sm" onClick={handleCompareSubmit}>
                                                 <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
                                                 Compare ({selectedStructures.length})
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canAnalysis && (
-                                            <Button variant="outline-primary" size="sm" onClick={handleCompanySummaryClick}>
+                                            <AppButton variant="outline-primary" size="sm" onClick={handleCompanySummaryClick}>
                                                 <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
                                                 Company Summary
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                            <AppButton variant="primary" size="sm" onClick={handleAddClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Add Structure
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -1224,7 +1225,7 @@ const SalaryStructureManagementPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
@@ -1232,7 +1233,7 @@ const SalaryStructureManagementPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -1261,17 +1262,17 @@ const SalaryStructureManagementPage = () => {
                                             }
                                         </p>
                                         {filteredStructures.length === 0 && salaryStructures.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleAddClick}>
+                                                    <AppButton variant="primary" onClick={handleAddClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Add Structure
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </>
                                         )}
@@ -1368,103 +1369,103 @@ const SalaryStructureManagementPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="light"
                                                                     size="sm"
                                                                     title="View Structure"
                                                                     onClick={() => handleViewClick(structure)}
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canAssign && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-success"
                                                                         size="sm"
                                                                         onClick={() => handleOpenAssignModal(structure)}
                                                                         title="Assign Employees"
                                                                     >
                                                                         <IconifyIcon icon="mdi:account-multiple-plus" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canAnalysis && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-info"
                                                                         size="sm"
                                                                         title="Calculate Breakdown"
                                                                         onClick={() => handleBreakdownClick(structure)}
                                                                     >
                                                                         <IconifyIcon icon="solar:calculator-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canAnalysis && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-success"
                                                                         size="sm"
                                                                         title="Validate Structure"
                                                                         onClick={() => handleValidateClick(structure)}
                                                                     >
                                                                         <IconifyIcon icon="solar:shield-check-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-secondary"
                                                                         size="sm"
                                                                         title="Manage Allowances"
                                                                         onClick={() => handleBulkAllowanceClick(structure)}
                                                                     >
                                                                         <IconifyIcon icon="solar:add-square-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-dark"
                                                                         size="sm"
                                                                         title="Manage Deductions"
                                                                         onClick={() => handleBulkDeductionClick(structure)}
                                                                     >
                                                                         <IconifyIcon icon="solar:minus-square-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canPreview && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-purple"
                                                                         size="sm"
                                                                         title="Payslip Preview"
                                                                         onClick={() => handlePayslipPreviewClick(structure)}
                                                                     >
                                                                         <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         size="sm"
                                                                         title="Edit Structure"
                                                                         onClick={() => handleEditClick(structure)}
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canCreate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-warning"
                                                                         size="sm"
                                                                         title="Copy Structure"
                                                                         onClick={() => handleCopyClick(structure)}
                                                                     >
                                                                         <IconifyIcon icon="solar:copy-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         size="sm"
                                                                         title="Delete Structure"
                                                                         onClick={() => handleDeleteClick(structure)}
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -1486,14 +1487,14 @@ const SalaryStructureManagementPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1510,26 +1511,26 @@ const SalaryStructureManagementPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1611,7 +1612,7 @@ const SalaryStructureManagementPage = () => {
                                         Assigned Employees ({salaryStructureEmployees.length})
                                     </h6>
                                     {uiPermissions.canAssign && (
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             size="sm"
                                             onClick={async () => {
@@ -1621,7 +1622,7 @@ const SalaryStructureManagementPage = () => {
                                         >
                                             <IconifyIcon icon="mdi:plus" className="me-1" />
                                             Assign More
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
                             </Card.Header>
@@ -1653,7 +1654,7 @@ const SalaryStructureManagementPage = () => {
                                                         <td>৳{employee.salary_amount?.toLocaleString() || 'N/A'}</td>
                                                         <td>
                                                             {uiPermissions.canAssign && (
-                                                                <Button
+                                                                <AppButton
                                                                     variant="outline-danger"
                                                                     size="sm"
                                                                     onClick={() => {
@@ -1666,7 +1667,7 @@ const SalaryStructureManagementPage = () => {
                                                                     title="Remove"
                                                                 >
                                                                     <IconifyIcon icon="mdi:delete" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                         </td>
                                                     </tr>
@@ -1684,11 +1685,11 @@ const SalaryStructureManagementPage = () => {
                         </Card>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1697,7 +1698,7 @@ const SalaryStructureManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Structure
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1854,10 +1855,10 @@ const SalaryStructureManagementPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowAddModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAddSubmit}
                             disabled={submitLoading}
@@ -1873,7 +1874,7 @@ const SalaryStructureManagementPage = () => {
                                     Create Structure
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2022,10 +2023,10 @@ const SalaryStructureManagementPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -2041,7 +2042,7 @@ const SalaryStructureManagementPage = () => {
                                     Update Structure
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2081,10 +2082,10 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -2100,7 +2101,7 @@ const SalaryStructureManagementPage = () => {
                                     Delete Structure
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2190,10 +2191,10 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCopyModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowCopyModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="warning"
                             onClick={handleCopySubmit}
                             disabled={submitLoading || !copyData.new_name}
@@ -2209,7 +2210,7 @@ const SalaryStructureManagementPage = () => {
                                     Copy Structure
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2299,11 +2300,11 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowValidationModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowValidationModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {selectedStructure && !validationResult?.is_valid && uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowValidationModal(false);
@@ -2312,7 +2313,7 @@ const SalaryStructureManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Fix Issues
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -2489,11 +2490,11 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBreakdownModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBreakdownModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canPreview && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowBreakdownModal(false);
@@ -2502,7 +2503,7 @@ const SalaryStructureManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:document-text-broken" className="me-1" />
                                 Preview Payslip
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -2612,11 +2613,11 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => { setShowCompareModal(false); setComparisonResult(null); }}>
+                        <AppButton variant="secondary" onClick={() => { setShowCompareModal(false); setComparisonResult(null); }}>
                             Close
-                        </Button>
+                        </AppButton>
                         {!comparisonResult && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={compareStructures}
                                 disabled={submitLoading}
@@ -2632,7 +2633,7 @@ const SalaryStructureManagementPage = () => {
                                         Compare Now
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -2707,10 +2708,10 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkAllowanceModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkAllowanceModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkAllowanceSubmit}
                             disabled={submitLoading}
@@ -2726,7 +2727,7 @@ const SalaryStructureManagementPage = () => {
                                     Update Allowances
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2799,10 +2800,10 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkDeductionModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkDeductionModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkDeductionSubmit}
                             disabled={submitLoading}
@@ -2818,7 +2819,7 @@ const SalaryStructureManagementPage = () => {
                                     Update Deductions
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2861,10 +2862,10 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCompanySelectModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowCompanySelectModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={() => {
                                 if (selectedCompanyForSummary) {
@@ -2885,7 +2886,7 @@ const SalaryStructureManagementPage = () => {
                                     View Summary
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2991,9 +2992,9 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCompanySummaryModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowCompanySummaryModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3114,9 +3115,9 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowPayslipPreviewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowPayslipPreviewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3177,7 +3178,7 @@ const SalaryStructureManagementPage = () => {
                                                         <td>৳{employee.salary_amount?.toLocaleString() || 'N/A'}</td>
                                                         <td>
                                                             {uiPermissions.canAssign && (
-                                                                <Button
+                                                                <AppButton
                                                                     variant="outline-danger"
                                                                     size="sm"
                                                                     onClick={() => {
@@ -3190,7 +3191,7 @@ const SalaryStructureManagementPage = () => {
                                                                     title="Remove"
                                                                 >
                                                                     <IconifyIcon icon="mdi:delete" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                         </td>
                                                     </tr>
@@ -3312,7 +3313,7 @@ const SalaryStructureManagementPage = () => {
                                                 {selectedEmployees.length} employee(s) selected
                                             </span>
                                             <div>
-                                                <Button
+                                                <AppButton
                                                     variant="outline-primary"
                                                     size="sm"
                                                     onClick={() => {
@@ -3330,14 +3331,14 @@ const SalaryStructureManagementPage = () => {
                                                     className="me-2"
                                                 >
                                                     Select All
-                                                </Button>
-                                                <Button
+                                                </AppButton>
+                                                <AppButton
                                                     variant="outline-secondary"
                                                     size="sm"
                                                     onClick={() => setSelectedEmployees([])}
                                                 >
                                                     Clear All
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </div>
 
@@ -3412,7 +3413,7 @@ const SalaryStructureManagementPage = () => {
                         </Card>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => {
                                 setShowAssignModal(false);
@@ -3422,8 +3423,8 @@ const SalaryStructureManagementPage = () => {
                             disabled={assignmentLoading}
                         >
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkAssignEmployees}
                             disabled={assignmentLoading || selectedEmployees.length === 0}
@@ -3439,7 +3440,7 @@ const SalaryStructureManagementPage = () => {
                                     Assign Selected ({selectedEmployees.length})
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3489,7 +3490,7 @@ const SalaryStructureManagementPage = () => {
                         </Form.Group>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => {
                                 setShowRemoveEmployeeModal(false);
@@ -3504,8 +3505,8 @@ const SalaryStructureManagementPage = () => {
                             disabled={assignmentLoading}
                         >
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleRemoveEmployee}
                             disabled={assignmentLoading}
@@ -3521,7 +3522,7 @@ const SalaryStructureManagementPage = () => {
                                     Remove Employee
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

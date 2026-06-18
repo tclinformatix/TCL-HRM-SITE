@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -574,10 +575,10 @@ const BonusTypePage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                            <AppButton variant="primary" size="sm" onClick={handleCreateClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Bonus Type
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -634,7 +635,7 @@ const BonusTypePage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={3}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
@@ -642,7 +643,7 @@ const BonusTypePage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear Filters
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -672,17 +673,17 @@ const BonusTypePage = () => {
                                             }
                                         </p>
                                         {filteredBonusTypes.length === 0 && bonusTypes.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleCreateClick}>
+                                                    <AppButton variant="primary" onClick={handleCreateClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Create Bonus Type
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </>
                                         )}
@@ -752,44 +753,44 @@ const BonusTypePage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="light"
                                                                     onClick={() => handleViewClick(bonusType)}
                                                                     title="View bonus type details"
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                </AppButton>
 
                                                                 {uiPermissions.canUpdate && (
                                                                     <>
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             onClick={() => handleEditClick(bonusType)}
                                                                             title="Edit Bonus Type"
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-2-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
 
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             onClick={() => handleToggleStatus(bonusType)}
                                                                             title={bonusType.is_active ? 'Deactivate' : 'Activate'}
                                                                         >
                                                                             <IconifyIcon icon={bonusType.is_active ? "solar:pause-broken" : "solar:play-broken"} />
 
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     </>
                                                                 )}
 
                                                                 {uiPermissions.canDelete && (
 
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         onClick={() => handleDeleteClick(bonusType)}
                                                                         title="Delete Bonus Type"
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -811,14 +812,14 @@ const BonusTypePage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -835,26 +836,26 @@ const BonusTypePage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1032,10 +1033,10 @@ const BonusTypePage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleCreateSubmit}
                             disabled={submitLoading}
@@ -1051,7 +1052,7 @@ const BonusTypePage = () => {
                                     Create Bonus Type
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1223,10 +1224,10 @@ const BonusTypePage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -1242,7 +1243,7 @@ const BonusTypePage = () => {
                                     Update Bonus Type
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1338,17 +1339,17 @@ const BonusTypePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && selectedBonusType && (
-                            <Button variant="primary" onClick={() => {
+                            <AppButton variant="primary" onClick={() => {
                                 setShowViewModal(false);
                                 handleEditClick(selectedBonusType);
                             }}>
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Bonus Type
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1382,10 +1383,10 @@ const BonusTypePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -1401,7 +1402,7 @@ const BonusTypePage = () => {
                                     Delete Bonus Type
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1447,14 +1448,14 @@ const BonusTypePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => setShowToggleStatusModal(false)}
                             disabled={submitLoading}
                         >
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={selectedBonusType?.is_active ? "warning" : "success"}
                             onClick={handleToggleStatusConfirm}
                             disabled={submitLoading}
@@ -1473,7 +1474,7 @@ const BonusTypePage = () => {
                                     {selectedBonusType?.is_active ? 'Deactivate' : 'Activate'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

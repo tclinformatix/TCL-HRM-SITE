@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, ProgressBar, Tabs, Tab
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, ProgressBar, Tabs, Tab } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -680,7 +678,7 @@ const PayrollRecordManagementPage = () => {
                                                             <div className="d-flex gap-2">
                                                                 {!(run.status === 'DRAFT') && (
                                                                     <>
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="primary"
                                                                             size="sm"
                                                                             className="flex-grow-1"
@@ -692,9 +690,9 @@ const PayrollRecordManagementPage = () => {
                                                                         >
                                                                             <IconifyIcon icon="solar:eye-broken" className="me-1" />
                                                                             View
-                                                                        </Button>
+                                                                        </AppButton>
                                                                         {uiPermissions.canExport && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="success"
                                                                                 size="sm"
                                                                                 className="flex-grow-1"
@@ -705,7 +703,7 @@ const PayrollRecordManagementPage = () => {
                                                                             >
                                                                                 <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                                                 Export
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                     </>
                                                                 )}
@@ -910,11 +908,11 @@ const PayrollRecordManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDetailModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDetailModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {/* {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowDetailModal(false);
@@ -923,7 +921,7 @@ const PayrollRecordManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Record
-                            </Button>
+                            </AppButton>
                         )} */}
                     </Modal.Footer>
                 </Modal>
@@ -1127,10 +1125,10 @@ const PayrollRecordManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={updatePayrollRecord}
                             disabled={submitting}
@@ -1146,7 +1144,7 @@ const PayrollRecordManagementPage = () => {
                                     Update Record
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
                 {/* Export Modal */}
@@ -1247,10 +1245,10 @@ const PayrollRecordManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowExportModal(false)} disabled={exporting}>
+                        <AppButton variant="secondary" onClick={() => setShowExportModal(false)} disabled={exporting}>
                             Cancel
-                        </Button>
-                        <Button variant="success" onClick={handleExport} disabled={exporting}>
+                        </AppButton>
+                        <AppButton variant="success" onClick={handleExport} disabled={exporting}>
                             {exporting ? (
                                 <>
                                     <Spinner animation="border" size="sm" className="me-1" />
@@ -1262,7 +1260,7 @@ const PayrollRecordManagementPage = () => {
                                     Export
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
                 {/* Payroll Records Modal */}
@@ -1352,7 +1350,7 @@ const PayrollRecordManagementPage = () => {
                                                 style={{ left: '0.75rem', fontSize: '16px' }}
                                             />
                                             {recordsSearchTerm && (
-                                                <Button
+                                                <AppButton
                                                     variant="link"
                                                     size="sm"
                                                     className="position-absolute top-50 translate-middle-y p-0 text-muted"
@@ -1361,7 +1359,7 @@ const PayrollRecordManagementPage = () => {
                                                     title="Clear search"
                                                 >
                                                     <IconifyIcon icon="solar:close-circle-broken" />
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </div>
 
@@ -1373,7 +1371,7 @@ const PayrollRecordManagementPage = () => {
                                             )}
 
                                             {uiPermissions.canExport && !loadingRecords && (
-                                                <Button
+                                                <AppButton
                                                     variant="success"
                                                     size="sm"
                                                     onClick={() => {
@@ -1383,7 +1381,7 @@ const PayrollRecordManagementPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                     Export Data
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </div>
                                     </div>
@@ -1509,7 +1507,7 @@ const PayrollRecordManagementPage = () => {
                                                             </Badge>
                                                         </td>
                                                         {/* <td style={{ textAlign: 'center', position: 'sticky', right: 0, backgroundColor: index % 2 === 0 ? 'var(--bs-table-striped-bg)' : 'var(--bs-table-bg)', zIndex: 9 }}>
-                                            <Button
+                                            <AppButton
                                                 variant="soft-primary"
                                                 size="sm"
                                                 onClick={() => {
@@ -1519,7 +1517,7 @@ const PayrollRecordManagementPage = () => {
                                                 title="View Details"
                                             >
                                                 <IconifyIcon icon="solar:eye-broken" />
-                                            </Button>
+                                            </AppButton>
                                         </td> */}
                                                     </tr>
                                                 ))}
@@ -1538,7 +1536,7 @@ const PayrollRecordManagementPage = () => {
                                     <span className="text-info ms-1">(filtered from {payrollRecords.length})</span>
                                 )}
                             </div>
-                            <Button
+                            <AppButton
                                 variant="secondary"
                                 onClick={() => {
                                     setShowRecordsModal(false);
@@ -1547,7 +1545,7 @@ const PayrollRecordManagementPage = () => {
                                 }}
                             >
                                 Close
-                            </Button>
+                            </AppButton>
                         </div>
                     </Modal.Footer>
                 </Modal>

@@ -1,4 +1,5 @@
-import { Button, Card, CardBody, Form, InputGroup } from 'react-bootstrap'
+import { Card, CardBody, Form, InputGroup } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
@@ -52,9 +53,9 @@ const RequisitionTableSection = ({
               onChange={(e) => onSearchChange(e.target.value)}
             />
             {searchText && (
-              <Button variant="outline-secondary" onClick={onClearSearch}>
+              <AppButton variant="outline-secondary" onClick={onClearSearch}>
                 <IconifyIcon icon="solar:close-circle-broken" />
-              </Button>
+              </AppButton>
             )}
           </InputGroup>
         </div>

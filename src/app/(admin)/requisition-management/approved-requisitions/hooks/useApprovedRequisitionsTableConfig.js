@@ -13,8 +13,9 @@ export const useApprovedRequisitionsTableConfig = ({
       {
         key: 'requisition_no',
         label: 'Requisition No.',
+        underlineOnHover: true,
         render: (v) => (
-          <span className="fw-semibold requisition-no-link d-inline-block w-100">
+          <span className="fw-semibold font-monospace fs-14">
             {v || '—'}
           </span>
         ),

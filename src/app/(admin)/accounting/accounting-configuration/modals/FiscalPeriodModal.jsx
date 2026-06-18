@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDate from '@/utils/formatDate';
 
-const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData, onHide, onSave, submitting, error }) => {
+const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, onHide, onSave, submitting, error }) => {
+    const fyList = Array.isArray(fiscalYears) ? fiscalYears : (fiscalYears?.data ?? fiscalYears?.results ?? []);
+
     // Form State
     const [formData, setFormData] = useState({
         fiscal_year: '',
@@ -14,7 +17,6 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
     });
 
     const [validationErrors, setValidationErrors] = useState({});
-    const [modalError, setModalError] = useState('');
     const [selectedFiscalYear, setSelectedFiscalYear] = useState(null);
 
     // Reset form when modal opens/closes
@@ -38,17 +40,16 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
                     status: fiscalPeriod.status || 'OPEN',
                 });
                 // Find fiscal year details
-                const fy = fiscalYears.find(y => y.id === fiscalPeriod.fiscal_year);
+                const fy = fyList.find(y => y.id === fiscalPeriod.fiscal_year);
                 setSelectedFiscalYear(fy);
             }
             setValidationErrors({});
-            setModalError('');
         }
-    }, [show, mode, fiscalPeriod, fiscalYears]);
+    }, [show, mode, fiscalPeriod, fyList]);
 
     // Update selected fiscal year when changed
     const handleFiscalYearChange = (fiscalYearId) => {
-        const fy = fiscalYears.find(y => y.id === fiscalYearId);
+        const fy = fyList.find(y => y.id === fiscalYearId);
         setSelectedFiscalYear(fy);
         setFormData(prev => ({ ...prev, fiscal_year: fiscalYearId }));
     };
@@ -121,7 +122,6 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        setModalError('');
 
         if (!validateForm()) {
             return;
@@ -178,7 +178,7 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
                                     required
                                 >
                                     <option value="">Select Fiscal Year</option>
-                                    {fiscalYears.map(fy => (
+                                    {fyList.map(fy => (
                                         <option key={fy.id} value={fy.id}>
                                             {formatDate(fy.start_date)} to {formatDate(fy.end_date)}
                                             {fy.is_active && ' (Active)'}
@@ -336,27 +336,27 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, utilityData,
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
                         {isReadOnly ? 'Close' : 'Cancel'}
-                    </Button>
+                    </AppButton>
                     {!isReadOnly && (
-                        <Button
+                        <AppButton
                             variant="primary"
                             type="submit"
                             disabled={submitting || Object.keys(validationErrors).length > 0}
                         >
                             {submitting ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" size="sm" className="" />
                                     {mode === 'create' ? 'Creating...' : 'Updating...'}
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:check-circle-broken" className="" />
                                     {mode === 'create' ? 'Create Period' : 'Update Period'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     )}
                 </Modal.Footer>
             </Form>

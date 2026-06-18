@@ -1,10 +1,8 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import PageTitle from '@/components/PageTitle';
@@ -565,13 +563,13 @@ const LoanSettings = () => {
                                         Loan Settings
                                     </CardTitle>
                                     {uiPermissions.canCreate && availableCompanies.length > 0 && (
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={handleShowCreateModal}
                                         >
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                             Add Settings
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
 
@@ -617,7 +615,7 @@ const LoanSettings = () => {
                                     <Col md={2}>
                                         <Form.Group>
                                             <Form.Label className="small">&nbsp;</Form.Label>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-secondary"
                                                 className="w-100"
                                                 onClick={clearFilters}
@@ -625,7 +623,7 @@ const LoanSettings = () => {
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear
-                                            </Button>
+                                            </AppButton>
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -666,19 +664,19 @@ const LoanSettings = () => {
                                             }
                                         </p>
                                         {filteredSettings.length === 0 && settings.length > 0 && (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {settings.length === 0 && uiPermissions.canCreate && availableCompanies.length > 0 && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={handleShowCreateModal}
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Settings
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -740,37 +738,37 @@ const LoanSettings = () => {
                                                         <td>
                                                             <div className="d-flex gap-1">
                                                                 {/* View Button */}
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-info"
                                                                     size="sm"
                                                                     onClick={() => handleShowDetailsModal(setting)}
                                                                     title="View Details"
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 
                                                                 {/* Edit Button */}
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         size="sm"
                                                                         onClick={() => handleShowEditModal(setting)}
                                                                         title="Edit Settings"
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 
                                                                 {/* Delete Button */}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         size="sm"
                                                                         onClick={() => handleShowDeleteModal(setting)}
                                                                         title="Delete Settings"
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -795,14 +793,14 @@ const LoanSettings = () => {
                                             <ul className="pagination justify-content-end mb-0">
                                                 {/* Previous Button */}
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {/* Page Numbers */}
@@ -823,27 +821,27 @@ const LoanSettings = () => {
                                                             key={pageNum} 
                                                             className={`page-item ${currentPage === pageNum ? 'active' : ''}`}
                                                         >
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 {/* Next Button */}
                                                 <li className={`page-item ${currentPage === paginationData.totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === paginationData.totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -956,14 +954,14 @@ const LoanSettings = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button 
+                        <AppButton 
                             variant="secondary" 
                             onClick={handleCloseCreateModal} 
                             disabled={submitting}
                         >
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={createSettings}
                             disabled={submitting || !formData.company}
@@ -979,7 +977,7 @@ const LoanSettings = () => {
                                     Create Settings
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1076,14 +1074,14 @@ const LoanSettings = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button 
+                        <AppButton 
                             variant="secondary" 
                             onClick={handleCloseEditModal} 
                             disabled={submitting}
                         >
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={updateSettings}
                             disabled={submitting}
@@ -1099,7 +1097,7 @@ const LoanSettings = () => {
                                     Update Settings
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1233,11 +1231,11 @@ const LoanSettings = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseDetailsModal}>
+                        <AppButton variant="secondary" onClick={handleCloseDetailsModal}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && selectedSetting && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     handleCloseDetailsModal();
@@ -1246,7 +1244,7 @@ const LoanSettings = () => {
                             >
                                 <IconifyIcon icon="solar:pen-broken" className="me-1" />
                                 Edit Settings
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1311,14 +1309,14 @@ const LoanSettings = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button 
+                        <AppButton 
                             variant="secondary" 
                             onClick={handleCloseDeleteModal} 
                             disabled={submitting}
                         >
                             Cancel
-                        </Button>
-                        <Button 
+                        </AppButton>
+                        <AppButton 
                             variant="danger" 
                             onClick={deleteSettings} 
                             disabled={submitting}
@@ -1334,7 +1332,7 @@ const LoanSettings = () => {
                                     Yes, Delete Settings
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

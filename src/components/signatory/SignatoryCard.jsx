@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
-import { Card, CardBody, CardHeader, Badge, Button, Form } from 'react-bootstrap'
+import Button from '@/components/AppButton';
+import { Card, CardBody, CardHeader, Badge, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -138,7 +139,7 @@ const SignatoryCard = ({
                 style={{ fontSize: 10, height: 20 }}
                 onClick={() => setHistoryModalOpen(true)}
               >
-                <IconifyIcon icon="solar:history-broken" className="me-1" />
+                <IconifyIcon icon="solar:history-broken" className="" />
                 History
               </Button>
             </div>

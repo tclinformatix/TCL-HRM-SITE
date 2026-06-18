@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, Tabs, Tab
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, Tabs, Tab } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -1269,13 +1267,13 @@ const PaymentMethodManagementPage = () => {
                                         )}
                                     </CardTitle>
                                     {uiPermissions.canCreate && (
-                                        <Button
+                                        <AppButton
                                             variant="primary"
                                             onClick={() => setShowCreateModal(true)}
                                         >
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                             Add Payment Method
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </div>
 
@@ -1372,13 +1370,13 @@ const PaymentMethodManagementPage = () => {
                                             }
                                         </p>
                                         {uiPermissions.canCreate && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={() => setShowCreateModal(true)}
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Add Payment Method
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) : (
@@ -1432,29 +1430,29 @@ const PaymentMethodManagementPage = () => {
                                                             <td>
                                                                 <div className="d-flex gap-1">
                                                                     {!method.is_primary && uiPermissions.canAssign && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-success"
                                                                             onClick={() => setPrimaryPaymentMethod(method.id)}
                                                                             title="Set as Primary"
                                                                         >
                                                                             <IconifyIcon icon="solar:star-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {uiPermissions.canUpdate && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             onClick={() => handleEdit(method)}
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-2-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {uiPermissions.canDelete && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-danger"
                                                                             onClick={() => deletePaymentMethod(method.id)}
                                                                         >
                                                                             <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -1598,10 +1596,10 @@ const PaymentMethodManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={createPaymentMethod}
                             disabled={submitting || !formData.employee || !formData.method_type}
@@ -1617,7 +1615,7 @@ const PaymentMethodManagementPage = () => {
                                     Create Payment Method
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1711,10 +1709,10 @@ const PaymentMethodManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={updatePaymentMethod}
                             disabled={submitting || !formData.method_type}
@@ -1730,7 +1728,7 @@ const PaymentMethodManagementPage = () => {
                                     Update Payment Method
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
                 <style jsx>{`

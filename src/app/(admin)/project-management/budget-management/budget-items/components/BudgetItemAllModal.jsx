@@ -1,8 +1,13 @@
+'use client';
+
 import { useState, useEffect, useMemo } from 'react';
-import { Modal, Button, Form, Alert, Row, Col, Spinner } from 'react-bootstrap';
+import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { boqBudgetingLineApi } from '@/utils/projectManagementApi';
+import { boqBudgetingLineApi } from '../../utils/budgetApi';
 import { formatNumber } from '@/utils/numberFormatter';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import useOpt from '@/hooks/useOpt';
 
 const EMPTY_FORM = {
     boq_item:         '',
@@ -294,6 +299,18 @@ const BudgetItemAllModal = ({
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
+    const projectOptions      = useOpt(projects, 'project_code', p => `${p.project_name} (${p.project_code})`);
+    const boqHeaderOptions    = useOpt(boqHeaders, 'boq_header_pk', h => `${h.boq_header_code}${h.title ? ` — ${h.title}` : ''}`);
+    const boqItemOptions      = useOpt(boqItems, 'boq_header_line_item_pk', 'boq_header_line_item_code');
+    const budgetHeaderOptions = useOpt(budgetHeaders, 'boq_budgeting_header_pk', 'title');
+    const versionOptions      = useOpt(versions, 'boq_budget_version_pk', v => `Version ${v.version_no}`);
+
+    const categoryOptions    = useOpt(itemCategories, 'id', c => `${c.name} (${c.code})`);
+    const subCategoryOptions = useOpt(subCategories, 'id', 'name');
+    const itemOptions        = useOpt(modalItems, 'id', i => `${i.name} (${i.sku})`);
+    const itemTypeOptions    = useOpt(itemTypes);
+    const unitOptions        = useOpt(units, 'id', u => `${u.name} (${u.symbol})`);
+
     // ─────────────────────────────────────────────────────────────────────────
     return (
         <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
@@ -312,7 +329,7 @@ const BudgetItemAllModal = ({
                         </Alert>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={onHide}>Close</Button>
+                        <AppButton variant="secondary" onClick={onHide}>Close</AppButton>
                     </Modal.Footer>
                 </>
             ) : (
@@ -334,100 +351,80 @@ const BudgetItemAllModal = ({
                                     {/* Project */}
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label>Project <span className="text-danger">*</span></Form.Label>
-                                            <div className="position-relative">
-                                                <Form.Select
-                                                    value={selectedProjectCode}
-                                                    onChange={e => handleProjectChange(e.target.value)}
-                                                    required
-                                                    disabled={projLoading}
-                                                >
-                                                    <option value="">{projLoading ? 'Loading…' : 'Select Project'}</option>
-                                                    {projects.map(p => (
-                                                        <option key={p.project_code} value={p.project_code}>
-                                                            {p.project_name} ({p.project_code})
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                                {projLoading && (
-                                                    <Spinner animation="border" size="sm" className="position-absolute" style={{ right: 32, top: '50%', transform: 'translateY(-50%)' }} />
-                                                )}
-                                            </div>
+                                            <UniversalSearchableDropdown
+                                                options={projectOptions}
+                                                value={selectedProjectCode}
+                                                onChange={e => handleProjectChange(e.target.value)}
+                                                placeholder={projLoading ? 'Loading…' : 'Select Project'}
+                                                label={
+                                                    <span>
+                                                        Project <span className="text-danger">*</span>
+                                                    </span>
+                                                }
+                                                required
+                                                disabled={projLoading}
+                                                showIcon={false}
+                                            />
                                         </Form.Group>
                                     </Col>
 
                                     {/* BOQ Header */}
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label>BOQ Header <span className="text-danger">*</span></Form.Label>
-                                            <div className="position-relative">
-                                                <Form.Select
-                                                    value={selectedBoqHeaderPk}
-                                                    onChange={e => handleBoqHeaderChange(e.target.value)}
-                                                    required
-                                                    disabled={!selectedProjectCode || boqHLoading}
-                                                >
-                                                    <option value="">{boqHLoading ? 'Loading…' : 'Select BOQ Header'}</option>
-                                                    {boqHeaders.map(h => (
-                                                        <option key={h.boq_header_pk} value={h.boq_header_pk}>
-                                                            {h.boq_header_code}{h.title ? ` — ${h.title}` : ''}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                                {boqHLoading && (
-                                                    <Spinner animation="border" size="sm" className="position-absolute" style={{ right: 32, top: '50%', transform: 'translateY(-50%)' }} />
-                                                )}
-                                            </div>
+                                            <UniversalSearchableDropdown
+                                                options={boqHeaderOptions}
+                                                value={selectedBoqHeaderPk}
+                                                onChange={e => handleBoqHeaderChange(e.target.value)}
+                                                placeholder={boqHLoading ? 'Loading…' : 'Select BOQ Header'}
+                                                label={
+                                                    <span>
+                                                        BOQ Header <span className="text-danger">*</span>
+                                                    </span>
+                                                }
+                                                required
+                                                disabled={!selectedProjectCode || boqHLoading}
+                                                showIcon={false}
+                                            />
                                         </Form.Group>
                                     </Col>
 
                                     {/* BOQ Item */}
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label>BOQ Item <span className="text-danger">*</span></Form.Label>
-                                            <div className="position-relative">
-                                                <Form.Select
-                                                    value={selectedBoqItemPk}
-                                                    onChange={e => handleBoqItemChange(e.target.value)}
-                                                    required
-                                                    disabled={!selectedBoqHeaderPk || boqILoading}
-                                                >
-                                                    <option value="">{boqILoading ? 'Loading…' : 'Select BOQ Item'}</option>
-                                                    {boqItems.map(i => (
-                                                        <option key={i.boq_header_line_item_pk} value={i.boq_header_line_item_pk}>
-                                                            {i.boq_header_line_item_code}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                                {boqILoading && (
-                                                    <Spinner animation="border" size="sm" className="position-absolute" style={{ right: 32, top: '50%', transform: 'translateY(-50%)' }} />
-                                                )}
-                                            </div>
+                                            <UniversalSearchableDropdown
+                                                options={boqItemOptions}
+                                                value={selectedBoqItemPk}
+                                                onChange={e => handleBoqItemChange(e.target.value)}
+                                                placeholder={boqILoading ? 'Loading…' : 'Select BOQ Item'}
+                                                label={
+                                                    <span>
+                                                        BOQ Item <span className="text-danger">*</span>
+                                                    </span>
+                                                }
+                                                required
+                                                disabled={!selectedBoqHeaderPk || boqILoading}
+                                                showIcon={false}
+                                            />
                                         </Form.Group>
                                     </Col>
 
                                     {/* Budget Header */}
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label>Budget Header <span className="text-danger">*</span></Form.Label>
-                                            <div className="position-relative">
-                                                <Form.Select
-                                                    value={selectedBudgetHeaderPk}
-                                                    onChange={e => handleBudgetHeaderChange(e.target.value)}
-                                                    required
-                                                    disabled={!selectedBoqItemPk || budgHLoading}
-                                                >
-                                                    <option value="">{budgHLoading ? 'Loading…' : 'Select Budget Header'}</option>
-                                                    {budgetHeaders.map(b => (
-                                                        <option key={b.boq_budgeting_header_pk} value={b.boq_budgeting_header_pk}>
-                                                            {b.title}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                                {budgHLoading && (
-                                                    <Spinner animation="border" size="sm" className="position-absolute" style={{ right: 32, top: '50%', transform: 'translateY(-50%)' }} />
-                                                )}
-                                            </div>
+                                            <UniversalSearchableDropdown
+                                                options={budgetHeaderOptions}
+                                                value={selectedBudgetHeaderPk}
+                                                onChange={e => handleBudgetHeaderChange(e.target.value)}
+                                                placeholder={budgHLoading ? 'Loading…' : 'Select Budget Header'}
+                                                label={
+                                                    <span>
+                                                        Budget Header <span className="text-danger">*</span>
+                                                    </span>
+                                                }
+                                                required
+                                                disabled={!selectedBoqItemPk || budgHLoading}
+                                                showIcon={false}
+                                            />
                                         </Form.Group>
                                     </Col>
 
@@ -435,24 +432,15 @@ const BudgetItemAllModal = ({
                                     {versions.length > 0 && (
                                         <Col md={6}>
                                             <Form.Group>
-                                                <Form.Label>Version</Form.Label>
-                                                <div className="position-relative">
-                                                    <Form.Select
-                                                        value={selectedVersionPk}
-                                                        onChange={e => setSelectedVersionPk(e.target.value)}
-                                                        disabled={verLoading}
-                                                    >
-                                                        <option value="">{verLoading ? 'Loading…' : 'Latest version'}</option>
-                                                        {versions.map(v => (
-                                                            <option key={v.boq_budget_version_pk} value={v.boq_budget_version_pk}>
-                                                                Version {v.version_no}
-                                                            </option>
-                                                        ))}
-                                                    </Form.Select>
-                                                    {verLoading && (
-                                                        <Spinner animation="border" size="sm" className="position-absolute" style={{ right: 32, top: '50%', transform: 'translateY(-50%)' }} />
-                                                    )}
-                                                </div>
+                                                <UniversalSearchableDropdown
+                                                    options={versionOptions}
+                                                    value={selectedVersionPk}
+                                                    onChange={e => setSelectedVersionPk(e.target.value)}
+                                                    placeholder={verLoading ? 'Loading…' : 'Latest version'}
+                                                    label={<span>Version</span>}
+                                                    disabled={verLoading}
+                                                    showIcon={false}
+                                                />
                                             </Form.Group>
                                         </Col>
                                     )}
@@ -470,97 +458,97 @@ const BudgetItemAllModal = ({
                             {/* Item Category */}
                             <Col md={6} lg={4}>
                                 <Form.Group>
-                                    <Form.Label>Item Category <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
+                                    <UniversalSearchableDropdown
+                                        options={categoryOptions}
                                         value={selectedCategory}
                                         onChange={e => handleCategoryChange(e.target.value)}
+                                        placeholder="Select Category"
+                                        label={
+                                            <span>
+                                                Item Category <span className="text-danger">*</span>
+                                            </span>
+                                        }
                                         required
-                                    >
-                                        <option value="">Select Category</option>
-                                        {(itemCategories || []).map(c => (
-                                            <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
-                                        ))}
-                                    </Form.Select>
+                                        showIcon={false}
+                                    />
                                 </Form.Group>
                             </Col>
 
                             {/* Item Sub-Category */}
                             <Col md={6} lg={4}>
                                 <Form.Group>
-                                    <Form.Label>Item Sub-Category <span className="text-danger">*</span></Form.Label>
-                                    <div className="position-relative">
-                                        <Form.Select
-                                            value={selectedSubCategory}
-                                            onChange={e => handleSubCategoryChange(e.target.value)}
-                                            disabled={!selectedCategory || subCatLoading}
-                                            required
-                                        >
-                                            <option value="">{subCatLoading ? 'Loading…' : 'Select Sub-Category'}</option>
-                                            {subCategories.map(s => (
-                                                <option key={s.id} value={s.id}>{s.name}</option>
-                                            ))}
-                                        </Form.Select>
-                                        {subCatLoading && (
-                                            <Spinner animation="border" size="sm" className="position-absolute" style={{ right: 32, top: '50%', transform: 'translateY(-50%)' }} />
-                                        )}
-                                    </div>
+                                    <UniversalSearchableDropdown
+                                        options={subCategoryOptions}
+                                        value={selectedSubCategory}
+                                        onChange={e => handleSubCategoryChange(e.target.value)}
+                                        placeholder={subCatLoading ? 'Loading…' : 'Select Sub-Category'}
+                                        label={
+                                            <span>
+                                                Item Sub-Category <span className="text-danger">*</span>
+                                            </span>
+                                        }
+                                        required
+                                        disabled={!selectedCategory || subCatLoading}
+                                        showIcon={false}
+                                    />
                                 </Form.Group>
                             </Col>
 
                             {/* BOQ Item (budget item) */}
                             <Col md={6} lg={4}>
                                 <Form.Group>
-                                    <Form.Label>Item <span className="text-danger">*</span></Form.Label>
-                                    <div className="position-relative">
-                                        <Form.Select
-                                            value={formData.boq_item}
-                                            onChange={e => set('boq_item', e.target.value)}
-                                            disabled={!selectedSubCategory || itemsLoading}
-                                            required
-                                        >
-                                            <option value="">{itemsLoading ? 'Loading…' : 'Select Item'}</option>
-                                            {modalItems.map(i => (
-                                                <option key={i.id} value={i.id}>{i.name} ({i.sku})</option>
-                                            ))}
-                                        </Form.Select>
-                                        {itemsLoading && (
-                                            <Spinner animation="border" size="sm" className="position-absolute" style={{ right: 32, top: '50%', transform: 'translateY(-50%)' }} />
-                                        )}
-                                    </div>
+                                    <UniversalSearchableDropdown
+                                        options={itemOptions}
+                                        value={formData.boq_item}
+                                        onChange={e => set('boq_item', e.target.value)}
+                                        placeholder={itemsLoading ? 'Loading…' : 'Select Item'}
+                                        label={
+                                            <span>
+                                                Item <span className="text-danger">*</span>
+                                            </span>
+                                        }
+                                        required
+                                        disabled={!selectedSubCategory || itemsLoading}
+                                        showIcon={false}
+                                    />
                                 </Form.Group>
                             </Col>
 
                             {/* BOQ Item Type */}
                             <Col md={6} lg={6}>
                                 <Form.Group>
-                                    <Form.Label>BOQ Item Type <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
+                                    <UniversalSearchableDropdown
+                                        options={itemTypeOptions}
                                         value={formData.boq_item_type}
                                         onChange={e => set('boq_item_type', e.target.value)}
+                                        placeholder="Select BOQ Item Type"
+                                        label={
+                                            <span>
+                                                BOQ Item Type <span className="text-danger">*</span>
+                                            </span>
+                                        }
                                         required
-                                    >
-                                        <option value="">Select BOQ Item Type</option>
-                                        {Object.entries(itemTypes || {}).map(([key, lbl]) => (
-                                            <option key={key} value={key}>{lbl}</option>
-                                        ))}
-                                    </Form.Select>
+                                        showIcon={false}
+                                    />
                                 </Form.Group>
                             </Col>
 
                             {/* Unit */}
                             <Col md={6} lg={6}>
                                 <Form.Group>
-                                    <Form.Label>Unit <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
+                                    <UniversalSearchableDropdown
+                                        options={unitOptions}
                                         value={formData.unit}
                                         onChange={e => set('unit', e.target.value)}
+                                        placeholder="Select Unit"
+                                        label={
+                                            <span>
+                                                Unit <span className="text-danger">*</span>
+                                            </span>
+                                        }
                                         required
-                                    >
-                                        <option value="">Select Unit</option>
-                                        {(units || []).map(u => (
-                                            <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>
-                                        ))}
-                                    </Form.Select>
+                                        showIcon={false}
+                                    />
                                 </Form.Group>
                             </Col>
 
@@ -605,13 +593,13 @@ const BudgetItemAllModal = ({
                     </Modal.Body>
 
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
-                        <Button variant="primary" type="submit" disabled={submitting}>
+                        <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+                        <AppButton variant="primary" type="submit" disabled={submitting}>
                             {submitting
-                                ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Saving…</>
-                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />{isEdit ? 'Save Changes' : 'Add Item'}</>
+                                ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
+                                : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Add Item'}</>
                             }
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Form>
             )}

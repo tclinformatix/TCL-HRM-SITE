@@ -1,8 +1,13 @@
+'use client';
+
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Alert, Row, Col, Badge, Spinner, Table } from 'react-bootstrap';
+import { Modal, Form, Alert, Row, Col, Badge, Spinner, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { projectTypeApi } from '@/utils/projectManagementApi';
+import { projectTypeApi } from '../utils/projectTypeApi';
 import { useRouter } from 'next/navigation';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import useOpt from '@/hooks/useOpt';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -113,6 +118,8 @@ const ProjectTypeModal = ({
     };
     const { icon: titleIcon, label: titleLabel } = TITLE_MAP[mode] ?? TITLE_MAP.view;
 
+    const companyOptions = useOpt(companies, 'id', 'company_name');
+
     // ─── Render ───────────────────────────────────────────────────────────────
     return (
         <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
@@ -155,9 +162,11 @@ const ProjectTypeModal = ({
                         {/* ── Company ───────────────────────────────── */}
                         <Col md={12}>
                             <Form.Group className="mb-3">
-                                <Form.Label>
-                                    Company <span className="text-danger">*</span>
-                                </Form.Label>
+                                {isReadOnly && (
+                                    <Form.Label>
+                                        Company <span className="text-danger">*</span>
+                                    </Form.Label>
+                                )}
 
                                 {isReadOnly ? (
                                     /* View: show name from detail; fallback to list-row name */
@@ -172,19 +181,20 @@ const ProjectTypeModal = ({
                                         disabled
                                     />
                                 ) : (
-                                    <Form.Select
-                                        name="company"
+                                    <UniversalSearchableDropdown
+                                        options={companyOptions}
                                         value={formData.company}
                                         onChange={e => handleChange('company', e.target.value)}
+                                        placeholder="Select Company"
+                                        label={
+                                            <span>
+                                                Company <span className="text-danger">*</span>
+                                            </span>
+                                        }
                                         required
-                                        // Company is fixed after creation
                                         disabled={mode === 'edit' || utilsLoading}
-                                    >
-                                        <option value="">Select Company</option>
-                                        {companies.map(c => (
-                                            <option key={c.id} value={c.id}>{c.company_name}</option>
-                                        ))}
-                                    </Form.Select>
+                                        showIcon={false}
+                                    />
                                 )}
 
                                 {mode === 'edit' && (
@@ -270,7 +280,7 @@ const ProjectTypeModal = ({
                                                 </thead>
                                                 <tbody>
                                                     {projects.map((p, i) => (
-                                                        <tr key={p.project_code ?? i} onClick={item => router.push(`project-works/${p.project_code}`)} style={{ cursor: 'pointer' }}>
+                                                        <tr key={p.project_code ?? i} onClick={() => router.push(`project-works/${p.project_code}`)} style={{ cursor: 'pointer' }}>
                                                             <td className="text-muted ps-3">{i + 1}</td>
                                                             <td>
                                                                 <Badge
@@ -311,28 +321,28 @@ const ProjectTypeModal = ({
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
                         {isReadOnly ? 'Close' : 'Cancel'}
-                    </Button>
+                    </AppButton>
 
                     {!isReadOnly && (
-                        <Button
+                        <AppButton
                             variant="primary"
                             type="submit"
                             disabled={submitting || utilsLoading}
                         >
                             {submitting ? (
                                 <>
-                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:refresh-broken" className="" />
                                     Saving…
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                                    <IconifyIcon icon="solar:diskette-broken" className="" />
                                     {mode === 'create' ? 'Create Project Type' : 'Save Changes'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     )}
                 </Modal.Footer>
             </Form>

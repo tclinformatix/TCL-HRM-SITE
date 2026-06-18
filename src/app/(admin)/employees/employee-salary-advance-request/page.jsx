@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, ProgressBar, Nav } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, ProgressBar, Nav } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -591,12 +592,12 @@ const MyAdvanceRequestPage = () => {
                         <Alert variant="warning" className="text-center">
                             <h4>Salary Advance Not Found</h4>
                             <p>The requested salary advance could not be found.</p>
-                            <Button 
+                            <AppButton 
                                 variant="primary" 
                                 onClick={() => router.push('/employees/employee-salary-advance-request')}
                             >
                                 Back to My Advances
-                            </Button>
+                            </AppButton>
                         </Alert>
                     </div>
                 </PageAccessGuard>
@@ -621,13 +622,13 @@ const MyAdvanceRequestPage = () => {
 
                     <Row className="mb-3">
                         <Col>
-                            <Button 
+                            <AppButton 
                                 variant="secondary" 
                                 onClick={() => router.push('/employees/employee-salary-advance-request')}
                             >
                                 <IconifyIcon icon="solar:arrow-left-line-duotone" className="me-2" />
                                 Back to My Advances
-                            </Button>
+                            </AppButton>
                         </Col>
                     </Row>
 
@@ -935,23 +936,23 @@ const MyAdvanceRequestPage = () => {
                             <Row>
                                 <Col className="d-flex gap-2 justify-content-end">
                                     {singleAdvanceData.status === 'PENDING' && uiPermissions.canUpdate && (
-                                        <Button
+                                        <AppButton
                                             variant="info"
                                             onClick={() => handleEditClick(singleAdvanceData)}
                                         >
                                             <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
                                             Edit Request
-                                        </Button>
+                                        </AppButton>
                                     )}
 
                                     {singleAdvanceData.status === 'PENDING' && uiPermissions.canDelete && (
-                                        <Button
+                                        <AppButton
                                             variant="danger"
                                             onClick={() => handleDeleteClick(singleAdvanceData)}
                                         >
                                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
                                             Delete Request
-                                        </Button>
+                                        </AppButton>
                                     )}
                                 </Col>
                             </Row>
@@ -1122,10 +1123,10 @@ const MyAdvanceRequestPage = () => {
                             </Row>
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={() => setShowRequestModal(false)} disabled={submitLoading}>
+                            <AppButton variant="secondary" onClick={() => setShowRequestModal(false)} disabled={submitLoading}>
                                 Cancel
-                            </Button>
-                            <Button
+                            </AppButton>
+                            <AppButton
                                 variant="primary"
                                 onClick={handleRequestSubmit}
                                 disabled={submitLoading}
@@ -1141,7 +1142,7 @@ const MyAdvanceRequestPage = () => {
                                         Submit Request
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     </Modal>
 
@@ -1260,10 +1261,10 @@ const MyAdvanceRequestPage = () => {
                             </Row>
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                            <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
                                 Cancel
-                            </Button>
-                            <Button
+                            </AppButton>
+                            <AppButton
                                 variant="primary"
                                 onClick={handleEditSubmit}
                                 disabled={submitLoading}
@@ -1279,7 +1280,7 @@ const MyAdvanceRequestPage = () => {
                                         Update Request
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     </Modal>
 
@@ -1318,10 +1319,10 @@ const MyAdvanceRequestPage = () => {
                             )}
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                            <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                                 Keep Request
-                            </Button>
-                            <Button
+                            </AppButton>
+                            <AppButton
                                 variant="danger"
                                 onClick={handleDeleteConfirm}
                                 disabled={submitLoading}
@@ -1337,7 +1338,7 @@ const MyAdvanceRequestPage = () => {
                                         Delete Request
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     </Modal>
                 </div>
@@ -1417,13 +1418,13 @@ const MyAdvanceRequestPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={handleRequestClick}
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Request Salary Advance
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -1466,7 +1467,7 @@ const MyAdvanceRequestPage = () => {
                                     <Col md={2}>
                                         <Form.Group>
                                             <Form.Label>&nbsp;</Form.Label>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-secondary"
                                                 className="w-100"
                                                 onClick={clearFilters}
@@ -1474,7 +1475,7 @@ const MyAdvanceRequestPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear
-                                            </Button>
+                                            </AppButton>
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -1503,17 +1504,17 @@ const MyAdvanceRequestPage = () => {
                                             }
                                         </p>
                                         {filteredAdvances.length === 0 && myAdvances.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleRequestClick}>
+                                                    <AppButton variant="primary" onClick={handleRequestClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Request Salary Advance
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </>
                                         )}
@@ -1623,32 +1624,32 @@ const MyAdvanceRequestPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-primary"
                                                                     onClick={() => handleViewClick(advance)}
                                                                     title="View advance details"
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                </AppButton>
 
                                                                 {advance.status === 'PENDING' && uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-info"
                                                                         onClick={() => handleEditClick(advance)}
                                                                         title="Edit request"
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-2-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
 
                                                                 {advance.status === 'PENDING' && uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         onClick={() => handleDeleteClick(advance)}
                                                                         title="Delete request"
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -1670,14 +1671,14 @@ const MyAdvanceRequestPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -1694,26 +1695,26 @@ const MyAdvanceRequestPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1887,10 +1888,10 @@ const MyAdvanceRequestPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowRequestModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowRequestModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleRequestSubmit}
                             disabled={submitLoading}
@@ -1906,7 +1907,7 @@ const MyAdvanceRequestPage = () => {
                                     Submit Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2025,10 +2026,10 @@ const MyAdvanceRequestPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -2044,7 +2045,7 @@ const MyAdvanceRequestPage = () => {
                                     Update Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2323,9 +2324,9 @@ const MyAdvanceRequestPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -2364,10 +2365,10 @@ const MyAdvanceRequestPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Keep Request
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -2383,7 +2384,7 @@ const MyAdvanceRequestPage = () => {
                                     Delete Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

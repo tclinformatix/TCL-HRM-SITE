@@ -3,7 +3,8 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Button, Card, CardBody, Col, Row, Badge, Alert } from 'react-bootstrap';
+import { Card, CardBody, Col, Row, Badge, Alert } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 const EmployeeEditCard = ({
     formData,

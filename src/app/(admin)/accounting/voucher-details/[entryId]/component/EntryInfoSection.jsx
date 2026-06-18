@@ -1,19 +1,22 @@
-import { STATUS_COLORS, toOpt } from "../../../voucher-management/utils/helper";
+import { STATUS_COLORS } from "../../../voucher-management/utils/helper";
 import formatDate from "@/utils/formatDate";
-import { useState, useCallback, useEffect } from "react";
-import { Row, Col, Card, CardBody, CardHeader, Badge, Button, Spinner, Form, Alert } from "react-bootstrap";
+import { useState, useEffect } from "react";
+import { Row, Col, Card, CardBody, CardHeader, Badge, Spinner, Form, Alert } from "react-bootstrap";
+import Button from '@/components/AppButton'
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import UniversalSearchableDropdown from "@/components/UniversalSearchableDropdown";
-import { journalEntryApi } from "../../../voucher-management/utils/journalApi";
+import { voucherApi } from "../../../voucher-management/utils/voucherApi";
 import { useCompanyFormData } from "../../../voucher-management/utils/useCompanyFormData";
 
 // ─── Small presentational helpers ────────────────────────────────────────────
 
 /** Labelled read-only field */
-const InfoField = ({ label, children, value }) => (
-    <div>
-        <span className="text-muted">{label} : </span>
-        <span className="text-dark">{children ?? value ?? "—"}</span>
+const InfoField = ({ label, children, value, isId }) => (
+    <div className="d-flex flex-column">
+        <span className="text-muted fs-12 mb-1 d-block">{label}</span>
+        <span className={`text-dark fw-semibold fs-13${isId ? ' font-monospace' : ''}`}>
+            {children ?? value ?? "—"}
+        </span>
     </div>
 );
 
@@ -93,10 +96,11 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                 ...(coaConfig && {
                     coa_entity_type: formData.coa_entity_type,
                     coa_entity_id:   formData.coa_entity_id,
+                    coa_entity_name: formData.coa_entity_name || "",
                     reference_id:    formData.reference_id,
                 }),
             };
-            await journalEntryApi.update(entry.id, payload);
+            await voucherApi.update(entry.id, payload);
             showAlert("Entry updated successfully", "success");
             setEditing(false);
             onEditingChange?.(false);
@@ -122,35 +126,37 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                         </span>
                         {canEdit && (
                             <Button variant="soft-warning" size="sm" onClick={startEditing}>
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" /> Edit
+                                <IconifyIcon icon="solar:pen-2-broken" className="" /> Edit
                             </Button>
                         )}
                     </div>
                 </CardHeader>
-                <CardBody>
-                    <Row className="g-3 mx-2">
+                <CardBody className="p-3">
+                    <Row className="gx-3 gy-3">
                         {[
-                            { label: "Voucher No",    value: entry.doc_no || "DRAFT"                       },
-                            { label: "Voucher Type",  value: `${entry.journal_name} (${entry.journal_code})` },
-                            { label: "Period",        value: entry.period_name                              },
-                            { label: "Voucher Date",  value: entry.date                                     },
-                            // { label: "Reference",     value: entry.reference                                },
-                        ].map(({ label, value }) => (
-                            <Col key={label} xs={6} md={3}>
-                                <InfoField label={label} value={value || "N/A"} />
+                            { label: "Voucher No", value: entry.doc_no || "DRAFT", isId: true, col: { xl: 3, lg: 4, sm: 6 } },
+                            { label: "Voucher Type", value: `${entry.journal_name} (${entry.journal_code})`, col: { xl: 3, lg: 4, sm: 6 } },
+                            { label: "Period", value: entry.period_name, col: { xl: 3, lg: 4, sm: 6 } },
+                            { label: "Voucher Date", value: entry.date, col: { xl: 3, lg: 4, sm: 6 } },
+                            ...(entry.coa_entity_type ? [{ label: "Entity Type", value: entry.coa_entity_type, col: { xl: 3, lg: 4, sm: 6 } }] : []),
+                            ...(entry.coa_entity_name ? [{ label: "Entity Name", value: entry.coa_entity_name, col: { xl: 3, lg: 4, sm: 6 } }] : []),
+                            ...(entry.reference_id ? [{ label: "Reference ID", value: entry.reference_id, isId: true, col: { xl: 3, lg: 4, sm: 6 } }] : []),
+                            {
+                                label: "Status",
+                                col: { xl: 3, lg: 4, sm: 6 },
+                                value: (
+                                    <Badge bg={STATUS_COLORS[entry.status] ?? "secondary"} className="px-2 py-1 fs-12">
+                                        {entry.status}
+                                    </Badge>
+                                )
+                            },
+                            { label: "Reference", value: entry.reference || "—", col: { xs: 12 } },
+                            { label: "Narration", value: entry.narration || "—", col: { xs: 12 } },
+                        ].map(({ label, value, isId, col }) => (
+                            <Col key={label} {...col}>
+                                <InfoField label={label} value={value} isId={isId} />
                             </Col>
                         ))}
-                        <Col xs={12}><InfoField label="Reference"  value={entry.reference || "N/A"} /></Col>
-                        <Col xs={12}><InfoField label="Narration" value={entry.narration || "N/A"} /></Col>
-                        {entry.reference && <Col xs={6} md={4}><InfoField label="Entity Type"  value={entry.coa_entity_type} /></Col>}
-                        {entry.coa_entity_id   && <Col xs={6} md={3}><InfoField label="Entity"       value={entry.coa_entity_name} /></Col>}
-                        {entry.reference_id    && <Col xs={6} md={3}><InfoField label="Reference ID" value={entry.reference_id}    /></Col>}
-
-                        <Col xs={12}>
-                            <InfoField label="Status">
-                                <Badge bg={STATUS_COLORS[entry.status] ?? "secondary"} className="px-2 py-1">{entry.status}</Badge>
-                            </InfoField>
-                        </Col>
                     </Row>
                 </CardBody>
             </Card>
@@ -170,7 +176,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                     Edit Voucher Information
                 </span>
             </CardHeader>
-            <CardBody>
+            <CardBody className="p-3">
                 {saveError && (
                     <Alert variant="danger" className="py-2 mb-3 d-flex align-items-center gap-2">
                         <IconifyIcon icon="solar:danger-circle-broken" className="fs-16 flex-shrink-0" />
@@ -241,7 +247,7 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                                 </Col>
                                 <Col xs={4}>
                                     <UniversalSearchableDropdown
-                                        label={<><span className="small">Entity Type</span><Req /></>}
+                                        label={<Form.Label className="small mb-1">Entity Type <Req /></Form.Label>}
                                         name="coa_entity_type"
                                         options={coaConfig}
                                         value={formData.coa_entity_type}
@@ -252,14 +258,14 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                                 </Col>
                                 <Col xs={4}>
                                     <UniversalSearchableDropdown
-                                        label={<><span className="small">Entity Type ID</span><Req /></>}
+                                        label={<Form.Label className="small mb-1">Entity Name <Req /></Form.Label>}
                                         name="coa_entity_id"
                                         options={entityTypeIds}
                                         value={formData.coa_entity_id}
                                         onChange={handleChange}
                                         required
                                         disabled={busy || !formData.coa_entity_type}
-                                        placeholder={formData.coa_entity_type ? "Select entity type ID" : "First select an entity type"}
+                                        placeholder={formData.coa_entity_type ? "Select entity name" : "First select an entity type"}
                                     />
                                 </Col>
                                 <Col xs={4}>
@@ -271,12 +277,12 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
 
                         <Col xs={12} className="d-flex justify-content-end gap-2 mt-1">
                             <Button variant="outline-secondary" size="sm" type="button" onClick={cancelEditing} disabled={busy}>
-                                <IconifyIcon icon="solar:close-circle-broken" className="me-1" /> Cancel
+                                <IconifyIcon icon="solar:close-circle-broken" className="" /> Cancel
                             </Button>
                             <Button variant="primary" size="sm" type="submit" disabled={busy}>
                                 {submitting
-                                    ? <><Spinner size="sm" animation="border" className="me-1" /> Saving…</>
-                                    : <><IconifyIcon icon="solar:diskette-broken" className="me-1" /> Save Changes</>
+                                    ? <><Spinner size="sm" animation="border" className="" /> Saving…</>
+                                    : <><IconifyIcon icon="solar:diskette-broken" className="" /> Save Changes</>
                                 }
                             </Button>
                         </Col>

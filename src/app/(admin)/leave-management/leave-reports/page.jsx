@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal, Nav, ProgressBar
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, Nav, ProgressBar } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -628,7 +626,7 @@ const LeaveReportsPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canGenerate && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={handleGenerateReport}
                                                 disabled={generating}
@@ -644,7 +642,7 @@ const LeaveReportsPage = () => {
                                                         Generate Report
                                                     </>
                                                 )}
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>

@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -565,10 +566,10 @@ const OvertimeTypePage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                            <AppButton variant="primary" size="sm" onClick={handleCreateClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Overtime Type
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -625,7 +626,7 @@ const OvertimeTypePage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={3}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
@@ -633,7 +634,7 @@ const OvertimeTypePage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear Filters
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -663,17 +664,17 @@ const OvertimeTypePage = () => {
                                             }
                                         </p>
                                         {filteredOvertimeTypes.length === 0 && overtimeTypes.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleCreateClick}>
+                                                    <AppButton variant="primary" onClick={handleCreateClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Create Overtime Type
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </>
                                         )}
@@ -735,44 +736,44 @@ const OvertimeTypePage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap align-items-center">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="light"
                                                                     onClick={() => handleViewClick(overtimeType)}
                                                                     className="d-flex align-items-center"
                                                                     title="View overtime type details"
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canUpdate && (
                                                                     <>
 
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             onClick={() => handleEditClick(overtimeType)}
                                                                             className="d-flex align-items-center"
                                                                             title="Edit overtime type"
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-2-broken" />
-                                                                        </Button>
-                                                                        <Button
+                                                                        </AppButton>
+                                                                        <AppButton
                                                                             variant="soft-warning"
                                                                             onClick={() => handleToggleStatus(overtimeType)}
                                                                             className="d-flex align-items-center"
                                                                             title={overtimeType.is_active ? 'Deactivate overtime type' : 'Activate overtime type'}
                                                                         >
                                                                             <IconifyIcon icon={overtimeType.is_active ? "solar:pause-broken" : "solar:play-broken"} />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     </>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         onClick={() => handleDeleteClick(overtimeType)}
                                                                         className="d-flex align-items-center"
                                                                         title="Delete overtime type"
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -794,14 +795,14 @@ const OvertimeTypePage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -818,26 +819,26 @@ const OvertimeTypePage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -996,10 +997,10 @@ const OvertimeTypePage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleCreateSubmit}
                             disabled={submitLoading}
@@ -1015,7 +1016,7 @@ const OvertimeTypePage = () => {
                                     Create Overtime Type
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1168,10 +1169,10 @@ const OvertimeTypePage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -1187,7 +1188,7 @@ const OvertimeTypePage = () => {
                                     Update Overtime Type
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1254,17 +1255,17 @@ const OvertimeTypePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button variant="primary" onClick={() => {
+                            <AppButton variant="primary" onClick={() => {
                                 setShowViewModal(false);
                                 handleEditClick(selectedOvertimeType);
                             }}>
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Overtime Type
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1313,10 +1314,10 @@ const OvertimeTypePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -1332,7 +1333,7 @@ const OvertimeTypePage = () => {
                                     Delete Overtime Type
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1378,14 +1379,14 @@ const OvertimeTypePage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => setShowToggleStatusModal(false)}
                             disabled={submitLoading}
                         >
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={selectedOvertimeType?.is_active ? "warning" : "success"}
                             onClick={handleToggleStatusConfirm}
                             disabled={submitLoading}
@@ -1404,7 +1405,7 @@ const OvertimeTypePage = () => {
                                     {selectedOvertimeType?.is_active ? 'Deactivate' : 'Activate'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

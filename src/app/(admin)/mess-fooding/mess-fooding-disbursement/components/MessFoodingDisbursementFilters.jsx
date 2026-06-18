@@ -1,7 +1,9 @@
 import React from 'react'
-import { Button, Card, Col, Row, Form } from 'react-bootstrap'
+import { Col, Row, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import FilterContainer from '@/components/FilterContainer'
 
 const MessFoodingDisbursementFilters = ({
   companyOptions = [],
@@ -24,9 +26,18 @@ const MessFoodingDisbursementFilters = ({
   headerStatus,
   isLocked,
 }) => {
+  const activeFilterCount = React.useMemo(() => {
+    let count = 0
+    if (payPeriod) count++
+    if (header) count++
+    if (startDate) count++
+    if (endDate) count++
+    return count
+  }, [payPeriod, header, startDate, endDate])
+
   const getStatusBadge = (status) => {
     if (!status) return null
-    let variant = 'secondary'
+    let variant = 'warning'
     let icon = 'solar:info-circle-broken'
     
     if (status === 'Draft') {
@@ -41,7 +52,7 @@ const MessFoodingDisbursementFilters = ({
     }
 
     return (
-      <div className={`d-flex align-items-center bg-${variant} text-white fs-12 ms-2 px-2 py-1 rounded-pill shadow-sm animate__animated animate__fadeIn`}>
+      <div className={`d-inline-flex align-items-center bg-${variant} text-white fs-12 px-2 py-1 rounded-pill shadow-sm animate__animated animate__fadeIn`}>
         <IconifyIcon icon={icon} className="me-1 fs-14" />
         <span className="fw-bold text-uppercase" style={{ letterSpacing: '0.5px' }}>{status}</span>
       </div>
@@ -49,99 +60,103 @@ const MessFoodingDisbursementFilters = ({
   }
 
   return (
-    <Card className="mb-3 shadow-none border">
-      <Card.Body className="py-2">
-        <Row className="align-items-center g-2 mb-2">
-          <Col md={4}>
-            <div className="d-flex align-items-center gap-2">
-              <IconifyIcon icon="solar:filter-broken" className="fs-20 text-primary" />
-              <span className="fw-semibold text-dark">Filters</span>
-              {headerStatus && getStatusBadge(headerStatus)}
-            </div>
-          </Col>
-          <Col md={8} className="d-flex justify-content-end gap-2">
-            <Button variant="light" size="sm" onClick={onResetFilter} disabled={!canResetFilter}>
-              <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
-            </Button>
+    <FilterContainer activeFilterCount={activeFilterCount}>
+      <Row className="align-items-end g-2">
+        <Col md={3}>
+          <UniversalSearchableDropdown
+            label="Company"
+            options={companyOptions}
+            value={company}
+            onChange={(e) => onCompanyChange(e.target.value)}
+            placeholder="Select Company"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={3}>
+          <UniversalSearchableDropdown
+            label="Pay Period"
+            required
+            options={payPeriodOptions}
+            value={payPeriod}
+            onChange={(e) => onPayPeriodChange(e.target.value)}
+            placeholder="Select Pay Period"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+        <Col md={3}>
+          <UniversalSearchableDropdown
+            label="Mess Fooding Header"
+            options={headerOptions}
+            value={header}
+            onChange={(e) => onHeaderChange(e.target.value)}
+            placeholder="Select Header"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+        <Col md={3}>
+          <Row className="g-2">
+            <Col xs={6}>
+              <Form.Group className="d-flex flex-column h-100 justify-content-end">
+                <Form.Label className="mb-2">Start Date</Form.Label>
+                <Form.Control
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => onStartDateChange(e.target.value)}
+                  style={{ height: 38 }}
+                />
+              </Form.Group>
+            </Col>
+            <Col xs={6}>
+              <Form.Group className="d-flex flex-column h-100 justify-content-end">
+                <Form.Label className="mb-2">End Date</Form.Label>
+                <Form.Control
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => onEndDateChange(e.target.value)}
+                  min={startDate}
+                  style={{ height: 38 }}
+                />
+              </Form.Group>
+            </Col>
+          </Row>
+        </Col>
+      </Row>
+
+      {/* Action Buttons Row */}
+      <Row className="mt-2">
+        <Col xs={12} className="d-flex align-items-center justify-content-between pb-1">
+          <div>
+            {headerStatus && getStatusBadge(headerStatus)}
+          </div>
+          <div className="d-flex gap-2">
+            <AppButton
+              variant="outline-secondary"
+              size="sm"
+              onClick={onResetFilter}
+              style={{ height: 38 }}
+              className="d-inline-flex align-items-center gap-1"
+              disabled={!canResetFilter}
+            >
+              <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
+            </AppButton>
             {canCreate !== undefined && (
-              <Button 
+              <AppButton 
                 variant="primary" 
                 size="sm" 
                 onClick={onCreateRecord} 
+                style={{ height: 38 }}
+                className="d-inline-flex align-items-center gap-1"
                 disabled={!company || isLocked}
               >
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Create Disbursement
-              </Button>
+                <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Disbursement
+              </AppButton>
             )}
-          </Col>
-        </Row>
-
-        <hr className="my-2 opacity-10" />
-
-        <Row className="align-items-end g-2">
-          <Col md={3}>
-            <UniversalSearchableDropdown
-              label="Company"
-              options={companyOptions}
-              value={company}
-              onChange={(e) => onCompanyChange(e.target.value)}
-              placeholder="Select Company"
-              showIcon={false}
-            />
-          </Col>
-          <Col md={3}>
-            <UniversalSearchableDropdown
-              label="Pay Period"
-              required
-              options={payPeriodOptions}
-              value={payPeriod}
-              onChange={(e) => onPayPeriodChange(e.target.value)}
-              placeholder="Select Pay Period"
-              showIcon={false}
-              disabled={!company}
-            />
-          </Col>
-          <Col md={3}>
-            <UniversalSearchableDropdown
-              label="Mess Fooding Header"
-              options={headerOptions}
-              value={header}
-              onChange={(e) => onHeaderChange(e.target.value)}
-              placeholder="Select Header"
-              showIcon={false}
-              disabled={!company}
-            />
-          </Col>
-          <Col md={3}>
-            <Row className="g-2">
-              <Col xs={6}>
-                <Form.Group>
-                  <Form.Label className="fs-12 fw-bold text-muted mb-1 text-uppercase">Start Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    size="sm"
-                    value={startDate}
-                    onChange={(e) => onStartDateChange(e.target.value)}
-                  />
-                </Form.Group>
-              </Col>
-              <Col xs={6}>
-                <Form.Group>
-                  <Form.Label className="fs-12 fw-bold text-muted mb-1 text-uppercase">End Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    size="sm"
-                    value={endDate}
-                    onChange={(e) => onEndDateChange(e.target.value)}
-                    min={startDate}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-          </Col>
-        </Row>
-      </Card.Body>
-    </Card>
+          </div>
+        </Col>
+      </Row>
+    </FilterContainer>
   )
 }
 

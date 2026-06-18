@@ -3,34 +3,62 @@
 import { useParams, useSearchParams } from 'next/navigation'
 import { useRouter } from 'next/navigation'
 import { useCallback } from 'react'
-import { Card, CardBody, Col, Row, Alert, Button } from 'react-bootstrap'
+import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import BackButton from '@/components/BackButton'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
-import { usePageSetup } from '../../voucher-management/utils/usePageSetup'
+import { usePagePermissions } from '@/hooks/usePermissions'
+import { showToast } from '@/utils/toast'
+import { useMemo } from 'react'
 import JournalDetailsTab from './component/JournalDetailsTab'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const JournalDetailsPage = () => {
   const { entryId } = useParams()
   const searchParams = useSearchParams()
   const companyId = searchParams.get('comp') || null
-  const actionId = searchParams.get('action') || null
   const router = useRouter()
 
-  const { uiPermissions, permissionsLoading, alert, showAlert, dismissAlert } = usePageSetup()
+  const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
+    'voucher-management',
+    ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'override', 'export', 'submit', 'resubmit', 'bulk_upload']
+  )
+
+  const uiPermissions = useMemo(() => ({
+    canView:           hasPermission('view'),
+    canCreate:         hasPermission('create'),
+    canUpdate:         hasPermission('update'),
+    canDelete:         hasPermission('delete'),
+    canAuditView:      hasPermission('audit-view'),
+    canAuditViewModel: hasPermission('audit-view-model'),
+    canApprove:        hasPermission('approve'),
+    canReject:         hasPermission('reject'),
+    canOverride:       hasPermission('override'),
+    canExport:         hasPermission('export'),
+    canSubmit:         hasPermission('submit'),
+    canResubmit:       hasPermission('resubmit'),
+    canBulkUpload:     hasPermission('bulk_upload'),
+    isSuperUser,
+  }), [hasPermission, isSuperUser])
+
+  const showAlert = useCallback((message, type = 'success') => {
+    showToast(message, type)
+  }, [])
 
   const handleBack = useCallback(() => {
     router.replace(`/accounting/voucher-management`)
-  }, [])
+  }, [router])
+
+  // Guard: if permissions are loading
+  if (permissionsLoading) {
+    return <LoadingComponent subName="Accounting" title="Voucher Details" message="Checking permissions..." />
+  }
 
   // Guard: if somehow params are missing
   if (!entryId) {
     return (
       <>
-        <Button variant="outline-secondary" size="sm" onClick={handleBack}>
-          <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
-        </Button>
+        <BackButton onClick={handleBack} />
         <LoadingComponent subName="Accounting" title="Voucher Details" message="Invalid entry..." />
       </>
     )
@@ -40,16 +68,6 @@ const JournalDetailsPage = () => {
     <PageAccessGuard featureName="voucher-management" requiredAction="view">
       <>
         <PageTitle subName="Accounting" title="Voucher Details" />
-
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={dismissAlert}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         <Row>
           <Col xl={12}>

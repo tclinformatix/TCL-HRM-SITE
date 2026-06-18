@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -834,14 +835,14 @@ const LoanAnalyticsPage = () => {
                                         </Form.Group>
                                     </Col>
                                     <Col md={2} className='d-flex flex-wrap align-content-center justify-content-start'>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             onClick={clearFilters}
                                             disabled={!filters.companyId && !filters.employeeId && filters.months === 12 && filters.daysOverdue === 30}
                                         >
                                             <IconifyIcon icon="solar:restart-broken" className="me-1" />
                                             Clear Filters
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
                             </CardBody>
@@ -1140,14 +1141,14 @@ const LoanAnalyticsPage = () => {
                                 {isViewingIndividualEmployee && (
                                     <Row className="mb-3">
                                         <Col xl={12}>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-secondary"
                                                 onClick={goBackToAllEmployees}
                                                 className="d-flex align-items-center"
                                             >
                                                 <IconifyIcon icon="solar:arrow-left-broken" className="me-2" />
                                                 Back to All Employees
-                                            </Button>
+                                            </AppButton>
                                         </Col>
                                     </Row>
                                 )}
@@ -1409,13 +1410,13 @@ const LoanAnalyticsPage = () => {
                                                                                 </Badge>
                                                                             </td>
                                                                             <td>
-                                                                                <Button
+                                                                                <AppButton
                                                                                     variant="soft-primary"
                                                                                     onClick={() => viewIndividualEmployee(employee.employee_id)}
                                                                                     title="View employee details"
                                                                                 >
                                                                                     <IconifyIcon icon="solar:eye-broken" />
-                                                                                </Button>
+                                                                                </AppButton>
                                                                             </td>
                                                                         </tr>
                                                                     ))}

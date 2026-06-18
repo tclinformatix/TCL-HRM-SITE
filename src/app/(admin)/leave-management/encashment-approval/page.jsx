@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -723,13 +721,13 @@ const EncashmentApprovalPage = () => {
                             {/* See All Requests Button - Show only when ID is in URL */}
                             {requestId && (
                                 <Col lg={3}>
-                                    <Button
+                                    <AppButton
                                         variant="outline-primary"
                                         onClick={() => router.push('/leave-management/encashment-approval')}
                                     >
                                         <IconifyIcon icon="solar:list-bold" className="me-2" />
                                         See All Requests
-                                    </Button>
+                                    </AppButton>
                                 </Col>
                             )}
                         </Row>
@@ -823,42 +821,42 @@ const EncashmentApprovalPage = () => {
                                                     </td>
                                                     <td>
                                                         <div className="d-flex gap-1">
-                                                            <Button
+                                                            <AppButton
                                                                 variant="soft-info"
                                                                 onClick={() => viewRequest(request)}
                                                                 title="View Details"
                                                             >
                                                                 <IconifyIcon icon="solar:eye-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                             {uiPermissions.canApprove && request.status === 'Pending' && (
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-success"
                                                                     onClick={() => handleShowApproveModal(request)}
                                                                     title="Approve Request"
                                                                     disabled={selectedRequest?.status_display === 'Cancelled'}
                                                                 >
                                                                     <IconifyIcon icon="solar:check-circle-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                             {uiPermissions.canReject && request.status === 'Pending' && (
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-danger"
                                                                     onClick={() => handleShowRejectModal(request)}
                                                                     title="Reject Request"
                                                                     disabled={selectedRequest?.status_display === 'Cancelled'}
                                                                 >
                                                                     <IconifyIcon icon="solar:close-circle-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                             {uiPermissions.canOverride && canOverride && request.status === 'Pending' && (
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-warning"
                                                                     onClick={() => handleShowOverrideModal(request)}
                                                                     title="Override & Approve"
                                                                     disabled={selectedRequest?.status_display === 'Cancelled'}
                                                                 >
                                                                     <IconifyIcon icon="solar:shield-warning-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                         </div>
                                                     </td>
@@ -878,32 +876,32 @@ const EncashmentApprovalPage = () => {
                                                 {filteredRequests.length} entries
                                             </div>
                                             <div className="d-flex gap-1">
-                                                <Button
+                                                <AppButton
                                                     variant="light"
                                                     size="sm"
                                                     onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                                                     disabled={currentPage === 1}
                                                 >
                                                     <IconifyIcon icon="solar:alt-arrow-left-broken" />
-                                                </Button>
+                                                </AppButton>
                                                 {[...Array(totalPages)].map((_, idx) => (
-                                                    <Button
+                                                    <AppButton
                                                         key={idx}
                                                         variant={currentPage === idx + 1 ? 'primary' : 'light'}
                                                         size="sm"
                                                         onClick={() => setCurrentPage(idx + 1)}
                                                     >
                                                         {idx + 1}
-                                                    </Button>
+                                                    </AppButton>
                                                 ))}
-                                                <Button
+                                                <AppButton
                                                     variant="light"
                                                     size="sm"
                                                     onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                                                     disabled={currentPage === totalPages}
                                                 >
                                                     <IconifyIcon icon="solar:alt-arrow-right-broken" />
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </div>
                                     </CardFooter>
@@ -1044,11 +1042,11 @@ const EncashmentApprovalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canApprove && selectedRequest?.status === 'Pending' && (
-                            <Button
+                            <AppButton
                                 variant="success"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1058,10 +1056,10 @@ const EncashmentApprovalPage = () => {
                             >
                                 <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                 Approve
-                            </Button>
+                            </AppButton>
                         )}
                         {uiPermissions.canReject && selectedRequest?.status === 'Pending' && (
-                            <Button
+                            <AppButton
                                 variant="danger"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1071,7 +1069,7 @@ const EncashmentApprovalPage = () => {
                             >
                                 <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                                 Reject
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1123,10 +1121,10 @@ const EncashmentApprovalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowApproveModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowApproveModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="success"
                             onClick={approveRequest}
                             disabled={submitting || checkingPermission || selectedRequest?.status_display === 'Cancelled'}
@@ -1142,7 +1140,7 @@ const EncashmentApprovalPage = () => {
                                     Approve Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1199,10 +1197,10 @@ const EncashmentApprovalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowRejectModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowRejectModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={rejectRequest}
                             disabled={submitting || checkingPermission || !comments.trim() || selectedRequest?.status_display === 'Cancelled'}
@@ -1218,7 +1216,7 @@ const EncashmentApprovalPage = () => {
                                     Reject Request
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1284,10 +1282,10 @@ const EncashmentApprovalPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowOverrideModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowOverrideModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={() => overrideRequest('Rejected')}
                             disabled={submitting || !comments.trim() || selectedRequest?.status_display === 'Cancelled'}
@@ -1303,8 +1301,8 @@ const EncashmentApprovalPage = () => {
                                     Override & Reject
                                 </>
                             )}
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="success"
                             onClick={() => overrideRequest('Approved')}
                             disabled={submitting || selectedRequest?.status_display === 'Cancelled'}
@@ -1320,7 +1318,7 @@ const EncashmentApprovalPage = () => {
                                     Override & Approve
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

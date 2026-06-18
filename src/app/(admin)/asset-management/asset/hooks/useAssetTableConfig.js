@@ -1,6 +1,8 @@
+
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
+import { useRouter } from 'next/navigation'
 
 export const useAssetTableConfig = ({
   can,
@@ -8,6 +10,8 @@ export const useAssetTableConfig = ({
   setDeleteError,
   setShowDeleteModal,
   recordHistory,
+  router,
+  company=''
 }) => {
   const columns = useMemo(
     () => [
@@ -23,7 +27,8 @@ export const useAssetTableConfig = ({
       {
         key: 'name',
         label: 'Name',
-        render: (value) => <span className="entity-name-link fw-medium text-dark">{truncateText(value, 25)}</span>,
+        underlineOnHover: true,
+        render: (value) => <span className="fw-medium text-dark">{truncateText(value, 25)}</span>,
       },
       {
         key: 'category_name',
@@ -34,17 +39,6 @@ export const useAssetTableConfig = ({
             <small className="text-muted">{truncateText(row.sub_category_name || row.sub_category || '—', 15)}</small>
           </div>
         ),
-      },
-      {
-        key: 'status',
-        label: 'Status',
-        render: (value) => {
-          if (!value) return '—'
-          return String(value)
-            .replace(/_/g, ' ')
-            .toLowerCase()
-            .replace(/\b\w/g, (char) => char.toUpperCase())
-        },
       },
       {
         key: 'custodian',
@@ -59,14 +53,44 @@ export const useAssetTableConfig = ({
       {
         key: 'purchase_date',
         label: 'Purchase Date',
+        align: 'center',
         render: (value) => (value ? new Date(value).toLocaleDateString('en-GB') : '—'),
       },
       {
         key: 'purchase_cost',
         label: 'Cost',
+        align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—'
-          return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+          return (
+            <span className="font-monospace text-dark">
+              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}
+            </span>
+          )
+        },
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        align: 'center',
+        render: (value) => {
+          if (!value) return '—'
+          const formatted = String(value)
+            .replace(/_/g, ' ')
+            .toLowerCase()
+            .replace(/\b\w/g, (char) => char.toUpperCase())
+
+          let bg = 'primary'
+          const valUpper = value.toUpperCase()
+          if (valUpper === 'ACTIVE' || valUpper === 'AVAILABLE') bg = 'success'
+          else if (valUpper === 'INACTIVE' || valUpper === 'DISPOSED') bg = 'danger'
+          else if (valUpper === 'MAINTENANCE' || valUpper === 'REPAIR') bg = 'warning'
+
+          return (
+            <Badge bg={bg} className="text-capitalize fw-semibold">
+              {formatted}
+            </Badge>
+          )
         },
       },
     ],
@@ -75,6 +99,14 @@ export const useAssetTableConfig = ({
 
   const actions = useMemo(
     () => [
+      {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        visible: true,
+        onClick: (asset) => router.push(`/asset-management/asset/${asset.id}?company=${company}`)
+      },
       {
         key: 'delete',
         label: 'Delete',

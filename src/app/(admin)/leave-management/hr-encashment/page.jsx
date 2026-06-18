@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -735,14 +733,14 @@ const HREncashmentPage = () => {
                             {/* Create Button */}
                             {uiPermissions.canCreate && (
                                 <Col md={2} className="d-flex align-items-end">
-                                    <Button
+                                    <AppButton
                                         variant="primary"
                                         className="w-100"
                                         onClick={() => handleOpenModal('create')}
                                     >
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Create
-                                    </Button>
+                                    </AppButton>
                                 </Col>
                             )}
                         </Row>
@@ -798,33 +796,33 @@ const HREncashmentPage = () => {
                                                 </td>
                                                 <td className="small">
                                                     <div className="d-flex gap-2 justify-content-center">
-                                                        <Button
+                                                        <AppButton
                                                             variant="outline-info"
                                                             size="sm"
                                                             onClick={() => handleViewDetails(request)}
                                                             title="View Details"
                                                         >
                                                             <IconifyIcon icon="solar:eye-broken" />
-                                                        </Button>
+                                                        </AppButton>
                                                         {uiPermissions.canUpdate && request.status === 'Pending' && (
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-warning"
                                                                 size="sm"
                                                                 onClick={() => handleOpenModal('edit', request)}
                                                                 title="Edit"
                                                             >
                                                                 <IconifyIcon icon="solar:pen-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                         {uiPermissions.canDelete && request.status === 'Pending' && (
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-danger"
                                                                 size="sm"
                                                                 onClick={() => handleConfirmAction('delete', request)}
                                                                 title="Delete"
                                                             >
                                                                 <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                     </div>
                                                 </td>
@@ -930,11 +928,11 @@ const HREncashmentPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer className="border-0 pt-0">
-                        <Button variant="outline-secondary" onClick={handleCloseModal} disabled={submitting}>
+                        <AppButton variant="outline-secondary" onClick={handleCloseModal} disabled={submitting}>
                             <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={modalMode === 'create' ? handleCreateRequest : handleUpdateRequest}
                             disabled={submitting}
@@ -950,7 +948,7 @@ const HREncashmentPage = () => {
                                     {modalMode === 'create' ? 'Create Request' : 'Update Request'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1033,10 +1031,10 @@ const HREncashmentPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer className="border-0 pt-0">
-                        <Button variant="outline-secondary" onClick={() => setShowDetailsModal(false)}>
+                        <AppButton variant="outline-secondary" onClick={() => setShowDetailsModal(false)}>
                             <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1059,10 +1057,10 @@ const HREncashmentPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer className="border-0 pt-0">
-                        <Button variant="outline-secondary" onClick={handleConfirmCancel} disabled={submitting}>
+                        <AppButton variant="outline-secondary" onClick={handleConfirmCancel} disabled={submitting}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant={confirmAction?.type === 'delete' ? 'danger' : 'primary'}
                             onClick={executeConfirmAction}
                             disabled={submitting}
@@ -1075,7 +1073,7 @@ const HREncashmentPage = () => {
                             ) : (
                                 <>Confirm</>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

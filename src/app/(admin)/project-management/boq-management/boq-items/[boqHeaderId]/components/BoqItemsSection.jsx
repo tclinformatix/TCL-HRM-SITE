@@ -2,21 +2,17 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Form, InputGroup, Modal } from 'react-bootstrap';
+import { Alert, Modal, Form } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon        from '@/components/wrappers/IconifyIcon';
-import TableView          from '@/components/TableView';
-import PaginationBar      from '@/components/PaginationBar';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import BoqItemModal       from './BoqItemModal';
 import { useModal }       from '@/hooks/useModalView';
-import { boqLineItemApi, boqBudgetingApi } from '@/utils/projectManagementApi';
-import formatDateText     from '@/utils/formatDateText';
-import { formatNumber }   from '@/utils/numberFormatter';
-
-const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const formatAmount = (value) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { boqLineItemApi, boqBudgetingApi } from '../../utils/boqItemApi';
+import BoqDetailTableSection from './BoqDetailTableSection';
+import { useBoqDetailTableConfig } from '../hooks/useBoqDetailTableConfig';
 
 const EMPTY_PAGINATION = {
     currentPage: 1, totalPage: 1,
@@ -32,7 +28,6 @@ const BoqItemsSection = ({
     uiPermissions,
     showAlert,
 }) => {
-
     const router = useRouter();
 
     // ── Table data ────────────────────────────────────────────────────────────
@@ -104,13 +99,13 @@ const BoqItemsSection = ({
         e.preventDefault();
         setBudgetCreating(true); setBudgetCreateError('');
         try {
-            await boqBudgetingApi.create({
+            const created = await boqBudgetingApi.create({
                 boq_header_line: String(budgetTarget.id),
                 title:           budgetCreateTitle.trim(),
             });
             showAlert('Budgeting header created successfully.', 'success');
             closeBudgetCreateModal();
-            fetchItems(pagination.currentPage, activeBackendSearch.current);
+            router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${companyId}&from=boq-items&boq_header_id=${boqHeaderId}`);
         } catch (err) {
             setBudgetCreateError(err.message || 'Failed to create budgeting header.');
         } finally {
@@ -257,154 +252,46 @@ const BoqItemsSection = ({
         }
     }, [selected, pagination.currentPage, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── Columns ───────────────────────────────────────────────────────────────
-    const columns = useMemo(() => [
-        {
-            key: 'work_breakdown_name', label: 'Work Breakdown',
-            render: (val, row) => (
-                <span className="d-flex align-items-center gap-2">
-                    {row.work_breakdown_code && (
-                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">
-                            {row.work_breakdown_code}
-                        </Badge>
-                    )}
-                    {val ?? '—'}
-                </span>
-            ),
-        },
-        { key: 'work_type',           label: 'Work Type'      },
-        {
-            key: 'item_name', label: 'Item Name',
-            render: val => (
-                <div className="fw-semibold" style={{ minWidth: 150, maxWidth: 250, whiteSpace: 'normal', wordBreak: 'break-word' }}>
-                    {val ?? '—'}
-                </div>
-            ),
-        },
-        {
-            key: 'description', label: 'Description',
-            render: val => (
-                <div style={{ minWidth: 200, maxWidth: 350, whiteSpace: 'normal', wordBreak: 'break-word' }}>
-                    {val ?? '—'}
-                </div>
-            ),
-        },
-        {
-            key: 'reference_to_client_BOQ', label: 'Reference',
-            render: val => (
-                <div style={{ minWidth: 100, maxWidth: 200, whiteSpace: 'normal', wordBreak: 'break-word' }}>
-                    {val ?? '—'}
-                </div>
-            ),
-        },
-        { key: 'unit',                label: 'Unit'           },
-        { key: 'quantity',            label: 'Quantity', render: (val) => formatQuantity(val) },
-        { key: 'rate',                label: 'Rate', render: (val) => formatQuantity(val) },
-        {
-            key: 'estimated_cost', label: 'Estimated Cost',
-            render: (_, row) => formatAmount((Number(row.quantity) || 0) * (Number(row.rate) || 0)),
-        },
-    ], []);
+    // ── Config hook ───────────────────────────────────────────────────────────
+    const { columns, actions } = useBoqDetailTableConfig({
+        uiPermissions,
+        companyId,
+        boqHeaderId,
+        openEditModal,
+        openBudgetCreateModal,
+        openDeleteModal,
+        openRecordHistory,
+        router,
+    });
 
-    // ── Actions ───────────────────────────────────────────────────────────────
-    const actions = useMemo(() => [
-        { key: 'edit',      label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,    onClick: openEditModal    },
-        {
-            key: 'budgeting', label: 'Budget Management', icon: 'solar:dollar-minimalistic-broken', variant: 'soft-info',
-            visible: true,
-            visibleWhen: row => !!row.boq_budgeting_header_pk,
-            onClick: row => router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${companyId}`),
-        },
-        {
-            key: 'create-budgeting', label: 'Create Budget', icon: 'solar:add-circle-broken', variant: 'soft-success',
-            visible: true,
-            visibleWhen: row => !row.boq_budgeting_header_pk,
-            onClick: row => openBudgetCreateModal(row),
-        },
-        { key: 'delete',    label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,    onClick: openDeleteModal  },
-        { key: 'history',   label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: openRecordHistory }
-    ], [uiPermissions, companyId]); // eslint-disable-line react-hooks/exhaustive-deps
+    const handleRowClick = useCallback((row) => {
+        if (row.boq_budgeting_header_pk) {
+            router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${companyId}&from=boq-items&boq_header_id=${boqHeaderId}`);
+        } else {
+            openBudgetCreateModal(row);
+        }
+    }, [companyId, boqHeaderId, router]);
 
-    // ─────────────────────────────────────────────────────────────────────────
     return (
         <>
-            <Card className="mb-3">
-
-                {/* ── Header ───────────────────────────────────── */}
-                <CardHeader className="py-2 border-bottom">
-                    <div className="d-flex align-items-center justify-content-between">
-
-                        <span className="fw-semibold d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18" />
-                            BOQ Items
-                            <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                                {pagination.totalRecords}
-                            </Badge>
-                        </span>
-
-                        <div className="d-flex gap-2">
-                            {uiPermissions.canCreate && (
-                                <Button variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
-                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" /> Add BOQ Item
-                                </Button>
-                            )}
-                            {uiPermissions.canAuditViewModel && (
-                                <Button variant="secondary" size="sm" onClick={historyModal.show}>
-                                    <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-                                </Button>
-                            )}
-                        </div>
-                    </div>
-                </CardHeader>
-
-                {/* ── Pagination info + search ──────────────────── */}
-                <CardBody className="p-0">
-                    <div className="d-flex align-items-center justify-content-between px-3 py-2">
-                        {!tableLoading ? (
-                            <small className="text-muted">
-                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
-                                {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                                {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
-                                {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
-                            </small>
-                        ) : <div />}
-                        <InputGroup style={{ width: 280 }}>
-                            <InputGroup.Text className="bg-light border-end-0">
-                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                            </InputGroup.Text>
-                            <Form.Control
-                                className="border-start-0 bg-light"
-                                placeholder="Search items…"
-                                value={searchText}
-                                onChange={e => setSearchText(e.target.value)}
-                            />
-                            {searchText && (
-                                <Button variant="outline-secondary" onClick={() => setSearchText('')}>
-                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                </Button>
-                            )}
-                        </InputGroup>
-                    </div>
-
-                    <TableView
-                        data={displayItems}
-                        columns={columns}
-                        actions={actions}
-                        loading={tableLoading || itemLoading}
-                        emptyText="No BOQ items found. Add the first item."
-                        srStartsFrom={(pagination.currentPage - 1) * 10}
-                    />
-
-                    {!tableLoading && (
-                        <div className="px-3 pb-3 pt-2">
-                            <PaginationBar
-                                info={pagination}
-                                onPage={page => fetchItems(page, activeBackendSearch.current)}
-                            />
-                        </div>
-                    )}
-                </CardBody>
-            </Card>
+            <BoqDetailTableSection
+                displayItems={displayItems}
+                columns={columns}
+                actions={actions}
+                pagination={pagination}
+                tableLoading={tableLoading}
+                itemLoading={itemLoading}
+                searchText={searchText}
+                onSearchChange={setSearchText}
+                onClearSearch={() => setSearchText('')}
+                onPageChange={(page) => fetchItems(page, activeBackendSearch.current)}
+                totalRecords={pagination.totalRecords}
+                canCreate={uiPermissions.canCreate}
+                canAuditViewModel={uiPermissions.canAuditViewModel}
+                onCreateClick={openCreateModal}
+                onHistoryClick={historyModal.show}
+                onRowClick={handleRowClick}
+            />
 
             {/* ── Modals ───────────────────────────────────────── */}
             <BoqItemModal
@@ -469,13 +356,13 @@ const BoqItemsSection = ({
                         </Form.Group>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={closeBudgetCreateModal} disabled={budgetCreating}>Cancel</Button>
-                        <Button variant="primary" type="submit" disabled={budgetCreating}>
+                        <AppButton variant="secondary" onClick={closeBudgetCreateModal} disabled={budgetCreating}>Cancel</AppButton>
+                        <AppButton variant="primary" type="submit" disabled={budgetCreating}>
                             {budgetCreating
-                                ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Creating…</>
-                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />Create</>
+                                ? <><IconifyIcon icon="solar:refresh-broken" className="" />Creating…</>
+                                : <><IconifyIcon icon="solar:diskette-broken" className="" />Create</>
                             }
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Form>
             </Modal>

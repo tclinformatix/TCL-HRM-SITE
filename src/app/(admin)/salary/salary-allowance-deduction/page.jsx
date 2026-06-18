@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Nav, Tab, ProgressBar, Table } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Nav, Tab, ProgressBar, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -732,7 +733,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                         <Form.Group>
                                             <Form.Label>&nbsp;</Form.Label>
                                             <div>
-                                                <Button
+                                                <AppButton
                                                     variant="outline-secondary"
                                                     className="w-100"
                                                     onClick={() => {
@@ -745,7 +746,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                     Reset
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </Form.Group>
                                     </Col>
@@ -771,7 +772,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                             </Col>
                                             <Col md={4} className="text-end">
                                                 <div className="d-flex gap-2 justify-content-end">
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-info"
                                                         size="sm"
                                                         onClick={fetchStructureSummary}
@@ -779,8 +780,8 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
                                                         Summary
-                                                    </Button>
-                                                    <Button
+                                                    </AppButton>
+                                                    <AppButton
                                                         variant="outline-success"
                                                         size="sm"
                                                         onClick={handleCalculateBreakdown}
@@ -788,7 +789,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:calculator-broken" className="me-1" />
                                                         Calculate
-                                                    </Button>
+                                                    </AppButton>
                                                 </div>
                                             </Col>
                                         </Row>
@@ -838,7 +839,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                     )}
                                                     {uiPermissions.canUpdate && (
                                                         <>
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-primary"
                                                                 size="sm"
                                                                 onClick={() => {
@@ -849,8 +850,8 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                             >
                                                                 <IconifyIcon icon="solar:settings-broken" className="me-1" />
                                                                 Bulk Manage
-                                                            </Button>
-                                                            <Button
+                                                            </AppButton>
+                                                            <AppButton
                                                                 variant="success"
                                                                 size="sm"
                                                                 onClick={() => setShowAddAllowanceModal(true)}
@@ -858,7 +859,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                             >
                                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                                 Add Allowance
-                                                            </Button>
+                                                            </AppButton>
                                                         </>
                                                     )}
                                                 </>
@@ -871,7 +872,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                     )}
                                                     {uiPermissions.canUpdate && (
                                                         <>
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-primary"
                                                                 size="sm"
                                                                 onClick={() => {
@@ -882,8 +883,8 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                             >
                                                                 <IconifyIcon icon="solar:settings-broken" className="me-1" />
                                                                 Bulk Manage
-                                                            </Button>
-                                                            <Button
+                                                            </AppButton>
+                                                            <AppButton
                                                                 variant="warning"
                                                                 size="sm"
                                                                 onClick={() => setShowAddDeductionModal(true)}
@@ -891,7 +892,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                             >
                                                                 <IconifyIcon icon="solar:minus-circle-broken" className="me-1" />
                                                                 Add Deduction
-                                                            </Button>
+                                                            </AppButton>
                                                         </>
                                                     )}
                                                 </>
@@ -912,13 +913,13 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                         This salary structure doesn&apos;t have any allowances configured yet.
                                                     </p>
                                                     {uiPermissions.canUpdate && availableAllowances.length > 0 && (
-                                                        <Button
+                                                        <AppButton
                                                             variant="success"
                                                             onClick={() => setShowAddAllowanceModal(true)}
                                                         >
                                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                             Add First Allowance
-                                                        </Button>
+                                                        </AppButton>
                                                     )}
                                                     {availableAllowances.length === 0 && (
                                                         <div className="alert alert-info mt-3 mx-5">
@@ -1021,13 +1022,13 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                                     </td>
                                                                     {uiPermissions.canUpdate && (
                                                                         <td>
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="soft-danger"
                                                                                 title="Remove Allowance"
                                                                                 onClick={() => handleRemoveItem('allowance', allowance.id, allowance.allowance_name)}
                                                                             >
                                                                                 <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         </td>
                                                                     )}
                                                                 </tr>
@@ -1048,13 +1049,13 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                         This salary structure doesn&apos;t have any deductions configured yet.
                                                     </p>
                                                     {uiPermissions.canUpdate && availableDeductions.length > 0 && (
-                                                        <Button
+                                                        <AppButton
                                                             variant="warning"
                                                             onClick={() => setShowAddDeductionModal(true)}
                                                         >
                                                             <IconifyIcon icon="solar:minus-circle-broken" className="me-1" />
                                                             Add First Deduction
-                                                        </Button>
+                                                        </AppButton>
                                                     )}
                                                     {availableDeductions.length === 0 && (
                                                         <div className="alert alert-info mt-3 mx-5">
@@ -1163,13 +1164,13 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                                     </td>
                                                                     {uiPermissions.canUpdate && (
                                                                         <td>
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="soft-danger"
                                                                                 title="Remove Deduction"
                                                                                 onClick={() => handleRemoveItem('deduction', deduction.id, deduction.deduction_name)}
                                                                             >
                                                                                 <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         </td>
                                                                     )}
                                                                 </tr>
@@ -1324,7 +1325,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                     </div>
                                                 </div>
                                             </div>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-success"
                                                 size="sm"
                                                 onClick={() => handleAddAllowance(allowance.id)}
@@ -1340,7 +1341,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                         Add
                                                     </>
                                                 )}
-                                            </Button>
+                                            </AppButton>
                                         </div>
                                     ))}
                                 </div>
@@ -1348,9 +1349,9 @@ const SalaryStructureAllowanceDeductionPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddAllowanceModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAddAllowanceModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1435,7 +1436,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                     </div>
                                                 </div>
                                             </div>
-                                            <Button
+                                            <AppButton
                                                 variant="outline-warning"
                                                 size="sm"
                                                 onClick={() => handleAddDeduction(deduction.id)}
@@ -1451,7 +1452,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                         Add
                                                     </>
                                                 )}
-                                            </Button>
+                                            </AppButton>
                                         </div>
                                     ))}
                                 </div>
@@ -1459,9 +1460,9 @@ const SalaryStructureAllowanceDeductionPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddDeductionModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAddDeductionModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1493,7 +1494,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                             <div className="d-flex justify-content-between align-items-center mb-2">
                                 <Form.Label className="fw-semibold mb-0">Select Allowances</Form.Label>
                                 <div>
-                                    <Button
+                                    <AppButton
                                         variant="outline-primary"
                                         size="sm"
                                         onClick={() => {
@@ -1503,14 +1504,14 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                         className="me-2"
                                     >
                                         Select All
-                                    </Button>
-                                    <Button
+                                    </AppButton>
+                                    <AppButton
                                         variant="outline-secondary"
                                         size="sm"
                                         onClick={() => setBulkAllowanceData({ allowance_ids: [] })}
                                     >
                                         Clear All
-                                    </Button>
+                                    </AppButton>
                                 </div>
                             </div>
                             <div className="border rounded p-3" style={{ maxHeight: '350px', overflowY: 'auto' }}>
@@ -1575,10 +1576,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkAllowanceModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkAllowanceModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkAllowanceUpdate}
                             disabled={submitLoading}
@@ -1596,7 +1597,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                     Update Allowances ({bulkAllowanceData.allowance_ids.length})
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1628,7 +1629,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                             <div className="d-flex justify-content-between align-items-center mb-2">
                                 <Form.Label className="fw-semibold mb-0">Select Deductions</Form.Label>
                                 <div>
-                                    <Button
+                                    <AppButton
                                         variant="outline-primary"
                                         size="sm"
                                         onClick={() => {
@@ -1638,14 +1639,14 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                         className="me-2"
                                     >
                                         Select All
-                                    </Button>
-                                    <Button
+                                    </AppButton>
+                                    <AppButton
                                         variant="outline-secondary"
                                         size="sm"
                                         onClick={() => setBulkDeductionData({ deduction_ids: [] })}
                                     >
                                         Clear All
-                                    </Button>
+                                    </AppButton>
                                 </div>
                             </div>
                             <div className="border rounded p-3" style={{ maxHeight: '350px', overflowY: 'auto' }}>
@@ -1710,10 +1711,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkDeductionModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkDeductionModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkDeductionUpdate}
                             disabled={submitLoading}
@@ -1731,7 +1732,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                     Update Deductions ({bulkDeductionData.deduction_ids.length})
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1773,10 +1774,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowRemoveConfirmModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowRemoveConfirmModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleRemoveConfirm}
                             disabled={submitLoading}
@@ -1794,7 +1795,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                     Remove {removeItemData.type === 'allowance' ? 'Allowance' : 'Deduction'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1915,9 +1916,9 @@ const SalaryStructureAllowanceDeductionPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowStructureSummaryModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowStructureSummaryModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1947,13 +1948,13 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                     step="0.01"
                                                     min="0"
                                                 />
-                                                <Button
+                                                <AppButton
                                                     variant="outline-primary"
                                                     onClick={handleCalculateBreakdown}
                                                 >
                                                     <IconifyIcon icon="solar:calculator-broken" className="me-1" />
                                                     Recalculate
-                                                </Button>
+                                                </AppButton>
                                             </InputGroup>
                                             <Form.Text className="text-muted">
                                                 {salaryBreakdown.calculation_base === 'custom'
@@ -2166,10 +2167,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBreakdownModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBreakdownModal(false)}>
                             Close
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={() => {
                                 // TODO: Implement payslip preview
@@ -2178,8 +2179,8 @@ const SalaryStructureAllowanceDeductionPage = () => {
                         >
                             <IconifyIcon icon="solar:document-text-broken" className="me-1" />
                             Generate Payslip
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="outline-primary"
                             onClick={() => {
                                 // TODO: Implement export functionality
@@ -2188,7 +2189,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                         >
                             <IconifyIcon icon="solar:export-broken" className="me-1" />
                             Export
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

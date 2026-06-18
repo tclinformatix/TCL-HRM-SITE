@@ -2,15 +2,19 @@
 
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Alert, Button, Col, Row } from 'react-bootstrap';
+import { Alert, Col, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon         from '@/components/wrappers/IconifyIcon';
 import PageTitle           from '@/components/PageTitle';
 import PageAccessGuard     from '@/components/PageAccessGuard';
 import LoadingComponent    from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { boqBudgetingApi }    from '@/utils/projectManagementApi';
+import { projectApi } from '../../../project/utils/projectApi';
+import { boqBudgetingApi } from '../../utils/budgetApi';
+import { showToast } from '@/utils/toast';
 
 import BudgetInfoSection       from './components/BudgetInfoSection';
+import BudgetSummarySection    from './components/BudgetSummarySection';
 import BudgetItemsSection      from './components/BudgetItemsSection';
 import SignatoryCard from '@/components/signatory/SignatoryCard';
 
@@ -45,16 +49,27 @@ const BudgetItemsPage = () => {
     // ── Data ──────────────────────────────────────────────────────────────────
     const [data,    setData]    = useState(null);
     const [loading, setLoading] = useState(true);
+    const [resolvedCompanyId, setResolvedCompanyId] = useState(companyId);
+    const [boqHeaderLineEstimatedCost, setBoqHeaderLineEstimatedCost] = useState(0);
+    const [grandTotal, setGrandTotal] = useState({ total_cost: 0, total_quantity: 0 });
+
+    const remainingAmount = useMemo(() => {
+        return boqHeaderLineEstimatedCost - grandTotal.total_cost;
+    }, [boqHeaderLineEstimatedCost, grandTotal.total_cost]);
+
+    // Keep resolvedCompanyId in sync with valid query parameters
+    useEffect(() => {
+        if (companyId && companyId !== 'null') {
+            setResolvedCompanyId(companyId);
+        }
+    }, [companyId]);
 
     const [submitting, setSubmitting] = useState(false);
     const [error,   setError]   = useState('');
 
     // ── Alert ─────────────────────────────────────────────────────────────────
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
     const showAlert = useCallback((message, type) => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert(a => ({ ...a, show: false })), 5000);
+        showToast(message, type);
     }, []);
 
     // ── Tab title ─────────────────────────────────────────────────────────────
@@ -71,12 +86,38 @@ const BudgetItemsPage = () => {
         try {
             const headerData = await boqBudgetingApi.getById(budgetHeaderId);
             setData(headerData);
+            setBoqHeaderLineEstimatedCost(headerData?.boq_header_line_estimated_cost || 0);
+
+            // Auto-resolve companyId if it is missing or "null"
+            let compId = companyId;
+            if (!compId || compId === 'null') {
+                const projectCode = headerData?.boq_header_project_code;
+                if (projectCode) {
+                    try {
+                        const projData = await projectApi.getById(projectCode);
+                        const fetchedCompId = projData?.project_type?.company?.id;
+                        if (fetchedCompId) {
+                            compId = String(fetchedCompId);
+                            setResolvedCompanyId(compId);
+
+                            // Sync browser URL search parameters
+                            const params = new URLSearchParams(searchParams.toString());
+                            params.set('company_id', compId);
+                            router.replace(`${window.location.pathname}?${params.toString()}`);
+                        }
+                    } catch (e) {
+                        console.error('Failed to auto-resolve company ID from project details:', e);
+                    }
+                }
+            } else {
+                setResolvedCompanyId(compId);
+            }
         } catch (err) {
             setError(err.message || 'Failed to load budgeting header data.');
         } finally {
             setLoading(false);
         }
-    }, [budgetHeaderId]);
+    }, [budgetHeaderId, companyId, searchParams, router]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -110,14 +151,6 @@ const BudgetItemsPage = () => {
             <>
                 <PageTitle subName="Budgeting" title="Budget Items" />
 
-                {alert.show && (
-                    <Row><Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert(a => ({ ...a, show: false }))}>
-                            {alert.message}
-                        </Alert>
-                    </Col></Row>
-                )}
-
                 {error && (
                     <Row><Col xl={12}>
                         <Alert variant="danger">
@@ -131,67 +164,95 @@ const BudgetItemsPage = () => {
                 )}
 
                 {data && !loading && (
-                    <Row>
-                        <Col xl={12}>
-                            <BudgetInfoSection
-                                data={data}
-                                uiPermissions={uiPermissions}
-                                router={router}
-                                onRefresh={() => {
-                                    fetchData();
-                                    showAlert('Budgeting header updated successfully.', 'success');
-                                }}
-                            />
-
-                            <BudgetItemsSection
-                                budgetHeaderId={budgetHeaderId}
-                                budgetVersions={data.boq_budget_versions || []}
-                                latestVersionId={data.boq_budget_latest_version_pk}
-                                headerStatus={data.status_display}
-                                companyId={companyId}
-                                uiPermissions={uiPermissions}
-                                showAlert={showAlert}
-                                onRefresh={fetchData}
-                            />
-
-                            {/* Workflow Actions */}
+                    <>
+                        {/* ── Page Header ────────────────────────────────────────── */}
+                        <section className="d-flex align-items-center justify-content-between mb-3 px-1">
+                            <div className="d-flex align-items-center gap-3">
+                                <AppButton variant="outline-secondary" size="sm" onClick={() => {
+                                    const fromParam = searchParams.get('from');
+                                    const boqHeaderIdParam = searchParams.get('boq_header_id');
+                                    if (fromParam === 'boq-items') {
+                                        if (boqHeaderIdParam) {
+                                            router.push(`/project-management/boq-management/boq-items/${boqHeaderIdParam}?company_id=${resolvedCompanyId}`);
+                                        } else {
+                                            router.push(`/project-management/boq-management/boq-items?company=${resolvedCompanyId}`);
+                                        }
+                                    } else {
+                                        router.push(`/project-management/budget-management?company_id=${resolvedCompanyId}`);
+                                    }
+                                }}>
+                                    <IconifyIcon icon="solar:arrow-left-broken" className="" /> Back
+                                </AppButton>
+                                <h5 className="mb-0 fw-bold">Budget: {data.title}</h5>
+                            </div>
                             {(data.can_submit || data.can_resubmit) && (
-                                <Row className="mt-3">
-                                    <Col xl={12} className="d-flex justify-content-end gap-2">
-                                        {data.can_submit && uiPermissions.canSubmit && (
-                                            <Button variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
-                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                {submitting ? 'Submitting...' : 'Submit'}
-                                            </Button>
-                                        )}
-                                        {data.can_resubmit && uiPermissions.canResubmit && (
-                                            <Button variant="primary" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('resubmit')}>
-                                                <IconifyIcon icon="solar:restart-broken" className="me-1" />
-                                                {submitting ? 'Resubmitting...' : 'Resubmit'}
-                                            </Button>
-                                        )}
-                                    </Col>
-                                </Row>
+                                <div className="d-flex align-items-center gap-2">
+                                    {data.can_submit && uiPermissions.canSubmit && (
+                                        <AppButton variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
+                                            <IconifyIcon icon="solar:check-circle-broken" className="" />
+                                            {submitting ? 'Submitting...' : 'Submit'}
+                                        </AppButton>
+                                    )}
+                                    {data.can_resubmit && uiPermissions.canResubmit && (
+                                        <AppButton variant="primary" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('resubmit')}>
+                                            <IconifyIcon icon="solar:restart-broken" className="" />
+                                            {submitting ? 'Resubmitting...' : 'Resubmit'}
+                                        </AppButton>
+                                    )}
+                                </div>
                             )}
+                        </section>
 
-                            {data.signatory_details && Object.keys(data.signatory_details).length > 0 && (
-                                <Row className="mt-3">
-                                    <Col xl={12}>
-                                        <SignatoryCard
-                                            signatory_details={data.signatory_details}
-                                            signatory_history={data.signatory_history || {}}
-                                            objectId={data.boq_budget_latest_version_pk}
-                                            // taskId={data.id}
-                                            modelName={'boqbudgetversion'}
-                                            status={data.status_display}
-                                            uiPermissions={uiPermissions}
-                                            onActionSuccess={fetchData}
-                                        />
-                                    </Col>
-                                </Row>
-                            )}
-                        </Col>
-                    </Row>
+                        <Row>
+                            <Col xl={12}>
+                                <BudgetInfoSection
+                                    data={data}
+                                    uiPermissions={uiPermissions}
+                                    router={router}
+                                    onRefresh={() => {
+                                        fetchData();
+                                        showAlert('Budgeting header updated successfully.', 'success');
+                                    }}
+                                />
+
+                                <BudgetSummarySection
+                                    estimatedCost={boqHeaderLineEstimatedCost}
+                                    grandTotal={grandTotal}
+                                    remainingAmount={remainingAmount}
+                                />
+
+                                <BudgetItemsSection
+                                    budgetHeaderId={budgetHeaderId}
+                                    budgetVersions={data.boq_budget_versions || []}
+                                    latestVersionId={data.boq_budget_latest_version_pk}
+                                    headerStatus={data.status_display}
+                                    companyId={resolvedCompanyId}
+                                    uiPermissions={uiPermissions}
+                                    showAlert={showAlert}
+                                    onRefresh={fetchData}
+                                    remainingAmount={remainingAmount}
+                                    onGrandTotalChange={setGrandTotal}
+                                />
+
+                                {data.signatory_details && Object.keys(data.signatory_details).length > 0 && (
+                                    <Row className="mt-3">
+                                        <Col xl={12}>
+                                            <SignatoryCard
+                                                signatory_details={data.signatory_details}
+                                                signatory_history={data.signatory_history || {}}
+                                                objectId={data.boq_budget_latest_version_pk}
+                                                // taskId={data.id}
+                                                modelName={'boqbudgetversion'}
+                                                status={data.status_display}
+                                                uiPermissions={uiPermissions}
+                                                onActionSuccess={fetchData}
+                                            />
+                                        </Col>
+                                    </Row>
+                                )}
+                            </Col>
+                        </Row>
+                    </>
                 )}
             </>
         </PageAccessGuard>

@@ -1,5 +1,6 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Alert, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap';
+import { Alert, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 
 const CreateSignatoryModel = ({
     showCreateModal,
@@ -130,10 +131,10 @@ const CreateSignatoryModel = ({
                 </Form>
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitting}>
+                <AppButton variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitting}>
                     Cancel
-                </Button>
-                <Button
+                </AppButton>
+                <AppButton
                     variant="primary"
                     onClick={createSignatoryLayer}
                     disabled={submitting || !formData.company_id || !formData.signatory_layer || formData.employee_ids.length === 0}
@@ -149,7 +150,7 @@ const CreateSignatoryModel = ({
                             Create Layer
                         </>
                     )}
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );

@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, Card, CardBody, CardHeader, Col, Collapse, Row, Table } from 'react-bootstrap';
+import { Badge, Card, CardBody, CardHeader, Col, Collapse, Row, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon        from '@/components/wrappers/IconifyIcon';
 import { useModal }       from '@/hooks/useModalView';
-import { boqBudgetingApi } from '@/utils/projectManagementApi';
+import { boqBudgetingApi } from '../../../utils/budgetApi';
 
 import BudgetingModal     from '../../../components/BudgetingModal';
 import formatDateText     from '@/utils/formatDateText';
@@ -57,10 +58,7 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
             <Card className="mb-3">
                 <CardHeader className="py-2 border-bottom">
                     <div className="d-flex align-items-center justify-content-between">
-                        <div className="d-flex align-items-center gap-4">
-                            <Button variant="outline-secondary" size="sm" onClick={() => router.back()}>
-                                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" /> Back
-                            </Button>
+                        <div className="d-flex align-items-center gap-2">
                             <span className="fw-semibold d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:document-text-broken" className="fs-18" />
                                 Budgeting Header Information
@@ -70,10 +68,10 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
                         <div className="d-flex gap-2">
 
                             {uiPermissions.canUpdate && isEditable && (
-                                <Button variant="soft-warning" size="sm"
+                                <AppButton variant="soft-warning" size="sm"
                                     onClick={() => { setModalError(''); editModal.show(); }}>
-                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" /> Edit
-                                </Button>
+                                    <IconifyIcon icon="solar:pen-2-broken" className="" /> Edit
+                                </AppButton>
                             )}
                         </div>
                     </div>

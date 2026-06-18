@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { utilsApi } from './journalApi';
+import { voucherUtilsApi } from './voucherApi';
 import { flattenPeriods, parseCOAConfig, toOpt } from './helper';
 
 /**
@@ -22,7 +22,7 @@ export const useCompanyFormData = (showAlert) => {
         if (!companyId) return;
         setLoading(true);
         try {
-            const data = await utilsApi.getCompanyCurrencies(companyId);
+            const data = await voucherUtilsApi.getCompanyCurrencies(companyId);
             setJournals(  data.company_journals  || []);
             setCurrencies(data.company_currency  || []);
             setPeriods(flattenPeriods(data.company_fiscal_period));
@@ -41,7 +41,7 @@ export const useCompanyFormData = (showAlert) => {
         }
         setLoading(true);
         try{
-            const data = await utilsApi.getCOAUtis({ coa_entity_type: selectedConfig });
+            const data = await voucherUtilsApi.getCOAUtis({ coa_entity_type: selectedConfig });
 
             if( data && data.coa_entity_instances ) {
                     setEntityTypeIds(toOpt(data.coa_entity_instances || [], c => c.coa_entity_id, c => c.coa_entity_name));

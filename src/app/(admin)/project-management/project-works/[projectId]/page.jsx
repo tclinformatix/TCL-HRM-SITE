@@ -8,7 +8,8 @@ import PageTitle        from '@/components/PageTitle';
 import PageAccessGuard  from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { projectApi }         from '@/utils/projectManagementApi';
+import { projectApi }         from '../../project/utils/projectApi';
+import { showToast }          from '@/utils/toast';
 
 import ProjectInfoSection from './components/ProjectInfoSection';
 import WorksSection       from './components/WorksSection';
@@ -46,11 +47,8 @@ const ProjectWorksPage = () => {
     const [error,   setError]   = useState('');
 
     // ── Alert ─────────────────────────────────────────────────────────────────
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
     const showAlert = useCallback((message, type) => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert(a => ({ ...a, show: false })), 5000);
+        showToast(message, type);
     }, []);
 
     const [companyData, setCompanyData] = useState();
@@ -87,22 +85,14 @@ const ProjectWorksPage = () => {
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permissionsLoading || projectPermissionsLoading) {
-        return <LoadingComponent subName="Project Management" title="Project Works" message="Checking Permissions…" />;
+        return <LoadingComponent subName="Project Management" title="Project Details" message="Checking Permissions…" />;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
         <PageAccessGuard featureName="project-works" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Project Works" />
-
-                {alert.show && (
-                    <Row><Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert(a => ({ ...a, show: false }))}>
-                            {alert.message}
-                        </Alert>
-                    </Col></Row>
-                )}
+                <PageTitle subName="Project Management" title="Project Details" />
 
                 {error && (
                     <Row><Col xl={12}>
@@ -113,7 +103,7 @@ const ProjectWorksPage = () => {
                 )}
 
                 {loading && (
-                    <LoadingComponent subName="Project Management" title="Project Works" message="Loading…" />
+                    <LoadingComponent subName="Project Management" title="Project Details" message="Loading…" />
                 )}
 
                 {data && !loading && (
@@ -132,6 +122,7 @@ const ProjectWorksPage = () => {
                                 //works={works}
                                 uiPermissions={uiPermissions}
                                 projectCode={data.project_code}
+                                projectName={data.project_name}
                                 companyId={companyData.id}
                                 showAlert={showAlert}
                             />

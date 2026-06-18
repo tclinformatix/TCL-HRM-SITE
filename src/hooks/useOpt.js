@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 
 /**
- * Converts an array into select-compatible { value, label } options, memoized.
+ * Converts arrays or plain object maps into select-compatible { value, label } options, memoized.
  *
- * @param {Array}           arr      - Source array (e.g. companies, categories).
+ * @param {Array|Object}    source   - Source array (e.g. companies, categories) or map (e.g. { key: label }).
  * @param {string|Function} valueKey - Field name for the option value, or a function (item) => value.
  * @param {string|Function} labelKey - Field name for the option label, or a function (item) => label.
  * @returns {{ value: string, label: string }[]}
@@ -16,21 +16,36 @@ import { useMemo } from 'react'
  *
  * // Function keys  (when the logic is non-trivial)
  * const employeeOptions = useOpt(employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+ *
+ * // Plain object maps
+ * const meterTypeOptions = useOpt(meterTypeOptionsMap)
  */
-const useOpt = (arr, valueKey, labelKey) =>
+const useOpt = (source, valueKey, labelKey) =>
   useMemo(() => {
-    if (!Array.isArray(arr)) return []
-    const getVal   = typeof valueKey === 'function' ? valueKey : (item) => item?.[valueKey]
-    const getLabel = typeof labelKey === 'function' ? labelKey : (item) => item?.[labelKey]
-    return arr
+    const sourceList = Array.isArray(source) ? source : source && typeof source === 'object' ? Object.entries(source) : []
+
+    if (!sourceList.length) return []
+
+    const isMapSource = !Array.isArray(source) && source && typeof source === 'object'
+    const getVal =
+      isMapSource && valueKey === undefined && labelKey === undefined
+        ? (entry) => entry?.[0]
+        : typeof valueKey === 'function'
+          ? valueKey
+          : (item) => item?.[valueKey]
+    const getLabel =
+      isMapSource && valueKey === undefined && labelKey === undefined
+        ? (entry) => entry?.[1]
+        : typeof labelKey === 'function'
+          ? labelKey
+          : (item) => item?.[labelKey]
+
+    return sourceList
       .map((item) => ({
         value: String(getVal(item) ?? ''),
         label: String(getLabel(item) ?? ''),
       }))
-      .filter((opt, index, self) => {
-        // Ensure non-empty and unique values to avoid React key warnings
-        return opt.value !== '' && self.findIndex((o) => o.value === opt.value) === index
-      })
-  }, [arr, valueKey, labelKey]) // eslint-disable-line react-hooks/exhaustive-deps
+      .filter((opt, index, self) => opt.value !== '' && self.findIndex((o) => o.value === opt.value) === index)
+  }, [source, valueKey, labelKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
 export default useOpt

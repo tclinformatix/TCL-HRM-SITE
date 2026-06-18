@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -2659,21 +2660,21 @@ const CompanyDepartmentManagementPage = () => {
                                     <CardTitle as={'h4'} className="mb-0">Company Department List</CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canAssign && (
-                                            <Button variant="success" size="sm" onClick={handleBulkAssignClick}>
+                                            <AppButton variant="success" size="sm" onClick={handleBulkAssignClick}>
                                                 <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
                                                 Bulk Assign Employee
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canCreate && (
                                             <>
-                                                <Button variant="info" size="sm" onClick={handleBulkAddClick}>
+                                                <AppButton variant="info" size="sm" onClick={handleBulkAddClick}>
                                                     <IconifyIcon icon="solar:add-square-broken" className="me-1" />
                                                     Bulk Add Department
-                                                </Button>
-                                                <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                </AppButton>
+                                                <AppButton variant="primary" size="sm" onClick={handleAddClick}>
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Add Department
-                                                </Button>
+                                                </AppButton>
                                             </>
                                         )}
                                     </div>
@@ -2717,7 +2718,7 @@ const CompanyDepartmentManagementPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
@@ -2725,7 +2726,7 @@ const CompanyDepartmentManagementPage = () => {
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
 
@@ -2754,17 +2755,17 @@ const CompanyDepartmentManagementPage = () => {
                                             }
                                         </p>
                                         {filteredDepartments.length === 0 && departments.length > 0 ? (
-                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                            <AppButton variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
-                                            </Button>
+                                            </AppButton>
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleAddClick}>
+                                                    <AppButton variant="primary" onClick={handleAddClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Add Department
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </>
                                         )}
@@ -2877,43 +2878,43 @@ const CompanyDepartmentManagementPage = () => {
                                                                 </td>
                                                                 <td>
                                                                     <div className="d-flex gap-1">
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="light"
                                                                             size="sm"
                                                                             title="View Department"
                                                                             onClick={() => handleViewClick(department)}
                                                                         >
                                                                             <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                         {uiPermissions.canAssign && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="soft-success"
                                                                                 size="sm"
                                                                                 title="Assign Employees"
                                                                                 onClick={() => handleAssignClick(department)}
                                                                             >
                                                                                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                         {uiPermissions.canUpdate && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="soft-primary"
                                                                                 size="sm"
                                                                                 title="Edit Department"
                                                                                 onClick={() => handleEditClick(department)}
                                                                             >
                                                                                 <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                         {uiPermissions.canDelete && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="soft-danger"
                                                                                 size="sm"
                                                                                 title="Delete Department"
                                                                                 onClick={() => handleDeleteClick(department)}
                                                                             >
                                                                                 <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                     </div>
                                                                 </td>
@@ -2943,14 +2944,14 @@ const CompanyDepartmentManagementPage = () => {
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
 
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -2967,26 +2968,26 @@ const CompanyDepartmentManagementPage = () => {
 
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
 
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -3060,20 +3061,20 @@ const CompanyDepartmentManagementPage = () => {
                                         <div className="d-flex gap-2">
                                             {!managerDesignation ? (
                                                 uiPermissions.canCreate && (
-                                                    <Button
+                                                    <AppButton
                                                         variant="outline-primary"
                                                         size="sm"
                                                         onClick={handleCreateManagerClick}
                                                     >
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                         Create Manager Position
-                                                    </Button>
+                                                    </AppButton>
                                                 )
                                             ) : (
                                                 <div className="d-flex gap-2">
                                                     {!currentManager ? (
                                                         uiPermissions.canAssign && (
-                                                            <Button
+                                                            <AppButton
                                                                 variant="success"
                                                                 size="sm"
                                                                 onClick={handleAssignManagerClick}
@@ -3081,12 +3082,12 @@ const CompanyDepartmentManagementPage = () => {
                                                             >
                                                                 <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
                                                                 Assign Manager
-                                                            </Button>
+                                                            </AppButton>
                                                         )
                                                     ) : (
                                                         uiPermissions.canUpdate && (
                                                             <>
-                                                                <Button
+                                                                <AppButton
                                                                     variant="warning"
                                                                     size="sm"
                                                                     onClick={handleAssignManagerClick}
@@ -3094,8 +3095,8 @@ const CompanyDepartmentManagementPage = () => {
                                                                 >
                                                                     <IconifyIcon icon="solar:user-check-broken" className="me-1" />
                                                                     Change Manager
-                                                                </Button>
-                                                                <Button
+                                                                </AppButton>
+                                                                <AppButton
                                                                     variant="outline-danger"
                                                                     size="sm"
                                                                     onClick={handleRemoveManager}
@@ -3103,7 +3104,7 @@ const CompanyDepartmentManagementPage = () => {
                                                                 >
                                                                     <IconifyIcon icon="solar:user-minus-broken" className="me-1" />
                                                                     Remove
-                                                                </Button>
+                                                                </AppButton>
                                                             </>
                                                         )
                                                     )}
@@ -3188,7 +3189,7 @@ const CompanyDepartmentManagementPage = () => {
                                     <CardHeader className="d-flex justify-content-between align-items-center">
                                         <h6 className="mb-0">Assigned Employees ({departmentEmployees.length})</h6>
                                         {uiPermissions.canAssign && (
-                                            <Button
+                                            <AppButton
                                                 variant="outline-primary"
                                                 size="sm"
                                                 onClick={() => {
@@ -3198,7 +3199,7 @@ const CompanyDepartmentManagementPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
                                                 Assign More Employees
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </CardHeader>
                                     <CardBody>
@@ -3264,14 +3265,14 @@ const CompanyDepartmentManagementPage = () => {
                                                                 <td>
                                                                     <div className="d-flex gap-1">
                                                                         {uiPermissions.canAssign && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="outline-danger"
                                                                                 size="sm"
                                                                                 title="Remove from Department"
                                                                                 onClick={() => openRemoveEmployeeModal(emp, selectedDepartment.id, 'view')}
                                                                             >
                                                                                 <IconifyIcon icon="solar:minus-circle-broken" className="fs-12" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                     </div>
                                                                 </td>
@@ -3285,7 +3286,7 @@ const CompanyDepartmentManagementPage = () => {
                                                 <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-32 text-muted mb-2" />
                                                 <p className="text-muted mb-2">No employees assigned to this department</p>
                                                 {uiPermissions.canAssign && (
-                                                    <Button
+                                                    <AppButton
                                                         variant="primary"
                                                         size="sm"
                                                         onClick={() => {
@@ -3295,7 +3296,7 @@ const CompanyDepartmentManagementPage = () => {
                                                     >
                                                         <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
                                                         Assign Employees
-                                                    </Button>
+                                                    </AppButton>
                                                 )}
                                             </div>
                                         )}
@@ -3305,11 +3306,11 @@ const CompanyDepartmentManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -3318,10 +3319,10 @@ const CompanyDepartmentManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Department
-                            </Button>
+                            </AppButton>
                         )}
                         {uiPermissions.canAssign && (
-                            <Button
+                            <AppButton
                                 variant="success"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -3330,7 +3331,7 @@ const CompanyDepartmentManagementPage = () => {
                             >
                                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
                                 Assign Employees
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -3404,10 +3405,10 @@ const CompanyDepartmentManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateManagerModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateManagerModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleCreateManagerSubmit}
                             disabled={managerLoading}
@@ -3425,7 +3426,7 @@ const CompanyDepartmentManagementPage = () => {
                                     Create Manager Position
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal> */}
 
@@ -3566,13 +3567,13 @@ const CompanyDepartmentManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => {
+                        <AppButton variant="secondary" onClick={() => {
                             setShowManagerModal(false);
                             setShowViewModal(true); // ✅ ADD THIS - Reopen view modal on cancel
                         }}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAssignManagerSubmit}
                             disabled={managerLoading || !selectedManagerEmployee}
@@ -3590,7 +3591,7 @@ const CompanyDepartmentManagementPage = () => {
                                     {currentManager ? 'Change Manager' : 'Assign Manager'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -3645,7 +3646,7 @@ const CompanyDepartmentManagementPage = () => {
                                     )}
                                 </span>
                                 {filteredEmployeesForAssignment.length > 0 && (
-                                    <Button
+                                    <AppButton
                                         variant="outline-primary"
                                         size="sm"
                                         onClick={() => handleSelectAllEmployees(filteredEmployeesForAssignment)}
@@ -3655,7 +3656,7 @@ const CompanyDepartmentManagementPage = () => {
                                             .every(emp => selectedEmployees.includes(emp.employee_id))
                                             ? 'Deselect All' : 'Select All Available'
                                         }
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </div>
                         </div>
@@ -3734,14 +3735,14 @@ const CompanyDepartmentManagementPage = () => {
                                                                 <td>
                                                                     <div className="d-flex gap-1">
                                                                         {uiPermissions.canAssign && (
-                                                                            <Button
+                                                                            <AppButton
                                                                                 variant="outline-danger"
                                                                                 size="sm"
                                                                                 title="Remove from Department"
                                                                                 onClick={() => openRemoveEmployeeModal(emp, selectedDepartment.id, 'assign')}
                                                                             >
                                                                                 <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="fs-12" />
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         )}
                                                                     </div>
                                                                 </td>
@@ -3893,10 +3894,10 @@ const CompanyDepartmentManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAssignModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAssignSubmit}
                             disabled={assignmentLoading || selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length === 0}
@@ -3914,7 +3915,7 @@ const CompanyDepartmentManagementPage = () => {
                                     Assign {selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length} Employee{selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length !== 1 ? 's' : ''}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -4069,10 +4070,10 @@ const CompanyDepartmentManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowAddModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleAddSubmit}
                             disabled={submitLoading}
@@ -4090,7 +4091,7 @@ const CompanyDepartmentManagementPage = () => {
                                     Create Department
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -4245,10 +4246,10 @@ const CompanyDepartmentManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleEditSubmit}
                             disabled={submitLoading}
@@ -4266,7 +4267,7 @@ const CompanyDepartmentManagementPage = () => {
                                     Update Department
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -4299,10 +4300,10 @@ const CompanyDepartmentManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDeleteConfirm}
                             disabled={submitLoading}
@@ -4320,7 +4321,7 @@ const CompanyDepartmentManagementPage = () => {
                                     Delete Department
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -4419,7 +4420,7 @@ const CompanyDepartmentManagementPage = () => {
                                         </div>
                                         <div className="col-md-4 text-end">
                                             {filteredEmployeesForAssignment.length > 0 && (
-                                                <Button
+                                                <AppButton
                                                     variant="outline-primary"
                                                     size="sm"
                                                     onClick={() => handleSelectAllEmployees(filteredEmployeesForAssignment)}
@@ -4429,7 +4430,7 @@ const CompanyDepartmentManagementPage = () => {
                                                         .every(emp => selectedEmployees.includes(emp.employee_id))
                                                         ? 'Deselect All Available' : 'Select All Available'
                                                     }
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </div>
                                     </div>
@@ -4537,10 +4538,10 @@ const CompanyDepartmentManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowBulkAssignModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowBulkAssignModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkAssignSubmit}
                             disabled={bulkAssignmentLoading || bulkSelectedEmployees.length === 0 || Object.keys(bulkEmployeeAssignments).length === 0}
@@ -4558,7 +4559,7 @@ const CompanyDepartmentManagementPage = () => {
                                     Assign {Object.keys(bulkEmployeeAssignments).length} Employees
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -4699,14 +4700,14 @@ const CompanyDepartmentManagementPage = () => {
                                         <CardHeader>
                                             <div className="d-flex justify-content-between align-items-center">
                                                 <h6 className="mb-0">Upload Excel File</h6>
-                                                <Button
+                                                <AppButton
                                                     variant="outline-info"
                                                     size="sm"
                                                     onClick={exportExcelTemplate}
                                                 >
                                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                     Download Template
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </CardHeader>
                                         <CardBody>
@@ -4873,14 +4874,14 @@ const CompanyDepartmentManagementPage = () => {
                                                                         Department #{index + 1}
                                                                     </h6>
                                                                     {bulkDepartments.length > 1 && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="outline-danger"
                                                                             size="sm"
                                                                             onClick={() => removeDepartmentRow(index)}
                                                                             title="Remove this department"
                                                                         >
                                                                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </div>
                                                             </CardHeader>
@@ -5005,16 +5006,16 @@ const CompanyDepartmentManagementPage = () => {
                                                         </small>
                                                     </div>
                                                     <div className="d-flex gap-2">
-                                                        <Button
+                                                        <AppButton
                                                             variant="outline-primary"
                                                             size="sm"
                                                             onClick={addDepartmentRow}
                                                         >
                                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                             Add Another
-                                                        </Button>
+                                                        </AppButton>
                                                         {bulkDepartments.length > 1 && (
-                                                            <Button
+                                                            <AppButton
                                                                 variant="outline-secondary"
                                                                 size="sm"
                                                                 onClick={() => {
@@ -5030,7 +5031,7 @@ const CompanyDepartmentManagementPage = () => {
                                                             >
                                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                                 Reset All
-                                                            </Button>
+                                                            </AppButton>
                                                         )}
                                                     </div>
                                                 </div>
@@ -5084,10 +5085,10 @@ const CompanyDepartmentManagementPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleBulkModalClose}>
+                        <AppButton variant="secondary" onClick={handleBulkModalClose}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={handleBulkSubmit}
                             disabled={isSubmitDisabled()}
@@ -5105,7 +5106,7 @@ const CompanyDepartmentManagementPage = () => {
                                     Create {getSubmissionSummary().count} Department{getSubmissionSummary().count !== 1 ? 's' : ''}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -5146,11 +5147,11 @@ const CompanyDepartmentManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={cancelRemoveEmployee}>
+                        <AppButton variant="secondary" onClick={cancelRemoveEmployee}>
                             <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleRemoveEmployeeFromDepartment}
                             disabled={loadingDepartmentEmployees}
@@ -5168,7 +5169,7 @@ const CompanyDepartmentManagementPage = () => {
                                     Remove from Department
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 

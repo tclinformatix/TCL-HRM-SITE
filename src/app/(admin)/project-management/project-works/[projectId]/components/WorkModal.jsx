@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Modal, Button, Form, Alert, Row, Col } from 'react-bootstrap';
+import { Modal, Form, Alert, Row, Col, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 // ─── Status options (reused from WorksSection) ────────────────────────────────
@@ -14,6 +15,14 @@ const STATUS_OPTIONS = [
     { value: 'closed',      label: 'Closed'      },
 ];
 
+const getTodayString = () => {
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 const WorkModal = ({
     show,
@@ -27,18 +36,19 @@ const WorkModal = ({
     error,
 }) => {
 
-    const [formData, setFormData] = useState({ project_work_name: '', status: 'pending' });
+    const [formData, setFormData] = useState({ project_work_name: '', status: 'pending', expected_delivery_date: '' });
 
     // ── Seed form on open ─────────────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
 
         if (mode === 'create') {
-            setFormData({ project_work_name: '', status: 'pending' });
+            setFormData({ project_work_name: '', status: 'pending', expected_delivery_date: '' });
         } else if (mode === 'edit' && work) {
             setFormData({
                 project_work_name: work.project_work_name || '',
                 status:            work.project_work_status || 'pending',
+                expected_delivery_date: work.expected_delivery_date || '',
             });
         }
     }, [show, mode, work]);
@@ -54,17 +64,22 @@ const WorkModal = ({
     const handleSubmit = (e) => {
         e.preventDefault();
         if (mode === 'create') {
-            // POST: { project, project_work_name }
+            // POST: { project, project_work_name, expected_delivery_date }
             onSave({
-                payload:       { project: projectCode, project_work_name: formData.project_work_name.trim() },
-                statusChanged: false,
+                payload:       { 
+                    project: projectCode, 
+                    project_work_name: formData.project_work_name.trim(),
+                    expected_delivery_date: formData.expected_delivery_date || null
+                }
             });
         } else {
-            // PATCH: { project_work_name } — status goes through a separate endpoint
+            // PATCH: { project_work_name, expected_delivery_date, project_work_status }
             onSave({
-                payload:       { project_work_name: formData.project_work_name.trim() },
-                newStatus:     formData.status,
-                statusChanged: formData.status !== (work?.project_work_status ?? ''),
+                payload:       { 
+                    project_work_name: formData.project_work_name.trim(),
+                    expected_delivery_date: formData.expected_delivery_date || null,
+                    project_work_status: formData.status
+                }
             });
         }
     };
@@ -101,10 +116,23 @@ const WorkModal = ({
                         <Col md={12}>
                             <Form.Group>
                                 <Form.Label>Project</Form.Label>
-                                <Form.Control
-                                    value={projectName || projectCode || '—'}
-                                    disabled
-                                />
+                                <div className="form-control bg-light d-flex align-items-center gap-2" style={{ minHeight: '38.2px', cursor: 'not-allowed' }}>
+                                    {projectCode ? (
+                                        <Badge bg="primary" className="bg-opacity-10 text-primary fw-semibold font-monospace px-2 py-1">
+                                            {projectCode}
+                                        </Badge>
+                                    ) : (
+                                        <span className="text-muted">—</span>
+                                    )}
+                                    {projectCode && projectName && (
+                                        <span className="text-muted">—</span>
+                                    )}
+                                    {projectName && (
+                                        <span className="text-dark fw-medium">
+                                            {projectName}
+                                        </span>
+                                    )}
+                                </div>
                                 <Form.Text className="text-muted">
                                     Work will be added under this project.
                                 </Form.Text>
@@ -112,7 +140,7 @@ const WorkModal = ({
                         </Col>
 
                         {/* Work Name */}
-                        <Col md={isEdit ? 6 : 12}>
+                        <Col md={isEdit ? 4 : 6}>
                             <Form.Group>
                                 <Form.Label>
                                     Work Name <span className="text-danger">*</span>
@@ -127,9 +155,22 @@ const WorkModal = ({
                             </Form.Group>
                         </Col>
 
+                        {/* Expected Delivery Date */}
+                        <Col md={isEdit ? 4 : 6}>
+                            <Form.Group>
+                                <Form.Label>Expected Delivery Date</Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    value={formData.expected_delivery_date}
+                                    onChange={e => set('expected_delivery_date', e.target.value)}
+                                    min={getTodayString()}
+                                />
+                            </Form.Group>
+                        </Col>
+
                         {/* Status — edit only */}
                         {isEdit && (
-                            <Col md={6}>
+                            <Col md={4}>
                                 <Form.Group>
                                     <Form.Label>
                                         Status <span className="text-danger">*</span>
@@ -161,18 +202,18 @@ const WorkModal = ({
                 </Modal.Body>
 
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide} disabled={submitting}>
+                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
                         Cancel
-                    </Button>
-                    <Button
+                    </AppButton>
+                    <AppButton
                         variant="primary" type="submit"
                         disabled={submitting || !formData.project_work_name.trim()}
                     >
                         {submitting
-                            ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Saving…</>
-                            : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />{isEdit ? 'Save Changes' : 'Add Work'}</>
+                            ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
+                            : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Add Work'}</>
                         }
-                    </Button>
+                    </AppButton>
                 </Modal.Footer>
             </Form>
         </Modal>

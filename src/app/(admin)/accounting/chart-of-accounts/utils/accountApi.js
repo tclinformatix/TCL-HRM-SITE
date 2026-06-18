@@ -29,7 +29,7 @@ const handleApiError = async (response) => {
 
 export const accountApi = {
     /**
-     * Get all accounts
+     * Get all accounts (full tree, non-lazy). Kept as a fallback only.
      */
     getAll: async (companyId = null) => {
         const url = companyId
@@ -38,6 +38,64 @@ export const accountApi = {
         const response = await fetch(url, {
             headers: getHeaders(),
         });
+        return handleApiError(response);
+    },
+
+    /**
+     * Lazy load: get only the root accounts (top of every tree).
+     * Returns { mother_coa: [...], entity_coa: { <reference_id>: [...] } },
+     * each node carrying a `has_children` flag.
+     */
+    getRoots: async (companyId = null, extraFilters = {}) => {
+        const params = new URLSearchParams({ lazy: 'true' });
+        if (companyId) params.set('company_uuid', companyId);
+        Object.entries(extraFilters).forEach(([k, v]) => params.set(k, String(v)));
+        const response = await fetch(
+            `${API_BASE_URL}/api/accounting/account/get-accounts/?${params.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Get expanded accounts: get all accounts recursively in a single call.
+     */
+    getExpandedAll: async (companyId = null, extraFilters = {}) => {
+        const params = new URLSearchParams({ expand_all: 'true' });
+        if (companyId) params.set('company_uuid', companyId);
+        Object.entries(extraFilters).forEach(([k, v]) => params.set(k, String(v)));
+        const response = await fetch(
+            `${API_BASE_URL}/api/accounting/account/get-accounts/?${params.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Lazy load: get the direct children of a node. Returns a flat array.
+     */
+    getChildren: async (companyId, parentId, extraFilters = {}) => {
+        const params = new URLSearchParams({ lazy: 'true', parent_id: parentId });
+        if (companyId) params.set('company_uuid', companyId);
+        Object.entries(extraFilters).forEach(([k, v]) => params.set(k, String(v)));
+        const response = await fetch(
+            `${API_BASE_URL}/api/accounting/account/get-accounts/?${params.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Server-side search. Returns a flat array of matches plus their ancestors,
+     * each match flagged with `is_match`, so the tree can expand to reveal them.
+     */
+    searchAccounts: async (companyId, q) => {
+        const params = new URLSearchParams({ q });
+        if (companyId) params.set('company_uuid', companyId);
+        const response = await fetch(
+            `${API_BASE_URL}/api/accounting/account/search-accounts/?${params.toString()}`,
+            { headers: getHeaders() }
+        );
         return handleApiError(response);
     },
 

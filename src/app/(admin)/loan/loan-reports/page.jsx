@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -497,7 +498,7 @@ const LoanReportingPage = () => {
                                         <Form.Group>
                                             <Form.Label>&nbsp;</Form.Label>
                                             <div className="d-flex gap-2">
-                                                <Button variant="primary" onClick={applyFilters} disabled={loading}>
+                                                <AppButton variant="primary" onClick={applyFilters} disabled={loading}>
                                                     {loading ? (
                                                         <>
                                                             <Spinner animation="border" size="sm" className="me-2" />
@@ -509,11 +510,11 @@ const LoanReportingPage = () => {
                                                             Generate
                                                         </>
                                                     )}
-                                                </Button>
-                                                <Button variant="outline-secondary" onClick={clearFilters}>
+                                                </AppButton>
+                                                <AppButton variant="outline-secondary" onClick={clearFilters}>
                                                     <IconifyIcon icon="solar:restart-broken" className="me-1" />
                                                     Clear
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </Form.Group>
                                     </Col>
@@ -569,7 +570,7 @@ const LoanReportingPage = () => {
                                     <Card className="border-0 bg-secondary bg-opacity-10">
                                         <CardBody className="text-center p-2">
                                             {uiPermissions.canExport && (
-                                                <Button
+                                                <AppButton
                                                     variant="outline-success"
                                                     size="sm"
                                                     onClick={() => exportToCSV(reportData.detailedReport.loans, 'detailed_loan_report')}
@@ -577,7 +578,7 @@ const LoanReportingPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                     Export CSV
-                                                </Button>
+                                                </AppButton>
                                             )}
                                         </CardBody>
                                     </Card>
@@ -664,14 +665,14 @@ const LoanReportingPage = () => {
                                     <CardHeader className="d-flex justify-content-between align-items-center">
                                         <CardTitle as={'h5'} className="mb-0">Monthly Collection Summary</CardTitle>
                                         {uiPermissions.canExport && reportData.scheduleReport.schedule_details.length > 0 && (
-                                            <Button
+                                            <AppButton
                                                 variant="outline-success"
                                                 size="sm"
                                                 onClick={() => exportToCSV(reportData.scheduleReport.schedule_details, 'schedule_report')}
                                             >
                                                 <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                 Export CSV
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </CardHeader>
                                     <CardBody className="p-0">

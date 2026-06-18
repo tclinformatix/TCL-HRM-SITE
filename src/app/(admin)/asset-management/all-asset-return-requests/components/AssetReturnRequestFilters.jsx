@@ -1,9 +1,10 @@
-'use client'
-
-import React from 'react'
-import { Button, Card, CardBody, Col, Row } from 'react-bootstrap'
+import React, { useMemo } from 'react'
+import { Col, Row } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import FilterContainer from '@/components/FilterContainer'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 
 const AssetReturnRequestFilters = ({
   companyOptions = [],
@@ -21,92 +22,106 @@ const AssetReturnRequestFilters = ({
   onOpenHistory,
   disabled = false,
 }) => {
+  const activeFilterCount = useMemo(() => {
+    return Object.entries(filters).filter(
+      ([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined
+    ).length
+  }, [filters])
+
   return (
-    <Card className="mb-3">
-      <CardBody className="py-2">
-        <Row className="align-items-end g-2">
-          <Col xs={12} md={3}>
-            <UniversalSearchableDropdown
-              label="Company"
-              required
-              options={companyOptions}
-              value={company}
-              onChange={(e) => onCompanyChange(e.target.value)}
-              placeholder="Select company..."
-              showIcon={false}
-              disabled={disabled}
-            />
-          </Col>
+    <FilterContainer activeFilterCount={activeFilterCount}>
+      <Row className="g-2 align-items-stretch">
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Company"
+            required
+            options={companyOptions}
+            value={company}
+            onChange={(e) => onCompanyChange(e.target.value)}
+            placeholder="Select company..."
+            showIcon={false}
+            disabled={disabled}
+          />
+        </Col>
 
-          <Col xs={12} md={3}>
-            <UniversalSearchableDropdown
-              label="Category"
-              options={categoryOptions}
-              value={filters.category_id}
-              onChange={(e) => onFilterChange('category_id', e.target.value)}
-              placeholder="Select category..."
-              showIcon={false}
-              disabled={disabled || !company}
-              isClearable
-            />
-          </Col>
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Category"
+            options={categoryOptions}
+            value={filters.category_id}
+            onChange={(e) => onFilterChange('category_id', e.target.value)}
+            placeholder="Select category..."
+            showIcon={false}
+            disabled={disabled || !company}
+            isClearable
+          />
+        </Col>
 
-          <Col xs={12} md={3}>
-            <UniversalSearchableDropdown
-              label="Sub Category"
-              options={subCategoryOptions}
-              value={filters.sub_category_id}
-              onChange={(e) => onFilterChange('sub_category_id', e.target.value)}
-              placeholder="Select sub category..."
-              showIcon={false}
-              disabled={disabled || !filters.category_id}
-              isClearable
-            />
-          </Col>
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Sub Category"
+            options={subCategoryOptions}
+            value={filters.sub_category_id}
+            onChange={(e) => onFilterChange('sub_category_id', e.target.value)}
+            placeholder="Select sub category..."
+            showIcon={false}
+            disabled={disabled || !filters.category_id}
+            isClearable
+          />
+        </Col>
 
-          <Col xs={12} md={3}>
-            <UniversalSearchableDropdown
-              label="Asset Assignment"
-              options={assignmentOptions}
-              value={filters.assignment_id}
-              onChange={(e) => onFilterChange('assignment_id', e.target.value)}
-              placeholder="Select assignment..."
-              showIcon={false}
-              disabled={disabled || !filters.category_id}
-              isClearable
-            />
-          </Col>
-        </Row>
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Asset Assignment"
+            options={assignmentOptions}
+            value={filters.assignment_id}
+            onChange={(e) => onFilterChange('assignment_id', e.target.value)}
+            placeholder="Select assignment..."
+            showIcon={false}
+            disabled={disabled || !filters.category_id}
+            isClearable
+          />
+        </Col>
 
-        <Row className="mt-1 g-2 align-items-end">
-          <Col xs={12} md={3}>
-            <UniversalSearchableDropdown
-              label="Status"
-              options={statusOptions}
-              value={filters.status}
-              onChange={(e) => onFilterChange('status', e.target.value)}
-              placeholder="Select status..."
-              showIcon={false}
-              disabled={disabled || !company}
-              isClearable
-            />
-          </Col>
-        </Row>
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            label="Status"
+            options={statusOptions}
+            value={filters.status}
+            onChange={(e) => onFilterChange('status', e.target.value)}
+            placeholder="Select status..."
+            showIcon={false}
+            disabled={disabled || !company}
+            isClearable
+          />
+        </Col>
+      </Row>
 
-        <Row className="mt-1 g-2">
-          <Col xs={12} className="d-flex flex-wrap justify-content-start justify-content-lg-end gap-2 pb-1">
-            <Button variant="light" size="sm" className="text-nowrap" onClick={onResetFilter} disabled={disabled || !canResetFilter}>
-              <IconifyIcon icon="solar:restart-broken" className="me-1" /> Reset
-            </Button>
-            {canAuditViewModel && (
-              <Button variant="secondary" size="sm" className="text-nowrap" onClick={onOpenHistory} disabled={disabled}>
-                <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" /> History
-              </Button>
-            )}
-          </Col>
-        </Row>
-      </CardBody>
-    </Card>
+      <Row className="mt-2">
+        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+          <AppButton
+            variant="outline-secondary"
+            size="sm"
+            className="d-inline-flex align-items-center gap-1"
+            onClick={onResetFilter}
+            disabled={disabled || !canResetFilter}
+            style={{ height: 38 }}
+          >
+            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
+          </AppButton>
+          <ModelHistoryButton
+            show={canAuditViewModel}
+            onClick={onOpenHistory}
+            disabled={disabled}
+          />
+        </Col>
+      </Row>
+    </FilterContainer>
   )
 }
 

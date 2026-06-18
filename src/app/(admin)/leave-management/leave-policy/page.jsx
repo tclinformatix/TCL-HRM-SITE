@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -488,13 +486,13 @@ const LeavePoliciesPage = () => {
                             </Col>
                             <Col md={4} className="text-end">
                                 {uiPermissions.canCreate && (
-                                    <Button
+                                    <AppButton
                                         variant="primary"
                                         onClick={() => handleShowModal('create')}
                                     >
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Add New Policy
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </Col>
                         </Row>
@@ -517,13 +515,13 @@ const LeavePoliciesPage = () => {
                                 <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
                                 <p className="text-muted">No leave policies found</p>
                                 {uiPermissions.canCreate && (
-                                    <Button
+                                    <AppButton
                                         variant="primary"
                                         onClick={() => handleShowModal('create')}
                                     >
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Create First Policy
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </div>
                         ) : (
@@ -581,27 +579,27 @@ const LeavePoliciesPage = () => {
                                                     </td>
                                                     <td>
                                                         <div className="d-flex gap-2">
-                                                            <Button
+                                                            <AppButton
                                                                 variant="soft-info"
                                                                 onClick={() => handleViewPolicy(policy)}
                                                             >
                                                                 <IconifyIcon icon="solar:eye-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                             {uiPermissions.canUpdate && (
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-primary"
                                                                     onClick={() => handleShowModal('edit', policy)}
                                                                 >
                                                                     <IconifyIcon icon="solar:pen-2-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                             {uiPermissions.canDelete && (
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-danger"
                                                                     onClick={() => handleDeleteClick(policy)}
                                                                 >
                                                                     <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                         </div>
                                                     </td>
@@ -618,32 +616,32 @@ const LeavePoliciesPage = () => {
                                             Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, filteredPolicies.length)} of {filteredPolicies.length} policies
                                         </div>
                                         <div className="d-flex gap-2">
-                                            <Button
+                                            <AppButton
                                                 variant="outline-primary"
                                                 size="sm"
                                                 disabled={currentPage === 1}
                                                 onClick={() => setCurrentPage(prev => prev - 1)}
                                             >
                                                 <IconifyIcon icon="solar:alt-arrow-left-broken" />
-                                            </Button>
+                                            </AppButton>
                                             {[...Array(totalPages)].map((_, index) => (
-                                                <Button
+                                                <AppButton
                                                     key={index}
                                                     variant={currentPage === index + 1 ? 'primary' : 'outline-primary'}
                                                     size="sm"
                                                     onClick={() => setCurrentPage(index + 1)}
                                                 >
                                                     {index + 1}
-                                                </Button>
+                                                </AppButton>
                                             ))}
-                                            <Button
+                                            <AppButton
                                                 variant="outline-primary"
                                                 size="sm"
                                                 disabled={currentPage === totalPages}
                                                 onClick={() => setCurrentPage(prev => prev + 1)}
                                             >
                                                 <IconifyIcon icon="solar:alt-arrow-right-broken" />
-                                            </Button>
+                                            </AppButton>
                                         </div>
                                     </div>
                                 )}
@@ -1210,10 +1208,10 @@ const LeavePoliciesPage = () => {
                             </Form.Group>
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={handleCloseModal}>
+                            <AppButton variant="secondary" onClick={handleCloseModal}>
                                 Cancel
-                            </Button>
-                            <Button
+                            </AppButton>
+                            <AppButton
                                 type="submit"
                                 variant="primary"
                                 disabled={submitting}
@@ -1232,7 +1230,7 @@ const LeavePoliciesPage = () => {
                                         {modalMode === 'create' ? 'Create Policy' : 'Update Policy'}
                                     </>
                                 )}
-                            </Button>
+                            </AppButton>
                         </Modal.Footer>
                     </Form>
                 </Modal>
@@ -1680,11 +1678,11 @@ const LeavePoliciesPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1693,7 +1691,7 @@ const LeavePoliciesPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Policy
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1727,10 +1725,10 @@ const LeavePoliciesPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={deletePolicy}
                             disabled={submitting}
@@ -1746,7 +1744,7 @@ const LeavePoliciesPage = () => {
                                     Delete Policy
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

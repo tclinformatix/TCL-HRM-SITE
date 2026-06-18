@@ -140,10 +140,18 @@ export const requisitionApi = {
   /**
    * Fetch company, status/priority and optional projects/employees using company_id.
    */
-  getManagementUtils: async (companyId = null) => {
+  getManagementUtils: async (companyId = null, requisitionId = null) => {
     let url = `${API_BASE_URL}/api/requisition-management/requisition-management-utils/informations/utils/`
+    const params = new URLSearchParams()
     if (companyId) {
-      url += `?company_id=${companyId}`
+      params.set('company_id', companyId)
+    }
+    if (requisitionId) {
+      params.set('requisition_id', requisitionId)
+    }
+    const query = params.toString()
+    if (query) {
+      url += `?${query}`
     }
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiError(response)

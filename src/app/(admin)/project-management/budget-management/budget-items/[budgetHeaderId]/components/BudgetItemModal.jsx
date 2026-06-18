@@ -1,7 +1,14 @@
+'use client';
+
 import { useState, useEffect, useMemo } from 'react';
-import { Modal, Button, Form, Alert, Row, Col, Spinner } from 'react-bootstrap';
+import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { boqBudgetingLineApi } from '@/utils/projectManagementApi';
+import { boqBudgetingLineApi } from '../../../utils/budgetApi';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import useOpt from '@/hooks/useOpt';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
+import { formatNumber } from '@/utils/numberFormatter';
 
 
 const EMPTY_FORM = {
@@ -26,8 +33,10 @@ const BudgetItemModal = ({
     itemCategories,     // item_category list from initial utils call
     units,              // units from initial utils call
     companyId,          // needed for cascading utils fetches
+    remainingAmount,
 }) => {
     const [formData, setFormData] = useState(EMPTY_FORM);
+    const [showExceedConfirm, setShowExceedConfirm] = useState(false);
 
     // ── Cascading selection state ─────────────────────────────────────────────
     const [selectedCategory,    setSelectedCategory]    = useState('');
@@ -43,6 +52,22 @@ const BudgetItemModal = ({
         const rate = parseFloat(formData.planned_rate)     || 0;
         return (qty * rate).toFixed(2);
     }, [formData.planned_quantity, formData.planned_rate]);
+
+    const showLimitWarning = useMemo(() => {
+        const costVal = parseFloat(plannedCost) || 0;
+        const currentItemCost = mode === 'edit' ? parseFloat(item?.planned_cost || 0) : 0;
+        const limit = (remainingAmount || 0) + currentItemCost;
+        return costVal > limit;
+    }, [plannedCost, remainingAmount, mode, item]);
+
+    const exceedAmountText = useMemo(() => {
+        const costVal = parseFloat(plannedCost) || 0;
+        const currentItemCost = mode === 'edit' ? parseFloat(item?.planned_cost || 0) : 0;
+        const limit = (remainingAmount || 0) + currentItemCost;
+        const diff = costVal - limit;
+        if (diff <= 0) return '0.00';
+        return formatNumber(diff, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }, [plannedCost, remainingAmount, mode, item]);
 
     // ── Fetch sub-categories when category changes ────────────────────────────
     useEffect(() => {
@@ -75,6 +100,7 @@ const BudgetItemModal = ({
     // ── Seed on open ──────────────────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
+        setShowExceedConfirm(false);
 
         if (mode === 'create') {
             setFormData(EMPTY_FORM);
@@ -153,8 +179,7 @@ const BudgetItemModal = ({
         setFormData(f => ({ ...f, boq_item: '' }));
     };
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
+    const handleConfirmSave = () => {
         onSave({
             boq_item:         formData.boq_item,
             boq_item_type:    formData.boq_item_type,
@@ -163,6 +188,16 @@ const BudgetItemModal = ({
             planned_rate:     Number(formData.planned_rate),
             planned_cost:     Number(plannedCost),
         });
+        setShowExceedConfirm(false);
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        if (showLimitWarning) {
+            setShowExceedConfirm(true);
+        } else {
+            handleConfirmSave();
+        }
     };
 
     const isEdit    = mode === 'edit';
@@ -174,9 +209,22 @@ const BudgetItemModal = ({
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
+    const categoryOptions    = useOpt(itemCategories, 'id', c => `${c.name} (${c.code})`);
+    const subCategoryOptions = useOpt(subCategories, 'id', 'name');
+    const itemOptions        = useOpt(modalItems, 'id', i => `${i.name} (${i.sku})`);
+    const unitOptions        = useOpt(units, 'id', u => `${u.name} (${u.symbol})`);
+
     // ─────────────────────────────────────────────────────────────────────────
     return (
-        <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
+        <>
+            <Modal
+                show={show}
+                onHide={onHide}
+                size="lg"
+                centered
+                backdrop={showExceedConfirm ? false : 'static'}
+                dialogClassName={showExceedConfirm ? 'd-none' : ''}
+            >
             <Modal.Header closeButton>
                 <Modal.Title>
                     <IconifyIcon icon={icon} className="me-2" />{label}
@@ -192,7 +240,7 @@ const BudgetItemModal = ({
                         </Alert>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={onHide}>Close</Button>
+                        <AppButton variant="secondary" onClick={onHide}>Close</AppButton>
                     </Modal.Footer>
                 </>
             ) : (
@@ -209,77 +257,59 @@ const BudgetItemModal = ({
                             {/* Item Category */}
                             <Col md={6} lg={4}>
                                 <Form.Group>
-                                    <Form.Label>Item Category <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
+                                    <UniversalSearchableDropdown
+                                        options={categoryOptions}
                                         value={selectedCategory}
                                         onChange={e => handleCategoryChange(e.target.value)}
+                                        placeholder="Select Category"
+                                        label={
+                                            <span>
+                                                Item Category <span className="text-danger">*</span>
+                                            </span>
+                                        }
                                         required
-                                    >
-                                        <option value="">Select Category</option>
-                                        {(itemCategories || []).map(c => (
-                                            <option key={c.id} value={c.id}>
-                                                {c.name} ({c.code})
-                                            </option>
-                                        ))}
-                                    </Form.Select>
+                                        showIcon={false}
+                                    />
                                 </Form.Group>
                             </Col>
 
                             {/* Item Sub-Category */}
                             <Col md={6} lg={4}>
                                 <Form.Group>
-                                    <Form.Label>Item Sub-Category <span className="text-danger">*</span></Form.Label>
-                                    <div className="position-relative">
-                                        <Form.Select
-                                            value={selectedSubCategory}
-                                            onChange={e => handleSubCategoryChange(e.target.value)}
-                                            disabled={!selectedCategory || subCatLoading}
-                                            required
-                                        >
-                                            <option value="">
-                                                {subCatLoading ? 'Loading…' : 'Select Sub-Category'}
-                                            </option>
-                                            {subCategories.map(s => (
-                                                <option key={s.id} value={s.id}>{s.name}</option>
-                                            ))}
-                                        </Form.Select>
-                                        {subCatLoading && (
-                                            <Spinner animation="border" size="sm"
-                                                className="position-absolute"
-                                                style={{ right: 32, top: '50%', transform: 'translateY(-50%)' }}
-                                            />
-                                        )}
-                                    </div>
+                                    <UniversalSearchableDropdown
+                                        options={subCategoryOptions}
+                                        value={selectedSubCategory}
+                                        onChange={e => handleSubCategoryChange(e.target.value)}
+                                        placeholder={subCatLoading ? 'Loading…' : 'Select Sub-Category'}
+                                        label={
+                                            <span>
+                                                Item Sub-Category <span className="text-danger">*</span>
+                                            </span>
+                                        }
+                                        required
+                                        disabled={!selectedCategory || subCatLoading}
+                                        showIcon={false}
+                                    />
                                 </Form.Group>
                             </Col>
 
                             {/* BOQ Item */}
                             <Col md={6} lg={4}>
                                 <Form.Group>
-                                    <Form.Label>Item <span className="text-danger">*</span></Form.Label>
-                                    <div className="position-relative">
-                                        <Form.Select
-                                            value={formData.boq_item}
-                                            onChange={e => set('boq_item', e.target.value)}
-                                            disabled={!selectedSubCategory || itemsLoading}
-                                            required
-                                        >
-                                            <option value="">
-                                                {itemsLoading ? 'Loading…' : 'Select Item'}
-                                            </option>
-                                            {modalItems.map(i => (
-                                                <option key={i.id} value={i.id}>
-                                                    {i.name} ({i.sku})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                        {itemsLoading && (
-                                            <Spinner animation="border" size="sm"
-                                                className="position-absolute"
-                                                style={{ right: 32, top: '50%', transform: 'translateY(-50%)' }}
-                                            />
-                                        )}
-                                    </div>
+                                    <UniversalSearchableDropdown
+                                        options={itemOptions}
+                                        value={formData.boq_item}
+                                        onChange={e => set('boq_item', e.target.value)}
+                                        placeholder={itemsLoading ? 'Loading…' : 'Select Item'}
+                                        label={
+                                            <span>
+                                                Item <span className="text-danger">*</span>
+                                            </span>
+                                        }
+                                        required
+                                        disabled={!selectedSubCategory || itemsLoading}
+                                        showIcon={false}
+                                    />
                                 </Form.Group>
                             </Col>
 
@@ -303,17 +333,19 @@ const BudgetItemModal = ({
                             {/* Unit */}
                             <Col md={6} lg={6}>
                                 <Form.Group>
-                                    <Form.Label>Unit <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
+                                    <UniversalSearchableDropdown
+                                        options={unitOptions}
                                         value={formData.unit}
                                         onChange={e => set('unit', e.target.value)}
+                                        placeholder="Select Unit"
+                                        label={
+                                            <span>
+                                                Unit <span className="text-danger">*</span>
+                                            </span>
+                                        }
                                         required
-                                    >
-                                        <option value="">Select Unit</option>
-                                        {units.map(u => (
-                                            <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>
-                                        ))}
-                                    </Form.Select>
+                                        showIcon={false}
+                                    />
                                 </Form.Group>
                             </Col>
 
@@ -365,18 +397,29 @@ const BudgetItemModal = ({
                     </Modal.Body>
 
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={onHide} disabled={submitting}>Cancel</Button>
-                        <Button variant="primary" type="submit" disabled={submitting}>
+                        <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+                        <AppButton variant="primary" type="submit" disabled={submitting}>
                             {submitting
-                                ? <><IconifyIcon icon="solar:refresh-broken" className="me-1" />Saving…</>
-                                : <><IconifyIcon icon="solar:diskette-broken" className="me-1" />{isEdit ? 'Save Changes' : 'Add Item'}</>
+                                ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
+                                : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Add Item'}</>
                             }
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Form>
             )}
         </Modal>
-    );
+
+        <ActionConfirmModal
+            show={showExceedConfirm}
+            onHide={() => setShowExceedConfirm(false)}
+            onConfirm={handleConfirmSave}
+            actionName="Save"
+            variant="danger"
+            message={`It already exceeds the BOQ Estimated Cost by ${exceedAmountText}, are you sure?`}
+            itemName={modalItems.find(i => i.id === formData.boq_item)?.name}
+        />
+    </>
+);
 };
 
 export default BudgetItemModal;

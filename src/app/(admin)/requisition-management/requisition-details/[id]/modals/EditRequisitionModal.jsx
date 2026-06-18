@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Alert, Button, Form, Modal, Spinner } from 'react-bootstrap'
+import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
 import { detailsApi } from '../utils/detailsApi'
 import { PRIORITY_OPTIONS } from '../../../requisition-list/utils/helper'
 
@@ -221,19 +222,19 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="light" onClick={onHide} disabled={submitting}>
+          <AppButton variant="light" onClick={onHide} disabled={submitting}>
             Cancel
-          </Button>
-          <Button type="submit" variant="primary" disabled={submitting || loadingOptions}>
+          </AppButton>
+          <AppButton type="submit" variant="primary" disabled={submitting || loadingOptions}>
             {submitting ? (
               <>
-                <Spinner size="sm" className="me-1" />
+                <Spinner size="sm" className="" />
                 Saving…
               </>
             ) : (
               'Save Changes'
             )}
-          </Button>
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Nav, Tab } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Nav, Tab } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -680,16 +681,16 @@ const TerminationApprovalAdminPage = () => {
                                                                         <td>{formatDate(resignation.submission_date)}</td>
                                                                         <td>
                                                                             <div className="d-flex gap-1">
-                                                                                <Button
+                                                                                <AppButton
                                                                                     variant="light"
                                                                                     size="sm"
                                                                                     title="View"
                                                                                     onClick={() => handleViewClick(resignation)}
                                                                                 >
                                                                                     <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                                                                </Button>
+                                                                                </AppButton>
                                                                                 {/* {uiPermissions.canCreate && (
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant="soft-success"
                                                                                         size="sm"
                                                                                         title="Create Workflow"
@@ -697,7 +698,7 @@ const TerminationApprovalAdminPage = () => {
                                                                                         disabled={resignation.status === 'pending_approval'}
                                                                                     >
                                                                                         <IconifyIcon icon="solar:settings-broken" className="fs-16" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 )} */}
                                                                             </div>
                                                                         </td>
@@ -757,16 +758,16 @@ const TerminationApprovalAdminPage = () => {
                                                                         <td>{formatDate(termination.effective_date)}</td>
                                                                         <td>
                                                                             <div className="d-flex gap-1">
-                                                                                <Button
+                                                                                <AppButton
                                                                                     variant="light"
                                                                                     size="sm"
                                                                                     title="View"
                                                                                     onClick={() => handleViewClick(termination)}
                                                                                 >
                                                                                     <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                                                                </Button>
+                                                                                </AppButton>
                                                                                 {/* {uiPermissions.canCreate && (
-                                                                                    <Button
+                                                                                    <AppButton
                                                                                         variant="soft-success"
                                                                                         size="sm"
                                                                                         title="Create Workflow"
@@ -774,7 +775,7 @@ const TerminationApprovalAdminPage = () => {
                                                                                         disabled={termination.status === 'pending_approval'}
                                                                                     >
                                                                                         <IconifyIcon icon="solar:settings-broken" className="fs-16" />
-                                                                                    </Button>
+                                                                                    </AppButton>
                                                                                 )} */}
                                                                             </div>
                                                                         </td>
@@ -822,7 +823,7 @@ const TerminationApprovalAdminPage = () => {
                                                         </Form.Select>
                                                     </Col>
                                                     <Col md={3}>
-                                                        <Button
+                                                        <AppButton
                                                             variant="outline-secondary"
                                                             className="w-100"
                                                             onClick={() => {
@@ -833,7 +834,7 @@ const TerminationApprovalAdminPage = () => {
                                                             }}
                                                         >
                                                             Clear
-                                                        </Button>
+                                                        </AppButton>
                                                     </Col>
                                                 </Row>
 
@@ -904,49 +905,49 @@ const TerminationApprovalAdminPage = () => {
                                                                         </td>
                                                                         <td>
                                                                             <div className="d-flex gap-1">
-                                                                                <Button
+                                                                                <AppButton
                                                                                     variant="light"
                                                                                     size="sm"
                                                                                     title="View"
                                                                                     onClick={() => handleViewClick(approval)}
                                                                                 >
                                                                                     <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                                                                </Button>
+                                                                                </AppButton>
                                                                                 {approval.approval_status === 'pending' && (
                                                                                     <>
                                                                                         {uiPermissions.canApprove && (
-                                                                                            <Button
+                                                                                            <AppButton
                                                                                                 variant="soft-success"
                                                                                                 size="sm"
                                                                                                 title="Approve"
                                                                                                 onClick={() => handleApprovalClick(approval, 'approve')}
                                                                                             >
                                                                                                 <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                                                                                            </Button>
+                                                                                            </AppButton>
                                                                                         )}
                                                                                         {uiPermissions.canReject && (
-                                                                                            <Button
+                                                                                            <AppButton
                                                                                                 variant="soft-danger"
                                                                                                 size="sm"
                                                                                                 title="Reject"
                                                                                                 onClick={() => handleApprovalClick(approval, 'reject')}
                                                                                             >
                                                                                                 <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                                                                                            </Button>
+                                                                                            </AppButton>
                                                                                         )}
                                                                                     </>
                                                                                 )}
                                                                                 {(approval.approval_status === 'approved' || approval.approval_status === 'rejected') && (approval.sequence_order === approvals.highest_layer) && (
                                                                                     <>
                                                                                         {uiPermissions.canReject && (
-                                                                                            <Button
+                                                                                            <AppButton
                                                                                                 variant="soft-warning"
                                                                                                 size="sm"
                                                                                                 title="Reverse"
                                                                                                 onClick={() => handleApprovalClick(approval, 'reverse')}
                                                                                             >
                                                                                                 <IconifyIcon icon="solar:restart-broken" className="fs-16" />
-                                                                                            </Button>
+                                                                                            </AppButton>
                                                                                         )}
                                                                                     </>
                                                                                 )}
@@ -969,14 +970,14 @@ const TerminationApprovalAdminPage = () => {
                                                         <nav>
                                                             <ul className="pagination justify-content-end mb-0">
                                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                                    <Button
+                                                                    <AppButton
                                                                         className="page-link"
                                                                         variant="link"
                                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                                         disabled={currentPage === 1}
                                                                     >
                                                                         Previous
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 </li>
                                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                                                                     let pageNum = i + 1;
@@ -987,25 +988,25 @@ const TerminationApprovalAdminPage = () => {
                                                                     }
                                                                     return (
                                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                                            <Button
+                                                                            <AppButton
                                                                                 className="page-link"
                                                                                 variant="link"
                                                                                 onClick={() => setCurrentPage(pageNum)}
                                                                             >
                                                                                 {pageNum}
-                                                                            </Button>
+                                                                            </AppButton>
                                                                         </li>
                                                                     );
                                                                 })}
                                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                                    <Button
+                                                                    <AppButton
                                                                         className="page-link"
                                                                         variant="link"
                                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                                         disabled={currentPage === totalPages}
                                                                     >
                                                                         Next
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 </li>
                                                             </ul>
                                                         </nav>
@@ -1055,8 +1056,8 @@ const TerminationApprovalAdminPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateWorkflowModal(false)}>Cancel</Button>
-                        <Button variant="primary" onClick={handleCreateWorkflow} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateWorkflowModal(false)}>Cancel</AppButton>
+                        <AppButton variant="primary" onClick={handleCreateWorkflow} disabled={submitLoading}>
                             {submitLoading ? (
                                 <>
                                     <div className="spinner-border spinner-border-sm me-2" role="status">
@@ -1070,7 +1071,7 @@ const TerminationApprovalAdminPage = () => {
                                     Create Workflow
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1121,8 +1122,8 @@ const TerminationApprovalAdminPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowApprovalModal(false)}>Cancel</Button>
-                        <Button
+                        <AppButton variant="secondary" onClick={() => setShowApprovalModal(false)}>Cancel</AppButton>
+                        <AppButton
                             variant={approvalFormData.action === 'approve' ? 'success' :
                                 approvalFormData.action === 'reject' ? 'danger' : 'warning'}
                             onClick={handleApprovalAction}
@@ -1146,7 +1147,7 @@ const TerminationApprovalAdminPage = () => {
                                         approvalFormData.action === 'reject' ? 'Reject' : 'Reverse'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal >
 
@@ -1234,7 +1235,7 @@ const TerminationApprovalAdminPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>Close</Button>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>Close</AppButton>
                     </Modal.Footer>
                 </Modal >
             </>

@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Form, Row, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -83,7 +85,6 @@ const AssetAssignmentDetailsPage = () => {
 
   const [editMode, setEditMode] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
-  const [editError, setEditError] = useTimedState('')
   const [editForm, setEditForm] = useState(buildEditForm(null))
 
   const companyOptions = useOpt(
@@ -117,7 +118,6 @@ const AssetAssignmentDetailsPage = () => {
       setLocations([])
       setProjects([])
       setEmployees([])
-      setApprovedRequests([])
       return
     }
 
@@ -139,7 +139,6 @@ const AssetAssignmentDetailsPage = () => {
     if (!assignmentId) return
 
     setPageLoading(true)
-    setEditError('')
 
     try {
       const data = await assetAssignmentApi.getDetail(assignmentId)
@@ -171,7 +170,6 @@ const AssetAssignmentDetailsPage = () => {
 
   const handleCancelEdit = useCallback(() => {
     setEditMode(false)
-    setEditError('')
     setEditForm(buildEditForm(detail))
   }, [detail])
 
@@ -179,7 +177,7 @@ const AssetAssignmentDetailsPage = () => {
     if (!assignmentId) return
 
     if (!String(editForm.asset || '').trim()) {
-      setEditError('Asset is required.')
+      showToast('Asset is required.', 'danger')
       return
     }
 
@@ -195,7 +193,6 @@ const AssetAssignmentDetailsPage = () => {
     }
 
     setSavingEdit(true)
-    setEditError('')
     try {
       const updated = await assetAssignmentApi.update(assignmentId, payload)
       if (updated && typeof updated === 'object') {
@@ -207,7 +204,7 @@ const AssetAssignmentDetailsPage = () => {
       setEditMode(false)
       showToast('Asset assignment updated successfully.', 'success')
     } catch (err) {
-      setEditError(err.message || 'Failed to update asset assignment.')
+      showToast(err.message || 'Failed to update asset assignment.', 'danger')
     } finally {
       setSavingEdit(false)
     }
@@ -232,41 +229,40 @@ const AssetAssignmentDetailsPage = () => {
           <Col xl={12}>
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <div className="d-flex align-items-center gap-2">
-                <Button variant="outline-secondary" size="sm" onClick={handleBack}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                <AppButton variant="outline-secondary" size="sm" onClick={handleBack}>
+                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
                   Back
-                </Button>
+                </AppButton>
                 <h5 className="mb-0">Assignment #{toText(resolveAssignmentId(detail))}</h5>
               </div>
 
               <div className="d-flex align-items-center gap-2">
                 {can.update && !editMode && detail?.can_edit && (
-                  <Button variant="warning" size="sm" onClick={() => setEditMode(true)}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                  <AppButton variant="warning" size="sm" onClick={() => setEditMode(true)}>
+                    <IconifyIcon icon="solar:pen-2-broken" className="" />
                     Edit Assignment
-                  </Button>
+                  </AppButton>
                 )}
                 {can.update && editMode && (
                   <>
-                    <Button variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
+                    <AppButton variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
                       Cancel
-                    </Button>
-                    <Button variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
+                    </AppButton>
+                    <AppButton variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
                       {savingEdit ? (
-                        <Spinner animation="border" size="sm" className="me-1" />
+                        <Spinner animation="border" size="sm" className="" />
                       ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                        <IconifyIcon icon="solar:diskette-broken" className="" />
                       )}
                       Save
-                    </Button>
+                    </AppButton>
                   </>
                 )}
-                {can.auditView && (
-                  <Button variant="secondary" size="sm" onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    History
-                  </Button>
-                )}
+                <ModelHistoryButton
+                  show={can.auditView}
+                  size="sm"
+                  onClick={recordHistory.show}
+                />
               </div>
             </div>
           </Col>
@@ -283,15 +279,8 @@ const AssetAssignmentDetailsPage = () => {
               </CardHeader>
               <CardBody>
                 {editMode ? (
-                  <>
-                    {editError && (
-                      <Alert variant="danger" dismissible onClose={() => setEditError('')} className="mb-3">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                        {editError}
-                      </Alert>
-                    )}
-
-                    <Row className="g-3">
+                   <>
+                     <Row className="g-3">
                       <Col md={6}>
                         <UniversalSearchableDropdown
                           label="Asset"

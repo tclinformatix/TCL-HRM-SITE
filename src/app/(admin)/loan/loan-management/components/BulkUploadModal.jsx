@@ -1,7 +1,8 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Modal, Form, Alert, Button, Spinner, Card, CardBody, Badge, Table } from 'react-bootstrap';
+import { Modal, Form, Alert, Spinner, Card, CardBody, Badge, Table } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useRef, useEffect } from 'react';
 
 /**
@@ -94,14 +95,14 @@ const BulkUploadModal = ({
 
                 {/* Download Template Button */}
                 <div className="mb-4 text-center">
-                    <Button
+                    <AppButton
                         variant="outline-primary"
                         onClick={onDownloadTemplate}
                         disabled={uploadLoading}
                     >
                         <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2" />
                         Download Excel Template
-                    </Button>
+                    </AppButton>
                 </div>
 
                 <hr />
@@ -221,11 +222,11 @@ const BulkUploadModal = ({
                 )}
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="secondary" onClick={handleClose} disabled={uploadLoading}>
+                <AppButton variant="secondary" onClick={handleClose} disabled={uploadLoading}>
                     {uploadResult ? 'Close' : 'Cancel'}
-                </Button>
+                </AppButton>
                 {!uploadResult && (
-                    <Button
+                    <AppButton
                         variant="primary"
                         onClick={handleUpload}
                         disabled={uploadLoading || !selectedFile}
@@ -241,7 +242,7 @@ const BulkUploadModal = ({
                                 Upload File
                             </>
                         )}
-                    </Button>
+                    </AppButton>
                 )}
             </Modal.Footer>
         </Modal>

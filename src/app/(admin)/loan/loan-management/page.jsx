@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Form,
-    Alert, Badge, Table, Spinner, ProgressBar
-} from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Form, Alert, Badge, Table, Spinner, ProgressBar } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -883,16 +881,16 @@ const LoanManagementPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canExport && (
-                                            <Button
+                                            <AppButton
                                                 variant="info"
                                                 onClick={() => setShowPeriodicExportModal(true)}
                                             >
                                                 <IconifyIcon icon="solar:calendar-broken" className="me-1" />
                                                 Export Periodic Breakdown
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canExport && (
-                                            <Button
+                                            <AppButton
                                                 variant="outline-primary"
                                                 onClick={() => {
                                                     setExportFilters(prev => ({
@@ -904,25 +902,25 @@ const LoanManagementPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
                                                 Export Report
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canBulkUpload && (
-                                            <Button
+                                            <AppButton
                                                 variant="outline-success"
                                                 onClick={() => setShowBulkUploadModal(true)}
                                             >
                                                 <IconifyIcon icon="solar:upload-square-broken" className="me-1" />
                                                 Bulk Upload
-                                            </Button>
+                                            </AppButton>
                                         )}
                                         {uiPermissions.canCreate && (
-                                            <Button
+                                            <AppButton
                                                 variant="primary"
                                                 onClick={() => setShowCreateModal(true)}
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Loan
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -1034,14 +1032,14 @@ const LoanManagementPage = () => {
                                         <Form.Group>
                                             <Form.Label>&nbsp;</Form.Label>
                                             <div className="d-grid">
-                                                <Button
+                                                <AppButton
                                                     variant="outline-secondary"
                                                     onClick={clearFilters}
                                                     title="Clear filters"
                                                     disabled={!filters.status && !filters.employeeId && !filters.startDate && !filters.endDate && !filters.loanTypeId && !searchTerm.trim()}
                                                 >
                                                     <IconifyIcon icon="solar:refresh-broken" />
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </Form.Group>
                                     </Col>
@@ -1071,10 +1069,10 @@ const LoanManagementPage = () => {
                                                 : 'No loans match your current filters.'}
                                         </p>
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" onClick={() => setShowCreateModal(true)}>
+                                            <AppButton variant="primary" onClick={() => setShowCreateModal(true)}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Loan
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 ) :(
@@ -1136,7 +1134,7 @@ const LoanManagementPage = () => {
                                                             </td>
                                                             <td>
                                                                 <div className="d-flex gap-1">
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="light"
                                                                         title="View Details"
                                                                         size="sm"
@@ -1146,30 +1144,30 @@ const LoanManagementPage = () => {
                                                                         }}
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                     {uiPermissions.canView && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-info"
                                                                             title="Periodic Breakdown"
                                                                             size="sm"
                                                                             onClick={() => handleLoanBreakdown(loan)}
                                                                         >
                                                                             <IconifyIcon icon="solar:chart-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {loan.status === 'PENDING' && uiPermissions.canUpdate && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             title="Edit"
                                                                             size="sm"
                                                                             onClick={() => handleEdit(loan)}
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-2-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
 
                                                                     {loan.status === 'PENDING' && uiPermissions.canDelete && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-danger"
                                                                             title="Delete"
                                                                             size="sm"
@@ -1179,10 +1177,10 @@ const LoanManagementPage = () => {
                                                                             }}
                                                                         >
                                                                             <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                     {uiPermissions.canExport && (
-                                                                        <Button
+                                                                        <AppButton
                                                                             variant="soft-primary"
                                                                             onClick={() => handleDownloadIndividualPDF(loan)}
                                                                             disabled={downloadingPDF}
@@ -1190,7 +1188,7 @@ const LoanManagementPage = () => {
                                                                             title="Download PDF"
                                                                         >
                                                                             <IconifyIcon icon="solar:download-minimalistic-broken" />
-                                                                        </Button>
+                                                                        </AppButton>
                                                                     )}
                                                                 </div>
                                                             </td>

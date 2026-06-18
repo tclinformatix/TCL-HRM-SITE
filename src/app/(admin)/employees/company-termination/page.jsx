@@ -2,7 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -596,10 +597,10 @@ const CompanyTerminationPage = () => {
                                     <CardTitle as={'h4'} className="mb-0">Company Termination Requests</CardTitle>
                                     <div className="d-flex gap-2 align-items-center">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                            <AppButton variant="primary" size="sm" onClick={handleCreateClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Add Termination
-                                            </Button>
+                                            </AppButton>
                                         )}
                                     </div>
                                 </div>
@@ -636,7 +637,7 @@ const CompanyTerminationPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <Button
+                                        <AppButton
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={() => {
@@ -646,7 +647,7 @@ const CompanyTerminationPage = () => {
                                             }}
                                         >
                                             Clear
-                                        </Button>
+                                        </AppButton>
                                     </Col>
                                 </Row>
                             </CardHeader>
@@ -659,10 +660,10 @@ const CompanyTerminationPage = () => {
                                         {uiPermissions.canCreate && (
                                             <>
                                                 <p className="text-muted mb-3">Get started by creating a termination request</p>
-                                                <Button variant="primary" onClick={handleCreateClick}>
+                                                <AppButton variant="primary" onClick={handleCreateClick}>
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Add Termination
-                                                </Button>
+                                                </AppButton>
                                             </>
                                         )}
                                     </div>
@@ -719,16 +720,16 @@ const CompanyTerminationPage = () => {
                                                         <td>{formatDate(termination.effective_date)}</td>
                                                         <td>
                                                             <div className="d-flex gap-1">
-                                                                <Button
+                                                                <AppButton
                                                                     variant="light"
                                                                     size="sm"
                                                                     title="View"
                                                                     onClick={() => handleViewClick(termination)}
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                                                </Button>
+                                                                </AppButton>
                                                                 {uiPermissions.canUpdate && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-primary"
                                                                         size="sm"
                                                                         title="Edit"
@@ -736,10 +737,10 @@ const CompanyTerminationPage = () => {
                                                                         disabled={['completed', 'cancelled', 'approved'].includes(termination.status)}
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
-                                                                    <Button
+                                                                    <AppButton
                                                                         variant="soft-danger"
                                                                         size="sm"
                                                                         title="Delete"
@@ -747,7 +748,7 @@ const CompanyTerminationPage = () => {
                                                                         disabled={['completed', 'approved'].includes(termination.status)}
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                                                                    </Button>
+                                                                    </AppButton>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -769,14 +770,14 @@ const CompanyTerminationPage = () => {
                                         <nav>
                                             <ul className="pagination justify-content-end mb-0">
                                                 <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage - 1)}
                                                         disabled={currentPage === 1}
                                                     >
                                                         Previous
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                                                     let pageNum = i + 1;
@@ -787,25 +788,25 @@ const CompanyTerminationPage = () => {
                                                     }
                                                     return (
                                                         <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                            <Button
+                                                            <AppButton
                                                                 className="page-link"
                                                                 variant="link"
                                                                 onClick={() => setCurrentPage(pageNum)}
                                                             >
                                                                 {pageNum}
-                                                            </Button>
+                                                            </AppButton>
                                                         </li>
                                                     );
                                                 })}
                                                 <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
+                                                    <AppButton
                                                         className="page-link"
                                                         variant="link"
                                                         onClick={() => setCurrentPage(currentPage + 1)}
                                                         disabled={currentPage === totalPages}
                                                     >
                                                         Next
-                                                    </Button>
+                                                    </AppButton>
                                                 </li>
                                             </ul>
                                         </nav>
@@ -1090,8 +1091,8 @@ const CompanyTerminationPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-                        <Button variant="primary" onClick={handleCreate} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowCreateModal(false)}>Cancel</AppButton>
+                        <AppButton variant="primary" onClick={handleCreate} disabled={submitLoading}>
                             {submitLoading ? (
                                 <>
                                     <div className="spinner-border spinner-border-sm me-2" role="status">
@@ -1105,7 +1106,7 @@ const CompanyTerminationPage = () => {
                                     Create Termination
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1197,8 +1198,8 @@ const CompanyTerminationPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>Cancel</Button>
-                        <Button variant="primary" onClick={handleEdit} disabled={submitLoading}>
+                        <AppButton variant="secondary" onClick={() => setShowEditModal(false)}>Cancel</AppButton>
+                        <AppButton variant="primary" onClick={handleEdit} disabled={submitLoading}>
                             {submitLoading ? (
                                 <>
                                     <div className="spinner-border spinner-border-sm me-2" role="status">
@@ -1212,7 +1213,7 @@ const CompanyTerminationPage = () => {
                                     Update Termination
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1315,9 +1316,9 @@ const CompanyTerminationPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>Close</Button>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>Close</AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1327,7 +1328,7 @@ const CompanyTerminationPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1372,14 +1373,14 @@ const CompanyTerminationPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button
+                        <AppButton
                             variant="secondary"
                             onClick={() => setShowDeleteModal(false)}
                             disabled={deleteLoading}
                         >
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={handleDelete}
                             disabled={deleteLoading}
@@ -1397,7 +1398,7 @@ const CompanyTerminationPage = () => {
                                     Delete Termination
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>

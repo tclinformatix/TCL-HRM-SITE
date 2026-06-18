@@ -2,10 +2,8 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import {
-    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner, Modal
-} from 'react-bootstrap';
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -660,14 +658,14 @@ const EncashmentSignatoryLayerPage = () => {
                             {/* Create Button */}
                             <Col lg={2} className="text-end">
                                 {uiPermissions.canCreate && (
-                                    <Button
+                                    <AppButton
                                         variant="primary"
                                         onClick={() => handleShowModal('create')}
                                         className="w-100"
                                     >
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Create Layer
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </Col>
                         </Row>
@@ -700,10 +698,10 @@ const EncashmentSignatoryLayerPage = () => {
                                         : 'Create your first encashment signatory layer to get started'}
                                 </p>
                                 {uiPermissions.canCreate && !searchTerm && !selectedCompany && (
-                                    <Button variant="primary" onClick={() => handleShowModal('create')} className="mt-2">
+                                    <AppButton variant="primary" onClick={() => handleShowModal('create')} className="mt-2">
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Create First Layer
-                                    </Button>
+                                    </AppButton>
                                 )}
                             </div>
                         ) : (
@@ -766,26 +764,26 @@ const EncashmentSignatoryLayerPage = () => {
                                                     </td>
                                                     <td>
                                                         <div className="d-flex gap-1 justify-content-end">
-                                                            <Button
+                                                            <AppButton
                                                                 variant="soft-info"
                                                                 size="sm"
                                                                 onClick={() => viewLayer(layer.id)}
                                                                 title="View Details"
                                                             >
                                                                 <IconifyIcon icon="solar:eye-broken" />
-                                                            </Button>
+                                                            </AppButton>
                                                             {uiPermissions.canUpdate && (
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-secondary"
                                                                     size="sm"
                                                                     onClick={() => handleShowModal('edit', layer)}
                                                                     title="Edit Layer"
                                                                 >
                                                                     <IconifyIcon icon="solar:pen-2-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                             {uiPermissions.canDelete && (
-                                                                <Button
+                                                                <AppButton
                                                                     variant="soft-danger"
                                                                     size="sm"
                                                                     onClick={() => {
@@ -796,7 +794,7 @@ const EncashmentSignatoryLayerPage = () => {
                                                                     className="text-danger"
                                                                 >
                                                                     <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                </Button>
+                                                                </AppButton>
                                                             )}
                                                         </div>
                                                     </td>
@@ -816,32 +814,32 @@ const EncashmentSignatoryLayerPage = () => {
                                                 {filteredLayers.length} entries
                                             </div>
                                             <div className="d-flex gap-1">
-                                                <Button
+                                                <AppButton
                                                     variant="light"
                                                     size="sm"
                                                     onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                                                     disabled={currentPage === 1}
                                                 >
                                                     <IconifyIcon icon="solar:alt-arrow-left-broken" />
-                                                </Button>
+                                                </AppButton>
                                                 {[...Array(totalPages)].map((_, idx) => (
-                                                    <Button
+                                                    <AppButton
                                                         key={idx}
                                                         variant={currentPage === idx + 1 ? 'primary' : 'light'}
                                                         size="sm"
                                                         onClick={() => setCurrentPage(idx + 1)}
                                                     >
                                                         {idx + 1}
-                                                    </Button>
+                                                    </AppButton>
                                                 ))}
-                                                <Button
+                                                <AppButton
                                                     variant="light"
                                                     size="sm"
                                                     onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                                                     disabled={currentPage === totalPages}
                                                 >
                                                     <IconifyIcon icon="solar:alt-arrow-right-broken" />
-                                                </Button>
+                                                </AppButton>
                                             </div>
                                         </div>
                                     </CardFooter>
@@ -943,10 +941,10 @@ const EncashmentSignatoryLayerPage = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={handleCloseModal}>
+                        <AppButton variant="secondary" onClick={handleCloseModal}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="primary"
                             onClick={modalMode === 'create' ? createLayer : updateLayer}
                             disabled={submitting}
@@ -962,7 +960,7 @@ const EncashmentSignatoryLayerPage = () => {
                                     {modalMode === 'create' ? 'Create Layer' : 'Update Layer'}
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
 
@@ -1046,11 +1044,11 @@ const EncashmentSignatoryLayerPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
+                        </AppButton>
                         {uiPermissions.canUpdate && (
-                            <Button
+                            <AppButton
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
@@ -1059,7 +1057,7 @@ const EncashmentSignatoryLayerPage = () => {
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Layer
-                            </Button>
+                            </AppButton>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1097,10 +1095,10 @@ const EncashmentSignatoryLayerPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
                             Cancel
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                             variant="danger"
                             onClick={deleteLayer}
                             disabled={submitting}
@@ -1116,7 +1114,7 @@ const EncashmentSignatoryLayerPage = () => {
                                     Delete Layer
                                 </>
                             )}
-                        </Button>
+                        </AppButton>
                     </Modal.Footer>
                 </Modal>
             </>
