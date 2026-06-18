@@ -588,16 +588,12 @@ const ItemRequisitionHistoryModal = ({
             .item-req-history-table td:nth-child(7),
             .item-req-history-table td:nth-child(8),
             .item-req-history-table td:nth-child(9),
-            .item-req-history-table td:nth-child(10),
-            .item-req-history-table td:nth-child(11),
             .item-req-history-table th:nth-child(1),
             .item-req-history-table th:nth-child(2),
             .item-req-history-table th:nth-child(6),
             .item-req-history-table th:nth-child(7),
             .item-req-history-table th:nth-child(8),
-            .item-req-history-table th:nth-child(9),
-            .item-req-history-table th:nth-child(10),
-            .item-req-history-table th:nth-child(11) {
+            .item-req-history-table th:nth-child(9) {
               white-space: nowrap !important;
             }
           `}</style>
