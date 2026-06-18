@@ -1,0 +1,277 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Card, CardBody, CardHeader, Col, Row, Form, Spinner } from 'react-bootstrap'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import PageAccessGuard from '@/components/PageAccessGuard'
+import PageTitle from '@/components/PageTitle'
+import LoadingComponent from '@/components/LoadingComponent'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import BackButton from '@/components/BackButton'
+import AppButton from '@/components/AppButton'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import { useModal } from '@/hooks/useModalView'
+import { uomApi } from '../utils/uomApi'
+import { showToast } from '@/utils/toast'
+
+const UomDetailsPage = () => {
+  const params = useParams()
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const uomId = params?.id
+
+  const recordHistory = useModal()
+
+  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
+    'unit-of-measurement': ['view', 'update', 'audit-view'],
+  })
+
+  const can = useMemo(
+    () => ({
+      view: hasPermission('unit-of-measurement', 'view'),
+      update: hasPermission('unit-of-measurement', 'update'),
+      auditView: hasPermission('unit-of-measurement', 'audit-view'),
+    }),
+    [hasPermission],
+  )
+
+  const [details, setDetails] = useState(null)
+  const [pageLoading, setPageLoading] = useState(true)
+  const [isEditing, setIsEditing] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+
+  // Edit form states
+  const [formData, setFormData] = useState({
+    name: '',
+    symbol: '',
+  })
+
+  const loadDetails = useCallback(async () => {
+    if (!uomId) return
+    setPageLoading(true)
+    try {
+      const data = await uomApi.getDetails(uomId)
+      setDetails(data)
+
+      // Initialize form data
+      setFormData({
+        name: data.name || '',
+        symbol: data.symbol || '',
+      })
+    } catch (err) {
+      showToast(err.message || 'Failed to load UOM details.', 'danger')
+    } finally {
+      setPageLoading(false)
+    }
+  }, [uomId])
+
+  useEffect(() => {
+    loadDetails()
+  }, [loadDetails])
+
+  const handleBack = () => {
+    const defaultCompany = details?.company || searchParams.get('company') || ''
+    router.push(`/inventory-management/unit-of-measurement?company=${defaultCompany}`)
+  }
+
+  const handleFormChange = (key, value) => {
+    setFormData((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const handleCancelEdit = () => {
+    if (details) {
+      setFormData({
+        name: details.name || '',
+        symbol: details.symbol || '',
+      })
+    }
+    setIsEditing(false)
+  }
+
+  const handleSubmitEdit = async (e) => {
+    e.preventDefault()
+    if (!formData.name.trim() || !formData.symbol.trim()) {
+      showToast('Name and Symbol are required.', 'warning')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const patchData = {
+        name: formData.name.trim(),
+        symbol: formData.symbol.trim(),
+      }
+
+      await uomApi.update(uomId, patchData)
+      showToast('UOM updated successfully.', 'success')
+      setIsEditing(false)
+      await loadDetails()
+    } catch (err) {
+      showToast(err.message || 'Failed to update UOM.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (permissionsLoading || pageLoading) {
+    return (
+      <LoadingComponent
+        subName="Inventory Management"
+        title="UOM Details"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      />
+    )
+  }
+
+  return (
+    <PageAccessGuard featureName="unit-of-measurement" requiredAction="view">
+      <PageTitle subName="Inventory Management" title={isEditing ? 'Edit UOM' : 'UOM Details'} />
+
+      <Row className="mb-3">
+        <Col xl={12}>
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div className="d-flex align-items-center gap-3 flex-nowrap">
+              <BackButton onClick={handleBack} className="" />
+              <div>
+                <h5 className="mb-0">{isEditing ? `Edit: ${details?.name}` : details?.name || 'UOM Details'}</h5>
+                <small className="text-muted font-monospace">{details?.symbol}</small>
+              </div>
+            </div>
+
+            <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
+              {!isEditing ? (
+                <>
+                  {can.update && (
+                    <AppButton
+                      variant="soft-warning"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap"
+                      onClick={() => setIsEditing(true)}>
+                      <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
+                      Edit UOM
+                    </AppButton>
+                  )}
+                  {can.auditView && (
+                    <AppButton
+                      variant="soft-secondary"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap"
+                      onClick={recordHistory.show}>
+                      <IconifyIcon icon="solar:history-broken" className="fs-16" />
+                      View History
+                    </AppButton>
+                  )}
+                </>
+              ) : (
+                <>
+                  <AppButton
+                    variant="primary"
+                    size="sm"
+                    className="d-inline-flex align-items-center text-nowrap gap-1"
+                    onClick={handleSubmitEdit}
+                    disabled={submitting}>
+                    {submitting ? (
+                      <Spinner animation="border" size="sm" />
+                    ) : (
+                      <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
+                    )}
+                    <span>Save Changes</span>
+                  </AppButton>
+                  <AppButton
+                    variant="light"
+                    size="sm"
+                    className="d-inline-flex align-items-center text-nowrap"
+                    onClick={handleCancelEdit}
+                    disabled={submitting}>
+                    Cancel
+                  </AppButton>
+                </>
+              )}
+            </div>
+          </div>
+        </Col>
+      </Row>
+
+      <Row className="g-3">
+        <Col xl={12}>
+          <Card className="h-100">
+            <CardHeader className="py-2 border-bottom">
+              <h6 className="mb-0">UOM Specifications</h6>
+            </CardHeader>
+            <CardBody className="p-3">
+              {!isEditing ? (
+                /* High-Density Overview/Metadata Grid */
+                <Row className="gy-3 gx-3">
+                  <Col xl={3} lg={4} sm={6}>
+                    <span className="text-muted fs-12 mb-1 d-block">UOM Name</span>
+                    <span className="text-dark fw-semibold fs-13">{details?.name || '—'}</span>
+                  </Col>
+
+                  <Col xl={3} lg={4} sm={6}>
+                    <span className="text-muted fs-12 mb-1 d-block">Symbol</span>
+                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.symbol || '—'}</span>
+                  </Col>
+
+                  <Col xl={3} lg={4} sm={6}>
+                    <span className="text-muted fs-12 mb-1 d-block">Company</span>
+                    <span className="text-dark fw-semibold fs-13">{details?.company_name || '—'}</span>
+                  </Col>
+
+                  <Col xl={3} lg={4} sm={6}>
+                    <span className="text-muted fs-12 mb-1 d-block">Conversions (As From) Count</span>
+                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.conversions_as_from_count ?? 0}</span>
+                  </Col>
+
+                  <Col xl={3} lg={4} sm={6}>
+                    <span className="text-muted fs-12 mb-1 d-block">Conversions (As To) Count</span>
+                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.conversions_as_to_count ?? 0}</span>
+                  </Col>
+                </Row>
+              ) : (
+                /* Editable Form Grid */
+                <Form onSubmit={handleSubmitEdit}>
+                  <Row className="g-3">
+                    <Col xl={4} lg={6} sm={12}>
+                      <Form.Group>
+                        <Form.Label className="text-muted fs-12 mb-1">
+                          UOM Name <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
+                      </Form.Group>
+                    </Col>
+
+                    <Col xl={4} lg={6} sm={12}>
+                      <Form.Group>
+                        <Form.Label className="text-muted fs-12 mb-1">
+                          Symbol <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control type="text" value={formData.symbol} onChange={(e) => handleFormChange('symbol', e.target.value)} required />
+                      </Form.Group>
+                    </Col>
+
+                    <Col xl={4} lg={6} sm={12}>
+                      <Form.Group>
+                        <Form.Label className="text-muted fs-12 mb-1">Company</Form.Label>
+                        <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
+                      </Form.Group>
+                    </Col>
+                  </Row>
+                </Form>
+              )}
+            </CardBody>
+          </Card>
+        </Col>
+      </Row>
+
+      <RecordHistoryModal
+        show={recordHistory.open}
+        onHide={recordHistory.hide}
+        fetchData={() => uomApi.getHistory(uomId)}
+        modelName={`UOM: ${details?.name || ''}`}
+      />
+    </PageAccessGuard>
+  )
+}
+
+export default UomDetailsPage

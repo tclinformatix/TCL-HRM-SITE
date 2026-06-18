@@ -889,6 +889,12 @@ export const MENU_ITEMS = [
         label: 'Item Sub Category',
         url: '/inventory-management/item-sub-category',
         parentKey: 'inventory-management',
+      },
+      {
+        key: 'unit-of-measurement',
+        label: 'Unit of Measurement',
+        url: '/inventory-management/unit-of-measurement',
+        parentKey: 'inventory-management',
       }
     ],
   },
