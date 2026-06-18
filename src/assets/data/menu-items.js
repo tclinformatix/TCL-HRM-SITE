@@ -874,6 +874,19 @@ export const MENU_ITEMS = [
     ],
   },
   {
+    key: 'inventory-management',
+    label: 'Inventory Management',
+    icon: 'ri:archive-line',
+    children: [
+      {
+        key: 'item-category',
+        label: 'Item Category',
+        url: '/inventory-management/item-category',
+        parentKey: 'inventory-management',
+      },
+    ],
+  },
+  {
     key: 'asset-management',
     label: 'Asset Management',
     icon: 'ri:archive-line',
