@@ -14,7 +14,6 @@ const CreateCategoryModal = ({
   valuationMethodOptions = [],
   accountOptions = [],
   submitting = false,
-  error = '',
   initialFilters = {},
 }) => {
   const [formData, setFormData] = useState({
@@ -72,8 +71,6 @@ const CreateCategoryModal = ({
       </Modal.Header>
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {error && <div className="alert alert-danger py-2 small">{error}</div>}
-
           <Row className="g-3">
             <Col md={6}>
               <Form.Group>

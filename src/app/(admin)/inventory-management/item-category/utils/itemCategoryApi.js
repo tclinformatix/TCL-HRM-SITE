@@ -58,7 +58,7 @@ export const itemCategoryApi = {
   },
 
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-category/create/`, {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-category/create-category/`, {
       method: 'POST',
       headers: getHeaders(),
       body: JSON.stringify(data),
@@ -82,7 +82,7 @@ export const itemCategoryApi = {
   },
 
   update: async (pk, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-category/${pk}/update/`, {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-category/${pk}/update-category/`, {
       method: 'PATCH',
       headers: getHeaders(),
       body: JSON.stringify(data),

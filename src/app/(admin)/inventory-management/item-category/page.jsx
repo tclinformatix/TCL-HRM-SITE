@@ -63,7 +63,6 @@ const ItemCategoryPage = () => {
 
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [submitting, setSubmitting] = useState(false)
-  const [modalError, setModalError] = useState('')
 
   const createModal = useModal()
   const deleteConfirmModal = useModal()
@@ -208,7 +207,6 @@ const ItemCategoryPage = () => {
   // Form Submission for Create Category
   const handleCreateCategory = async (data) => {
     setSubmitting(true)
-    setModalError('')
     try {
       await itemCategoryApi.create(data)
       showToast('Item Category created successfully.', 'success')
@@ -217,7 +215,7 @@ const ItemCategoryPage = () => {
       await loadOptions(company)
       fetchCategories(company, page, pageSize, activeFilters)
     } catch (err) {
-      setModalError(err.message || 'Failed to create item category.')
+      showToast(err.message || 'Failed to create item category.', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -227,7 +225,6 @@ const ItemCategoryPage = () => {
   const handleDeleteCategory = async () => {
     if (!selectedCategory?.id) return
     setSubmitting(true)
-    setModalError('')
     try {
       await itemCategoryApi.delete(selectedCategory.id)
       showToast('Item Category deleted successfully.', 'success')
@@ -236,7 +233,7 @@ const ItemCategoryPage = () => {
       await loadOptions(company)
       fetchCategories(company, page, pageSize, activeFilters)
     } catch (err) {
-      setModalError(err.message || 'Failed to delete item category.')
+      showToast(err.message || 'Failed to delete item category.', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -324,7 +321,6 @@ const ItemCategoryPage = () => {
         valuationMethodOptions={valuationOptions}
         accountOptions={accountOptionsList}
         submitting={submitting}
-        error={modalError}
         initialFilters={{
           parent_id: parentId,
           valuation_method: valuationMethod,
@@ -345,7 +341,6 @@ const ItemCategoryPage = () => {
         message="Are you sure you want to delete this item category?"
         itemName={selectedCategory?.name}
         submitting={submitting}
-        error={modalError}
       />
 
       <RecordHistoryModal

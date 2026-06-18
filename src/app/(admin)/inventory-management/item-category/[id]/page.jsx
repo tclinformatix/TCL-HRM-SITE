@@ -201,7 +201,7 @@ const ItemCategoryDetailsPage = () => {
                 <>
                   {can.update && (
                     <AppButton
-                      variant="soft-primary"
+                      variant="soft-warning"
                       size="sm"
                       className="d-inline-flex align-items-center text-nowrap"
                       onClick={() => setIsEditing(true)}>
@@ -223,7 +223,7 @@ const ItemCategoryDetailsPage = () => {
               ) : (
                 <>
                   <AppButton
-                    variant="soft-success"
+                    variant="primary"
                     size="sm"
                     className="d-inline-flex align-items-center text-nowrap"
                     onClick={handleSubmitEdit}
@@ -233,15 +233,14 @@ const ItemCategoryDetailsPage = () => {
                     ) : (
                       <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
                     )}
-                    Save
+                    Save Changes
                   </AppButton>
                   <AppButton
-                    variant="soft-danger"
+                    variant="light"
                     size="sm"
                     className="d-inline-flex align-items-center text-nowrap"
                     onClick={handleCancelEdit}
                     disabled={submitting}>
-                    <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
                     Cancel
                   </AppButton>
                 </>
