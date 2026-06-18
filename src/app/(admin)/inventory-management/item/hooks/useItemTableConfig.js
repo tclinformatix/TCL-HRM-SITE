@@ -1,0 +1,158 @@
+import { useMemo } from 'react'
+import { Badge, Form } from 'react-bootstrap'
+
+export const useItemTableConfig = ({
+  can,
+  onView,
+  onClone,
+  onDelete,
+  onHistory,
+  selectedIds = [],
+  onSelectRow = () => {},
+  isAllSelected = false,
+  onSelectAll = () => {},
+}) => {
+  const columns = useMemo(
+    () => [
+      {
+        key: 'checkbox',
+        label: <Form.Check type="checkbox" checked={isAllSelected} onChange={(e) => onSelectAll(e.target.checked)} className="mb-0" />,
+        width: 40,
+        render: (value, record) => (
+          <Form.Check
+            type="checkbox"
+            checked={selectedIds.includes(record.id)}
+            onChange={(e) => onSelectRow(record.id, e.target.checked)}
+            onClick={(e) => e.stopPropagation()} // Prevent row click
+            className="mb-0"
+          />
+        ),
+      },
+      {
+        key: 'sku',
+        label: 'SKU',
+        width: 120,
+        render: (value) => (
+          <div className="font-monospace fw-semibold text-dark fs-12" style={{ minWidth: '100px' }}>
+            {value || '—'}
+          </div>
+        ),
+      },
+      {
+        key: 'name',
+        label: 'Item Name',
+        underlineOnHover: true,
+        width: 250,
+        render: (value, record) => (
+          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '220px' }}>
+            <div className="fw-semibold text-dark fs-13">{value || '—'}</div>
+            {record.brand && <span className="text-muted fs-11 me-2">Brand: {record.brand}</span>}
+            {record.manufacturer && <span className="text-muted fs-11">Mfg: {record.manufacturer}</span>}
+          </div>
+        ),
+      },
+      {
+        key: 'category_name',
+        label: 'Category / Sub-category',
+        width: 220,
+        render: (value, record) => (
+          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+            <div className="fw-semibold text-dark fs-13">{value || '—'}</div>
+            <div className="text-muted fs-12">{record.sub_category_name || '—'}</div>
+          </div>
+        ),
+      },
+      {
+        key: 'base_uom_name',
+        label: 'Base UOM',
+        width: 120,
+        render: (value, record) => (
+          <div className="text-wrap fs-12 text-dark" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+            {value || '—'} {record.base_uom_symbol ? `(${record.base_uom_symbol})` : ''}
+          </div>
+        ),
+      },
+      {
+        key: 'flags',
+        label: 'Type Flags',
+        width: 200,
+        render: (value, record) => (
+          <div className="d-flex flex-wrap gap-1" style={{ minWidth: '150px' }}>
+            {record.is_stock_item && (
+              <Badge bg="soft-primary" className="text-primary font-monospace">
+                Stock
+              </Badge>
+            )}
+            {record.is_service && (
+              <Badge bg="soft-info" className="text-info font-monospace">
+                Service
+              </Badge>
+            )}
+            {record.is_producible && (
+              <Badge bg="soft-success" className="text-success font-monospace">
+                Producible
+              </Badge>
+            )}
+            {record.is_tool && (
+              <Badge bg="soft-warning" className="text-warning font-monospace">
+                Tool
+              </Badge>
+            )}
+            {!record.is_stock_item && !record.is_service && !record.is_producible && !record.is_tool && <span className="text-muted fs-12">—</span>}
+          </div>
+        ),
+      },
+      {
+        key: 'is_active',
+        label: 'Status',
+        width: 100,
+        align: 'center',
+        render: (value) => (
+          <Badge bg={value ? 'soft-success' : 'soft-danger'} className={value ? 'text-success' : 'text-danger'}>
+            {value ? 'Active' : 'Inactive'}
+          </Badge>
+        ),
+      },
+    ],
+    [selectedIds, isAllSelected, onSelectAll, onSelectRow],
+  )
+
+  const actions = useMemo(
+    () => [
+      {
+        key: 'view',
+        label: 'View / Edit Details',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        onClick: onView,
+      },
+      {
+        key: 'clone',
+        label: 'Clone Item',
+        icon: 'solar:copy-broken',
+        variant: 'soft-primary',
+        visible: () => can.create,
+        onClick: onClone,
+      },
+      {
+        key: 'delete',
+        label: 'Delete',
+        icon: 'solar:trash-bin-trash-broken',
+        variant: 'soft-danger',
+        visible: () => can.delete,
+        onClick: onDelete,
+      },
+      {
+        key: 'history',
+        label: 'View History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: () => can.auditView,
+        onClick: onHistory,
+      },
+    ],
+    [can.create, can.delete, can.auditView, onView, onClone, onDelete, onHistory],
+  )
+
+  return { columns, actions }
+}
