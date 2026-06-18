@@ -885,6 +885,12 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
       },
       {
+        key: 'uom-conversion',
+        label: 'UOM Conversion',
+        url: '/inventory-management/uom-conversion',
+        parentKey: 'inventory-management',
+      },
+      {
         key: 'item-category',
         label: 'Item Category',
         url: '/inventory-management/item-category',
