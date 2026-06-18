@@ -1,20 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { fmt, STATUS_COLORS } from '../utils/helper'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { showToast } from '@/utils/toast'
-
-const handleCopy = (e, text) => {
-  e.stopPropagation()
-  if (!text) return
-  navigator.clipboard.writeText(text)
-    .then(() => {
-      showToast('Copied to clipboard', 'success')
-    })
-    .catch(() => {
-      showToast('Failed to copy', 'danger')
-    })
-}
 
 export const useChequeTableConfig = ({
   uiPermissions,
@@ -51,25 +37,12 @@ export const useChequeTableConfig = ({
       {
         key: 'bank_account_number',
         label: 'Bank A/C',
+        copyable: true,
         render: (v, r) => {
           const bankDetails = [r.bank_name || 'N/A', r.branch_name || 'N/A'].filter(Boolean).join(' – ')
           return (
             <div className="d-flex flex-column justify-content-center">
-              {r.bank_account_number ? (
-                <div className="d-flex align-items-center justify-content-between gap-2 lh-sm w-100">
-                  <span className="text-dark fw-semibold">{r.bank_account_number}</span>
-                  <span
-                    role="button"
-                    className="text-muted cursor-pointer hover-text-primary d-inline-flex align-items-center justify-content-center p-1"
-                    onClick={(e) => handleCopy(e, r.bank_account_number)}
-                    title="Copy Account Number"
-                  >
-                    <IconifyIcon icon="solar:copy-broken" className="fs-14" />
-                  </span>
-                </div>
-              ) : (
-                <span className="text-muted">—</span>
-              )}
+              <span className="text-dark fw-semibold">{v || '—'}</span>
               <span className="text-secondary fs-12 mt-0.5">{r.account_name || 'N/A'}</span>
               <span className="text-muted fs-11 mt-0.5">{bankDetails}</span>
             </div>
