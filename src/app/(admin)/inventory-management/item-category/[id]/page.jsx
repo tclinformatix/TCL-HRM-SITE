@@ -323,13 +323,6 @@ const ItemCategoryDetailsPage = () => {
                   <Row className="g-3">
                     <Col xl={3} lg={4} sm={6}>
                       <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Category Code</Form.Label>
-                        <Form.Control type="text" value={details?.code || ''} disabled className="bg-light font-monospace" />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
                         <Form.Label className="text-muted fs-12 mb-1">
                           Category Name <span className="text-danger">*</span>
                         </Form.Label>

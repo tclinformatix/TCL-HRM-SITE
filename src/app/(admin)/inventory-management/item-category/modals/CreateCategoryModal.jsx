@@ -17,7 +17,6 @@ const CreateCategoryModal = ({
   initialFilters = {},
 }) => {
   const [formData, setFormData] = useState({
-    code: '',
     name: '',
     parent: '',
     valuation_method: 'WEIGHTED_AVG',
@@ -31,7 +30,6 @@ const CreateCategoryModal = ({
   useEffect(() => {
     if (show) {
       setFormData({
-        code: '',
         name: '',
         parent: initialFilters?.parent_id || '',
         valuation_method: initialFilters?.valuation_method || 'WEIGHTED_AVG',
@@ -51,7 +49,6 @@ const CreateCategoryModal = ({
   const handleSubmit = (e) => {
     e.preventDefault()
     onSubmit({
-      code: formData.code.trim(),
       company: company,
       name: formData.name.trim(),
       parent: formData.parent ? formData.parent : null,
@@ -72,22 +69,7 @@ const CreateCategoryModal = ({
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
           <Row className="g-3">
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>
-                  Code <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.code}
-                  onChange={(e) => handleChange('code', e.target.value)}
-                  placeholder="e.g. ELEC"
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
+            <Col md={12}>
               <Form.Group>
                 <Form.Label>
                   Name <span className="text-danger">*</span>
@@ -187,7 +169,7 @@ const CreateCategoryModal = ({
           <AppButton variant="light" onClick={onHide} disabled={submitting}>
             Cancel
           </AppButton>
-          <AppButton variant="primary" type="submit" disabled={submitting || !formData.code || !formData.name}>
+          <AppButton variant="primary" type="submit" disabled={submitting || !formData.name}>
             {submitting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
             Create Category
           </AppButton>
