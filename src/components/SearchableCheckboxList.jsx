@@ -85,7 +85,7 @@ const SearchableCheckboxList = ({
       <div
         key={item.id}
         onClick={() => !disabled && onToggle(item.id)}
-        className={`d-flex align-items-center justify-content-between p-2 rounded mb-1 list-item-interactive ${
+        className={`d-flex align-items-center justify-content-between p-2 rounded list-item-interactive ${
           isSelected ? 'item-selected' : ''
         }`}
         style={{
@@ -213,9 +213,11 @@ const SearchableCheckboxList = ({
                   Selected ({selectedIds.length})
                 </span>
               </div>
-              {selectedList.map((item) => renderItem(item, true))}
+              <div className="d-flex flex-wrap gap-2 mb-3">
+                {selectedList.map((item) => renderItem(item, true))}
+              </div>
 
-              <div className="group-header d-flex align-items-center justify-content-between mt-3">
+              <div className="group-header d-flex align-items-center justify-content-between">
                 <span className="group-title">
                   <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary fs-14 me-2" />
                   Available Options
@@ -224,10 +226,14 @@ const SearchableCheckboxList = ({
                   {unselectedList.length}
                 </span>
               </div>
-              {unselectedList.map((item) => renderItem(item, false))}
+              <div className="d-flex flex-wrap gap-2">
+                {unselectedList.map((item) => renderItem(item, false))}
+              </div>
             </>
           ) : (
-            filteredItems.map((item) => renderItem(item, selectedIds.includes(String(item.id))))
+            <div className="d-flex flex-wrap gap-2">
+              {filteredItems.map((item) => renderItem(item, selectedIds.includes(String(item.id))))}
+            </div>
           )
         ) : (
           <div className="text-muted text-center py-5 d-flex flex-column align-items-center justify-content-center">
@@ -372,21 +378,26 @@ const SearchableCheckboxList = ({
           justify-content: space-between;
           padding: 8px 12px;
           border-radius: 6px;
-          margin-bottom: 4px;
           background-color: transparent;
+          border: 1px solid #e2e8f0;
           border-left: 3px solid transparent;
           transition: all 0.15s ease-in-out;
+          flex: 1 1 240px;
+          min-width: 200px;
         }
         .list-item-interactive:hover {
           background-color: #f8fafc;
+          border-color: #cbd5e1;
         }
         .list-item-interactive.item-selected {
           background-color: rgba(var(--bs-primary-rgb), 0.04);
+          border-color: rgba(var(--bs-primary-rgb), 0.15);
           border-left-color: var(--bs-primary);
           padding-left: 9px;
         }
         .list-item-interactive.item-selected:hover {
           background-color: rgba(var(--bs-primary-rgb), 0.08);
+          border-color: rgba(var(--bs-primary-rgb), 0.25);
         }
 
         .checkbox-outline-custom {
