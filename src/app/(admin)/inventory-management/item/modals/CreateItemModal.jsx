@@ -10,6 +10,8 @@ const CreateItemModal = ({
   onHide,
   onSubmit,
   company,
+  categoryOptions = [],
+  rawSubCategories = [],
   subCategoryOptions = [],
   uomOptions = [],
   valuationMethodOptions = [],
@@ -21,6 +23,7 @@ const CreateItemModal = ({
   const [formData, setFormData] = useState({
     sku: '',
     name: '',
+    category: '',
     sub_category: '',
     base_uom: '',
     purchase_uom: '',
@@ -51,11 +54,23 @@ const CreateItemModal = ({
     valuation_method_override: '',
   })
 
+  const filteredSubCategories = React.useMemo(() => {
+    let list = rawSubCategories || []
+    if (formData.category) {
+      list = list.filter((sub) => String(sub.category) === String(formData.category) || String(sub.category_id) === String(formData.category))
+    }
+    return list.map((item) => ({
+      value: String(item.id),
+      label: item.name,
+    }))
+  }, [rawSubCategories, formData.category])
+
   useEffect(() => {
     if (show) {
       setFormData({
         sku: '',
         name: '',
+        category: initialFilters?.category_id || '',
         sub_category: initialFilters?.sub_category_id || '',
         base_uom: '',
         purchase_uom: '',
@@ -174,9 +189,24 @@ const CreateItemModal = ({
 
             <Col md={4}>
               <UniversalSearchableDropdown
+                label="Category"
+                options={categoryOptions}
+                value={formData.category}
+                onChange={(e) => {
+                  const catId = e.target.value
+                  handleChange('category', catId)
+                  handleChange('sub_category', '')
+                }}
+                placeholder="Select category..."
+                showIcon={false}
+              />
+            </Col>
+
+            <Col md={4}>
+              <UniversalSearchableDropdown
                 label="Sub Category"
                 required
-                options={subCategoryOptions}
+                options={filteredSubCategories}
                 value={formData.sub_category}
                 onChange={(e) => {
                   handleChange('sub_category', e.target.value)

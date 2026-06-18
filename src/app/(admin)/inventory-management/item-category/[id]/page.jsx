@@ -1,9 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Spinner } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Form, Spinner, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
+import ItemSubCategoryTableSection from '../../item-sub-category/components/ItemSubCategoryTableSection'
+import ItemTableSection from '../../item/components/ItemTableSection'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
@@ -42,6 +44,21 @@ const ItemCategoryDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+
+  // Related data states
+  const [subcategories, setSubcategories] = useState([])
+  const [subcategoriesLoading, setSubcategoriesLoading] = useState(false)
+  const [items, setItems] = useState([])
+  const [itemsLoading, setItemsLoading] = useState(false)
+
+  // Search & pagination states
+  const [subSearchText, setSubSearchText] = useState('')
+  const [subPage, setSubPage] = useState(1)
+  const [subPageSize, setSubPageSize] = useState(10)
+
+  const [itemSearchText, setItemSearchText] = useState('')
+  const [itemPage, setItemPage] = useState(1)
+  const [itemPageSize, setItemPageSize] = useState(10)
 
   // Options states
   const [parentCategoryOptions, setParentCategoryOptions] = useState([])
@@ -106,9 +123,33 @@ const ItemCategoryDetailsPage = () => {
     }
   }, [categoryId, searchParams])
 
+  const loadRelatedData = useCallback(async () => {
+    if (!categoryId) return
+    setSubcategoriesLoading(true)
+    setItemsLoading(true)
+    try {
+      const subcats = await itemCategoryApi.getSubCategories(categoryId)
+      setSubcategories(Array.isArray(subcats) ? subcats : subcats?.results || [])
+    } catch (err) {
+      showToast(err.message || 'Failed to load subcategories.', 'danger')
+    } finally {
+      setSubcategoriesLoading(false)
+    }
+
+    try {
+      const itemsList = await itemCategoryApi.getItems(categoryId)
+      setItems(Array.isArray(itemsList) ? itemsList : itemsList?.results || [])
+    } catch (err) {
+      showToast(err.message || 'Failed to load items.', 'danger')
+    } finally {
+      setItemsLoading(false)
+    }
+  }, [categoryId])
+
   useEffect(() => {
     loadDetails()
-  }, [loadDetails])
+    loadRelatedData()
+  }, [loadDetails, loadRelatedData])
 
   const handleBack = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
@@ -170,6 +211,193 @@ const ItemCategoryDetailsPage = () => {
   const parentOptions = useOpt(parentCategoryOptions, 'id', 'name')
   const valuationOptions = useOpt(valuationMethodOptions, 'value', 'label')
   const accountOptionsList = useOpt(accountOptions, 'id', (acc) => `${acc.name} (${acc.code})`)
+
+  const filteredSubcategories = useMemo(() => {
+    return subcategories.filter((sub) =>
+      !subSearchText || sub.name?.toLowerCase().includes(subSearchText.toLowerCase())
+    )
+  }, [subcategories, subSearchText])
+
+  const subPagination = useMemo(() => ({
+    currentPage: subPage,
+    totalPage: Math.ceil(filteredSubcategories.length / subPageSize) || 1,
+    totalRecords: filteredSubcategories.length,
+  }), [filteredSubcategories.length, subPage, subPageSize])
+
+  const paginatedSubcategories = useMemo(() => {
+    const start = (subPage - 1) * subPageSize
+    return filteredSubcategories.slice(start, start + subPageSize)
+  }, [filteredSubcategories, subPage, subPageSize])
+
+  const filteredItems = useMemo(() => {
+    return items.filter((item) =>
+      !itemSearchText ||
+      item.name?.toLowerCase().includes(itemSearchText.toLowerCase()) ||
+      item.sku?.toLowerCase().includes(itemSearchText.toLowerCase())
+    )
+  }, [items, itemSearchText])
+
+  const itemPagination = useMemo(() => ({
+    currentPage: itemPage,
+    totalPage: Math.ceil(filteredItems.length / itemPageSize) || 1,
+    totalRecords: filteredItems.length,
+  }), [filteredItems.length, itemPage, itemPageSize])
+
+  const paginatedItems = useMemo(() => {
+    const start = (itemPage - 1) * itemPageSize
+    return filteredItems.slice(start, start + itemPageSize)
+  }, [filteredItems, itemPage, itemPageSize])
+
+  // Redirect to Create Subcategory
+  const handleCreateSubCategoryRedirect = () => {
+    const defaultCompany = details?.company || searchParams.get('company') || ''
+    router.push(`/inventory-management/item-sub-category?company=${defaultCompany}&category_id=${categoryId}&create=true`)
+  }
+
+  // Redirect to Create Item
+  const handleCreateItemRedirect = () => {
+    const defaultCompany = details?.company || searchParams.get('company') || ''
+    router.push(`/inventory-management/item?company=${defaultCompany}&category_id=${categoryId}&create=true`)
+  }
+
+  const subCategoryColumns = useMemo(
+    () => [
+      {
+        key: 'name',
+        label: 'Subcategory Name',
+        underlineOnHover: true,
+        width: 180,
+        render: (value) => (
+          <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+            {value || '—'}
+          </div>
+        ),
+      },
+      {
+        key: 'company_name',
+        label: 'Company',
+        width: 200,
+        render: (value) => (
+          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+            {value || '—'}
+          </div>
+        ),
+      },
+    ],
+    [],
+  )
+
+  const subCategoryActions = useMemo(
+    () => [
+      {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        onClick: (row) => {
+          const defaultCompany = details?.company || searchParams.get('company') || ''
+          router.push(`/inventory-management/item-sub-category/${row.id}?company=${defaultCompany}`)
+        },
+      },
+    ],
+    [router, details, searchParams],
+  )
+
+  const itemColumns = useMemo(
+    () => [
+      {
+        key: 'sku',
+        label: 'SKU',
+        width: 120,
+        render: (value) => (
+          <div className="font-monospace fw-semibold text-dark fs-12" style={{ minWidth: '100px' }}>
+            {value || '—'}
+          </div>
+        ),
+      },
+      {
+        key: 'name',
+        label: 'Item Name',
+        underlineOnHover: true,
+        width: 250,
+        render: (value, record) => (
+          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+            <div className="fw-semibold text-dark fs-13">{value || '—'}</div>
+            {record.brand && <span className="text-muted fs-11 me-2">Brand: {record.brand}</span>}
+            {record.manufacturer && <span className="text-muted fs-11">Mfg: {record.manufacturer}</span>}
+          </div>
+        ),
+      },
+      {
+        key: 'base_uom_name',
+        label: 'Base UOM',
+        width: 120,
+        render: (value, record) => (
+          <div className="text-wrap fs-12 text-dark" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+            {value || '—'} {record.base_uom_symbol ? `(${record.base_uom_symbol})` : ''}
+          </div>
+        ),
+      },
+      {
+        key: 'flags',
+        label: 'Type Flags',
+        width: 200,
+        render: (value, record) => (
+          <div className="d-flex flex-wrap gap-1" style={{ minWidth: '150px' }}>
+            {record.is_stock_item && (
+              <Badge bg="soft-primary" className="text-primary font-monospace">
+                Stock
+              </Badge>
+            )}
+            {record.is_service && (
+              <Badge bg="soft-info" className="text-info font-monospace">
+                Service
+              </Badge>
+            )}
+            {record.is_producible && (
+              <Badge bg="soft-success" className="text-success font-monospace">
+                Producible
+              </Badge>
+            )}
+            {record.is_tool && (
+              <Badge bg="soft-warning" className="text-warning font-monospace">
+                Tool
+              </Badge>
+            )}
+            {!record.is_stock_item && !record.is_service && !record.is_producible && !record.is_tool && <span className="text-muted fs-12">—</span>}
+          </div>
+        ),
+      },
+      {
+        key: 'is_active',
+        label: 'Status',
+        width: 100,
+        align: 'center',
+        render: (value) => (
+          <Badge bg={value ? 'soft-success' : 'soft-danger'} className={value ? 'text-success' : 'text-danger'}>
+            {value ? 'Active' : 'Inactive'}
+          </Badge>
+        ),
+      },
+    ],
+    [],
+  )
+
+  const itemActions = useMemo(
+    () => [
+      {
+        key: 'view',
+        label: 'View Details',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        onClick: (row) => {
+          const defaultCompany = details?.company || searchParams.get('company') || ''
+          router.push(`/inventory-management/item/${row.id}?company=${defaultCompany}`)
+        },
+      },
+    ],
+    [router, details, searchParams],
+  )
 
   if (permissionsLoading || pageLoading) {
     return (
@@ -422,6 +650,86 @@ const ItemCategoryDetailsPage = () => {
           </Card>
         </Col>
       </Row>
+
+      {!isEditing && (
+        <Row className="mt-3 g-3">
+          <Col xs={12}>
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <div className="d-flex align-items-center gap-2">
+                <h6 className="mb-0 fs-14 text-dark fw-bold">Subcategories</h6>
+                <span className="badge bg-light text-dark border-light-subtle rounded-pill font-monospace">
+                  {subcategories.length}
+                </span>
+              </div>
+              {can.update && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  className="d-inline-flex align-items-center gap-1"
+                  onClick={handleCreateSubCategoryRedirect}>
+                  <IconifyIcon icon="solar:add-circle-broken" className="fs-14" />
+                  <span>Create Subcategory</span>
+                </AppButton>
+              )}
+            </div>
+            <ItemSubCategoryTableSection
+              data={paginatedSubcategories}
+              columns={subCategoryColumns}
+              actions={subCategoryActions}
+              pagination={subPagination}
+              tableLoading={subcategoriesLoading}
+              searchText={subSearchText}
+              onSearchChange={setSubSearchText}
+              pageSize={subPageSize}
+              onPageSizeChange={(size) => {
+                setSubPageSize(size)
+                setSubPage(1)
+              }}
+              onPageChange={setSubPage}
+              company={details?.company || searchParams.get('company') || '1'}
+              onRowClick={(row) => router.push(`/inventory-management/item-sub-category/${row.id}?company=${details?.company || searchParams.get('company') || ''}`)}
+            />
+          </Col>
+
+          <Col xs={12} className="mt-4">
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <div className="d-flex align-items-center gap-2">
+                <h6 className="mb-0 fs-14 text-dark fw-bold">Items</h6>
+                <span className="badge bg-light text-dark border-light-subtle rounded-pill font-monospace">
+                  {items.length}
+                </span>
+              </div>
+              {can.update && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  className="d-inline-flex align-items-center gap-1"
+                  onClick={handleCreateItemRedirect}>
+                  <IconifyIcon icon="solar:add-circle-broken" className="fs-14" />
+                  <span>Create Item</span>
+                </AppButton>
+              )}
+            </div>
+            <ItemTableSection
+              data={paginatedItems}
+              columns={itemColumns}
+              actions={itemActions}
+              pagination={itemPagination}
+              tableLoading={itemsLoading}
+              searchText={itemSearchText}
+              onSearchChange={setItemSearchText}
+              pageSize={itemPageSize}
+              onPageSizeChange={(size) => {
+                setItemPageSize(size)
+                setItemPage(1)
+              }}
+              onPageChange={setItemPage}
+              company={details?.company || searchParams.get('company') || '1'}
+              onRowClick={(row) => router.push(`/inventory-management/item/${row.id}?company=${details?.company || searchParams.get('company') || ''}`)}
+            />
+          </Col>
+        </Row>
+      )}
 
       <RecordHistoryModal
         show={recordHistory.open}

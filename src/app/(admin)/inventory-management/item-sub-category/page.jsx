@@ -158,6 +158,14 @@ const ItemSubCategoryPage = () => {
     return () => clearTimeout(timeout)
   }, [searchText, patchUrl, searchParams])
 
+  // Auto-open create modal if create=true is in URL
+  useEffect(() => {
+    if (!initLoading && searchParams.get('create') === 'true') {
+      createModal.show()
+      patchUrl({}, ['create'])
+    }
+  }, [initLoading, searchParams, createModal, patchUrl])
+
   const handleCompanyChange = useCallback(
     async (id) => {
       setCompany(id)

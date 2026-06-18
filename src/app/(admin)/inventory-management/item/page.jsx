@@ -211,6 +211,14 @@ const ItemsPage = () => {
     return () => clearTimeout(timeout)
   }, [searchText, patchUrl, searchParams])
 
+  // Auto-open create modal if create=true is in URL
+  useEffect(() => {
+    if (!initLoading && searchParams.get('create') === 'true') {
+      createModal.show()
+      patchUrl({}, ['create'])
+    }
+  }, [initLoading, searchParams, createModal, patchUrl])
+
   const handleCompanyChange = useCallback(
     async (id) => {
       setCompany(id)
@@ -471,6 +479,8 @@ const ItemsPage = () => {
         onHide={createModal.hide}
         onSubmit={handleCreateItem}
         company={company}
+        categoryOptions={categoryOptions}
+        rawSubCategories={subCategoryOptionsList}
         subCategoryOptions={subCategoryOptions}
         uomOptions={uomOptions}
         valuationMethodOptions={valuationMethodOptionsList}
@@ -478,6 +488,7 @@ const ItemsPage = () => {
         taxCodeOptions={taxCodeOptions}
         submitting={submitting}
         initialFilters={{
+          category_id: categoryId,
           sub_category_id: subCategoryId,
           is_stock_item: isStockItem,
           is_service: isService,
