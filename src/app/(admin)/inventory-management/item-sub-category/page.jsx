@@ -194,10 +194,14 @@ const ItemSubCategoryPage = () => {
   const handleCreateSubcategory = async (data) => {
     setSubmitting(true)
     try {
-      await itemSubcategoryApi.create(data)
+      const res = await itemSubcategoryApi.create(data)
       showToast('Item Subcategory created successfully.', 'success')
       createModal.hide()
-      fetchSubcategories(company, page, pageSize, activeFilters)
+      if (res && res.id) {
+        router.push(`/inventory-management/item-sub-category/${res.id}?company=${company}`)
+      } else {
+        fetchSubcategories(company, page, pageSize, activeFilters)
+      }
     } catch (err) {
       showToast(err.message || 'Failed to create item subcategory.', 'danger')
     } finally {

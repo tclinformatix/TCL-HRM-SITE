@@ -198,10 +198,14 @@ const WarehousePage = () => {
   const handleCreateWarehouse = async (data) => {
     setSubmitting(true)
     try {
-      await warehouseApi.create(data)
+      const res = await warehouseApi.create(data)
       showToast('Warehouse created successfully.', 'success')
       createModal.hide()
-      fetchWarehouses(company, page, pageSize, activeFilters)
+      if (res && res.id) {
+        router.push(`/inventory-management/warehouse-management/${res.id}?company=${company}`)
+      } else {
+        fetchWarehouses(company, page, pageSize, activeFilters)
+      }
     } catch (err) {
       showToast(err.message || 'Failed to create warehouse.', 'danger')
     } finally {

@@ -284,10 +284,14 @@ const ItemsPage = () => {
   const handleCreateItem = async (data) => {
     setSubmitting(true)
     try {
-      await itemApi.create(data)
+      const res = await itemApi.create(data)
       showToast('Item created successfully.', 'success')
       createModal.hide()
-      fetchItems(company, page, pageSize, activeFilters)
+      if (res && res.id) {
+        router.push(`/inventory-management/item/${res.id}?company=${company}`)
+      } else {
+        fetchItems(company, page, pageSize, activeFilters)
+      }
     } catch (err) {
       showToast(err.message || 'Failed to create item.', 'danger')
     } finally {

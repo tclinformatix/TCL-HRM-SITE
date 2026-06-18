@@ -160,10 +160,14 @@ const UomPage = () => {
   const handleCreateUom = async (data) => {
     setSubmitting(true)
     try {
-      await uomApi.create(data)
+      const res = await uomApi.create(data)
       showToast('UOM created successfully.', 'success')
       createModal.hide()
-      fetchUoms(company, page, pageSize, activeFilters)
+      if (res && res.id) {
+        router.push(`/inventory-management/unit-of-measurement/${res.id}?company=${company}`)
+      } else {
+        fetchUoms(company, page, pageSize, activeFilters)
+      }
     } catch (err) {
       showToast(err.message || 'Failed to create UOM.', 'danger')
     } finally {

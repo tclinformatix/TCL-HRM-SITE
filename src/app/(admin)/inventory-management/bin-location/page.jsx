@@ -188,10 +188,14 @@ const BinLocationPage = () => {
   const handleCreateBin = async (data) => {
     setSubmitting(true)
     try {
-      await binLocationApi.create(data)
+      const res = await binLocationApi.create(data)
       showToast('Bin Location created successfully.', 'success')
       createModal.hide()
-      fetchBinLocations(company, page, pageSize, activeFilters)
+      if (res && res.id) {
+        router.push(`/inventory-management/bin-location/${res.id}?company=${company}`)
+      } else {
+        fetchBinLocations(company, page, pageSize, activeFilters)
+      }
     } catch (err) {
       showToast(err.message || 'Failed to create bin location.', 'danger')
     } finally {

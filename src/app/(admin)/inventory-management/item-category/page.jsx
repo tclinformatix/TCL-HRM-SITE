@@ -208,12 +208,16 @@ const ItemCategoryPage = () => {
   const handleCreateCategory = async (data) => {
     setSubmitting(true)
     try {
-      await itemCategoryApi.create(data)
+      const res = await itemCategoryApi.create(data)
       showToast('Item Category created successfully.', 'success')
       createModal.hide()
-      // Refresh options to include the new category in parents list, and refresh list
-      await loadOptions(company)
-      fetchCategories(company, page, pageSize, activeFilters)
+      if (res && res.id) {
+        router.push(`/inventory-management/item-category/${res.id}?company=${company}`)
+      } else {
+        // Refresh options to include the new category in parents list, and refresh list
+        await loadOptions(company)
+        fetchCategories(company, page, pageSize, activeFilters)
+      }
     } catch (err) {
       showToast(err.message || 'Failed to create item category.', 'danger')
     } finally {
@@ -256,7 +260,6 @@ const ItemCategoryPage = () => {
     },
     onDelete: (row) => {
       setSelectedCategory(row)
-      setModalError('')
       deleteConfirmModal.show()
     },
   })

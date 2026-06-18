@@ -879,6 +879,12 @@ export const MENU_ITEMS = [
     icon: 'ri:archive-line',
     children: [
       {
+        key: 'unit-of-measurement',
+        label: 'Unit of Measurement',
+        url: '/inventory-management/unit-of-measurement',
+        parentKey: 'inventory-management',
+      },
+      {
         key: 'item-category',
         label: 'Item Category',
         url: '/inventory-management/item-category',
@@ -888,12 +894,6 @@ export const MENU_ITEMS = [
         key: 'item-sub-category',
         label: 'Item Sub Category',
         url: '/inventory-management/item-sub-category',
-        parentKey: 'inventory-management',
-      },
-      {
-        key: 'unit-of-measurement',
-        label: 'Unit of Measurement',
-        url: '/inventory-management/unit-of-measurement',
         parentKey: 'inventory-management',
       },
       {
