@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Badge, Card, CardBody, Form, InputGroup, Spinner, Dropdown } from 'react-bootstrap'
+import { Badge, Card, CardBody, Form, InputGroup, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import RichActionDropdown from '@/components/RichActionDropdown'
 import { fmt } from '../../../requisition-list/utils/helper'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -239,58 +240,28 @@ const LineItemsSection = ({
 
             {selectionMode === null ? (
               <>
-                {(canShowAddToSummary || canShowRaiseForPo) && (
-                  <Dropdown>
-                    <Dropdown.Toggle variant="outline-primary" size="sm" id="requisition-actions-dropdown" className="arrow-none">
-                      <IconifyIcon icon="solar:settings-broken" className="" />
-                      Actions
-                    </Dropdown.Toggle>
-                    <Dropdown.Menu className="border-0 shadow-lg p-2" align="end" style={{ minWidth: '320px' }}>
-                      {canShowAddToSummary && (
-                        <Dropdown.Item 
-                          onClick={() => setSelectionMode('summary')}
-                          className="d-flex align-items-start rounded-2 py-2 px-3 mb-1"
-                        >
-                          <div className="d-flex align-items-center justify-content-center bg-primary-subtle rounded-circle me-3 mt-0.5" style={{ width: '32px', height: '32px', flexShrink: 0 }}>
-                            <IconifyIcon icon="solar:add-circle-broken" className="text-primary fs-18" />
-                          </div>
-                          <div className="d-flex flex-column text-start">
-                            <span className="fw-semibold text-dark fs-14">Add to Summary</span>
-                            <small className="text-muted fs-11 mt-0.5">Send selected items to the daily summary log</small>
-                          </div>
-                        </Dropdown.Item>
-                      )}
-                      {canShowRaiseForPo && isPoDisabled ? (
-                        <div 
-                          title={poDisabledReason} 
-                          className="d-flex align-items-start rounded-2 py-2 px-3 w-100 mb-1"
-                          style={{ cursor: 'not-allowed', userSelect: 'none', opacity: 0.55 }}
-                        >
-                          <div className="d-flex align-items-center justify-content-center bg-secondary-subtle rounded-circle me-3 mt-0.5" style={{ width: '32px', height: '32px', flexShrink: 0 }}>
-                            <IconifyIcon icon="solar:cart-large-bold-duotone" className="text-secondary fs-18" />
-                          </div>
-                          <div className="d-flex flex-column text-start">
-                            <span className="fw-semibold text-muted fs-14">Raise for PO</span>
-                            <small className="text-muted fs-11 mt-0.5">Convert selected items into a PO request</small>
-                          </div>
-                        </div>
-                      ) : canShowRaiseForPo ? (
-                        <Dropdown.Item 
-                          onClick={() => setSelectionMode('po')}
-                          className="d-flex align-items-start rounded-2 py-2 px-3"
-                        >
-                          <div className="d-flex align-items-center justify-content-center bg-success-subtle rounded-circle me-3 mt-0.5" style={{ width: '32px', height: '32px', flexShrink: 0 }}>
-                            <IconifyIcon icon="solar:cart-large-bold-duotone" className="text-success fs-18" />
-                          </div>
-                          <div className="d-flex flex-column text-start">
-                            <span className="fw-semibold text-dark fs-14">Raise for PO</span>
-                            <small className="text-muted fs-11 mt-0.5">Convert selected items into a PO request</small>
-                          </div>
-                        </Dropdown.Item>
-                      ) : null}
-                    </Dropdown.Menu>
-                  </Dropdown>
-                )}
+                <RichActionDropdown
+                  items={[
+                    {
+                      label: 'Add to Summary',
+                      subtitle: 'Send selected items to the daily summary log',
+                      icon: 'solar:add-circle-broken',
+                      iconVariant: 'primary',
+                      onClick: () => setSelectionMode('summary'),
+                      visible: canShowAddToSummary,
+                    },
+                    {
+                      label: 'Raise for PO',
+                      subtitle: 'Convert selected items into a PO request',
+                      icon: 'solar:cart-large-bold-duotone',
+                      iconVariant: 'success',
+                      onClick: () => setSelectionMode('po'),
+                      visible: canShowRaiseForPo,
+                      disabled: isPoDisabled,
+                      disabledReason: poDisabledReason,
+                    },
+                  ]}
+                />
 
                 {canEdit && (
                   <AppButton variant="primary" size="sm" onClick={onAddItem} style={{ whiteSpace: 'nowrap' }}>

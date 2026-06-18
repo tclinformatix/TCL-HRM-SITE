@@ -1,8 +1,9 @@
-import { Badge, Card, CardBody, Col, Row, Dropdown, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import BackButton from '@/components/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import RichActionDropdown from '@/components/RichActionDropdown'
 import {
   STATUS_COLORS,
   PRIORITY_COLORS,
@@ -91,45 +92,30 @@ const RequisitionInfoHeader = ({
           </div>
 
           <div className="d-flex gap-2 flex-wrap">
-            {(canExportPdf || canExportExcel) && (
-              <Dropdown>
-                <Dropdown.Toggle
-                  variant="secondary"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap arrow-none"
-                  disabled={exportingPdf || exportingExcel}
-                >
-                  {exportingPdf || exportingExcel ? (
-                    <Spinner animation="border" size="sm" className="me-1" />
-                  ) : (
-                    <IconifyIcon icon="solar:file-download-broken" className="me-1" />
-                  )}
-                  Export
-                </Dropdown.Toggle>
-                <Dropdown.Menu className="border shadow-sm p-1" style={{ minWidth: '160px' }}>
-                  {canExportPdf && (
-                    <Dropdown.Item 
-                      onClick={onExportPdf} 
-                      disabled={exportingPdf || exportingExcel}
-                      className="d-flex align-items-center rounded-2 py-1.5 px-3 mb-1"
-                    >
-                      <IconifyIcon icon="solar:file-text-broken" className="text-danger fs-18 me-2" />
-                      <span className="fw-medium text-dark fs-14">PDF Export</span>
-                    </Dropdown.Item>
-                  )}
-                  {canExportExcel && (
-                    <Dropdown.Item 
-                      onClick={onExportExcel} 
-                      disabled={exportingPdf || exportingExcel}
-                      className="d-flex align-items-center rounded-2 py-1.5 px-3"
-                    >
-                      <IconifyIcon icon="solar:document-text-broken" className="text-success fs-18 me-2" />
-                      <span className="fw-medium text-dark fs-14">Excel Export</span>
-                    </Dropdown.Item>
-                  )}
-                </Dropdown.Menu>
-              </Dropdown>
-            )}
+            <RichActionDropdown
+              label="Export"
+              icon="solar:file-download-broken"
+              variant="secondary"
+              loading={exportingPdf || exportingExcel}
+              items={[
+                {
+                  label: 'PDF Export',
+                  icon: 'solar:file-text-broken',
+                  iconVariant: 'danger',
+                  onClick: onExportPdf,
+                  visible: canExportPdf,
+                  disabled: exportingPdf || exportingExcel,
+                },
+                {
+                  label: 'Excel Export',
+                  icon: 'solar:document-text-broken',
+                  iconVariant: 'success',
+                  onClick: onExportExcel,
+                  visible: canExportExcel,
+                  disabled: exportingPdf || exportingExcel,
+                },
+              ]}
+            />
             {canEdit && (
               <AppButton variant="warning" size="sm" onClick={onEdit}>
                 <IconifyIcon icon="solar:pen-2-broken" className="" />
