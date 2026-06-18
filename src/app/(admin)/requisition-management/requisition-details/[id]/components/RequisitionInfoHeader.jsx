@@ -100,9 +100,9 @@ const RequisitionInfoHeader = ({
                   disabled={exportingPdf || exportingExcel}
                 >
                   {exportingPdf || exportingExcel ? (
-                    <Spinner animation="border" size="sm" className="" />
+                    <Spinner animation="border" size="sm" className="me-1" />
                   ) : (
-                    <IconifyIcon icon="solar:file-download-broken" className="" />
+                    <IconifyIcon icon="solar:file-download-broken" className="me-1" />
                   )}
                   Export
                 </Dropdown.Toggle>

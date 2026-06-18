@@ -123,7 +123,7 @@ const RequisitionDetailsPage = () => {
   const canSubmit = uiPermissions.canSubmit && isDraft && lineItems.length > 0
   const canDelete = uiPermissions.canDelete && isDraft
   const canShowAddToSummary = ['APPROVED', 'SUBMITTED'].includes(requisition?.requisition_status)
-  const canShowRaiseForPo = requisition?.requisition_status === 'APPROVED' && uiPermissions.canRaisePo
+  const canShowRaiseForPo = uiPermissions.canRaisePo
 
   // ── Fetch helpers ──────────────────────────────────────────────────────
   const fetchRequisition = useCallback(async () => {
@@ -521,6 +521,7 @@ const RequisitionDetailsPage = () => {
             />
 
             <LineItemsSection
+              requisition={requisition}
               lineItems={filteredLineItems}
               lineTotal={lineItemsTotal}
               loading={loadingItems}

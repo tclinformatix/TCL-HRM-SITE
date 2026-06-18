@@ -167,6 +167,7 @@ const DataRow = ({
 
 // ── Component ─────────────────────────────────────────────────────────────────
 const LineItemsSection = ({
+  requisition,
   lineItems = [],
   lineTotal,
   loading,
@@ -197,6 +198,9 @@ const LineItemsSection = ({
   const isEmpty = !loading && lineItems.length === 0
   const selectAllRef = useRef(null)
   const activeColCount = selectionMode ? COL_COUNT : COL_COUNT - 1
+
+  const isPoDisabled = requisition?.can_raise_for_po?.can === false
+  const poDisabledReason = requisition?.can_raise_for_po?.reason
 
   useEffect(() => {
     if (!selectAllRef.current) return
@@ -241,29 +245,49 @@ const LineItemsSection = ({
                       <IconifyIcon icon="solar:settings-broken" className="" />
                       Actions
                     </Dropdown.Toggle>
-                    <Dropdown.Menu className="border-0 shadow-lg p-2" align="end" style={{ minWidth: '180px' }}>
+                    <Dropdown.Menu className="border-0 shadow-lg p-2" align="end" style={{ minWidth: '320px' }}>
                       {canShowAddToSummary && (
                         <Dropdown.Item 
                           onClick={() => setSelectionMode('summary')}
-                          className="d-flex align-items-center rounded-2 py-2 px-3 mb-1"
+                          className="d-flex align-items-start rounded-2 py-2 px-3 mb-1"
                         >
-                          <div className="d-flex align-items-center justify-content-center bg-primary-subtle rounded-circle me-2" style={{ width: '28px', height: '28px', flexShrink: 0 }}>
-                            <IconifyIcon icon="solar:add-circle-broken" className="text-primary fs-16" />
+                          <div className="d-flex align-items-center justify-content-center bg-primary-subtle rounded-circle me-3 mt-0.5" style={{ width: '32px', height: '32px', flexShrink: 0 }}>
+                            <IconifyIcon icon="solar:add-circle-broken" className="text-primary fs-18" />
                           </div>
-                          <span className="fw-medium text-secondary fs-14">Add to Summary</span>
+                          <div className="d-flex flex-column text-start">
+                            <span className="fw-semibold text-dark fs-14">Add to Summary</span>
+                            <small className="text-muted fs-11 mt-0.5">Send selected items to the daily summary log</small>
+                          </div>
                         </Dropdown.Item>
                       )}
-                      {canShowRaiseForPo && (
+                      {canShowRaiseForPo && isPoDisabled ? (
+                        <div 
+                          title={poDisabledReason} 
+                          className="d-flex align-items-start rounded-2 py-2 px-3 w-100 mb-1"
+                          style={{ cursor: 'not-allowed', userSelect: 'none', opacity: 0.55 }}
+                        >
+                          <div className="d-flex align-items-center justify-content-center bg-secondary-subtle rounded-circle me-3 mt-0.5" style={{ width: '32px', height: '32px', flexShrink: 0 }}>
+                            <IconifyIcon icon="solar:cart-large-bold-duotone" className="text-secondary fs-18" />
+                          </div>
+                          <div className="d-flex flex-column text-start">
+                            <span className="fw-semibold text-muted fs-14">Raise for PO</span>
+                            <small className="text-muted fs-11 mt-0.5">Convert selected items into a PO request</small>
+                          </div>
+                        </div>
+                      ) : canShowRaiseForPo ? (
                         <Dropdown.Item 
                           onClick={() => setSelectionMode('po')}
-                          className="d-flex align-items-center rounded-2 py-2 px-3"
+                          className="d-flex align-items-start rounded-2 py-2 px-3"
                         >
-                          <div className="d-flex align-items-center justify-content-center bg-primary-subtle rounded-circle me-2" style={{ width: '28px', height: '28px', flexShrink: 0 }}>
-                            <IconifyIcon icon="solar:cart-large-bold-duotone" className="text-primary fs-16" />
+                          <div className="d-flex align-items-center justify-content-center bg-success-subtle rounded-circle me-3 mt-0.5" style={{ width: '32px', height: '32px', flexShrink: 0 }}>
+                            <IconifyIcon icon="solar:cart-large-bold-duotone" className="text-success fs-18" />
                           </div>
-                          <span className="fw-medium text-secondary fs-14">Raise for PO</span>
+                          <div className="d-flex flex-column text-start">
+                            <span className="fw-semibold text-dark fs-14">Raise for PO</span>
+                            <small className="text-muted fs-11 mt-0.5">Convert selected items into a PO request</small>
+                          </div>
                         </Dropdown.Item>
-                      )}
+                      ) : null}
                     </Dropdown.Menu>
                   </Dropdown>
                 )}
