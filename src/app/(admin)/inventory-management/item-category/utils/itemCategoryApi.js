@@ -104,15 +104,15 @@ export const itemCategoryApi = {
     return handleApiError(response)
   },
 
-  getSubCategories: async (categoryId) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-category/fetch-sub-categories/?category_id=${categoryId}`, {
+  getSubCategories: async (companyId, categoryId) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-category/fetch-sub-categories/?company_id=${companyId}&category_id=${categoryId}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
   },
 
-  getItems: async (categoryId) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-category/fetch-items/?category_id=${categoryId}`, {
+  getItems: async (companyId, categoryId) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-category/fetch-items/?company_id=${companyId}&category_id=${categoryId}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)

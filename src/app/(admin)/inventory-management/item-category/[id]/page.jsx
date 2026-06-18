@@ -125,10 +125,12 @@ const ItemCategoryDetailsPage = () => {
 
   const loadRelatedData = useCallback(async () => {
     if (!categoryId) return
+    const companyId = searchParams.get('company') || details?.company || ''
+    if (!companyId) return
     setSubcategoriesLoading(true)
     setItemsLoading(true)
     try {
-      const subcats = await itemCategoryApi.getSubCategories(categoryId)
+      const subcats = await itemCategoryApi.getSubCategories(companyId, categoryId)
       setSubcategories(Array.isArray(subcats) ? subcats : subcats?.results || [])
     } catch (err) {
       showToast(err.message || 'Failed to load subcategories.', 'danger')
@@ -137,14 +139,14 @@ const ItemCategoryDetailsPage = () => {
     }
 
     try {
-      const itemsList = await itemCategoryApi.getItems(categoryId)
+      const itemsList = await itemCategoryApi.getItems(companyId, categoryId)
       setItems(Array.isArray(itemsList) ? itemsList : itemsList?.results || [])
     } catch (err) {
       showToast(err.message || 'Failed to load items.', 'danger')
     } finally {
       setItemsLoading(false)
     }
-  }, [categoryId])
+  }, [categoryId, details?.company, searchParams])
 
   useEffect(() => {
     loadDetails()
