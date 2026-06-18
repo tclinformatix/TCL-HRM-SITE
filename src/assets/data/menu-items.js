@@ -901,6 +901,12 @@ export const MENU_ITEMS = [
         label: 'Item',
         url: '/inventory-management/item',
         parentKey: 'inventory-management',
+      },
+      {
+        key: 'warehouse-management',
+        label: 'Warehouse Management',
+        url: '/inventory-management/warehouse-management',
+        parentKey: 'inventory-management',
       }
     ],
   },
