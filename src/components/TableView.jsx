@@ -1,9 +1,48 @@
 'use client'
 
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import Button from '@/components/AppButton';
 import { Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { showToast } from '@/utils/toast'
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CopyButton
+// ─────────────────────────────────────────────────────────────────────────────
+const CopyButton = memo(({ text, label }) => {
+  const [copied, setCopied] = useState(false)
+  const handleCopy = (e) => {
+    e.stopPropagation()
+    navigator.clipboard.writeText(text)
+      .then(() => {
+        setCopied(true)
+        showToast(`${label || 'Value'} copied to clipboard!`, 'success')
+        setTimeout(() => setCopied(false), 2000)
+      })
+      .catch(() => {
+        showToast('Failed to copy to clipboard', 'danger')
+      })
+  }
+
+  return (
+    <button
+      type="button"
+      className="btn btn-link p-0 border-0 shadow-none d-inline-flex align-items-center text-muted"
+      onClick={handleCopy}
+      title={copied ? 'Copied!' : `Copy ${label || 'value'}`}
+      style={{ cursor: 'pointer', transition: 'color 0.15s' }}
+      onMouseOver={(e) => {
+        e.currentTarget.style.color = 'var(--bs-primary)'
+      }}
+      onMouseOut={(e) => {
+        e.currentTarget.style.color = ''
+      }}
+    >
+      <IconifyIcon icon={copied ? 'solar:check-read-broken' : 'solar:copy-broken'} className="fs-16" />
+    </button>
+  )
+})
+CopyButton.displayName = 'CopyButton'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ActionButton
@@ -30,21 +69,26 @@ const ActionButton = memo(({ action, record }) => {
   const isLoading = typeof loading === 'function' ? loading(record) : loading
   const isDisabled = (typeof disabled === 'function' ? disabled(record) : disabled) || isLoading
 
+  const resolvedTitle = typeof action.title === 'function'
+    ? action.title(record)
+    : (action.title || label)
+
   return (
-    <Button
-      variant={variant}
-      size="sm"
-      title={label}
-      onClick={() => !isLoading && onClick?.(record)}
-      disabled={isDisabled}
-      className="d-inline-flex align-items-center justify-content-center"
-      style={{ width: '32px', height: '32px', padding: 0 }}>
-      {isLoading ? (
-        <Spinner animation="border" size="sm" style={{ width: '1rem', height: '1rem' }} />
-      ) : (
-        icon && <IconifyIcon icon={icon} className="fs-18" />
-      )}
-    </Button>
+    <span title={resolvedTitle} className="d-inline-block">
+      <Button
+        variant={variant}
+        size="sm"
+        onClick={() => !isLoading && onClick?.(record)}
+        disabled={isDisabled}
+        className="d-inline-flex align-items-center justify-content-center"
+        style={{ width: '32px', height: '32px', padding: 0, pointerEvents: isDisabled ? 'none' : 'auto' }}>
+        {isLoading ? (
+          <Spinner animation="border" size="sm" style={{ width: '1rem', height: '1rem' }} />
+        ) : (
+          icon && <IconifyIcon icon={icon} className="fs-18" />
+        )}
+      </Button>
+    </span>
   )
 })
 ActionButton.displayName = 'ActionButton'
@@ -143,13 +187,21 @@ const TableView = ({
             if (col.underlineOnHover || (underlineColumn && col.key === underlineColumn)) {
               cellContent = <span className="row-hover-underline">{cellContent}</span>
             }
+            if (col.copyable && value != null && value !== '') {
+              cellContent = (
+                <div className="d-flex align-items-center justify-content-between gap-2 w-100">
+                  <span className="text-wrap">{cellContent}</span>
+                  <CopyButton text={String(value)} label={col.label} />
+                </div>
+              )
+            }
             return (
               <td
                 key={col.id ?? col.key}
                 style={{
                   width: col.width,
                   textAlign: col.align ?? 'start',
-                  whiteSpace: 'nowrap',
+                  whiteSpace: col.whiteSpace ?? 'nowrap',
                   verticalAlign: 'middle',
                 }}>
                 {cellContent}
