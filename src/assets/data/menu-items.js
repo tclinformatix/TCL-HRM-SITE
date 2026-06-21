@@ -828,11 +828,26 @@ export const MENU_ITEMS = [
         label: 'Approved Requisitions',
         url: '/requisition-management/approved-requisitions',
         parentKey: 'requisition-management',
-      },{
+      },
+      {
         key: 'requisition-summarizer',
         label: 'Requisition Summarizer',
         url: '/requisition-management/requisition-summarizer',
         parentKey: 'requisition-management',
+      },
+      {
+        key: 'top-sheet',
+        label: 'Top Sheet',
+        url: '/requisition-management/top-sheet',
+        parentKey: 'requisition-management',
+        hideInMenu: true,
+      },
+      {
+        key: 'daily-site-requisitions',
+        label: 'Daily Site Requisitions',
+        url: '/requisition-management/daily-site-requisitions',
+        parentKey: 'requisition-management',
+        hideInMenu: true,
       },
     ],
   },
