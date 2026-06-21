@@ -412,8 +412,7 @@ const GrnDetailsPage = () => {
       </Row>
 
       <Row className="g-3">
-        {/* Left Column: Spec card & Line items */}
-        <Col lg={showSignatoryCard ? 8 : 12} md={12}>
+        <Col xs={12}>
           <div className="d-flex flex-column gap-3">
             <Card>
               <CardHeader className="py-2 border-bottom">
@@ -423,12 +422,12 @@ const GrnDetailsPage = () => {
                 {!isEditing ? (
                   /* High-Density Overview/Metadata Grid */
                   <Row className="gy-3 gx-3">
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">GRN Number</span>
                       <span className="text-dark fw-semibold fs-13 font-monospace">{details?.grn_no || '—'}</span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Status</span>
                       <div>
                         <Badge bg={
@@ -442,73 +441,73 @@ const GrnDetailsPage = () => {
                       </div>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Purchase Order</span>
                       <span className="text-dark fw-semibold fs-13 font-monospace">{details?.po_no || '—'}</span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Supplier</span>
                       <span className="text-dark fw-semibold fs-13">{details?.supplier_name || '—'}</span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Warehouse</span>
                       <span className="text-dark fw-semibold fs-13">
                         {details?.warehouse_code ? `${details.warehouse_code} - ${details.warehouse_name}` : details?.warehouse_name || '—'}
                       </span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Challan Number</span>
                       <span className="text-dark fw-semibold fs-13">{details?.challan_no || '—'}</span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Receive Date</span>
                       <span className="text-dark fw-semibold fs-13 font-monospace">
                         {details?.receive_date ? new Date(details.receive_date).toLocaleDateString('en-GB') : '—'}
                       </span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Transport Cost Currency</span>
                       <span className="text-dark fw-semibold fs-13">{displayCurrency}</span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Exchange Rate</span>
                       <span className="text-dark fw-semibold fs-13 font-monospace">{details?.transport_cost_exchange_rate || '—'}</span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Total Transport Cost</span>
                       <span className="text-dark fw-semibold fs-13 font-monospace">{details?.total_transport_cost || '—'}</span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Total Load/Unload Cost</span>
                       <span className="text-dark fw-semibold fs-13 font-monospace">{details?.total_load_unload_cost || '—'}</span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">GRN Value (Base)</span>
                       <span className="text-dark fw-semibold fs-13 font-monospace text-primary">
                         {details?.grn_value_base ? Number(details.grn_value_base).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '—'}
                       </span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Payable Status</span>
                       <span className="text-dark fw-semibold fs-13">{details?.payable_status || '—'}</span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Payable Total</span>
                       <span className="text-dark fw-semibold fs-13 font-monospace">{details?.payable_total || '—'}</span>
                     </Col>
 
-                    <Col xl={4} sm={6}>
+                    <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Received By</span>
                       <span className="text-dark fw-semibold fs-13">{details?.received_by_name || '—'}</span>
                     </Col>
@@ -531,7 +530,7 @@ const GrnDetailsPage = () => {
                   /* Editable Form Grid */
                   <Form onSubmit={handleSubmitEdit}>
                     <Row className="g-3">
-                      <Col xl={4} sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="text-muted fs-12 mb-1">
                             Challan Number <span className="text-danger">*</span>
@@ -545,7 +544,7 @@ const GrnDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col xl={4} sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="text-muted fs-12 mb-1">
                             Receive Date <span className="text-danger">*</span>
@@ -559,7 +558,7 @@ const GrnDetailsPage = () => {
                         </Form.Group>
                       </Col>
 
-                      <Col xl={4} sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <UniversalSearchableDropdown
                           label="Warehouse"
                           required
@@ -571,7 +570,7 @@ const GrnDetailsPage = () => {
                         />
                       </Col>
 
-                      <Col xl={4} sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <UniversalSearchableDropdown
                           label="Currency"
                           options={currencyOptions}
@@ -582,7 +581,7 @@ const GrnDetailsPage = () => {
                         />
                       </Col>
 
-                      <Col xl={4} sm={6}>
+                      <Col xl={3} lg={4} sm={6}>
                         <Form.Group>
                           <Form.Label className="text-muted fs-12 mb-1">Exchange Rate</Form.Label>
                           <Form.Control
@@ -629,9 +628,8 @@ const GrnDetailsPage = () => {
           </div>
         </Col>
 
-        {/* Right Column: Signatory card */}
         {showSignatoryCard && (
-          <Col lg={4} md={12}>
+          <Col xs={12}>
             <SignatoryCard
               signatory_details={details.signatory_details ?? {}}
               signatory_history={details.signatory_history ?? {}}
