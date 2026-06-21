@@ -321,6 +321,124 @@ const UomConversionDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="bin-location" requiredAction="view">
+      <style>{`
+        /* Custom premium styles for UOM editor */
+        .uom-card-active-formula {
+          border-color: #0d6efd !important;
+          box-shadow: 0 4px 12px rgba(13, 110, 253, 0.08), 0 0 0 3px rgba(13, 110, 253, 0.15) !important;
+          background-color: #f8fafd !important;
+        }
+        .uom-card-active-inverse {
+          border-color: #198754 !important;
+          box-shadow: 0 4px 12px rgba(25, 135, 84, 0.08), 0 0 0 3px rgba(25, 135, 84, 0.15) !important;
+          background-color: #f7faf8 !important;
+        }
+        .uom-card-inactive {
+          border-color: #e2e8f0 !important;
+          background-color: #ffffff !important;
+          transition: all 0.2s ease !important;
+        }
+        .uom-card-inactive:hover {
+          border-color: #cbd5e1 !important;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+        }
+
+        /* Calculator keys styling */
+        .uom-btn-operator {
+          background-color: #f8fafc !important;
+          border: 1px solid #e2e8f0 !important;
+          border-bottom: 2px solid #cbd5e1 !important;
+          color: #334155 !important;
+          font-weight: 600 !important;
+          transition: all 0.15s ease !important;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+        }
+        .uom-btn-operator:hover {
+          background-color: #f1f5f9 !important;
+          border-color: #cbd5e1 !important;
+          transform: translateY(-1px) !important;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08) !important;
+        }
+        .uom-btn-operator:active {
+          transform: translateY(1px) !important;
+          border-bottom-width: 1px !important;
+        }
+
+        .uom-btn-variable {
+          background-color: #eff6ff !important;
+          border: 1px solid #bfdbfe !important;
+          border-bottom: 2px solid #93c5fd !important;
+          color: #1e40af !important;
+          font-weight: 600 !important;
+          transition: all 0.15s ease !important;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+        }
+        .uom-btn-variable:hover {
+          background-color: #dbeafe !important;
+          border-color: #93c5fd !important;
+          transform: translateY(-1px) !important;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08) !important;
+        }
+        .uom-btn-variable:active {
+          transform: translateY(1px) !important;
+          border-bottom-width: 1px !important;
+        }
+
+        .uom-btn-function {
+          background-color: #f0fdf4 !important;
+          border: 1px solid #bbf7d0 !important;
+          border-bottom: 2px solid #86efac !important;
+          color: #166534 !important;
+          font-weight: 600 !important;
+          transition: all 0.15s ease !important;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+        }
+        .uom-btn-function:hover {
+          background-color: #dcfce7 !important;
+          border-color: #86efac !important;
+          transform: translateY(-1px) !important;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08) !important;
+        }
+        .uom-btn-function:active {
+          transform: translateY(1px) !important;
+          border-bottom-width: 1px !important;
+        }
+
+        /* Hide number input spinners in simulation sandbox */
+        .uom-sim-input::-webkit-outer-spin-button,
+        .uom-sim-input::-webkit-inner-spin-button {
+          -webkit-appearance: none;
+          margin: 0;
+        }
+        .uom-sim-input {
+          -moz-appearance: textfield;
+        }
+
+        /* Premium input card styling */
+        .uom-input-card {
+          border: 1px solid #e2e8f0 !important;
+          border-radius: 8px !important;
+          background-color: #ffffff !important;
+          transition: all 0.2s ease !important;
+        }
+        .uom-input-card:focus-within {
+          border-color: #0d6efd !important;
+          box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1) !important;
+        }
+
+        /* Premium output card styling */
+        .uom-output-card {
+          border: 1px solid #e2e8f0 !important;
+          border-radius: 8px !important;
+          background-color: #ffffff !important;
+          transition: all 0.2s ease !important;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+        }
+        .uom-output-card:hover {
+          border-color: #cbd5e1 !important;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
+        }
+      `}</style>
       <PageTitle subName="Inventory Management" title={isEditing ? 'Edit UOM Conversion' : 'UOM Conversion Details'} />
 
       <Row className="mb-3">
@@ -522,175 +640,313 @@ const UomConversionDetailsPage = () => {
                       </Col>
                     ) : (
                       <>
-                        <Col xl={4} lg={6} sm={12}>
-                          <Form.Group>
-                            <Form.Label className="d-flex justify-content-between align-items-center text-muted fs-12 mb-1">
-                              <span>Formula <span className="text-danger">*</span></span>
-                              {activeField === 'formula' && <span className="badge bg-soft-primary text-primary fs-10">Active field</span>}
-                            </Form.Label>
-                            <Form.Control
-                              id="uom-conv-edit-formula-input"
-                              type="text"
-                              value={formData.formula}
-                              onChange={(e) => handleFormChange('formula', e.target.value)}
-                              onFocus={() => setActiveField('formula')}
-                              required
-                            />
-                          </Form.Group>
-                        </Col>
-                        <Col xl={4} lg={6} sm={12}>
-                          <Form.Group>
-                            <Form.Label className="d-flex justify-content-between align-items-center text-muted fs-12 mb-1">
-                              <span>Inverse Formula <span className="text-danger">*</span></span>
-                              {activeField === 'inverse_formula' && <span className="badge bg-soft-primary text-primary fs-10">Active field</span>}
-                            </Form.Label>
-                            <Form.Control
-                              id="uom-conv-edit-inverse-input"
-                              type="text"
-                              value={formData.inverse_formula}
-                              onChange={(e) => handleFormChange('inverse_formula', e.target.value)}
-                              onFocus={() => setActiveField('inverse_formula')}
-                              required
-                            />
-                          </Form.Group>
+                        {/* Left Column (8 of 12 grid): Equation Editors & Sandbox */}
+                        <Col lg={8} md={12}>
+                          <div className="border rounded-3 p-3 bg-light-subtle h-100 d-flex flex-column gap-3">
+                            <div className="d-flex align-items-center gap-2 pb-2 border-bottom">
+                              <IconifyIcon icon="solar:programming-broken" className="fs-18 text-primary" />
+                              <h6 className="mb-0 fs-13 fw-semibold text-dark">Equation Editor Console</h6>
+                            </div>
+
+                            <div className="d-flex flex-column gap-3">
+                              {/* Formula Editor */}
+                              <div 
+                                onClick={() => {
+                                  setActiveField('formula')
+                                  setTimeout(() => document.getElementById('uom-conv-edit-formula-input')?.focus(), 0)
+                                }}
+                                className={`p-3 border rounded-3 transition-all cursor-pointer ${
+                                  activeField === 'formula' ? 'uom-card-active-formula' : 'uom-card-inactive'
+                                }`}>
+                                <div className="d-flex align-items-center justify-content-between mb-2">
+                                  <Form.Label className="fw-semibold text-primary mb-0 d-flex align-items-center gap-1 fs-12">
+                                    <span className="bullet-indicator bg-primary me-1" style={{ width: '6px', height: '6px', borderRadius: '50%', display: 'inline-block' }}></span>
+                                    Formula (Forward) <span className="text-danger">*</span>
+                                  </Form.Label>
+                                  <span className={`badge ${activeField === 'formula' ? 'bg-primary' : 'bg-secondary bg-opacity-25 text-secondary'} fs-10 px-2.5 py-1`}>
+                                    {activeField === 'formula' ? 'Active Focus' : 'Inactive'}
+                                  </span>
+                                </div>
+
+                                <div className="d-flex align-items-center gap-2 border rounded-3 p-2 bg-light-subtle shadow-xs mb-2">
+                                  <span className="badge bg-soft-primary text-primary px-2.5 py-1.5 fs-11 font-monospace border border-primary-subtle select-none">
+                                    {details?.to_uom_symbol || 'To UOM'}
+                                  </span>
+                                  <span className="fs-16 text-muted fw-bold select-none">=</span>
+                                  <Form.Control
+                                    id="uom-conv-edit-formula-input"
+                                    type="text"
+                                    value={formData.formula}
+                                    onChange={(e) => handleFormChange('formula', e.target.value)}
+                                    onFocus={() => setActiveField('formula')}
+                                    placeholder="e.g. x * 1.8 + 32"
+                                    className="border-0 bg-transparent font-monospace p-1 flex-grow-1 fs-13"
+                                    style={{ outline: 'none', boxShadow: 'none' }}
+                                    required
+                                    title="Right-Hand Side Mathematical Expression"
+                                  />
+                                </div>
+
+                                <div className="d-flex align-items-center justify-content-between px-1">
+                                  <span className="text-muted" style={{ fontSize: '10px' }}>
+                                    Use <strong className="text-primary font-monospace">x</strong> for <strong>{details?.from_uom_name || 'From UOM'}</strong> value.
+                                  </span>
+                                  {formData.formula ? (
+                                    <span className={`fw-semibold font-monospace d-flex align-items-center gap-1`} style={{ fontSize: '10px', color: ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(formulaTestResult) ? '#ef4444' : '#10b981' }}>
+                                      {['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(formulaTestResult) ? (
+                                        <>⚠️ {formulaTestResult}</>
+                                      ) : (
+                                        <>✓ Valid syntax</>
+                                      )}
+                                    </span>
+                                  ) : (
+                                    <span className="text-warning fw-medium" style={{ fontSize: '10px' }}>⚠️ Empty formula</span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Inverse Formula Editor */}
+                              <div 
+                                onClick={() => {
+                                  setActiveField('inverse_formula')
+                                  setTimeout(() => document.getElementById('uom-conv-edit-inverse-input')?.focus(), 0)
+                                }}
+                                className={`p-3 border rounded-3 transition-all cursor-pointer ${
+                                  activeField === 'inverse_formula' ? 'uom-card-active-inverse' : 'uom-card-inactive'
+                                }`}>
+                                <div className="d-flex align-items-center justify-content-between mb-2">
+                                  <Form.Label className="fw-semibold text-success mb-0 d-flex align-items-center gap-1 fs-12">
+                                    <span className="bullet-indicator bg-success me-1" style={{ width: '6px', height: '6px', borderRadius: '50%', display: 'inline-block' }}></span>
+                                    Inverse Formula <span className="text-danger">*</span>
+                                  </Form.Label>
+                                  <span className={`badge ${activeField === 'inverse_formula' ? 'bg-success' : 'bg-secondary bg-opacity-25 text-secondary'} fs-10 px-2.5 py-1`}>
+                                    {activeField === 'inverse_formula' ? 'Active Focus' : 'Inactive'}
+                                  </span>
+                                </div>
+
+                                <div className="d-flex align-items-center gap-2 border rounded-3 p-2 bg-light-subtle shadow-xs mb-2">
+                                  <span className="badge bg-soft-success text-success px-2.5 py-1.5 fs-11 font-monospace border border-success-subtle select-none">
+                                    {details?.from_uom_symbol || 'From UOM'}
+                                  </span>
+                                  <span className="fs-16 text-muted fw-bold select-none">=</span>
+                                  <Form.Control
+                                    id="uom-conv-edit-inverse-input"
+                                    type="text"
+                                    value={formData.inverse_formula}
+                                    onChange={(e) => handleFormChange('inverse_formula', e.target.value)}
+                                    onFocus={() => setActiveField('inverse_formula')}
+                                    placeholder="e.g. (x - 32) / 1.8"
+                                    className="border-0 bg-transparent font-monospace p-1 flex-grow-1 fs-13"
+                                    style={{ outline: 'none', boxShadow: 'none' }}
+                                    required
+                                    title="Right-Hand Side Mathematical Expression"
+                                  />
+                                </div>
+
+                                <div className="d-flex align-items-center justify-content-between px-1">
+                                  <span className="text-muted" style={{ fontSize: '10px' }}>
+                                    Use <strong className="text-success font-monospace">x</strong> for <strong>{details?.to_uom_name || 'To UOM'}</strong> value.
+                                  </span>
+                                  {formData.inverse_formula ? (
+                                    <span className={`fw-semibold font-monospace d-flex align-items-center gap-1`} style={{ fontSize: '10px', color: ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(inverseTestResult) ? '#ef4444' : '#10b981' }}>
+                                      {['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(inverseTestResult) ? (
+                                        <>⚠️ {inverseTestResult}</>
+                                      ) : (
+                                        <>✓ Valid syntax</>
+                                      )}
+                                    </span>
+                                  ) : (
+                                    <span className="text-warning fw-medium" style={{ fontSize: '10px' }}>⚠️ Empty formula</span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Live Simulation Sandbox */}
+                            <div className="border rounded-3 p-3 bg-white mt-auto shadow-xs">
+                              <div className="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                                <div className="text-dark fw-bold fs-13 uom-header-flex">
+                                  <div className="bg-success bg-opacity-10 p-1 rounded d-flex align-items-center justify-content-center" style={{ width: '24px', height: '24px' }}>
+                                    <IconifyIcon icon="solar:play-bold" className="text-success fs-14 d-block" />
+                                  </div>
+                                  <span>Live Simulation Sandbox</span>
+                                </div>
+                                <span className="text-muted fs-11">Verify and test your mathematical equations with sample values</span>
+                              </div>
+                              
+                              <Row className="g-3 mt-0">
+                                {/* 1. Inputs (6 of 12 grid) */}
+                                <Col md={6}>
+                                  <div className="p-3 border rounded bg-light bg-opacity-50 h-100">
+                                    <span className="text-muted d-block mb-3 uppercase-tracking fw-bold" style={{ fontSize: '9px', letterSpacing: '0.05em' }}>1. Enter Test Input Values</span>
+                                    <Row className="g-2">
+                                      {Object.entries(variableTypes || {}).map(([key, label]) => (
+                                        <Col xs={6} key={key}>
+                                          <div className="p-2 uom-input-card shadow-xs">
+                                            <label className="text-muted d-block text-truncate mb-1 fw-medium" title={label} style={{ fontSize: '9px' }}>
+                                              Variable <strong>{key}</strong> <span className="opacity-75">({label})</span>
+                                            </label>
+                                            <Form.Control
+                                              size="sm"
+                                              type="number"
+                                              value={testValues[key] ?? ''}
+                                              onChange={(e) => setTestValues((p) => ({ ...p, [key]: e.target.value }))}
+                                              placeholder="0"
+                                              className="border-0 p-0 font-monospace text-dark fw-bold bg-transparent uom-sim-input fs-12"
+                                              style={{ outline: 'none', boxShadow: 'none' }}
+                                            />
+                                          </div>
+                                        </Col>
+                                      ))}
+                                    </Row>
+                                  </div>
+                                </Col>
+                                
+                                {/* 2. Simulated Outputs (6 of 12 grid) */}
+                                <Col md={6}>
+                                  <div className="p-3 border rounded bg-light bg-opacity-50 h-100 d-flex flex-column justify-content-between">
+                                    <span className="text-muted d-block mb-3 uppercase-tracking fw-bold" style={{ fontSize: '9px', letterSpacing: '0.05em' }}>2. Live Simulated Outputs</span>
+                                    <div className="d-flex flex-column gap-2 flex-grow-1 justify-content-center">
+                                      <div className="p-2.5 uom-output-card d-flex align-items-center justify-content-between">
+                                        <div>
+                                          <span className="text-muted d-block mb-0.5 fw-semibold" style={{ fontSize: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Formula Result</span>
+                                          <span className="text-dark font-monospace fw-medium fs-11">
+                                            {details?.to_uom_symbol || 'y'} <span className="text-muted opacity-75">(x={testValues['x'] || '0'})</span>
+                                          </span>
+                                        </div>
+                                        <div className="d-flex align-items-center gap-2">
+                                          <IconifyIcon icon="solar:arrow-right-linear" className="text-muted fs-12" />
+                                          <span className={`fw-bold font-monospace fs-13 px-2 py-1 rounded ${
+                                            ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(formulaTestResult) 
+                                              ? 'bg-danger bg-opacity-10 text-danger' 
+                                              : 'bg-primary bg-opacity-10 text-primary'
+                                          }`}>
+                                            {formulaTestResult}
+                                          </span>
+                                        </div>
+                                      </div>
+
+                                      <div className="p-2.5 uom-output-card d-flex align-items-center justify-content-between">
+                                        <div>
+                                          <span className="text-muted d-block mb-0.5 fw-semibold" style={{ fontSize: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Inverse Result</span>
+                                          <span className="text-dark font-monospace fw-medium fs-11">
+                                            {details?.from_uom_symbol || 'x'} <span className="text-muted opacity-75">(x={testValues['x'] || '0'})</span>
+                                          </span>
+                                        </div>
+                                        <div className="d-flex align-items-center gap-2">
+                                          <IconifyIcon icon="solar:arrow-right-linear" className="text-muted fs-12" />
+                                          <span className={`fw-bold font-monospace fs-13 px-2 py-1 rounded ${
+                                            ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(inverseTestResult) 
+                                              ? 'bg-danger bg-opacity-10 text-danger' 
+                                              : 'bg-success bg-opacity-10 text-success'
+                                          }`}>
+                                            {inverseTestResult}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </Col>
+                              </Row>
+                            </div>
+                          </div>
                         </Col>
 
-                        {/* Formula Help & Live Calculator Builder */}
-                        <Col xl={12}>
-                          <div className="p-3 border rounded bg-light mt-1">
-                            <div className="d-flex align-items-center gap-1 mb-2">
-                              <h6 className="fs-13 text-dark fw-semibold mb-0">Formula Builder & Live Test Calculator</h6>
+                        {/* Right Column (4 of 12 grid): Toolbox */}
+                        <Col lg={4} md={12}>
+                          {/* Token Helpers Panel */}
+                          <div className="bg-white rounded-3 p-3 border h-100">
+                            <div className="text-dark fw-bold fs-13 mb-2 uom-header-flex pb-2 border-bottom">
+                              <IconifyIcon icon="solar:keyboard-broken" className="text-primary fs-15" />
+                              <span>Formula Builder Toolbox</span>
                             </div>
-                            <p className="fs-12 text-muted mb-3">
-                              Insert tags directly at cursor (focused field is highlighted above):
+                            <p className="text-muted mb-3 fs-11">
+                              Click variables/operators to insert them at your cursor:
                             </p>
 
-                            <div className="mb-3">
-                              {Object.keys(variableTypes || {}).length > 0 && (
-                                <div className="mb-2">
-                                  <div className="text-muted fs-11 fw-semibold mb-1 uppercase-tracking">Variables (Operands)</div>
-                                  <div className="d-flex flex-wrap gap-1">
-                                    {Object.entries(variableTypes).map(([key, label]) => (
-                                      <AppButton
-                                        key={key}
-                                        size="sm"
-                                        type="button"
-                                        variant="outline-primary"
-                                        onClick={() => handleInsertToken(key)}
-                                        className="px-2 py-0 fs-11 font-monospace"
-                                        title={label}>
-                                        {key} <small className="text-muted">({label})</small>
-                                      </AppButton>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-
-                              {Object.keys(operatorTypes || {}).length > 0 && (
-                                <div className="mb-2">
-                                  <div className="text-muted fs-11 fw-semibold mb-1 uppercase-tracking">Operators</div>
-                                  <div className="d-flex flex-wrap gap-1">
-                                    {Object.entries(operatorTypes).map(([key, label]) => (
-                                      <AppButton
-                                        key={key}
-                                        size="sm"
-                                        type="button"
-                                        variant="outline-secondary"
-                                        onClick={() => handleInsertToken(key === '//' ? ' // ' : ` ${key} `)}
-                                        className="px-2 py-0 fs-11 font-monospace"
-                                        title={label}>
-                                        {key}
-                                      </AppButton>
-                                    ))}
+                            {/* Variable Tokens */}
+                            {Object.keys(variableTypes || {}).length > 0 && (
+                              <div className="mb-3">
+                                <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{ fontSize: '9px', letterSpacing: '0.03em' }}>Variables (Operands)</div>
+                                <div className="d-flex flex-wrap gap-1">
+                                  {Object.entries(variableTypes).map(([key, label]) => (
                                     <AppButton
+                                      key={key}
                                       size="sm"
                                       type="button"
-                                      variant="outline-secondary"
-                                      onClick={() => handleInsertToken('(')}
-                                      className="px-2 py-0 fs-11 font-monospace">
-                                      (
+                                      onClick={() => handleInsertToken(key)}
+                                      className="px-2 py-1 fs-11 font-monospace d-inline-flex align-items-center gap-1 uom-btn-variable"
+                                      title={label}>
+                                      <span>{key}</span>
+                                      <span className="opacity-75" style={{ fontSize: '8px', fontWeight: 'normal' }}>({label})</span>
                                     </AppButton>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Operator Tokens */}
+                            {Object.keys(operatorTypes || {}).length > 0 && (
+                              <div className="mb-3">
+                                <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{ fontSize: '9px', letterSpacing: '0.03em' }}>Operators</div>
+                                <div className="d-flex flex-wrap gap-1">
+                                  {Object.entries(operatorTypes).map(([key, label]) => (
                                     <AppButton
+                                      key={key}
                                       size="sm"
                                       type="button"
-                                      variant="outline-secondary"
-                                      onClick={() => handleInsertToken(')')}
-                                      className="px-2 py-0 fs-11 font-monospace">
-                                      )
+                                      onClick={() => handleInsertToken(key === '//' ? ' // ' : ` ${key} `)}
+                                      className="px-2.5 py-1 fs-11 font-monospace uom-btn-operator"
+                                      title={label}>
+                                      {key}
                                     </AppButton>
+                                  ))}
+                                  <AppButton
+                                    size="sm"
+                                    type="button"
+                                    onClick={() => handleInsertToken('(')}
+                                    className="px-2.5 py-1 fs-11 font-monospace uom-btn-operator">
+                                    (
+                                  </AppButton>
+                                  <AppButton
+                                    size="sm"
+                                    type="button"
+                                    onClick={() => handleInsertToken(')')}
+                                    className="px-2.5 py-1 fs-11 font-monospace uom-btn-operator">
+                                    )
+                                  </AppButton>
+                                  <AppButton
+                                    size="sm"
+                                    type="button"
+                                    onClick={() => handleInsertToken(', ')}
+                                    className="px-2.5 py-1 fs-11 font-monospace uom-btn-operator"
+                                    title="Comma separator">
+                                    ,
+                                  </AppButton>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Allowed Functions */}
+                            {Object.keys(allowedFunctions || {}).length > 0 && (
+                              <div className="mb-0">
+                                <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{ fontSize: '9px', letterSpacing: '0.03em' }}>Allowed Functions</div>
+                                <div className="d-flex flex-wrap gap-1">
+                                  {Object.entries(allowedFunctions).map(([key, label]) => (
                                     <AppButton
+                                      key={key}
                                       size="sm"
                                       type="button"
-                                      variant="outline-secondary"
-                                      onClick={() => handleInsertToken(', ')}
-                                      className="px-2 py-0 fs-11 font-monospace"
-                                      title="Comma separator">
-                                      ,
+                                      onClick={() => handleInsertToken(`${key}(`)}
+                                      className="px-2 py-1 fs-11 font-monospace d-inline-flex align-items-center gap-2 uom-btn-function"
+                                      title={label}>
+                                      <span>{key}()</span>
+                                      <span className="opacity-75" style={{ fontSize: '8px', fontWeight: 'normal' }}>({label})</span>
                                     </AppButton>
-                                  </div>
+                                  ))}
                                 </div>
-                              )}
-
-                              {Object.keys(allowedFunctions || {}).length > 0 && (
-                                <div className="mb-2">
-                                  <div className="text-muted fs-11 fw-semibold mb-1 uppercase-tracking">Allowed Functions</div>
-                                  <div className="d-flex flex-wrap gap-1">
-                                    {Object.entries(allowedFunctions).map(([key, label]) => (
-                                      <AppButton
-                                        key={key}
-                                        size="sm"
-                                        type="button"
-                                        variant="outline-info"
-                                        onClick={() => handleInsertToken(`${key}(`)}
-                                        className="px-2 py-0 fs-11 font-monospace"
-                                        title={label}>
-                                        {key}() <small className="text-info-emphasis">({label})</small>
-                                      </AppButton>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="border-top pt-2">
-                              <div className="text-muted fs-11 fw-semibold mb-2 uppercase-tracking">Test Values & Live Results</div>
-                              <Row className="g-2 mb-2">
-                                {Object.entries(variableTypes || {}).map(([key, label]) => (
-                                  <Col xs={6} md={3} key={key}>
-                                    <Form.Group>
-                                      <Form.Label className="fs-11 text-muted mb-1" title={label}>
-                                        Test {key} ({label})
-                                      </Form.Label>
-                                      <Form.Control
-                                        size="sm"
-                                        type="number"
-                                        value={testValues[key] ?? ''}
-                                        onChange={(e) => setTestValues((p) => ({ ...p, [key]: e.target.value }))}
-                                        placeholder="e.g. 1"
-                                      />
-                                    </Form.Group>
-                                  </Col>
-                                ))}
-                              </Row>
-                              <Row className="g-2 border-top pt-2">
-                                <Col xs={6} md={6}>
-                                  <div className="fs-11 text-muted mb-1">Live Formula Result</div>
-                                  <div className={`fw-semibold font-monospace fs-12 mt-1 ${
-                                    ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(formulaTestResult) ? 'text-danger' : 'text-primary'
-                                  }`}>
-                                    {formulaTestResult}
-                                  </div>
-                                </Col>
-                                <Col xs={6} md={6}>
-                                  <div className="fs-11 text-muted mb-1">Live Inverse Result</div>
-                                  <div className={`fw-semibold font-monospace fs-12 mt-1 ${
-                                    ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(inverseTestResult) ? 'text-danger' : 'text-success'
-                                  }`}>
-                                    {inverseTestResult}
-                                  </div>
-                                </Col>
-                              </Row>
-                            </div>
+                              </div>
+                            )}
                           </div>
                         </Col>
                       </>

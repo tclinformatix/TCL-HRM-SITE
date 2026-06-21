@@ -9,7 +9,7 @@ export const useUomTableConfig = ({ can, onView, onDelete, onHistory }) => {
         underlineOnHover: true,
         width: 180,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap fw-semibold text-dark" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             {value || '—'}
           </div>
         ),
@@ -19,7 +19,7 @@ export const useUomTableConfig = ({ can, onView, onDelete, onHistory }) => {
         label: 'Symbol',
         width: 120,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
             {value || '—'}
           </div>
         ),
@@ -29,7 +29,7 @@ export const useUomTableConfig = ({ can, onView, onDelete, onHistory }) => {
         label: 'Company',
         width: 200,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
             {value || '—'}
           </div>
         ),

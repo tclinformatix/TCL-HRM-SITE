@@ -33,7 +33,7 @@ export const useItemTableConfig = ({
         label: 'SKU',
         width: 120,
         render: (value) => (
-          <div className="font-monospace fw-semibold text-dark fs-12" style={{ minWidth: '100px' }}>
+          <div className="font-monospace fw-semibold text-dark fs-13" style={{ minWidth: '100px' }}>
             {value || '—'}
           </div>
         ),
@@ -45,9 +45,9 @@ export const useItemTableConfig = ({
         width: 250,
         render: (value, record) => (
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '220px' }}>
-            <div className="fw-semibold text-dark fs-13">{value || '—'}</div>
-            {record.brand && <span className="text-muted fs-11 me-2">Brand: {record.brand}</span>}
-            {record.manufacturer && <span className="text-muted fs-11">Mfg: {record.manufacturer}</span>}
+            <div className="fw-semibold text-dark">{value || '—'}</div>
+            {record.brand && <span className="text-muted fs-12 me-2">Brand: {record.brand}</span>}
+            {record.manufacturer && <span className="text-muted fs-12">Mfg: {record.manufacturer}</span>}
           </div>
         ),
       },
@@ -57,8 +57,8 @@ export const useItemTableConfig = ({
         width: 220,
         render: (value, record) => (
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            <div className="fw-semibold text-dark fs-13">{value || '—'}</div>
-            <div className="text-muted fs-12">{record.sub_category_name || '—'}</div>
+            <div className="fw-semibold text-dark">{value || '—'}</div>
+            <div className="text-muted fs-13">{record.sub_category_name || '—'}</div>
           </div>
         ),
       },
@@ -67,7 +67,7 @@ export const useItemTableConfig = ({
         label: 'Base UOM',
         width: 120,
         render: (value, record) => (
-          <div className="text-wrap fs-12 text-dark" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+          <div className="text-wrap text-dark" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
             {value || '—'} {record.base_uom_symbol ? `(${record.base_uom_symbol})` : ''}
           </div>
         ),
