@@ -765,8 +765,8 @@ const UomConversionDetailsPage = () => {
                             {/* Live Simulation Sandbox */}
                             <div className="border rounded-3 p-3 bg-white mt-auto shadow-xs">
                               <div className="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
-                                <div className="text-dark fw-bold fs-13 d-flex align-items-center gap-1.5">
-                                  <div className="bg-success bg-opacity-10 p-1 rounded">
+                                <div className="text-dark fw-bold fs-13 uom-header-flex">
+                                  <div className="bg-success bg-opacity-10 p-1 rounded d-flex align-items-center justify-content-center" style={{ width: '24px', height: '24px' }}>
                                     <IconifyIcon icon="solar:play-bold" className="text-success fs-14 d-block" />
                                   </div>
                                   <span>Live Simulation Sandbox</span>
@@ -814,7 +814,7 @@ const UomConversionDetailsPage = () => {
                                             {details?.to_uom_symbol || 'y'} <span className="text-muted opacity-75">(x={testValues['x'] || '0'})</span>
                                           </span>
                                         </div>
-                                        <div className="d-flex align-items-center gap-1.5">
+                                        <div className="d-flex align-items-center gap-2">
                                           <IconifyIcon icon="solar:arrow-right-linear" className="text-muted fs-12" />
                                           <span className={`fw-bold font-monospace fs-13 px-2 py-1 rounded ${
                                             ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(formulaTestResult) 
@@ -833,7 +833,7 @@ const UomConversionDetailsPage = () => {
                                             {details?.from_uom_symbol || 'x'} <span className="text-muted opacity-75">(x={testValues['x'] || '0'})</span>
                                           </span>
                                         </div>
-                                        <div className="d-flex align-items-center gap-1.5">
+                                        <div className="d-flex align-items-center gap-2">
                                           <IconifyIcon icon="solar:arrow-right-linear" className="text-muted fs-12" />
                                           <span className={`fw-bold font-monospace fs-13 px-2 py-1 rounded ${
                                             ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(inverseTestResult) 
@@ -856,7 +856,7 @@ const UomConversionDetailsPage = () => {
                         <Col lg={4} md={12}>
                           {/* Token Helpers Panel */}
                           <div className="bg-white rounded-3 p-3 border h-100">
-                            <div className="text-dark fw-bold fs-13 mb-2 d-flex align-items-center gap-1.5 pb-2 border-bottom">
+                            <div className="text-dark fw-bold fs-13 mb-2 uom-header-flex pb-2 border-bottom">
                               <IconifyIcon icon="solar:keyboard-broken" className="text-primary fs-15" />
                               <span>Formula Builder Toolbox</span>
                             </div>
@@ -938,7 +938,7 @@ const UomConversionDetailsPage = () => {
                                       size="sm"
                                       type="button"
                                       onClick={() => handleInsertToken(`${key}(`)}
-                                      className="px-2 py-1 fs-11 font-monospace d-inline-flex align-items-center gap-1.5 uom-btn-function"
+                                      className="px-2 py-1 fs-11 font-monospace d-inline-flex align-items-center gap-2 uom-btn-function"
                                       title={label}>
                                       <span>{key}()</span>
                                       <span className="opacity-75" style={{ fontSize: '8px', fontWeight: 'normal' }}>({label})</span>

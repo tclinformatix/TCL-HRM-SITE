@@ -266,6 +266,17 @@ const CreateUomConversionModal = ({
     <Modal show={show} onHide={onHide} centered size="xl">
       <style>{`
         /* Custom premium styles for UOM editor */
+        .uom-header-flex {
+          display: flex !important;
+          align-items: center !important;
+          gap: 8px !important;
+        }
+        .uom-header-flex svg, .uom-header-flex .iconify {
+          display: inline-block !important;
+          vertical-align: middle !important;
+          flex-shrink: 0 !important;
+        }
+
         .uom-card-active-formula {
           border-color: #0d6efd !important;
           box-shadow: 0 4px 12px rgba(13, 110, 253, 0.08), 0 0 0 3px rgba(13, 110, 253, 0.15) !important;
@@ -383,7 +394,7 @@ const CreateUomConversionModal = ({
         }
       `}</style>
       <Modal.Header closeButton className="border-bottom">
-        <Modal.Title className="fs-16 d-flex align-items-center gap-2">
+        <Modal.Title className="fs-16 uom-header-flex">
           <IconifyIcon icon="solar:widget-add-broken" className="text-primary" />
           <span>Create UOM Conversion</span>
         </Modal.Title>
@@ -573,8 +584,8 @@ const CreateUomConversionModal = ({
                     {/* Live Simulation Sandbox */}
                     <div className="border rounded-3 p-3 bg-white mt-auto shadow-xs">
                       <div className="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
-                        <div className="text-dark fw-bold fs-13 d-flex align-items-center gap-1.5">
-                          <div className="bg-success bg-opacity-10 p-1 rounded">
+                        <div className="text-dark fw-bold fs-13 uom-header-flex">
+                          <div className="bg-success bg-opacity-10 p-1 rounded d-flex align-items-center justify-content-center" style={{ width: '24px', height: '24px' }}>
                             <IconifyIcon icon="solar:play-bold" className="text-success fs-14 d-block" />
                           </div>
                           <span>Live Simulation Sandbox</span>
@@ -623,7 +634,7 @@ const CreateUomConversionModal = ({
                                     {toUomSymbol || 'y'} <span className="text-muted opacity-75">(x={testValues['x'] || '0'})</span>
                                   </span>
                                 </div>
-                                <div className="d-flex align-items-center gap-1.5">
+                                <div className="d-flex align-items-center gap-2">
                                   <IconifyIcon icon="solar:arrow-right-linear" className="text-muted fs-12" />
                                   <span className={`fw-bold font-monospace fs-13 px-2 py-1 rounded ${
                                     ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(formulaTestResult) 
@@ -643,7 +654,7 @@ const CreateUomConversionModal = ({
                                     {fromUomSymbol || 'x'} <span className="text-muted opacity-75">(x={testValues['x'] || '0'})</span>
                                   </span>
                                 </div>
-                                <div className="d-flex align-items-center gap-1.5">
+                                <div className="d-flex align-items-center gap-2">
                                   <IconifyIcon icon="solar:arrow-right-linear" className="text-muted fs-12" />
                                   <span className={`fw-bold font-monospace fs-13 px-2 py-1 rounded ${
                                     ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(inverseTestResult) 
@@ -666,7 +677,7 @@ const CreateUomConversionModal = ({
                 <Col lg={4} md={12}>
                   {/* Token Helpers Panel */}
                   <div className="bg-white rounded-3 p-3 border h-100">
-                    <div className="text-dark fw-bold fs-13 mb-2 d-flex align-items-center gap-1.5 pb-2 border-bottom">
+                    <div className="text-dark fw-bold fs-13 mb-2 uom-header-flex pb-2 border-bottom">
                       <IconifyIcon icon="solar:keyboard-broken" className="text-primary fs-15" />
                       <span>Formula Builder Toolbox</span>
                     </div>
@@ -676,20 +687,19 @@ const CreateUomConversionModal = ({
 
                     {/* Variable Tokens */}
                     {Object.keys(variableTypes || {}).length > 0 && (
-                      <div className="mb-2">
-                        <div className="text-muted fw-semibold mb-1 uppercase-tracking" style={{ fontSize: '9px' }}>Variables (Operands)</div>
+                      <div className="mb-3">
+                        <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{ fontSize: '9px', letterSpacing: '0.03em' }}>Variables (Operands)</div>
                         <div className="d-flex flex-wrap gap-1">
                           {Object.entries(variableTypes).map(([key, label]) => (
                             <AppButton
                               key={key}
                               size="sm"
                               type="button"
-                              variant="outline-primary"
                               onClick={() => handleInsertToken(key)}
-                              className="px-1.5 py-0.5 fs-10 font-monospace d-inline-flex align-items-center gap-0.5"
+                              className="px-2 py-1 fs-11 font-monospace d-inline-flex align-items-center gap-1 uom-btn-variable"
                               title={label}>
                               <span>{key}</span>
-                              <span className="opacity-50" style={{ fontSize: '8px' }}>({label})</span>
+                              <span className="opacity-75" style={{ fontSize: '8px', fontWeight: 'normal' }}>({label})</span>
                             </AppButton>
                           ))}
                         </div>
@@ -698,17 +708,16 @@ const CreateUomConversionModal = ({
 
                     {/* Operator Tokens */}
                     {Object.keys(operatorTypes || {}).length > 0 && (
-                      <div className="mb-2">
-                        <div className="text-muted fw-semibold mb-1 uppercase-tracking" style={{ fontSize: '9px' }}>Operators</div>
+                      <div className="mb-3">
+                        <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{ fontSize: '9px', letterSpacing: '0.03em' }}>Operators</div>
                         <div className="d-flex flex-wrap gap-1">
                           {Object.entries(operatorTypes).map(([key, label]) => (
                             <AppButton
                               key={key}
                               size="sm"
                               type="button"
-                              variant="outline-secondary"
                               onClick={() => handleInsertToken(key === '//' ? ' // ' : ` ${key} `)}
-                              className="px-1.5 py-0.5 fs-10 font-monospace"
+                              className="px-2.5 py-1 fs-11 font-monospace uom-btn-operator"
                               title={label}>
                               {key}
                             </AppButton>
@@ -716,25 +725,22 @@ const CreateUomConversionModal = ({
                           <AppButton
                             size="sm"
                             type="button"
-                            variant="outline-secondary"
                             onClick={() => handleInsertToken('(')}
-                            className="px-1.5 py-0.5 fs-10 font-monospace">
+                            className="px-2.5 py-1 fs-11 font-monospace uom-btn-operator">
                             (
                           </AppButton>
                           <AppButton
                             size="sm"
                             type="button"
-                            variant="outline-secondary"
                             onClick={() => handleInsertToken(')')}
-                            className="px-1.5 py-0.5 fs-10 font-monospace">
+                            className="px-2.5 py-1 fs-11 font-monospace uom-btn-operator">
                             )
                           </AppButton>
                           <AppButton
                             size="sm"
                             type="button"
-                            variant="outline-secondary"
                             onClick={() => handleInsertToken(', ')}
-                            className="px-1.5 py-0.5 fs-10 font-monospace"
+                            className="px-2.5 py-1 fs-11 font-monospace uom-btn-operator"
                             title="Comma separator">
                             ,
                           </AppButton>
@@ -745,19 +751,18 @@ const CreateUomConversionModal = ({
                     {/* Allowed Functions */}
                     {Object.keys(allowedFunctions || {}).length > 0 && (
                       <div className="mb-0">
-                        <div className="text-muted fw-semibold mb-1 uppercase-tracking" style={{ fontSize: '9px' }}>Allowed Functions</div>
+                        <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{ fontSize: '9px', letterSpacing: '0.03em' }}>Allowed Functions</div>
                         <div className="d-flex flex-wrap gap-1">
                           {Object.entries(allowedFunctions).map(([key, label]) => (
                             <AppButton
                               key={key}
                               size="sm"
                               type="button"
-                              variant="outline-info"
                               onClick={() => handleInsertToken(`${key}(`)}
-                              className="px-1.5 py-0.5 fs-10 font-monospace d-inline-flex align-items-center gap-0.5"
+                              className="px-2 py-1 fs-11 font-monospace d-inline-flex align-items-center gap-2 uom-btn-function"
                               title={label}>
                               <span>{key}()</span>
-                              <span className="opacity-75 text-info-emphasis" style={{ fontSize: '8px' }}>({label})</span>
+                              <span className="opacity-75" style={{ fontSize: '8px', fontWeight: 'normal' }}>({label})</span>
                             </AppButton>
                           ))}
                         </div>
