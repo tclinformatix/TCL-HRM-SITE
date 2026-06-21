@@ -877,12 +877,6 @@ export const MENU_ITEMS = [
         url: '/procurement-management/purchase-order',
         parentKey: 'procurement-management',
       },
-      {
-        key: 'terms-and-conditions',
-        label: 'Terms & Conditions',
-        url: '/procurement-management/terms-and-conditions',
-        parentKey: 'procurement-management',
-      },
     ],
   },
   {
