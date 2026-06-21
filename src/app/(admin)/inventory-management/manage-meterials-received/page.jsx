@@ -27,7 +27,7 @@ const GrnPage = () => {
   const patchUrl = useUrlFilter()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'manage-meterials-received': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+    'manage-meterials-received': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'],
   })
 
   const can = useMemo(
@@ -38,6 +38,7 @@ const GrnPage = () => {
       delete: hasPermission('manage-meterials-received', 'delete'),
       auditView: hasPermission('manage-meterials-received', 'audit-view'),
       auditViewModel: hasPermission('manage-meterials-received', 'audit-view-model'),
+      submit: hasPermission('manage-meterials-received', 'submit'),
     }),
     [hasPermission],
   )

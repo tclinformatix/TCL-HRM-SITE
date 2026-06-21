@@ -34,6 +34,7 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
       {
         key: 'warehouse_name',
         label: 'Warehouse',
+        align: 'center',
         width: 160,
         render: (value) => (
           <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '160px' }}>

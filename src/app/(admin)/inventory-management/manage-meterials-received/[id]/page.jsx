@@ -32,7 +32,7 @@ const GrnDetailsPage = () => {
   const editLineModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'manage-meterials-received': ['view', 'update', 'delete', 'audit-view'],
+    'manage-meterials-received': ['view', 'update', 'delete', 'audit-view', 'submit'],
   })
 
   const can = useMemo(
@@ -41,6 +41,7 @@ const GrnDetailsPage = () => {
       update: hasPermission('manage-meterials-received', 'update'),
       delete: hasPermission('manage-meterials-received', 'delete'),
       auditView: hasPermission('manage-meterials-received', 'audit-view'),
+      submit: hasPermission('manage-meterials-received', 'submit'),
     }),
     [hasPermission],
   )
@@ -348,14 +349,14 @@ const GrnDetailsPage = () => {
                       Edit GRN
                     </AppButton>
                   )}
-                  {details?.can_submit && (
+                  {details?.can_submit && can.submit && (
                     <AppButton
                       variant="success"
                       size="sm"
                       className="d-inline-flex align-items-center text-nowrap gap-1"
                       onClick={handleSubmitApproval}
                       disabled={submitting}>
-                      {submitting ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="fs-16" />}
+                      {submitting && <Spinner animation="border" size="sm" className="me-1" />}
                       <span>Submit for Approval</span>
                     </AppButton>
                   )}
