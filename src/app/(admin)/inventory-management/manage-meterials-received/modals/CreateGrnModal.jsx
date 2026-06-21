@@ -216,6 +216,7 @@ const CreateGrnModal = ({
                   type="date"
                   value={receiveDate}
                   onChange={(e) => setReceiveDate(e.target.value)}
+                  max={new Date().toLocaleDateString('en-CA')}
                   required
                 />
               </Form.Group>
