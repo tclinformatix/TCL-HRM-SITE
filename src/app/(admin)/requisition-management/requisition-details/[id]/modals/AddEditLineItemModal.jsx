@@ -93,7 +93,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
         if (cancelled) return
         setItemTypes(utilsData.requisition_item_types || [])
         setProjectWorks(utilsData.projects || [])
-        setUoms(utilsData.uoms || [])
+        setUoms(utilsData.unit || utilsData.uoms || [])
       })
       .catch(() => {})
       .finally(() => {
