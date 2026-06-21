@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { truncateText } from '@/utils/text'
 
 export const usePurchaseOrderTableConfig = ({
   can,
@@ -14,8 +13,11 @@ export const usePurchaseOrderTableConfig = ({
         key: 'po_no',
         label: 'PO No',
         underlineOnHover: true,
+        copyable: true,
+        whiteSpace: 'normal',
+        width: 190,
         render: (value) => (
-          <span className="po-no-link fw-semibold cursor-pointer font-monospace fs-14 ">
+          <span className="po-no-link fw-semibold cursor-pointer font-monospace fs-14 text-wrap d-inline-block">
             {value ?? '—'}
           </span>
         ),
@@ -23,20 +25,32 @@ export const usePurchaseOrderTableConfig = ({
       {
         key: 'requisition_no',
         label: 'Requisition No',
-        render: (value, row) => truncateText(row.requisition_no || value || '—',15),
+        whiteSpace: 'normal',
+        width: 140,
+        render: (value, row) => {
+          const v = row.requisition_no || value || '—'
+          return <span className="font-monospace fs-13 text-wrap d-inline-block">{v}</span>
+        },
       },
       {
         key: 'source_rfq',
         label: 'Source RFQ',
-        render: (value, row) => truncateText(row.source_rfq_no || value || '—',15),
+        whiteSpace: 'normal',
+        width: 150,
+        render: (value, row) => {
+          const v = row.source_rfq_no || value || '—'
+          return <span className="font-monospace fs-13 text-wrap d-inline-block">{v}</span>
+        },
       },
       {
         key: 'supplier_name',
         label: 'Supplier',
+        whiteSpace: 'normal',
+        width: 160,
         render: (value, row) => (
-          <div className="d-flex flex-column">
-            <span className="text-dark fw-medium">{truncateText(value || '—', 20)}</span>
-            {row.supplier_code && <small className="text-muted">{row.supplier_code}</small>}
+          <div className="d-flex flex-column text-wrap">
+            <span className="text-dark fw-medium fs-13">{value || '—'}</span>
+            {row.supplier_code && <small className="text-muted font-monospace fs-11">{row.supplier_code}</small>}
           </div>
         ),
       },
@@ -44,6 +58,7 @@ export const usePurchaseOrderTableConfig = ({
         key: 'line_items_count',
         label: 'Line Count',
         align: 'center',
+        width: 90,
         render: (value) => (
           <Badge bg="light" className="text-dark border border-light-subtle rounded-pill px-2.5 py-1 font-monospace fs-12 fw-semibold">
             {value ?? 0}
@@ -54,6 +69,7 @@ export const usePurchaseOrderTableConfig = ({
         key: 'grand_total',
         label: 'Grand Total',
         align: 'end',
+        width: 130,
         render: (value, row) => {
           const grand = value ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'
           const curr = row.purchase_currency_code || 'BDT'
@@ -64,6 +80,7 @@ export const usePurchaseOrderTableConfig = ({
         key: 'subtotal',
         label: 'Sub Total',
         align: 'end',
+        width: 130,
         render: (value, row) => {
           const sub = value ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'
           const curr = row.purchase_currency_code || 'BDT'
@@ -74,12 +91,14 @@ export const usePurchaseOrderTableConfig = ({
         key: 'expected_delivery_date',
         label: 'Expected Delivery',
         align: 'center',
+        width: 110,
         render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{new Date(value).toLocaleDateString('en-GB')}</span> : '—'),
       },
       {
         key: 'status',
         label: 'Status',
         align: 'center',
+        width: 110,
         render: (value, row) => {
           const statusText = row.status_display || value || '—'
           let bgVariant = 'secondary'
