@@ -944,7 +944,7 @@ export const MENU_ITEMS = [
   {
     key: 'asset-management',
     label: 'Asset Management',
-    icon: 'ri:car-line',
+    icon: 'ri:home-office-line',
     children: [
       {
         key: 'asset-category',
