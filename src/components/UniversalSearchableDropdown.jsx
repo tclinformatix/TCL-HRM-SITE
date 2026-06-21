@@ -168,7 +168,7 @@ const UniversalSearchableDropdown = ({
       return
     }
 
-    const modalRoot = controlRef.current?.closest('.modal')
+    const modalRoot = controlRef.current?.closest('.modal-content') || controlRef.current?.closest('.modal')
     setResolvedPortalTarget(modalRoot || document.body)
   }, [renderInPortal, portalTarget, isOpen])
 

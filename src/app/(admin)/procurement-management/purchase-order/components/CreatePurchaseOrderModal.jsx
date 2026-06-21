@@ -348,7 +348,7 @@ const CreatePurchaseOrderModal = ({
         }
       }
     }
-  }, [show, initialCreationType, initialRaisedForPoId, initialRaisedForPoLabel, loadOptions, handleRaisedForPoChange])
+  }, [show, initialCreationType, initialRaisedForPoId, initialRaisedForPoLabel]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Manage direct mode line items
   const addLineItem = () => {
