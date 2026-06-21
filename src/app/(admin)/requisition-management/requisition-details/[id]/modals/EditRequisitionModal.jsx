@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { detailsApi } from '../utils/detailsApi'
 import { requisitionApi } from '../../../requisition-list/utils/requisitionApi'
 import { PRIORITY_OPTIONS } from '../../../requisition-list/utils/helper'
@@ -48,11 +49,25 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
     const load = async () => {
       setLoadingOptions(true)
       try {
-        const companyId = requisition?.company || requisition?.company_id || requisition?.company_info?.id
+        const companyId = requisition?.company_id
         const utilsData = await requisitionApi.getManagementUtils(companyId)
         if (cancelled) return
-        setWarehouses(utilsData.warehouse || [])
-        setCostCenters(utilsData.cost_center || [])
+
+        const whs = utilsData.warehouse || []
+        const ccs = utilsData.cost_center || []
+
+        setWarehouses(
+          whs.map((w) => ({
+            value: w.id,
+            label: `${w.name} (${w.code})`,
+          })),
+        )
+        setCostCenters(
+          ccs.map((c) => ({
+            value: c.id,
+            label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
+          })),
+        )
       } catch {
         // silent — form remains usable with whatever loaded
       } finally {
@@ -112,69 +127,60 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
           <div className="row g-3">
             {/* Priority */}
             <div className="col-md-6">
-              <Form.Group>
-                <Form.Label className="fw-medium small">
-                  Priority <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select value={form.priority} onChange={(e) => set('priority', e.target.value)} required>
-                  <option value="">Select priority…</option>
-                  {PRIORITY_OPTIONS.map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="Priority"
+                required
+                value={form.priority}
+                onChange={(e) => set('priority', e.target.value)}
+                options={PRIORITY_OPTIONS}
+                placeholder="Select priority…"
+                disabled={submitting}
+                showIcon={false}
+              />
             </div>
 
             {/* Cost Center */}
             <div className="col-md-6">
-              <Form.Group>
-                <Form.Label className="fw-medium small">Cost Center</Form.Label>
-                <Form.Select value={form.cost_center} onChange={(e) => set('cost_center', e.target.value)} disabled={loadingOptions}>
-                  <option value="">— None —</option>
-                  {costCenters.map((cc) => (
-                    <option key={cc.id} value={cc.id}>
-                      {cc.cost_center_name}
-                      {cc.short_name ? ` (${cc.short_name})` : ''}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="Cost Center"
+                value={form.cost_center}
+                onChange={(e) => set('cost_center', e.target.value)}
+                options={costCenters}
+                loading={loadingOptions}
+                placeholder="Select cost center…"
+                disabled={submitting || loadingOptions}
+                showIcon={false}
+              />
             </div>
 
             {/* From Store */}
             <div className="col-md-6">
-              <Form.Group>
-                <Form.Label className="fw-medium small">
-                  From Store <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select value={form.from_store} onChange={(e) => set('from_store', e.target.value)} required disabled={loadingOptions}>
-                  <option value="">{loadingOptions ? 'Loading…' : 'Select store…'}</option>
-                  {warehouses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name} ({w.code})
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="From Store"
+                required
+                value={form.from_store}
+                onChange={(e) => set('from_store', e.target.value)}
+                options={warehouses}
+                loading={loadingOptions}
+                placeholder="Select store…"
+                disabled={submitting || loadingOptions}
+                showIcon={false}
+              />
             </div>
 
             {/* To Store */}
             <div className="col-md-6">
-              <Form.Group>
-                <Form.Label className="fw-medium small">
-                  To Store <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select value={form.to_store} onChange={(e) => set('to_store', e.target.value)} required disabled={loadingOptions}>
-                  <option value="">{loadingOptions ? 'Loading…' : 'Select store…'}</option>
-                  {warehouses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name} ({w.code})
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="To Store"
+                required
+                value={form.to_store}
+                onChange={(e) => set('to_store', e.target.value)}
+                options={warehouses}
+                loading={loadingOptions}
+                placeholder="Select store…"
+                disabled={submitting || loadingOptions}
+                showIcon={false}
+              />
             </div>
 
             {/* Required By Date */}

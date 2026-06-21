@@ -416,7 +416,7 @@ const RequisitionDetailsPage = () => {
         setSelectionMode(null)
         showToast('Successfully raised requisition line items for Purchase Order.', 'success')
 
-        const company = requisition?.company || requisition?.company_id || requisition?.company_info?.id || ''
+        const company = requisition?.company_id || ''
         if (result?.id) {
           router.push(`/procurement-management/raised-requisitions-for-purchase/${result.id}?company_id=${company}&from=approved-requisitions`)
         } else {
