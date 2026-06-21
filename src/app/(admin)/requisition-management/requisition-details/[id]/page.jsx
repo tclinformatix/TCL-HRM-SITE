@@ -697,6 +697,7 @@ const RequisitionDetailsPage = () => {
             itemRequisitionHistoryModal.hide()
             setSelectedItem(null)
           }}
+          companyId={requisition?.company_id}
           item_id={selectedItem?.requisition_item}
           project_code={requisition?.project_code}
           item_type={selectedItem?.requisition_item_type}

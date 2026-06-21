@@ -9,6 +9,7 @@ import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
 import AppButton from '@/components/AppButton'
 import { useItemRequisitionHistoryTableConfig } from '../hooks/useItemRequisitionHistoryTableConfig'
+import { detailsApi } from '../utils/detailsApi'
 
 const API_BASE = ERP_BASE_URL
 
@@ -33,56 +34,6 @@ const historyApi = {
       `${API_BASE}/api/requisition-management/requisition-management-utils/fetch-by-params/?${qs}`,
       { headers: getHeaders() },
     ).then(handleResponse)
-  },
-
-  getItemTypes: async () => {
-    const data = await fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/requisition-item-types/`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
-    return Array.isArray(data) ? data : (data.results ?? [])
-  },
-
-  getProjectWorks: async (projectCode) => {
-    if (!projectCode) return []
-    const qs = new URLSearchParams({ project: projectCode })
-    const data = await fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/project-works/?${qs}`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
-    return Array.isArray(data) ? data : (data.results ?? [])
-  },
-
-  getBoqHeaders: async (projectWorkId) => {
-    if (!projectWorkId) return []
-    const qs = new URLSearchParams({ project_work_id: projectWorkId })
-    const data = await fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/boq-headers/?${qs}`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
-    return Array.isArray(data) ? data : (data.results ?? [])
-  },
-
-  getBoqLineItems: async (boqHeaderId) => {
-    if (!boqHeaderId) return []
-    const qs = new URLSearchParams({ boq_header_id: boqHeaderId })
-    const data = await fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/boq-header-line-items/?${qs}`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
-    return Array.isArray(data) ? data : (data.results ?? [])
-  },
-
-  getItemsByType: async (itemType, projectCode, boqHeaderLineItemId) => {
-    if (!itemType || !boqHeaderLineItemId) return []
-    const qs = new URLSearchParams({ item_type: itemType })
-    if (projectCode) qs.set('project_code', projectCode)
-    qs.set('boq_header_line_item', boqHeaderLineItemId)
-    const data = await fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/items-by-type/?${qs}`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
-    return Array.isArray(data) ? data : (data.results ?? [])
   },
 }
 
@@ -117,6 +68,7 @@ const PAGE_SIZE = 10
 const ItemRequisitionHistoryModal = ({
   show,
   onHide,
+  companyId,
   item_id,
   project_code,
   item_type: itemTypeProp,
@@ -186,18 +138,18 @@ const ItemRequisitionHistoryModal = ({
 
     let cancelled = false
     setLoadingBase(true)
-    Promise.all([historyApi.getItemTypes(), historyApi.getProjectWorks(project_code), historyApi.getBoqHeaders(project_work_id)])
-      .then(([types, works, boqHeaders]) => {
+    detailsApi.getManagementUtils(companyId)
+      .then((utilsData) => {
         if (cancelled) return
-        setItemTypes(types)
-        setProjectWorks(works)
-        setBoqHeaders(boqHeaders)
+        setItemTypes(utilsData.requisition_item_types || [])
+        setProjectWorks(utilsData.projects || [])
+        setBoqHeaders(utilsData.boq_headers || [])
       })
       .catch(() => { })
       .finally(() => { if (!cancelled) setLoadingBase(false) })
 
     return () => { cancelled = true }
-  }, [show]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Cascade: BOQ headers when project work changes ─────────────────────
   useEffect(() => {
@@ -207,12 +159,12 @@ const ItemRequisitionHistoryModal = ({
     if (!filters.project_work) return
     let cancelled = false
     setLoadingBoqH(true)
-    historyApi.getBoqHeaders(filters.project_work)
+    detailsApi.getBoqHeaders(filters.project_work, companyId)
       .then((d) => { if (!cancelled) setBoqHeaders(d) })
       .catch(() => { })
       .finally(() => { if (!cancelled) setLoadingBoqH(false) })
     return () => { cancelled = true }
-  }, [filters.project_work])
+  }, [filters.project_work, companyId])
 
   // ── Cascade: BOQ line items when BOQ header changes ────────────────────
   useEffect(() => {
@@ -221,12 +173,12 @@ const ItemRequisitionHistoryModal = ({
     if (!filters.boq_header) return
     let cancelled = false
     setLoadingBoqLI(true)
-    historyApi.getBoqLineItems(filters.boq_header)
+    detailsApi.getBoqLineItems(filters.boq_header, companyId)
       .then((d) => { if (!cancelled) setBoqLineItems(d) })
       .catch(() => { })
       .finally(() => { if (!cancelled) setLoadingBoqLI(false) })
     return () => { cancelled = true }
-  }, [filters.boq_header])
+  }, [filters.boq_header, companyId])
 
   // ── Cascade: budget items when BOQ item + item type are set ───────────
   useEffect(() => {
@@ -234,12 +186,12 @@ const ItemRequisitionHistoryModal = ({
     if (!filters.boq_line_item || !filters.item_type) return
     let cancelled = false
     setLoadingBudget(true)
-    historyApi.getItemsByType(filters.item_type, project_code, filters.boq_line_item)
+    detailsApi.getItemsByType(filters.item_type, project_code, filters.boq_line_item, companyId)
       .then((d) => { if (!cancelled) setBudgetItems(d) })
       .catch(() => { })
       .finally(() => { if (!cancelled) setLoadingBudget(false) })
     return () => { cancelled = true }
-  }, [filters.boq_line_item, filters.item_type]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filters.boq_line_item, filters.item_type, project_code, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Fetch table data ────────────────────────────────────────────────────
   useEffect(() => {
@@ -330,7 +282,13 @@ const ItemRequisitionHistoryModal = ({
   const resolvedItemTypes = itemTypes.length > 0 ? itemTypes : ITEM_TYPE_FALLBACK
 
   const projectWorkOptions = useMemo(
-    () => projectWorks.map((pw) => ({ ...pw, display_label: pw.project_work_name })),
+    () =>
+      projectWorks.map((pw) => ({
+        ...pw,
+        project_work_id: pw.project_work_id || pw.project_code || '',
+        project_work_name: pw.project_work_name || pw.project_name || '',
+        display_label: pw.project_work_name || pw.project_name || '',
+      })),
     [projectWorks],
   )
 

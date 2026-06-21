@@ -116,34 +116,29 @@ export const detailsApi = {
       headers: getHeaders(),
     }).then(handleResponse)
   },
-  /** Project works for a given project code (company-scoped). */
-  getProjectWorks: async (projectCode = null) => {
-    if (!projectCode) return []
-    const qs = new URLSearchParams({ project: projectCode }).toString()
-    const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/project-works/?${qs}`, {
-      headers: getHeaders(),
-    }).then(handleResponse)
-    return Array.isArray(data) ? data : (data.results ?? [])
-  },
-
-  /** All units of measure. */
-  getUoms: async () => {
-    const data = await fetch(`${API_BASE}/api/inventory-management/uom/fetch-uoms/`, { headers: getHeaders() }).then(handleResponse)
-    return Array.isArray(data) ? data : (data.results ?? [])
-  },
-
-  /** Requisition item type options. */
-  getItemTypes: async () => {
-    const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/requisition-item-types/`, {
-      headers: getHeaders(),
-    }).then(handleResponse)
-    return Array.isArray(data) ? data : (data.results ?? [])
+  /** Fetch company, status/priority and optional projects/employees using company_id. */
+  getManagementUtils: async (companyId = null, requisitionId = null) => {
+    let url = `${API_BASE}/api/requisition-management/requisition-management-utils/informations/utils/`
+    const params = new URLSearchParams()
+    if (companyId) {
+      params.set('company_id', companyId)
+    }
+    if (requisitionId) {
+      params.set('requisition_id', requisitionId)
+    }
+    const query = params.toString()
+    if (query) {
+      url += `?${query}`
+    }
+    return fetch(url, { headers: getHeaders() }).then(handleResponse)
   },
 
   /** BOQ headers for a given project work ID. */
-  getBoqHeaders: async (projectWorkId = null) => {
+  getBoqHeaders: async (projectWorkId = null, companyId = null) => {
     if (!projectWorkId) return []
-    const qs = new URLSearchParams({ project_work_id: projectWorkId }).toString()
+    const params = new URLSearchParams({ project_work_id: projectWorkId })
+    if (companyId) params.set('company_id', companyId)
+    const qs = params.toString()
     const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/boq-headers/?${qs}`, {
       headers: getHeaders(),
     }).then(handleResponse)
@@ -151,9 +146,11 @@ export const detailsApi = {
   },
 
   /** BOQ header line items for a given BOQ header ID. */
-  getBoqLineItems: async (boqHeaderId = null) => {
+  getBoqLineItems: async (boqHeaderId = null, companyId = null) => {
     if (!boqHeaderId) return []
-    const qs = new URLSearchParams({ boq_header_id: boqHeaderId }).toString()
+    const params = new URLSearchParams({ boq_header_id: boqHeaderId })
+    if (companyId) params.set('company_id', companyId)
+    const qs = params.toString()
     const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/boq-header-line-items/?${qs}`, {
       headers: getHeaders(),
     }).then(handleResponse)
@@ -180,10 +177,12 @@ export const detailsApi = {
    * Items for a given requisition_item_type, optionally scoped to a project
    * and a specific BOQ header line item.
    */
-  getItemsByType: async (itemType, projectCode = null, boqHeaderLineItemId = null) => {
-    const qs = new URLSearchParams({ item_type: itemType })
-    if (projectCode) qs.set('project_code', projectCode)
-    if (boqHeaderLineItemId) qs.set('boq_header_line_item', boqHeaderLineItemId)
+  getItemsByType: async (itemType, projectCode = null, boqHeaderLineItemId = null, companyId = null) => {
+    const params = new URLSearchParams({ item_type: itemType })
+    if (projectCode) params.set('project_code', projectCode)
+    if (boqHeaderLineItemId) params.set('boq_header_line_item', boqHeaderLineItemId)
+    if (companyId) params.set('company_id', companyId)
+    const qs = params.toString()
     const data = await fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/items-by-type/?${qs}`, {
       headers: getHeaders(),
     }).then(handleResponse)

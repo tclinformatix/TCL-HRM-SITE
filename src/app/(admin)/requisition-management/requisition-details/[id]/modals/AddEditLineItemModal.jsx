@@ -30,6 +30,7 @@ const EMPTY_FORM = {
 // ─── Component ────────────────────────────────────────────────────────────────
 const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = null, requisition, submitting, error }) => {
   const isEdit = mode === 'edit'
+  const companyId = requisition?.company_id
 
   // ── Core form state ────────────────────────────────────────────────────
   const [form, setForm] = useState(EMPTY_FORM)
@@ -87,12 +88,12 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
 
     let cancelled = false
     setLoadingBase(true)
-    Promise.all([detailsApi.getItemTypes(), detailsApi.getProjectWorks(requisition?.project_code), detailsApi.getUoms()])
-      .then(([types, works, uomList]) => {
+    detailsApi.getManagementUtils(companyId)
+      .then((utilsData) => {
         if (cancelled) return
-        setItemTypes(types)
-        setProjectWorks(works)
-        setUoms(uomList)
+        setItemTypes(utilsData.requisition_item_types || [])
+        setProjectWorks(utilsData.projects || [])
+        setUoms(utilsData.uoms || [])
       })
       .catch(() => {})
       .finally(() => {
@@ -102,7 +103,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     return () => {
       cancelled = true
     }
-  }, [show]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Effects: only load data, never reset requisitionItem/unit ─────────
   // (Cascade resets are handled by onChange handlers below so they only
@@ -114,7 +115,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     let cancelled = false
     setLoadingBoqH(true)
     detailsApi
-      .getBoqHeaders(form.project_work)
+      .getBoqHeaders(form.project_work, companyId)
       .then((data) => {
         if (!cancelled) setBoqHeaders(data)
       })
@@ -125,7 +126,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     return () => {
       cancelled = true
     }
-  }, [form.project_work])
+  }, [form.project_work, companyId])
 
   useEffect(() => {
     setBoqLineItems([])
@@ -133,7 +134,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     let cancelled = false
     setLoadingBoqLI(true)
     detailsApi
-      .getBoqLineItems(form.boq_header)
+      .getBoqLineItems(form.boq_header, companyId)
       .then((data) => {
         if (!cancelled) setBoqLineItems(data)
       })
@@ -144,7 +145,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     return () => {
       cancelled = true
     }
-  }, [form.boq_header])
+  }, [form.boq_header, companyId])
 
   useEffect(() => {
     setBudgetItems([])
@@ -152,7 +153,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     let cancelled = false
     setLoadingBudget(true)
     detailsApi
-      .getItemsByType(form.requisition_item_type, requisition?.project_code, form.boq_line_item)
+      .getItemsByType(form.requisition_item_type, requisition?.project_code, form.boq_line_item, companyId)
       .then((data) => {
         if (!cancelled) setBudgetItems(data)
       })
@@ -163,7 +164,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     return () => {
       cancelled = true
     }
-  }, [form.boq_line_item, form.requisition_item_type]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [form.boq_line_item, form.requisition_item_type, requisition?.project_code, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-resolve selectedBudgetItem from budgetItems if requisitionItem matches
   useEffect(() => {
@@ -267,7 +268,16 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
   const resolvedItemTypes = itemTypes.length > 0 ? itemTypes : FALLBACK_ITEM_TYPES
 
   // ── Processed dropdown options ─────────────────────────────────────────
-  const projectWorkOptions = useMemo(() => projectWorks.map((pw) => ({ ...pw, display_label: pw.project_work_name })), [projectWorks])
+  const projectWorkOptions = useMemo(
+    () =>
+      projectWorks.map((pw) => ({
+        ...pw,
+        project_work_id: pw.project_work_id || pw.project_code || '',
+        project_work_name: pw.project_work_name || pw.project_name || '',
+        display_label: pw.project_work_name || pw.project_name || '',
+      })),
+    [projectWorks],
+  )
 
   const boqHeaderOptions = useMemo(
     () =>
@@ -342,22 +352,17 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
           <div className="row g-3">
             {/* ── Type ─────────────────────────────────────────────────── */}
             <div className="col-md-6">
-              <Form.Group>
-                <Form.Label className="fw-medium small">
-                  Type <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select value={form.requisition_item_type} onChange={(e) => handleTypeChange(e.target.value)} disabled={loadingBase}>
-                  {loadingBase ? (
-                    <option>Loading…</option>
-                  ) : (
-                    resolvedItemTypes.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
-                      </option>
-                    ))
-                  )}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="Type"
+                required
+                value={form.requisition_item_type}
+                onChange={(e) => handleTypeChange(e.target.value)}
+                options={resolvedItemTypes}
+                loading={loadingBase}
+                placeholder="Select item type…"
+                disabled={loadingBase}
+                showIcon={false}
+              />
             </div>
 
             {/* ── Project Work ──────────────────────────────────────────── */}
