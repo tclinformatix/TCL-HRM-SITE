@@ -10,6 +10,7 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { uomApi } from './utils/uomApi'
@@ -277,11 +278,10 @@ const UomPage = () => {
         submitting={submitting}
       />
 
-      <RecordHistoryModal
+      <HistoryViewModal
         show={modelHistoryModal.open}
         onHide={modelHistoryModal.hide}
         fetchData={uomApi.getModelHistory}
-        modelName="UOMs"
       />
 
       <RecordHistoryModal
