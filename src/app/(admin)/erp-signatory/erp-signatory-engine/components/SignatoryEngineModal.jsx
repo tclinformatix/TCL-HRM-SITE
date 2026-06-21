@@ -13,13 +13,14 @@ import InfoAlert from '@/components/InfoAlert';
 
 /** Blank slate — used to reset the form on every open */
 const EMPTY_FORM = {
-    company:                 "",
-    task_content_type:       "",
-    name:                    "",
-    allow_time_limit:        false,
-    time_limit:              "",
-    allow_roles_to_override: false,
-    description:             "",
+    company:                               "",
+    task_content_type:                     "",
+    name:                                  "",
+    allow_time_limit:                      false,
+    time_limit:                            "",
+    allow_roles_to_override:               false,
+    allow_project_manager_first_signatory: false,
+    description:                           "",
 };
 
 /** Required fields and their user-facing labels */
@@ -133,6 +134,7 @@ const SignatoryEngineModal = ({
                 allow_time_limit:        record.allow_time_limit  ?? false,
                 time_limit:              record.time_limit        ?? "",
                 allow_roles_to_override: record.allow_roles_to_override ?? false,
+                allow_project_manager_first_signatory: record.allow_project_manager_first_signatory ?? false,
                 description:             record.description       ?? "",
             });
         }
@@ -269,7 +271,8 @@ const SignatoryEngineModal = ({
                         <Col md={6}>
                             <Form.Check
                                 inline
-                                label="Allow Time Limit"
+                                id="allow_time_limit"
+                                label={<span style={{ userSelect: 'text' }}>Allow Time Limit</span>}
                                 checked={formData.allow_time_limit}
                                 onChange={(e) => {
                                     handleChange('allow_time_limit', e.target.checked);
@@ -280,9 +283,23 @@ const SignatoryEngineModal = ({
                         <Col md={6}>
                             <Form.Check
                                 inline
-                                label="Allow Roles To Override"
+                                id="allow_roles_to_override"
+                                label={<span style={{ userSelect: 'text' }}>Allow Roles To Override</span>}
                                 checked={formData.allow_roles_to_override}
                                 onChange={(e) => handleChange('allow_roles_to_override', e.target.checked)}
+                                disabled={isReadOnly}
+                            />
+                        </Col>
+                    </Row>
+
+                    <Row className='mb-2'>
+                        <Col md={6}>
+                            <Form.Check
+                                inline
+                                id="allow_project_manager_first_signatory"
+                                label={<span style={{ userSelect: 'text' }}>Allow Project Manager First Signatory</span>}
+                                checked={formData.allow_project_manager_first_signatory}
+                                onChange={(e) => handleChange('allow_project_manager_first_signatory', e.target.checked)}
                                 disabled={isReadOnly}
                             />
                         </Col>
