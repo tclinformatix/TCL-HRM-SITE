@@ -66,6 +66,7 @@ export const useUomConversionTableConfig = ({ can, onView, onDelete, onHistory }
       {
         key: 'is_active',
         label: 'Status',
+        align: 'center',
         width: 100,
         render: (value) => (
           <span className={`badge bg-soft-${value ? 'success' : 'secondary'} text-${value ? 'success' : 'secondary'} fs-11 px-2 py-1`}>

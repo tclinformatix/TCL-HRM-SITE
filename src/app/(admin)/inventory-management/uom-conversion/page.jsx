@@ -51,6 +51,9 @@ const UomConversionPage = () => {
   const [company, setCompany] = useState('')
   const [uoms, setUoms] = useState([])
   const [conversionTypes, setConversionTypes] = useState({})
+  const [variableTypes, setVariableTypes] = useState({})
+  const [operatorTypes, setOperatorTypes] = useState({})
+  const [allowedFunctions, setAllowedFunctions] = useState({})
   const [conversions, setConversions] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
@@ -88,6 +91,9 @@ const UomConversionPage = () => {
     if (!companyId) {
       setUoms([])
       setConversionTypes({})
+      setVariableTypes({})
+      setOperatorTypes({})
+      setAllowedFunctions({})
       return
     }
 
@@ -95,6 +101,9 @@ const UomConversionPage = () => {
       const data = await uomConversionApi.getUtils(companyId)
       setUoms(Array.isArray(data?.uom) ? data.uom : [])
       setConversionTypes(data?.conversion_type || {})
+      setVariableTypes(data?.variable_types || {})
+      setOperatorTypes(data?.operator_types || {})
+      setAllowedFunctions(data?.allowed_functions || {})
     } catch (err) {
       showToast(err.message || 'Failed to load options.', 'danger')
     }
@@ -286,6 +295,9 @@ const UomConversionPage = () => {
         company={company}
         uomOptions={uomOptions}
         conversionTypeOptions={conversionTypeOptions}
+        variableTypes={variableTypes}
+        operatorTypes={operatorTypes}
+        allowedFunctions={allowedFunctions}
         submitting={submitting}
         initialFilters={{
           from_uom: fromUom,

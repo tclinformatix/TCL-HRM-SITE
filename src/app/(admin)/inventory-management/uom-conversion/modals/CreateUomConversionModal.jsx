@@ -15,6 +15,9 @@ const CreateUomConversionModal = ({
   conversionTypeOptions = [],
   submitting = false,
   initialFilters = {},
+  variableTypes = {},
+  operatorTypes = {},
+  allowedFunctions = {},
 }) => {
   const [formData, setFormData] = useState({
     from_uom: '',
@@ -28,7 +31,7 @@ const CreateUomConversionModal = ({
 
   // States for live formula validator/helper
   const [activeField, setActiveField] = useState('formula')
-  const [testValues, setTestValues] = useState({ x: '10', item_weight: '2' })
+  const [testValues, setTestValues] = useState({})
 
   useEffect(() => {
     if (show) {
@@ -42,9 +45,15 @@ const CreateUomConversionModal = ({
         is_active: true,
       })
       setActiveField('formula')
-      setTestValues({ x: '10', item_weight: '2' })
+
+      // Initialize test values dynamically based on variableTypes
+      const initialTestValues = {}
+      Object.keys(variableTypes || {}).forEach((key) => {
+        initialTestValues[key] = key === 'x' ? '10' : '2' // Default '10' for x, '2' for others
+      })
+      setTestValues(initialTestValues)
     }
-  }, [show])
+  }, [show, variableTypes, initialFilters])
 
   const handleChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
@@ -71,38 +80,115 @@ const CreateUomConversionModal = ({
     }
   }
 
-  // Live Formula evaluation helper
-  const evaluateFormula = (expr, xVal, itemWeightVal) => {
-    if (!expr || !expr.trim()) return '—'
-    try {
-      // Basic check to prevent malicious execution
-      const sanitized = expr.replace(/\s+/g, '')
-      if (/[^a-zA-Z0-9\+\-\*\/\(\)\.]/.test(sanitized.replace(/item_weight/g, ''))) {
-        return 'Invalid chars'
+  // Helper to translate Python floor division to Javascript
+  const translateFloorDivision = (expr) => {
+    let index = expr.indexOf('//')
+    while (index !== -1) {
+      let leftStart = index - 1
+      let parenCount = 0
+      while (leftStart >= 0) {
+        const char = expr[leftStart]
+        if (char === ')') {
+          parenCount++
+        } else if (char === '(') {
+          parenCount--
+        } else if (parenCount === 0 && ['+', '-', '*', '/', '%', ','].includes(char)) {
+          break
+        }
+        leftStart--
       }
-      
-      const x = parseFloat(xVal)
-      const item_weight = parseFloat(itemWeightVal)
-      
-      if (isNaN(x) || isNaN(item_weight)) return 'Input error'
+      leftStart++
 
-      // Evaluate expression securely by passing params to a new function
-      const runEval = new Function('x', 'item_weight', `return (${expr})`)
-      const result = runEval(x, item_weight)
-      
-      return typeof result === 'number' && isFinite(result) ? result.toFixed(4).replace(/\.?0+$/, '') : 'Error'
-    } catch (e) {
-      return 'Syntax error'
+      let rightEnd = index + 2
+      parenCount = 0
+      while (rightEnd < expr.length) {
+        const char = expr[rightEnd]
+        if (char === '(') {
+          parenCount++
+        } else if (char === ')') {
+          parenCount--
+        } else if (parenCount === 0 && ['+', '-', '*', '/', '%', ','].includes(char)) {
+          break
+        }
+        rightEnd++
+      }
+
+      const leftOperand = expr.substring(leftStart, index).trim()
+      const rightOperand = expr.substring(index + 2, rightEnd).trim()
+
+      const replacement = `Math.floor((${leftOperand}) / (${rightOperand}))`
+      expr = expr.substring(0, leftStart) + replacement + expr.substring(rightEnd)
+
+      index = expr.indexOf('//')
     }
+    return expr
   }
 
+  // Live Formula evaluation helper
+  const evaluateFormula = useMemo(() => {
+    return (expr) => {
+      if (!expr || !expr.trim()) return '—'
+      try {
+        let sanitized = expr.replace(/\s+/g, '')
+
+        // Remove all valid variables
+        Object.keys(variableTypes || {}).forEach((v) => {
+          sanitized = sanitized.split(v).join('')
+        })
+
+        // Remove all allowed functions
+        Object.keys(allowedFunctions || {}).forEach((f) => {
+          sanitized = sanitized.split(f).join('')
+        })
+
+        // Remove standard JS Math functions we might map to
+        sanitized = sanitized.split('Math.').join('')
+
+        if (/[a-zA-Z_]/.test(sanitized)) {
+          return 'Invalid chars'
+        }
+
+        let jsExpr = translateFloorDivision(expr)
+
+        const varKeys = Object.keys(variableTypes || {})
+        const varValues = varKeys.map((k) => parseFloat(testValues[k] ?? '1'))
+
+        if (varValues.some((v) => isNaN(v))) {
+          return 'Input error'
+        }
+
+        const fnArgs = [
+          ...varKeys,
+          'min', 'max', 'abs', 'round',
+          `return (${jsExpr})`
+        ]
+
+        const runEval = new Function(...fnArgs)
+
+        const min = Math.min
+        const max = Math.max
+        const abs = Math.abs
+        const round = (val, precision = 0) => {
+          const factor = Math.pow(10, precision)
+          return Math.round(val * factor) / factor
+        }
+
+        const result = runEval(...varValues, min, max, abs, round)
+
+        return typeof result === 'number' && isFinite(result) ? result.toFixed(4).replace(/\.?0+$/, '') : 'Error'
+      } catch (e) {
+        return 'Syntax error'
+      }
+    }
+  }, [variableTypes, allowedFunctions, testValues])
+
   const formulaTestResult = useMemo(() => {
-    return evaluateFormula(formData.formula, testValues.x, testValues.item_weight)
-  }, [formData.formula, testValues])
+    return evaluateFormula(formData.formula)
+  }, [formData.formula, evaluateFormula])
 
   const inverseTestResult = useMemo(() => {
-    return evaluateFormula(formData.inverse_formula, testValues.x, testValues.item_weight)
-  }, [formData.inverse_formula, testValues])
+    return evaluateFormula(formData.inverse_formula)
+  }, [formData.inverse_formula, evaluateFormula])
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -260,43 +346,135 @@ const CreateUomConversionModal = ({
                     <div className="d-flex align-items-center gap-1 mb-2">
                       <h6 className="fs-13 text-dark fw-semibold mb-0">Formula Builder & Live Test Calculator</h6>
                     </div>
-                    <p className="fs-12 text-muted mb-2">
+                    <p className="fs-12 text-muted mb-3">
                       Insert tags directly at cursor (focused field is highlighted above):
                     </p>
 
-                    <div className="d-flex flex-wrap gap-1 mb-3">
-                      <AppButton size="sm" type="button" variant="outline-primary" onClick={() => handleInsertToken('x')} className="px-2 py-0 fs-11 font-monospace">x (source qty)</AppButton>
-                      <AppButton size="sm" type="button" variant="outline-primary" onClick={() => handleInsertToken('item_weight')} className="px-2 py-0 fs-11 font-monospace">item_weight</AppButton>
-                      <div className="vr mx-1" />
-                      <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken(' + ')} className="px-2 py-0 fs-11 font-monospace">+</AppButton>
-                      <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken(' - ')} className="px-2 py-0 fs-11 font-monospace">-</AppButton>
-                      <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken(' * ')} className="px-2 py-0 fs-11 font-monospace">*</AppButton>
-                      <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken(' / ')} className="px-2 py-0 fs-11 font-monospace">/</AppButton>
-                      <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken('(')} className="px-2 py-0 fs-11 font-monospace">(</AppButton>
-                      <AppButton size="sm" type="button" variant="outline-secondary" onClick={() => handleInsertToken(')')} className="px-2 py-0 fs-11 font-monospace">)</AppButton>
+                    <div className="mb-3">
+                      {Object.keys(variableTypes || {}).length > 0 && (
+                        <div className="mb-2">
+                          <div className="text-muted fs-11 fw-semibold mb-1 uppercase-tracking">Variables (Operands)</div>
+                          <div className="d-flex flex-wrap gap-1">
+                            {Object.entries(variableTypes).map(([key, label]) => (
+                              <AppButton
+                                key={key}
+                                size="sm"
+                                type="button"
+                                variant="outline-primary"
+                                onClick={() => handleInsertToken(key)}
+                                className="px-2 py-0 fs-11 font-monospace"
+                                title={label}>
+                                {key} <small className="text-muted">({label})</small>
+                              </AppButton>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {Object.keys(operatorTypes || {}).length > 0 && (
+                        <div className="mb-2">
+                          <div className="text-muted fs-11 fw-semibold mb-1 uppercase-tracking">Operators</div>
+                          <div className="d-flex flex-wrap gap-1">
+                            {Object.entries(operatorTypes).map(([key, label]) => (
+                              <AppButton
+                                key={key}
+                                size="sm"
+                                type="button"
+                                variant="outline-secondary"
+                                onClick={() => handleInsertToken(key === '//' ? ' // ' : ` ${key} `)}
+                                className="px-2 py-0 fs-11 font-monospace"
+                                title={label}>
+                                {key}
+                              </AppButton>
+                            ))}
+                            <AppButton
+                              size="sm"
+                              type="button"
+                              variant="outline-secondary"
+                              onClick={() => handleInsertToken('(')}
+                              className="px-2 py-0 fs-11 font-monospace">
+                              (
+                            </AppButton>
+                            <AppButton
+                              size="sm"
+                              type="button"
+                              variant="outline-secondary"
+                              onClick={() => handleInsertToken(')')}
+                              className="px-2 py-0 fs-11 font-monospace">
+                              )
+                            </AppButton>
+                            <AppButton
+                              size="sm"
+                              type="button"
+                              variant="outline-secondary"
+                              onClick={() => handleInsertToken(', ')}
+                              className="px-2 py-0 fs-11 font-monospace"
+                              title="Comma separator">
+                              ,
+                            </AppButton>
+                          </div>
+                        </div>
+                      )}
+
+                      {Object.keys(allowedFunctions || {}).length > 0 && (
+                        <div className="mb-2">
+                          <div className="text-muted fs-11 fw-semibold mb-1 uppercase-tracking">Allowed Functions</div>
+                          <div className="d-flex flex-wrap gap-1">
+                            {Object.entries(allowedFunctions).map(([key, label]) => (
+                              <AppButton
+                                key={key}
+                                size="sm"
+                                type="button"
+                                variant="outline-info"
+                                onClick={() => handleInsertToken(`${key}(`)}
+                                className="px-2 py-0 fs-11 font-monospace"
+                                title={label}>
+                                {key}() <small className="text-info-emphasis">({label})</small>
+                              </AppButton>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="row g-2 border-top pt-2">
-                      <Col xs={6} md={3}>
-                        <Form.Group>
-                          <Form.Label className="fs-11 text-muted mb-1">Test x Value</Form.Label>
-                          <Form.Control size="sm" type="number" value={testValues.x} onChange={(e) => setTestValues(p => ({ ...p, x: e.target.value }))} />
-                        </Form.Group>
-                      </Col>
-                      <Col xs={6} md={3}>
-                        <Form.Group>
-                          <Form.Label className="fs-11 text-muted mb-1">Test item_weight</Form.Label>
-                          <Form.Control size="sm" type="number" value={testValues.item_weight} onChange={(e) => setTestValues(p => ({ ...p, item_weight: e.target.value }))} />
-                        </Form.Group>
-                      </Col>
-                      <Col xs={6} md={3}>
-                        <div className="fs-11 text-muted mb-1">Live Formula Result</div>
-                        <div className="fw-semibold font-monospace text-primary fs-12 mt-1">{formulaTestResult}</div>
-                      </Col>
-                      <Col xs={6} md={3}>
-                        <div className="fs-11 text-muted mb-1">Live Inverse Result</div>
-                        <div className="fw-semibold font-monospace text-success fs-12 mt-1">{inverseTestResult}</div>
-                      </Col>
+                    <div className="border-top pt-2">
+                      <div className="text-muted fs-11 fw-semibold mb-2 uppercase-tracking">Test Values & Live Results</div>
+                      <Row className="g-2 mb-2">
+                        {Object.entries(variableTypes || {}).map(([key, label]) => (
+                          <Col xs={6} md={3} key={key}>
+                            <Form.Group>
+                              <Form.Label className="fs-11 text-muted mb-1" title={label}>
+                                Test {key} ({label})
+                              </Form.Label>
+                              <Form.Control
+                                size="sm"
+                                type="number"
+                                value={testValues[key] ?? ''}
+                                onChange={(e) => setTestValues((p) => ({ ...p, [key]: e.target.value }))}
+                                placeholder="e.g. 1"
+                              />
+                            </Form.Group>
+                          </Col>
+                        ))}
+                      </Row>
+                      <Row className="g-2 border-top pt-2">
+                        <Col xs={6} md={6}>
+                          <div className="fs-11 text-muted mb-1">Live Formula Result</div>
+                          <div className={`fw-semibold font-monospace fs-12 mt-1 ${
+                            ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(formulaTestResult) ? 'text-danger' : 'text-primary'
+                          }`}>
+                            {formulaTestResult}
+                          </div>
+                        </Col>
+                        <Col xs={6} md={6}>
+                          <div className="fs-11 text-muted mb-1">Live Inverse Result</div>
+                          <div className={`fw-semibold font-monospace fs-12 mt-1 ${
+                            ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(inverseTestResult) ? 'text-danger' : 'text-success'
+                          }`}>
+                            {inverseTestResult}
+                          </div>
+                        </Col>
+                      </Row>
                     </div>
                   </div>
                 </Col>
