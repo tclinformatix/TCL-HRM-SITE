@@ -88,11 +88,11 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
 
     let cancelled = false
     setLoadingBase(true)
-    detailsApi.getManagementUtils(companyId)
+    detailsApi.getManagementUtils(companyId, null, requisition?.project_code)
       .then((utilsData) => {
         if (cancelled) return
         setItemTypes(utilsData.requisition_item_types || [])
-        setProjectWorks(utilsData.projects || [])
+        setProjectWorks(utilsData.project_works || [])
         setUoms(utilsData.unit || utilsData.uoms || [])
       })
       .catch(() => {})
@@ -103,7 +103,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     return () => {
       cancelled = true
     }
-  }, [show, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, companyId, requisition?.project_code]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Effects: only load data, never reset requisitionItem/unit ─────────
   // (Cascade resets are handled by onChange handlers below so they only

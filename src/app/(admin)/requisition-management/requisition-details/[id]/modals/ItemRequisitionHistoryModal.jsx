@@ -138,18 +138,18 @@ const ItemRequisitionHistoryModal = ({
 
     let cancelled = false
     setLoadingBase(true)
-    detailsApi.getManagementUtils(companyId)
+    detailsApi.getManagementUtils(companyId, null, project_code)
       .then((utilsData) => {
         if (cancelled) return
         setItemTypes(utilsData.requisition_item_types || [])
-        setProjectWorks(utilsData.projects || [])
+        setProjectWorks(utilsData.project_works || [])
         setBoqHeaders(utilsData.boq_headers || [])
       })
       .catch(() => { })
       .finally(() => { if (!cancelled) setLoadingBase(false) })
 
     return () => { cancelled = true }
-  }, [show, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, companyId, project_code]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Cascade: BOQ headers when project work changes ─────────────────────
   useEffect(() => {
@@ -282,13 +282,7 @@ const ItemRequisitionHistoryModal = ({
   const resolvedItemTypes = itemTypes.length > 0 ? itemTypes : ITEM_TYPE_FALLBACK
 
   const projectWorkOptions = useMemo(
-    () =>
-      projectWorks.map((pw) => ({
-        ...pw,
-        project_work_id: pw.project_work_id || pw.project_code || '',
-        project_work_name: pw.project_work_name || pw.project_name || '',
-        display_label: pw.project_work_name || pw.project_name || '',
-      })),
+    () => projectWorks.map((pw) => ({ ...pw, display_label: pw.project_work_name })),
     [projectWorks],
   )
 
