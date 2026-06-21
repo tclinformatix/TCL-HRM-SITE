@@ -1,0 +1,86 @@
+'use client';
+
+import React from 'react';
+import { Card, CardBody, CardHeader } from 'react-bootstrap';
+import TableView from '@/components/TableView';
+import PaginationBar from '@/components/PaginationBar';
+import TableSearch from '@/components/TableSearch';
+
+const WorkTypeTableSection = ({
+    company = '',
+    workTypes = [],
+    columns = [],
+    actions = [],
+    pagination = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 },
+    tableLoading = false,
+    pageSize = 10,
+    onPageSizeChange = () => {},
+    onPageChange = () => {},
+    onRowClick = () => {},
+    searchText = '',
+    onSearchChange = () => {},
+}) => {
+    const isSearchActive = !!searchText;
+
+    return (
+        <Card className="border-0 shadow-sm animate__animated animate__fadeIn">
+            <CardHeader className="py-2 border-bottom bg-transparent">
+                <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                    <small className="text-muted">
+                        {company && !tableLoading && (
+                            <>
+                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                                <span className="fw-semibold text-dark">{pagination.totalPage}</span> —{' '}
+                                <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
+                                {pagination.totalRecords !== 1 ? 's' : ''}
+                                {isSearchActive && (
+                                    <span className="fst-italic ms-2">
+                                        (showing <span className="fw-semibold text-dark">{workTypes.length}</span> filtered result{workTypes.length !== 1 ? 's' : ''})
+                                    </span>
+                                )}
+                            </>
+                        )}
+                    </small>
+
+                    <TableSearch
+                        value={searchText}
+                        onChange={onSearchChange}
+                        placeholder="Search by work type..."
+                        disabled={!company}
+                        width={320}
+                    />
+                </div>
+            </CardHeader>
+
+            <CardBody className="p-3">
+                <TableView
+                    data={workTypes}
+                    columns={columns}
+                    actions={actions}
+                    loading={tableLoading}
+                    emptyText={
+                        !company      ? 'Select a company to load work types.'      :
+                        isSearchActive ? `No work types match "${searchText}".`       :
+                                        'No work types found for this company. Create the first one.'
+                    }
+                    srStartsFrom={(pagination.currentPage - 1) * pageSize}
+                    onRowClick={onRowClick}
+                    rowClassName={() => 'entity-list-row'}
+                />
+
+                {company && !tableLoading && (
+                    <div className="mt-3">
+                        <PaginationBar
+                            info={pagination}
+                            onPage={onPageChange}
+                            pageSize={pageSize}
+                            onPageSizeChange={onPageSizeChange}
+                        />
+                    </div>
+                )}
+            </CardBody>
+        </Card>
+    );
+};
+
+export default WorkTypeTableSection;

@@ -809,6 +809,12 @@ export const MENU_ITEMS = [
         url: '/project-management/budget-management/budget-items',
         parentKey: 'project-management',
       },
+      {
+        key: 'work-type',
+        label: 'Work Type',
+        url: '/project-management/work-type',
+        parentKey: 'project-management',
+      },
     ],
   },
   {
