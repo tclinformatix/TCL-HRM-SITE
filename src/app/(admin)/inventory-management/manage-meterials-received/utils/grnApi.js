@@ -1,0 +1,164 @@
+import { ERP_BASE_URL } from '@/components/BaseURL'
+import { secureTokenManager } from '@/utils/secureTokenManager'
+
+const API_BASE_URL = ERP_BASE_URL
+
+const getHeaders = () => {
+  const token = secureTokenManager.getToken('access_token')
+  return {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  }
+}
+
+const handleApiError = async (response) => {
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
+    const message = error.error || error.detail || 'API request failed'
+    const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
+    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
+  }
+
+  if (response.status === 204 || response.headers.get('content-length') === '0') {
+    return null
+  }
+
+  return response.json()
+}
+
+export const grnApi = {
+  getUtils: async (companyId = '', poId = '') => {
+    const params = new URLSearchParams()
+    if (companyId) {
+      params.set('company_id', companyId)
+    }
+    if (poId) {
+      params.set('po_id', poId)
+    }
+    const query = params.toString()
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/utils/${query ? `?${query}` : ''}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  list: async (companyId, pageSize = 20, page = 1, filters = {}) => {
+    const params = new URLSearchParams({
+      company_id: companyId,
+      page_size: String(pageSize),
+      page: String(page),
+    })
+
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return
+      params.set(key, String(value))
+    })
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/fetch/?${params.toString()}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  create: async (data) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/receiving/grn/create/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
+
+  getDetails: async (pk) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/receiving/grn/${pk}/detail/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  update: async (pk, data) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/receiving/grn/${pk}/update/`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
+
+  delete: async (pk) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/receiving/grn/${pk}/delete/`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  updateLineItem: async (grnPk, linePk, data) => {
+    const url = linePk
+      ? `${API_BASE_URL}/api/inventory-management/receiving/grn/${grnPk}/lines/${linePk}/update/`
+      : `${API_BASE_URL}/api/inventory-management/receiving/grn/${grnPk}/update/`
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
+
+  deleteLineItem: async (grnPk, linePk) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/${grnPk}/lines/${linePk}/delete/`,
+      {
+        method: 'DELETE',
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  submitApproval: async (pk) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/${pk}/submit-approval/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  reverse: async (pk, reversalReason) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/receiving/grn/${pk}/reverse/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ reversal_reason: reversalReason }),
+    })
+    return handleApiError(response)
+  },
+
+  getHistory: async (pk) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/${pk}/get-grn-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/get-grn-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+}
