@@ -116,21 +116,6 @@ export const detailsApi = {
       headers: getHeaders(),
     }).then(handleResponse)
   },
-
-  /** All active warehouses (from/to store dropdowns). */
-  getWarehouses: () =>
-    fetch(`${API_BASE}/api/inventory-management/warehouses/fetch-warehouses/`, {
-      headers: getHeaders(),
-    }).then(handleResponse),
-
-  /** Cost centers for a given project UUID. */
-  getCostCenters: (projectId = null) => {
-    const qs = projectId ? `?project=${projectId}` : ''
-    return fetch(`${API_BASE}/api/requisition-management/requisition-management-utils/cost-centers/${qs}`, { headers: getHeaders() }).then(
-      handleResponse,
-    )
-  },
-
   /** Project works for a given project code (company-scoped). */
   getProjectWorks: async (projectCode = null) => {
     if (!projectCode) return []

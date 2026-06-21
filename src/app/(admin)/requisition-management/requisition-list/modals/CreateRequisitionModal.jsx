@@ -60,14 +60,13 @@ const SearchableSelect = ({ label, required, value, onChange, options, loading, 
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
-const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
+const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
   const [form, setForm] = useState(EMPTY_FORM)
   const [projects, setProjects] = useState([])
   const [costCenters, setCostCenters] = useState([])
   const [warehouses, setWarehouses] = useState([])
   const [employees, setEmployees] = useState([])
   const [loadingBase, setLoadingBase] = useState(false)
-  const [loadingCC, setLoadingCC] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
@@ -84,8 +83,14 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
     const load = async () => {
       setLoadingBase(true)
       try {
-        const [projs, whs, emps] = await Promise.all([requisitionApi.getProjects(), requisitionApi.getWarehouses(), requisitionApi.getEmployees()])
+        const utilsData = await requisitionApi.getManagementUtils(companyId)
         if (cancelled) return
+
+        const projs = utilsData.projects || []
+        const whs = utilsData.warehouse || []
+        const emps = utilsData.employees || []
+        const ccs = utilsData.cost_center || []
+
         setProjects(
           projs.map((p) => ({
             value: p.project_code,
@@ -105,6 +110,12 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
             label: e.employee_full_name + (e.employee_designation_title ? ` — ${e.employee_designation_title}` : ''),
           })),
         )
+        setCostCenters(
+          ccs.map((c) => ({
+            value: c.id,
+            label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
+          })),
+        )
       } catch {
         // silent — user can still try submitting
       } finally {
@@ -115,39 +126,7 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
     return () => {
       cancelled = true
     }
-  }, [show])
-
-  // ── Load cost centres when project changes ────────────────────────────────
-  useEffect(() => {
-    if (!form.project) {
-      setCostCenters([])
-      return
-    }
-    let cancelled = false
-    const projCode = form.project
-    const load = async () => {
-      setLoadingCC(true)
-      set('cost_center', '')
-      try {
-        const ccs = await requisitionApi.getCostCenters(projCode)
-        if (cancelled) return
-        setCostCenters(
-          ccs.map((c) => ({
-            value: c.id,
-            label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
-          })),
-        )
-      } catch {
-        // silent
-      } finally {
-        if (!cancelled) setLoadingCC(false)
-      }
-    }
-    load()
-    return () => {
-      cancelled = true
-    }
-  }, [form.project]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, companyId])
 
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
@@ -210,16 +189,16 @@ const CreateRequisitionModal = ({ show, onHide, onCreated }) => {
               />
             </Col>
 
-            {/* Cost Center — depends on project */}
+            {/* Cost Center */}
             <Col md={12}>
               <UniversalSearchableDropdown
                 label="Cost Center"
                 value={form.cost_center}
                 onChange={(e) => set('cost_center', e.target.value)}
                 options={costCenters}
-                loading={loadingCC}
-                placeholder={form.project ? 'Select cost center…' : 'Select project first…'}
-                disabled={disabled || !form.project}
+                loading={loadingBase}
+                placeholder="Select cost center…"
+                disabled={disabled}
                 showIcon={false}
               />
             </Col>

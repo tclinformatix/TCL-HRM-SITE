@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import { detailsApi } from '../utils/detailsApi'
+import { requisitionApi } from '../../../requisition-list/utils/requisitionApi'
 import { PRIORITY_OPTIONS } from '../../../requisition-list/utils/helper'
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -47,10 +48,11 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
     const load = async () => {
       setLoadingOptions(true)
       try {
-        const [whs, ccs] = await Promise.all([detailsApi.getWarehouses(), detailsApi.getCostCenters(requisition?.project)])
+        const companyId = requisition?.company || requisition?.company_id || requisition?.company_info?.id
+        const utilsData = await requisitionApi.getManagementUtils(companyId)
         if (cancelled) return
-        setWarehouses(whs)
-        setCostCenters(ccs)
+        setWarehouses(utilsData.warehouse || [])
+        setCostCenters(utilsData.cost_center || [])
       } catch {
         // silent — form remains usable with whatever loaded
       } finally {
@@ -61,7 +63,7 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
     return () => {
       cancelled = true
     }
-  }, [show, requisition?.project])
+  }, [show, requisition])
 
   // ── Helpers ──────────────────────────────────────────────────────
   const set = (key, val) => setForm((f) => ({ ...f, [key]: val }))

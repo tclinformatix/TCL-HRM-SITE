@@ -490,6 +490,7 @@ const RequisitionListPage = () => {
         <CreateRequisitionModal
           show={createModal.open}
           onHide={createModal.hide}
+          companyId={company}
           onCreated={(id) => {
             createModal.hide()
             router.push(`/requisition-management/requisition-details/${id}`)
