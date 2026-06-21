@@ -1,6 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
-import Button from '@/components/AppButton';
-import { Card, CardBody, CardHeader, Badge, Form } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Badge, Form, Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'

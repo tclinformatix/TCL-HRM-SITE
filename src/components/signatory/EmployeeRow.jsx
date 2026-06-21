@@ -1,5 +1,4 @@
-import { Badge } from 'react-bootstrap'
-import Button from '@/components/AppButton';
+import { Badge, Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { useModal } from '@/hooks/useModalView'
