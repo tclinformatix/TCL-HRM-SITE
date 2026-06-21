@@ -11,8 +11,8 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
         width: 180,
         render: (value, record) => (
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            <div className="fw-semibold text-dark font-monospace fs-13">{record.code || '—'}</div>
-            <div className="text-muted fs-12">{value || '—'}</div>
+            <div className="fw-semibold text-dark font-monospace">{record.code || '—'}</div>
+            <div className="text-muted fs-13">{value || '—'}</div>
           </div>
         ),
       },
@@ -21,7 +21,7 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
         label: 'Parent Category',
         width: 120,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
             {value || '—'}
           </div>
         ),
@@ -31,7 +31,7 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
         label: 'Valuation Method',
         width: 110,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '110px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '110px' }}>
             {value || '—'}
           </div>
         ),
@@ -41,7 +41,7 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
         label: 'Inventory Account',
         width: 140,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             {value || '—'}
           </div>
         ),
@@ -51,7 +51,7 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
         label: 'COGS Account',
         width: 140,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             {value || '—'}
           </div>
         ),
@@ -61,7 +61,7 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
         label: 'Adjustment Account',
         width: 140,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             {value || '—'}
           </div>
         ),

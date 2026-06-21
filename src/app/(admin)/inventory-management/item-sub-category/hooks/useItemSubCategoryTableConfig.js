@@ -9,7 +9,7 @@ export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory
         underlineOnHover: true,
         width: 180,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap fw-semibold text-dark" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             {value || '—'}
           </div>
         ),
@@ -20,8 +20,8 @@ export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory
         width: 180,
         render: (value, record) => (
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            <div className="fw-semibold text-dark font-monospace fs-13">{record.category_code || '—'}</div>
-            <div className="text-muted fs-12">{value || '—'}</div>
+            <div className="fw-semibold text-dark font-monospace">{record.category_code || '—'}</div>
+            <div className="text-muted fs-13">{value || '—'}</div>
           </div>
         ),
       },
@@ -30,7 +30,7 @@ export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory
         label: 'Company',
         width: 200,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
             {value || '—'}
           </div>
         ),

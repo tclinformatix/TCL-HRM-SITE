@@ -11,8 +11,8 @@ export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) =>
         width: 180,
         render: (value, record) => (
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            <div className="fw-semibold text-dark font-monospace fs-13">{record.code || '—'}</div>
-            <div className="text-muted fs-12">{value || '—'}</div>
+            <div className="fw-semibold text-dark font-monospace">{record.code || '—'}</div>
+            <div className="text-muted fs-13">{value || '—'}</div>
           </div>
         ),
       },
@@ -21,7 +21,7 @@ export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) =>
         label: 'Type',
         width: 140,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             {value || '—'}
           </div>
         ),
@@ -31,7 +31,7 @@ export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) =>
         label: 'Project',
         width: 180,
         render: (value, record) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             {value ? (
               <>
                 <span className="fw-semibold text-dark d-block">{record.project_code || ''}</span>
@@ -48,7 +48,7 @@ export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) =>
         label: 'Cost Center',
         width: 180,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             {value || '—'}
           </div>
         ),
@@ -58,7 +58,7 @@ export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) =>
         label: 'Address',
         width: 180,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             {value || '—'}
           </div>
         ),
