@@ -27,7 +27,6 @@ const TermsAndConditionsFilters = ({
   }, [filters])
 
   const statusOptions = [
-    { label: 'All Statuses', value: '' },
     { label: 'Active', value: 'true' },
     { label: 'Inactive', value: 'false' },
   ]

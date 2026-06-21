@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, CardHeader, Col, Row, Form, Spinner, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import dynamic from 'next/dynamic'
+import 'react-quill/dist/quill.snow.css'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -16,6 +18,17 @@ import { useModal } from '@/hooks/useModalView'
 import { termsAndConditionsApi } from '../utils/termsAndConditionsApi'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
+
+const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
+
+const quillModules = {
+  toolbar: [
+    [{ header: [1, 2, false] }],
+    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+    [{ list: 'ordered' }, { list: 'bullet' }],
+    ['link', 'clean'],
+  ],
+}
 
 const TermsAndConditionsDetailsPage = () => {
   const params = useParams()
@@ -156,7 +169,10 @@ const TermsAndConditionsDetailsPage = () => {
       showToast('Title is required.', 'warning')
       return
     }
-    if (!formData.terms_and_conditions.trim()) {
+
+    // Strip HTML tags to validate if there is actual content
+    const cleanedText = formData.terms_and_conditions.replace(/<[^>]*>/g, '').trim()
+    if (!cleanedText) {
       showToast('Terms and Conditions text is required.', 'warning')
       return
     }
@@ -171,7 +187,7 @@ const TermsAndConditionsDetailsPage = () => {
       const patchData = {
         company: isNaN(Number(activeCompanyId)) ? activeCompanyId : Number(activeCompanyId),
         title: formData.title.trim(),
-        terms_and_conditions: formData.terms_and_conditions.trim(),
+        terms_and_conditions: formData.terms_and_conditions,
         for_supplier: numericOrStringSuppliers,
         is_active: formData.is_active,
       }
@@ -300,11 +316,10 @@ const TermsAndConditionsDetailsPage = () => {
                   <Col xl={12}>
                     <span className="text-muted fs-12 mb-1 d-block">Terms & Conditions</span>
                     <div
-                      className="p-3 rounded border bg-light-subtle text-dark fs-13"
-                      style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', minHeight: '80px' }}
-                    >
-                      {details?.terms_and_conditions || '—'}
-                    </div>
+                      className="p-3 rounded border bg-light-subtle text-dark fs-13 ql-editor"
+                      style={{ wordBreak: 'break-word', minHeight: '100px' }}
+                      dangerouslySetInnerHTML={{ __html: details?.terms_and_conditions || '—' }}
+                    />
                   </Col>
 
                   <Col xl={12}>
@@ -370,14 +385,16 @@ const TermsAndConditionsDetailsPage = () => {
                         <Form.Label className="text-muted fs-12 mb-1">
                           Terms & Conditions <span className="text-danger">*</span>
                         </Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={6}
-                          value={formData.terms_and_conditions}
-                          onChange={(e) => handleFormChange('terms_and_conditions', e.target.value)}
-                          required
-                          disabled={submitting}
-                        />
+                        <div className="quill-editor-wrapper bg-white rounded border">
+                          <ReactQuill
+                            theme="snow"
+                            value={formData.terms_and_conditions}
+                            onChange={(val) => handleFormChange('terms_and_conditions', val)}
+                            modules={quillModules}
+                            placeholder="All purchase orders are subject to the following terms and conditions..."
+                            readOnly={submitting}
+                          />
+                        </div>
                       </Form.Group>
                     </Col>
 
@@ -430,6 +447,20 @@ const TermsAndConditionsDetailsPage = () => {
         fetchData={() => termsAndConditionsApi.getHistory(termsId)}
         modelName={`Terms & Conditions: ${details?.title || ''}`}
       />
+      <style jsx global>{`
+        .quill-editor-wrapper .ql-toolbar {
+          border: none;
+          border-bottom: 1px solid #dee2e6;
+        }
+        .quill-editor-wrapper .ql-container {
+          border: none;
+        }
+        .quill-editor-wrapper .ql-editor {
+          min-height: 200px;
+          max-height: 400px;
+          font-size: 13px;
+        }
+      `}</style>
     </PageAccessGuard>
   )
 }

@@ -2,10 +2,23 @@
 
 import React, { useState, useEffect, useMemo } from 'react'
 import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
+import dynamic from 'next/dynamic'
+import 'react-quill/dist/quill.snow.css'
 import AppButton from '@/components/AppButton'
 import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import { termsAndConditionsApi } from '../utils/termsAndConditionsApi'
 import { showToast } from '@/utils/toast'
+
+const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
+
+const quillModules = {
+  toolbar: [
+    [{ header: [1, 2, false] }],
+    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+    [{ list: 'ordered' }, { list: 'bullet' }],
+    ['link', 'clean'],
+  ],
+}
 
 const CreateTermsAndConditionsModal = ({
   show,
@@ -95,7 +108,10 @@ const CreateTermsAndConditionsModal = ({
       showToast('Title is required.', 'warning')
       return
     }
-    if (!formData.terms_and_conditions.trim()) {
+
+    // Strip HTML tags to validate if there is actual content
+    const cleanedText = formData.terms_and_conditions.replace(/<[^>]*>/g, '').trim()
+    if (!cleanedText) {
       showToast('Terms and Conditions text is required.', 'warning')
       return
     }
@@ -107,7 +123,7 @@ const CreateTermsAndConditionsModal = ({
     onSubmit({
       company: isNaN(Number(company)) ? company : Number(company),
       title: formData.title.trim(),
-      terms_and_conditions: formData.terms_and_conditions.trim(),
+      terms_and_conditions: formData.terms_and_conditions,
       for_supplier: numericOrStringSuppliers,
       is_active: formData.is_active,
     })
@@ -142,15 +158,16 @@ const CreateTermsAndConditionsModal = ({
                 <Form.Label>
                   Terms & Conditions Text <span className="text-danger">*</span>
                 </Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={4}
-                  value={formData.terms_and_conditions}
-                  onChange={(e) => handleChange('terms_and_conditions', e.target.value)}
-                  placeholder="All purchase orders are subject to the following terms and conditions..."
-                  required
-                  disabled={submitting}
-                />
+                <div className="quill-editor-wrapper bg-white rounded border">
+                  <ReactQuill
+                    theme="snow"
+                    value={formData.terms_and_conditions}
+                    onChange={(val) => handleChange('terms_and_conditions', val)}
+                    modules={quillModules}
+                    placeholder="All purchase orders are subject to the following terms and conditions..."
+                    readOnly={submitting}
+                  />
+                </div>
               </Form.Group>
             </Col>
 
@@ -206,6 +223,20 @@ const CreateTermsAndConditionsModal = ({
           </AppButton>
         </Modal.Footer>
       </Form>
+      <style jsx global>{`
+        .quill-editor-wrapper .ql-toolbar {
+          border: none;
+          border-bottom: 1px solid #dee2e6;
+        }
+        .quill-editor-wrapper .ql-container {
+          border: none;
+        }
+        .quill-editor-wrapper .ql-editor {
+          min-height: 180px;
+          max-height: 320px;
+          font-size: 13px;
+        }
+      `}</style>
     </Modal>
   )
 }
