@@ -17,8 +17,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { grnApi } from '../utils/grnApi'
 import { showToast } from '@/utils/toast'
-import TableView from '@/components/TableView'
-import { useGrnLineItemsTableConfig } from '../hooks/useGrnLineItemsTableConfig'
+import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
 
 const GrnDetailsPage = () => {
   const params = useParams()
@@ -27,12 +26,10 @@ const GrnDetailsPage = () => {
   const grnId = params?.id
 
   const recordHistory = useModal()
-  const deleteLineModal = useModal()
   const reverseModal = useModal()
-  const editLineModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'manage-meterials-received': ['view', 'update', 'delete', 'audit-view', 'submit'],
+    'manage-meterials-received': ['view', 'update', 'delete', 'audit-view', 'submit', 'reverse'],
   })
 
   const can = useMemo(
@@ -42,6 +39,7 @@ const GrnDetailsPage = () => {
       delete: hasPermission('manage-meterials-received', 'delete'),
       auditView: hasPermission('manage-meterials-received', 'audit-view'),
       submit: hasPermission('manage-meterials-received', 'submit'),
+      reverse: hasPermission('manage-meterials-received', 'reverse'),
     }),
     [hasPermission],
   )
@@ -65,14 +63,7 @@ const GrnDetailsPage = () => {
     remarks: '',
   })
 
-  // Line item states
-  const [selectedLine, setSelectedLine] = useState(null)
-  const [lineFormData, setLineFormData] = useState({
-    received_quantity: '',
-    transport_cost: '0.00',
-    load_unload_cost: '0.00',
-    remarks: '',
-  })
+
 
   // Reversal states
   const [reversalReason, setReversalReason] = useState('')
@@ -207,73 +198,7 @@ const GrnDetailsPage = () => {
     }
   }
 
-  // Line item workflows
-  const handleStartEditLine = (line) => {
-    setSelectedLine(line)
-    setLineFormData({
-      received_quantity: line.received_quantity || '',
-      transport_cost: line.transport_cost || '0.00',
-      load_unload_cost: line.load_unload_cost || '0.00',
-      remarks: line.remarks || '',
-    })
-    editLineModal.show()
-  }
 
-  const handleSaveLineItem = async (e) => {
-    e.preventDefault()
-    if (!selectedLine) return
-    const qty = Number(lineFormData.received_quantity)
-    if (qty <= 0) {
-      showToast('Received quantity must be greater than 0.', 'warning')
-      return
-    }
-    const maxQty = Number(selectedLine.po_ordered_quantity || selectedLine.ordered_quantity || 0)
-    if (qty > maxQty) {
-      showToast(`Received quantity cannot exceed ordered quantity (${maxQty}).`, 'warning')
-      return
-    }
-
-    setSubmitting(true)
-    try {
-      const payload = {
-        received_quantity: String(qty.toFixed(3)),
-        transport_cost: String(Number(lineFormData.transport_cost || 0).toFixed(2)),
-        load_unload_cost: String(Number(lineFormData.load_unload_cost || 0).toFixed(2)),
-        remarks: lineFormData.remarks ? lineFormData.remarks.trim() : null,
-      }
-
-      await grnApi.updateLineItem(grnId, selectedLine.id, payload)
-      showToast('Line item updated successfully.', 'success')
-      editLineModal.hide()
-      setSelectedLine(null)
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to update line item.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleStartDeleteLine = (line) => {
-    setSelectedLine(line)
-    deleteLineModal.show()
-  }
-
-  const handleDeleteLineConfirm = async () => {
-    if (!selectedLine) return
-    setSubmitting(true)
-    try {
-      await grnApi.deleteLineItem(grnId, selectedLine.id)
-      showToast('Line item deleted successfully.', 'success')
-      deleteLineModal.hide()
-      setSelectedLine(null)
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to delete line item.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
 
   const warehouseOptions = useMemo(() => {
     return warehouses.map((w) => ({
@@ -301,12 +226,6 @@ const GrnDetailsPage = () => {
 
   const isDraft = details?.status === 'DRAFT'
 
-  const { columns: lineItemColumns, actions: lineItemActions } = useGrnLineItemsTableConfig({
-    isDraft,
-    can,
-    onEditLine: handleStartEditLine,
-    onDeleteLine: handleStartDeleteLine,
-  })
 
   if (permissionsLoading || pageLoading) {
     return (
@@ -360,7 +279,7 @@ const GrnDetailsPage = () => {
                       <span>Submit for Approval</span>
                     </AppButton>
                   )}
-                  {details?.can_reverse && (
+                  {details?.can_reverse && can.reverse && (
                     <AppButton
                       variant="soft-danger"
                       size="sm"
@@ -453,9 +372,17 @@ const GrnDetailsPage = () => {
 
                     <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted fs-12 mb-1 d-block">Warehouse</span>
-                      <span className="text-dark fw-semibold fs-13">
-                        {details?.warehouse_code ? `${details.warehouse_code} - ${details.warehouse_name}` : details?.warehouse_name || '—'}
-                      </span>
+                      <div className="fs-13">
+                        {details?.warehouse_code ? (
+                          <>
+                            <span className="font-monospace text-muted fw-normal me-1">{details.warehouse_code}</span>
+                            <span className="text-secondary me-1">-</span>
+                            <span className="text-dark fw-semibold">{details.warehouse_name}</span>
+                          </>
+                        ) : (
+                          <span className="text-dark fw-semibold">{details?.warehouse_name || '—'}</span>
+                        )}
+                      </div>
                     </Col>
 
                     <Col xl={3} lg={4} sm={6}>
@@ -610,21 +537,13 @@ const GrnDetailsPage = () => {
               </CardBody>
             </Card>
 
-            <Card>
-              <CardHeader className="py-2 border-bottom">
-                <h6 className="mb-0">Line Items</h6>
-              </CardHeader>
-              <CardBody className="p-0">
-                <TableView
-                  data={details?.line_items || []}
-                  columns={lineItemColumns}
-                  actions={lineItemActions}
-                  showSerial={false}
-                  bordered={true}
-                  emptyText="No line items found."
-                />
-              </CardBody>
-            </Card>
+            <GrnLineItemsSection
+              grnId={grnId}
+              lineItems={details?.line_items || []}
+              isDraft={isDraft}
+              can={can}
+              loadDetails={loadDetails}
+            />
           </div>
         </Col>
 
@@ -655,94 +574,9 @@ const GrnDetailsPage = () => {
         modelName={`Materials Received: ${details?.grn_no || ''}`}
       />
 
-      {/* Edit Line Item Modal */}
-      <Modal show={editLineModal.open} onHide={editLineModal.hide} centered size="sm">
-        <Modal.Header closeButton className="py-2.5">
-          <Modal.Title className="fs-14 fw-semibold text-dark">Edit Line Item</Modal.Title>
-        </Modal.Header>
-        <Form onSubmit={handleSaveLineItem}>
-          <Modal.Body className="p-3">
-            <div className="mb-2">
-              <span className="text-muted fs-11 d-block mb-0.5">Item</span>
-              <span className="fw-semibold fs-12 text-dark d-block">{selectedLine?.item_name}</span>
-              <small className="text-muted font-monospace fs-10">{selectedLine?.item_sku}</small>
-            </div>
-            <Row className="g-2">
-              <Col xs={12}>
-                <Form.Group>
-                  <Form.Label className="fs-11 text-muted mb-1">Received Quantity</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.001"
-                    value={lineFormData.received_quantity}
-                    onChange={(e) => setLineFormData((prev) => ({ ...prev, received_quantity: e.target.value }))}
-                    min={0.001}
-                    max={selectedLine?.po_ordered_quantity || selectedLine?.ordered_quantity}
-                    required
-                  />
-                  <small className="text-muted fs-10">Max: {selectedLine?.po_ordered_quantity || selectedLine?.ordered_quantity} {selectedLine?.order_unit || selectedLine?.unit_symbol}</small>
-                </Form.Group>
-              </Col>
-              <Col xs={12}>
-                <Form.Group>
-                  <Form.Label className="fs-11 text-muted mb-1">Transport Cost</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.01"
-                    value={lineFormData.transport_cost}
-                    onChange={(e) => setLineFormData((prev) => ({ ...prev, transport_cost: e.target.value }))}
-                    min={0}
-                  />
-                </Form.Group>
-              </Col>
-              <Col xs={12}>
-                <Form.Group>
-                  <Form.Label className="fs-11 text-muted mb-1">Load/Unload Cost</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.01"
-                    value={lineFormData.load_unload_cost}
-                    onChange={(e) => setLineFormData((prev) => ({ ...prev, load_unload_cost: e.target.value }))}
-                    min={0}
-                  />
-                </Form.Group>
-              </Col>
-              <Col xs={12}>
-                <Form.Group>
-                  <Form.Label className="fs-11 text-muted mb-1">Remarks</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={lineFormData.remarks}
-                    onChange={(e) => setLineFormData((prev) => ({ ...prev, remarks: e.target.value }))}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-          </Modal.Body>
-          <Modal.Footer className="py-2">
-            <AppButton variant="light" size="sm" onClick={editLineModal.hide} disabled={submitting}>
-              Cancel
-            </AppButton>
-            <AppButton variant="primary" size="sm" type="submit" disabled={submitting}>
-              Save
-            </AppButton>
-          </Modal.Footer>
-        </Form>
-      </Modal>
 
-      {/* Delete Line Confirm Modal */}
-      <ActionConfirmModal
-        show={deleteLineModal.open}
-        onHide={() => {
-          deleteLineModal.hide()
-          setSelectedLine(null)
-        }}
-        onConfirm={handleDeleteLineConfirm}
-        actionName="Delete"
-        variant="danger"
-        message="Are you sure you want to delete this line item from the GRN?"
-        submitting={submitting}
-      />
+
+
 
       {/* Reverse GRN Modal */}
       <ActionConfirmModal
