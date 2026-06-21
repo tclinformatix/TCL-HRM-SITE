@@ -480,6 +480,7 @@ const GrnDetailsPage = () => {
                             type="date"
                             value={formData.receive_date}
                             onChange={(e) => handleFormChange('receive_date', e.target.value)}
+                            max={new Date().toLocaleDateString('en-CA')}
                             required
                           />
                         </Form.Group>

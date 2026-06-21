@@ -44,16 +44,16 @@ const CreateWarehouseModal = ({
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (!formData.name.trim() || !formData.warehouse_type) {
+    if (!formData.name.trim() || !formData.warehouse_type || !formData.project || !formData.address.trim()) {
       return
     }
 
     const payload = {
       name: formData.name.trim(),
       warehouse_type: formData.warehouse_type,
-      project: formData.project || null,
+      project: formData.project,
       cost_center: formData.cost_center || null,
-      address: formData.address.trim() || null,
+      address: formData.address.trim(),
       is_active: formData.is_active,
     }
     onSubmit(payload)
@@ -97,6 +97,7 @@ const CreateWarehouseModal = ({
             <Col md={12}>
               <UniversalSearchableDropdown
                 label="Project"
+                required
                 options={projectOptions}
                 value={formData.project}
                 onChange={(e) => handleChange('project', e.target.value)}
@@ -118,13 +119,16 @@ const CreateWarehouseModal = ({
 
             <Col md={12}>
               <Form.Group>
-                <Form.Label>Address</Form.Label>
+                <Form.Label>
+                  Address <span className="text-danger">*</span>
+                </Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={3}
                   value={formData.address}
                   onChange={(e) => handleChange('address', e.target.value)}
                   placeholder="Enter warehouse address..."
+                  required
                 />
               </Form.Group>
             </Col>
@@ -148,7 +152,7 @@ const CreateWarehouseModal = ({
             variant="primary"
             type="submit"
             className="d-inline-flex align-items-center gap-1"
-            disabled={submitting || !formData.name || !formData.warehouse_type}>
+            disabled={submitting || !formData.name.trim() || !formData.warehouse_type || !formData.project || !formData.address.trim()}>
             {submitting && <Spinner animation="border" size="sm" />}
             <span>Create Warehouse</span>
           </AppButton>

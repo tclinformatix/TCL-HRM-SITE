@@ -774,6 +774,18 @@ export const MENU_ITEMS = [
     icon: 'ri-projector-2-line',
     children: [
       {
+        key: 'work-type',
+        label: 'Work Type',
+        url: '/project-management/work-type',
+        parentKey: 'project-management',
+      },
+      {
+        key: 'work-breakdown',
+        label: 'Work Breakdown',
+        url: '/project-management/work-breakdown',
+        parentKey: 'project-management',
+      },
+      {
         key: 'project-types',
         label: 'Project Types',
         url: '/project-management/project-types',
@@ -809,6 +821,7 @@ export const MENU_ITEMS = [
         url: '/project-management/budget-management/budget-items',
         parentKey: 'project-management',
       },
+
     ],
   },
   {

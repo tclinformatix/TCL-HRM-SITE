@@ -127,8 +127,8 @@ const WarehouseDetailsPage = () => {
 
   const handleSubmitEdit = async (e) => {
     e.preventDefault()
-    if (!formData.name.trim() || !formData.warehouse_type) {
-      showToast('Name and Warehouse Type are required.', 'warning')
+    if (!formData.name.trim() || !formData.warehouse_type || !formData.project || !formData.address?.trim()) {
+      showToast('Name, Warehouse Type, Project, and Address are required.', 'warning')
       return
     }
 
@@ -137,9 +137,9 @@ const WarehouseDetailsPage = () => {
       const patchData = {
         name: formData.name.trim(),
         warehouse_type: formData.warehouse_type,
-        project: formData.project || null,
+        project: formData.project,
         cost_center: formData.cost_center || null,
-        address: formData.address ? formData.address.trim() : null,
+        address: formData.address.trim(),
         is_active: formData.is_active,
       }
 
@@ -226,7 +226,7 @@ const WarehouseDetailsPage = () => {
                     size="sm"
                     className="d-inline-flex align-items-center text-nowrap gap-1"
                     onClick={handleSubmitEdit}
-                    disabled={submitting}>
+                    disabled={submitting || !formData.name?.trim() || !formData.warehouse_type || !formData.project || !formData.address?.trim()}>
                     {submitting ? (
                       <Spinner animation="border" size="sm" />
                     ) : (
@@ -338,6 +338,7 @@ const WarehouseDetailsPage = () => {
                     <Col xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
                         label="Project"
+                        required
                         options={projectOptions}
                         value={formData.project}
                         onChange={(e) => handleFormChange('project', e.target.value)}
@@ -359,12 +360,15 @@ const WarehouseDetailsPage = () => {
 
                     <Col xl={8} lg={6} sm={12}>
                       <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Address</Form.Label>
+                        <Form.Label className="text-muted fs-12 mb-1">
+                          Address <span className="text-danger">*</span>
+                        </Form.Label>
                         <Form.Control
                           as="textarea"
                           rows={2}
                           value={formData.address}
                           onChange={(e) => handleFormChange('address', e.target.value)}
+                          required
                         />
                       </Form.Group>
                     </Col>
