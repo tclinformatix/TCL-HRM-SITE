@@ -89,7 +89,10 @@ const TermsAndConditionsPage = () => {
     ;(async () => {
       try {
         const data = await termsAndConditionsApi.getUtils()
-        const companyList = data.companies || []
+        const rawCompanies = data.companies || []
+        const companyList = (rawCompanies.length > 0 && Array.isArray(rawCompanies[0]))
+          ? rawCompanies[0]
+          : rawCompanies
         setCompanies(companyList)
 
         if (companyList.length > 0) {
