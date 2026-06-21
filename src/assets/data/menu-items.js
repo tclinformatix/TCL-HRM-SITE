@@ -842,6 +842,12 @@ export const MENU_ITEMS = [
     icon: 'ri:file-list-3-line',
     children: [
       {
+        key: 'terms-and-conditions',
+        label: 'Terms & Conditions',
+        url: '/procurement-management/terms-and-conditions',
+        parentKey: 'procurement-management',
+      },
+      {
         key: 'raised-requisitions-for-purchase',
         label: 'Raised Requisitions For Purchase',
         url: '/procurement-management/raised-requisitions-for-purchase',
@@ -869,6 +875,12 @@ export const MENU_ITEMS = [
         key: 'purchase-order',
         label: 'Purchase Order',
         url: '/procurement-management/purchase-order',
+        parentKey: 'procurement-management',
+      },
+      {
+        key: 'terms-and-conditions',
+        label: 'Terms & Conditions',
+        url: '/procurement-management/terms-and-conditions',
         parentKey: 'procurement-management',
       },
     ],
