@@ -50,7 +50,7 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
       setLoadingOptions(true)
       try {
         const companyId = requisition?.company_id
-        const utilsData = await requisitionApi.getManagementUtils(companyId)
+        const utilsData = await requisitionApi.getManagementUtils(companyId, null, requisition?.project_code)
         if (cancelled) return
 
         const whs = utilsData.warehouse || []

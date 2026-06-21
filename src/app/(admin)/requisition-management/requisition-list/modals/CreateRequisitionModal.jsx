@@ -128,6 +128,45 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
     }
   }, [show, companyId])
 
+  // ── Cascade: reload warehouses and cost centers when project changes ─────
+  useEffect(() => {
+    if (!show) return
+    if (!form.project) {
+      setWarehouses([])
+      setCostCenters([])
+      return
+    }
+    let cancelled = false
+    const reloadDependentData = async () => {
+      try {
+        const utilsData = await requisitionApi.getManagementUtils(companyId, null, form.project)
+        if (cancelled) return
+
+        const whs = utilsData.warehouse || []
+        const ccs = utilsData.cost_center || []
+
+        setWarehouses(
+          whs.map((w) => ({
+            value: w.id,
+            label: `${w.name} (${w.code})`,
+          })),
+        )
+        setCostCenters(
+          ccs.map((c) => ({
+            value: c.id,
+            label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
+          })),
+        )
+      } catch {
+        // silent
+      }
+    }
+    reloadDependentData()
+    return () => {
+      cancelled = true
+    }
+  }, [form.project, companyId, show])
+
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -180,7 +219,15 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
                 label="Project"
                 required
                 value={form.project}
-                onChange={(e) => set('project', e.target.value)}
+                onChange={(e) => {
+                  setForm((f) => ({
+                    ...f,
+                    project: e.target.value,
+                    cost_center: '',
+                    from_store: '',
+                    to_store: '',
+                  }))
+                }}
                 options={projects}
                 loading={loadingBase}
                 placeholder="Select project…"
