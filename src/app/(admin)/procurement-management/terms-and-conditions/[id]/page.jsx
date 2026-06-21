@@ -323,7 +323,7 @@ const TermsAndConditionsDetailsPage = () => {
                   </Col>
 
                   <Col xl={12}>
-                    <span className="text-muted fs-12 mb-1 d-block">Assigned Suppliers</span>
+                    <span className="text-muted fs-12 mb-1 d-block mt-4">Assigned Suppliers</span>
                     <div className="d-flex flex-wrap gap-1">
                       {details?.for_supplier && details.for_supplier.length > 0 ? (
                         details.for_supplier.map((sup) => (
