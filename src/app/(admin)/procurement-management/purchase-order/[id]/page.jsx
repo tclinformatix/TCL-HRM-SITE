@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Card, CardBody, Col, Row, Badge, Spinner, Form } from 'react-bootstrap'
+import dynamic from 'next/dynamic'
+import 'react-quill/dist/quill.snow.css'
 import Button from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import BackButton from '@/components/BackButton'
@@ -22,6 +24,17 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
+
+const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
+
+const quillModules = {
+  toolbar: [
+    [{ header: [1, 2, false] }],
+    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+    [{ list: 'ordered' }, { list: 'bullet' }],
+    ['link', 'clean'],
+  ],
+}
 
 const PurchaseOrderDetailsPage = () => {
   const { id } = useParams()
@@ -228,7 +241,8 @@ const PurchaseOrderDetailsPage = () => {
       setActionError('Expected Delivery Date is required.')
       return
     }
-    if (!editTermsText.trim()) {
+    const cleanedTerms = editTermsText.replace(/<[^>]*>/g, '').trim()
+    if (!cleanedTerms) {
       setActionError('Terms & Conditions Text is required.')
       return
     }
@@ -500,7 +514,7 @@ const PurchaseOrderDetailsPage = () => {
                       size="sm"
                       className="d-inline-flex align-items-center text-nowrap"
                       onClick={handleSaveAllChanges}
-                      disabled={submitting || !editExpectedDeliveryDate || !editTermsText.trim()}
+                      disabled={submitting || !editExpectedDeliveryDate || !editTermsText.replace(/<[^>]*>/g, '').trim()}
                     >
                       {submitting ? (
                         <Spinner animation="border" size="sm" className="me-1" />
@@ -933,20 +947,23 @@ const PurchaseOrderDetailsPage = () => {
                       </Col>
                       <Col xs={12}>
                         <Form.Label className="fw-semibold">Terms & Conditions Text <span className="text-danger">*</span></Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={6}
-                          value={editTermsText}
-                          onChange={(e) => setEditTermsText(e.target.value)}
-                          placeholder="Enter terms and conditions text..."
-                          required
-                        />
+                        <div className="quill-editor-wrapper bg-white rounded border">
+                          <ReactQuill
+                            theme="snow"
+                            value={editTermsText}
+                            onChange={(val) => setEditTermsText(val)}
+                            modules={quillModules}
+                            placeholder="Enter terms and conditions text..."
+                            readOnly={submitting}
+                          />
+                        </div>
                       </Col>
                     </Row>
                   ) : (
-                    <div className="bg-light p-3 rounded border text-break font-monospace fs-13" style={{ whiteSpace: 'pre-wrap' }}>
-                      {record.terms_and_conditions_text || 'No terms & conditions specified.'}
-                    </div>
+                    <div 
+                      className="bg-light p-3 rounded border text-break ql-editor font-monospace fs-13" 
+                      dangerouslySetInnerHTML={{ __html: record.terms_and_conditions_text || 'No terms & conditions specified.' }}
+                    />
                   )}
                 </CardBody>
               </Card>
@@ -1035,6 +1052,20 @@ const PurchaseOrderDetailsPage = () => {
         />
 
 
+        <style jsx global>{`
+          .quill-editor-wrapper .ql-toolbar {
+            border: none;
+            border-bottom: 1px solid #dee2e6;
+          }
+          .quill-editor-wrapper .ql-container {
+            border: none;
+          }
+          .quill-editor-wrapper .ql-editor {
+            min-height: 180px;
+            max-height: 320px;
+            font-size: 13px;
+          }
+        `}</style>
       </>
     </PageAccessGuard>
   )

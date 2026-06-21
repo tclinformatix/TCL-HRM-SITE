@@ -2,11 +2,24 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Modal, Form, Row, Col, Table, Spinner } from 'react-bootstrap'
+import dynamic from 'next/dynamic'
+import 'react-quill/dist/quill.snow.css'
 import Button from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import { showToast } from '@/utils/toast'
+
+const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
+
+const quillModules = {
+  toolbar: [
+    [{ header: [1, 2, false] }],
+    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+    [{ list: 'ordered' }, { list: 'bullet' }],
+    ['link', 'clean'],
+  ],
+}
 
 const CreatePurchaseOrderModal = ({
   show = false,
@@ -481,7 +494,8 @@ const CreatePurchaseOrderModal = ({
       setError('Terms & Conditions Template is required.')
       return
     }
-    if (!termsAndConditionsText || !termsAndConditionsText.trim()) {
+    const cleanedTerms = termsAndConditionsText.replace(/<[^>]*>/g, '').trim()
+    if (!cleanedTerms) {
       setError('Terms & Conditions Text is required.')
       return
     }
@@ -978,15 +992,16 @@ const CreatePurchaseOrderModal = ({
                   <Form.Label className="fw-semibold">
                     Terms & Conditions Text <span className="text-danger">*</span>
                   </Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={4}
-                    placeholder="Select a template to load its terms & conditions text here. You can then edit it..."
-                    value={termsAndConditionsText}
-                    onChange={(e) => setTermsAndConditionsText(e.target.value)}
-                    required
-                    disabled={submitting}
-                  />
+                  <div className="quill-editor-wrapper bg-white rounded border">
+                    <ReactQuill
+                      theme="snow"
+                      value={termsAndConditionsText}
+                      onChange={(val) => setTermsAndConditionsText(val)}
+                      modules={quillModules}
+                      placeholder="Select a template to load its terms & conditions text here. You can then edit it..."
+                      readOnly={submitting}
+                    />
+                  </div>
                 </Form.Group>
               </Col>
             </Row>
@@ -1300,7 +1315,7 @@ const CreatePurchaseOrderModal = ({
               ((creationType === 'from_raised_po' || creationType === 'from_requisition') && !raisedForPoId) ||
               (creationType === 'direct' ? lineItems.length === 0 : lineItems.filter((li) => li.checked).length === 0) ||
               !termsAndConditionsId ||
-              !termsAndConditionsText.trim()
+              !termsAndConditionsText.replace(/<[^>]*>/g, '').trim()
             }
           >
             {submitting ? (
@@ -1318,6 +1333,18 @@ const CreatePurchaseOrderModal = ({
             padding-top: 12px !important;
             padding-bottom: 12px !important;
             border-bottom: 2px solid var(--bs-border-color) !important;
+          }
+          .quill-editor-wrapper .ql-toolbar {
+            border: none;
+            border-bottom: 1px solid #dee2e6;
+          }
+          .quill-editor-wrapper .ql-container {
+            border: none;
+          }
+          .quill-editor-wrapper .ql-editor {
+            min-height: 180px;
+            max-height: 320px;
+            font-size: 13px;
           }
         `}</style>
       </Form>
