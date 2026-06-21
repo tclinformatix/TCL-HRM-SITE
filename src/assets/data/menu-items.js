@@ -827,7 +827,7 @@ export const MENU_ITEMS = [
   {
     key: 'requisition-management',
     label: 'Requisition Management',
-    icon: 'ri:file-add-line',
+    icon: 'ri:clipboard-line',
     // forceTwoLines: true,
     children: [
       {
@@ -889,7 +889,7 @@ export const MENU_ITEMS = [
   {
     key: 'inventory-management',
     label: 'Inventory Management',
-    icon: 'ri:archive-line',
+    icon: 'ri:box-3-line',
     children: [
       {
         key: 'unit-of-measurement',
@@ -944,7 +944,7 @@ export const MENU_ITEMS = [
   {
     key: 'asset-management',
     label: 'Asset Management',
-    icon: 'ri:archive-line',
+    icon: 'ri:car-line',
     children: [
       {
         key: 'asset-category',
