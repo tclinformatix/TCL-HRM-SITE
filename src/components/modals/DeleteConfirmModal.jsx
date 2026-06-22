@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Modal } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { showToast } from '@/utils/toast';
@@ -14,38 +14,48 @@ const DeleteConfirmModal = ({
     submitting = false,
     error = "" // Add this prop
 }) => {
-    // Capture current Fiber node during render
-    const currentFiber = React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED?.ReactCurrentOwner?.current;
+    const containerRef = useRef(null);
 
     useEffect(() => {
         if (error) {
             showToast(error, 'danger');
             
-            // Reset parent's error state to allow future identical error notifications
-            try {
-                let parentFiber = currentFiber?.return;
-                while (parentFiber) {
-                    let hook = parentFiber.memoizedState;
-                    let found = false;
-                    while (hook && typeof hook === 'object') {
-                        if (hook.memoizedState === error && hook.queue && typeof hook.queue.dispatch === 'function') {
-                            hook.queue.dispatch('');
-                            found = true;
-                            break;
+            const timer = setTimeout(() => {
+                try {
+                    if (!containerRef.current) return;
+                    const domNode = containerRef.current;
+                    const reactKey = Object.keys(domNode).find(
+                        (k) => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')
+                    );
+                    if (!reactKey) return;
+                    
+                    let fiber = domNode[reactKey];
+                    while (fiber) {
+                        let hook = fiber.memoizedState;
+                        let found = false;
+                        while (hook && typeof hook === 'object') {
+                            if (hook.memoizedState === error && hook.queue && typeof hook.queue.dispatch === 'function') {
+                                hook.queue.dispatch('');
+                                found = true;
+                                break;
+                            }
+                            hook = hook.next;
                         }
-                        hook = hook.next;
+                        if (found) break;
+                        fiber = fiber.return;
                     }
-                    if (found) break;
-                    parentFiber = parentFiber.return;
+                } catch (e) {
+                    // Fail silent
                 }
-            } catch (e) {
-                // Fail-silent in case React internals change
-            }
+            }, 50);
+
+            return () => clearTimeout(timer);
         }
-    }, [error, currentFiber]);
+    }, [error]);
 
     return (
         <Modal show={show} onHide={onHide} centered>
+            <div ref={containerRef} style={{ display: 'none' }} />
             <Modal.Header closeButton className="border-0 pb-0">
                 <Modal.Title className="text-danger">
                     <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
