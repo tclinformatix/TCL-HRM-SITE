@@ -134,7 +134,7 @@ const SignatoryCard = ({
               <Button 
                 variant="soft-secondary" 
                 size="sm" 
-                className="rounded-pill px-2 py-0 border-0" 
+                className="rounded-pill px-2 py-0 border-0 d-inline-flex align-items-center gap-1" 
                 style={{ fontSize: 10, height: 20 }}
                 onClick={() => setHistoryModalOpen(true)}
               >

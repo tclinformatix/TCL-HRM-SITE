@@ -12,6 +12,19 @@ const STATUS_MAP = {
 }
 export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
+const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => (
+  <Button
+    size="sm"
+    variant={variant}
+    className="d-inline-flex align-items-center gap-1"
+    disabled={disabled}
+    onClick={onClick}
+    style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+    <IconifyIcon icon={icon} />
+    {label}
+  </Button>
+)
+
 const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiApprover }) => {
   const approver = emp.sequence_approver_informtion ?? emp.sequence_approver_information ?? {}
   const empStatus = emp.status
@@ -75,52 +88,44 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
 
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
           {showApproveBtn && (
-            <Button
-              size="sm"
+            <SignatoryActionButton
               variant="success"
+              icon="solar:check-circle-broken"
+              label={approveBtnLabel}
               disabled={actionLoading}
               onClick={() => onAction(approveAction, emp.pk)}
-              style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-              <IconifyIcon icon="solar:check-circle-broken" className="" />
-              {approveBtnLabel}
-            </Button>
+            />
           )}
 
           {showRejectBtn && (
-            <Button
-              size="sm"
+            <SignatoryActionButton
               variant="danger"
+              icon="solar:close-circle-broken"
+              label={rejectBtnLabel}
               disabled={actionLoading}
               onClick={() => onAction(rejectAction, emp.pk)}
-              style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-              <IconifyIcon icon="solar:close-circle-broken" className="" />
-              {rejectBtnLabel}
-            </Button>
+            />
           )}
 
           {/* Override buttons based entirely on API can_override */}
           <>
             {showOverrideApproveBtn && (
-              <Button
-                size="sm"
+              <SignatoryActionButton
                 variant="success"
+                icon="solar:check-circle-broken"
+                label="Override Approve"
                 disabled={actionLoading}
                 onClick={() => onAction('overrideApprove', emp.pk)}
-                style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                <IconifyIcon icon="solar:check-circle-broken" className="" />
-                Override Approve
-              </Button>
+              />
             )}
             {showOverrideRejectBtn && (
-              <Button
-                size="sm"
+              <SignatoryActionButton
                 variant="danger"
+                icon="solar:close-circle-broken"
+                label="Override Reject"
                 disabled={actionLoading}
                 onClick={() => onAction('overrideReject', emp.pk)}
-                style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-                <IconifyIcon icon="solar:close-circle-broken" className="" />
-                Override Reject
-              </Button>
+              />
             )}
           </>
 
