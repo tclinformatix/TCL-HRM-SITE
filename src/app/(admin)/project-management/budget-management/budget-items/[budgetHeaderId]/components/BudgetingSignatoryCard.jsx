@@ -6,6 +6,7 @@ import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useModal } from '@/hooks/useModalView'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import { showToast } from '@/utils/toast'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -244,7 +245,9 @@ const BudgetingSignatoryCard = ({ signatoryDetails = {}, latestVersionId, uiPerm
   const handleConfirm = useCallback(async () => {
     const c = comment.trim()
     if (COMMENT_REQUIRED.has(activeModal) && !c) {
-      setModalError('A comment is required for this action.')
+      const errMsg = 'A comment is required for this action.'
+      setModalError(errMsg)
+      showToast(errMsg, 'danger')
       return
     }
 
@@ -262,7 +265,9 @@ const BudgetingSignatoryCard = ({ signatoryDetails = {}, latestVersionId, uiPerm
       closeModal()
       onActionSuccess?.()
     } catch (err) {
-      setModalError(err.message || `Failed to ${label} entry`)
+      const errMsg = err.message || `Failed to ${label} entry`
+      setModalError(errMsg)
+      showToast(errMsg, 'danger')
     } finally {
       setActionLoading(false)
     }
@@ -317,8 +322,7 @@ const BudgetingSignatoryCard = ({ signatoryDetails = {}, latestVersionId, uiPerm
           variant={activeSignCfg.variant}
           message={`${activeSignCfg.actionName} this signatory entry?`}
           onConfirm={handleConfirm}
-          submitting={actionLoading}
-          error={modalError}>
+          submitting={actionLoading}>
           <Form.Control
             type="text"
             placeholder={COMMENT_REQUIRED.has(activeModal) ? 'Comment is required *' : 'Write comment (optional)'}

@@ -3,6 +3,7 @@ import { Card, CardBody, CardHeader, Badge, Form, Button } from 'react-bootstrap
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import { showToast } from '@/utils/toast'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -75,7 +76,9 @@ const SignatoryCard = ({
   const handleConfirm = useCallback(async () => {
     const c = comment.trim()
     if (COMMENT_REQUIRED.has(activeModal) && !c) {
-      setModalError('A comment is required for this action.')
+      const errMsg = 'A comment is required for this action.'
+      setModalError(errMsg)
+      showToast(errMsg, 'danger')
       return
     }
 
@@ -99,7 +102,9 @@ const SignatoryCard = ({
       closeModal()
       onActionSuccess?.()
     } catch (err) {
-      setModalError(err.message || `Failed to ${label} record`)
+      const errMsg = err.message || `Failed to ${label} record`
+      setModalError(errMsg)
+      showToast(errMsg, 'danger')
     } finally {
       setActionLoading(false)
     }
@@ -181,8 +186,7 @@ const SignatoryCard = ({
           variant={activeSignCfg.variant}
           message={`${activeSignCfg.actionName} this signatory record?`}
           onConfirm={handleConfirm}
-          submitting={actionLoading}
-          error={modalError}>
+          submitting={actionLoading}>
           <Form.Control
             type="text"
             placeholder={COMMENT_REQUIRED.has(activeModal) ? 'Comment is required *' : 'Write comment (optional)'}
