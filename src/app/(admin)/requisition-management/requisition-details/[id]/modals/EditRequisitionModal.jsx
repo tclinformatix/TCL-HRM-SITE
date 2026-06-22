@@ -27,7 +27,7 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
 
   // ── Initialise form from current requisition values ──────────────
   useEffect(() => {
-    if (requisition) {
+    if (show && requisition) {
       setForm({
         priority: requisition.priority || '',
         cost_center: requisition.cost_center || '',
@@ -39,7 +39,7 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
         expected_delivery_date: requisition.expected_delivery_date || '',
       })
     }
-  }, [requisition])
+  }, [show, requisition])
 
   // ── Load warehouses & cost centres when modal opens ──────────────
   useEffect(() => {
