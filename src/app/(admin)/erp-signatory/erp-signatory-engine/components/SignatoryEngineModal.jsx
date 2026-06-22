@@ -82,7 +82,7 @@ const SignatoryEngineModal = ({
 
     // ── Mapped Options ────────────────────────────────────────────────────────
     const companyOptions = useOpt(companies, "id", "company_name");
-    const contentOptions = useOpt(contents, "model_name", "model_name");
+    const contentOptions = useOpt(contents, "model_name", "display_name");
 
     // ── Form state ────────────────────────────────────────────────────────────
     const [formData,         setFormData]         = useState(EMPTY_FORM);
@@ -226,11 +226,11 @@ const SignatoryEngineModal = ({
                         <Col md={6}>
                             <Form.Group className="mb-3">
                                 <UniversalSearchableDropdown
-                                    label="Task Content Type"
+                                    label="Task Type"
                                     options={contentOptions}
                                     value={formData.task_content_type}
                                     onChange={(e) => handleChange("task_content_type", e.target.value)}
-                                    placeholder="Select Content Type"
+                                    placeholder="Select Task Type"
                                     showIcon={false}
                                     isInvalid={!!validationErrors.task_content_type}
                                     disabled={isReadOnly}
