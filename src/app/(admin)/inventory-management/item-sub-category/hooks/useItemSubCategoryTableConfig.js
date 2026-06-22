@@ -18,6 +18,7 @@ export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory
         key: 'code',
         label: 'Code',
         width: 150,
+        copyable: true,
         render: (value, record) => (
           <div className="text-wrap fw-semibold font-monospace" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
             {record.code || '—'}
@@ -62,7 +63,7 @@ export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory
         label: 'Delete',
         icon: 'solar:trash-bin-trash-broken',
         variant: 'soft-danger',
-        visible: () => can.delete,
+        visible: (record) => can.delete && record?.is_active,
         onClick: onDelete,
       },
       {

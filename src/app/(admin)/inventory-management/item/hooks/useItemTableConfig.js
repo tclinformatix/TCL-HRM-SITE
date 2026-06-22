@@ -140,7 +140,7 @@ export const useItemTableConfig = ({
         label: 'Delete',
         icon: 'solar:trash-bin-trash-broken',
         variant: 'soft-danger',
-        visible: () => can.delete,
+        visible: (record) => can.delete && record?.is_active,
         onClick: onDelete,
       },
       {

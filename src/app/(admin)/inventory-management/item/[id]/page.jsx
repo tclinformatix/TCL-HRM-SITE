@@ -544,7 +544,7 @@ const ItemDetailsPage = () => {
                       Edit Item
                     </AppButton>
                   )}
-                  {can.delete && (
+                  {can.delete && details?.is_active && (
                     <AppButton
                       variant="soft-danger"
                       size="sm"
