@@ -18,6 +18,7 @@ import { useModal } from '@/hooks/useModalView'
 import { grnApi } from '../utils/grnApi'
 import { showToast } from '@/utils/toast'
 import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const GrnDetailsPage = () => {
   const params = useParams()
@@ -27,6 +28,7 @@ const GrnDetailsPage = () => {
 
   const recordHistory = useModal()
   const reverseModal = useModal()
+  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     'manage-meterials-received': ['view', 'update', 'delete', 'audit-view', 'submit', 'reverse'],
@@ -48,6 +50,8 @@ const GrnDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   // Options arrays for edit dropdowns
   const [warehouses, setWarehouses] = useState([])
@@ -116,6 +120,22 @@ const GrnDetailsPage = () => {
     const defaultCompany = searchParams.get('company') || ''
     router.push(`/inventory-management/manage-meterials-received?company=${defaultCompany}`)
   }
+
+  const handleDeleteConfirm = useCallback(async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await grnApi.delete(grnId)
+      deleteModal.hide()
+      showToast('Materials Received (GRN) deleted successfully.', 'success')
+      const defaultCompany = searchParams.get('company') || ''
+      router.push(`/inventory-management/manage-meterials-received?company=${defaultCompany}`)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [grnId, deleteModal, router, searchParams])
 
   const handleFormChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
@@ -287,6 +307,16 @@ const GrnDetailsPage = () => {
                       onClick={reverseModal.show}>
                       <IconifyIcon icon="solar:restart-broken" className="fs-16" />
                       <span>Reverse GRN</span>
+                    </AppButton>
+                  )}
+                  {can.delete && (
+                    <AppButton
+                      variant="soft-danger"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={deleteModal.show}>
+                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                      Delete
                     </AppButton>
                   )}
                   {can.auditView && (
@@ -606,6 +636,17 @@ const GrnDetailsPage = () => {
           A reversal reason is required.
         </Form.Control.Feedback>
       </ActionConfirmModal>
+
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={deleteModal.hide}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Materials Received (GRN)"
+        message="Are you sure you want to permanently delete this materials received (GRN) record?"
+        itemName={details?.grn_no}
+        submitting={deleting}
+        error={deleteError}
+      />
     </PageAccessGuard>
   )
 }

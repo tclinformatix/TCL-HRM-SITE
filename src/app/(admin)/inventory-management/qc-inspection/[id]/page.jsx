@@ -16,7 +16,6 @@ import { useModal } from '@/hooks/useModalView'
 import { qcApi } from '../utils/qcApi'
 import { showToast } from '@/utils/toast'
 import { QcLineItemsSection } from '../components/QcLineItemsSection'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const QcDetailsPage = () => {
   const params = useParams()
@@ -25,7 +24,6 @@ const QcDetailsPage = () => {
   const qcId = params?.id
 
   const recordHistory = useModal()
-  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     'qc-inspection': ['view', 'update', 'delete', 'audit-view', 'submit'],
@@ -46,8 +44,6 @@ const QcDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
 
   // Options array for line item dispositions
   const [dispositions, setDispositions] = useState([])
@@ -113,22 +109,6 @@ const QcDetailsPage = () => {
     const defaultCompany = searchParams.get('company') || details?.company_id || ''
     router.push(`/inventory-management/qc-inspection?company=${defaultCompany}`)
   }
-
-  const handleDeleteConfirm = useCallback(async () => {
-    setDeleting(true)
-    setDeleteError('')
-    try {
-      await qcApi.delete(qcId)
-      deleteModal.hide()
-      showToast('QC Inspection deleted successfully.', 'success')
-      const defaultCompany = searchParams.get('company') || details?.company_id || ''
-      router.push(`/inventory-management/qc-inspection?company=${defaultCompany}`)
-    } catch (err) {
-      setDeleteError(err.message || 'Failed to delete record.')
-    } finally {
-      setDeleting(false)
-    }
-  }, [qcId, deleteModal, router, details?.company_id, searchParams])
 
   const handleCancelEdit = () => {
     if (details) {
@@ -300,16 +280,6 @@ const QcDetailsPage = () => {
                   <span>Submit</span>
                 </AppButton>
               )}
-              {can.delete && (
-                <AppButton
-                  variant="soft-danger"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
-                  onClick={deleteModal.show}>
-                  <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                  Delete
-                </AppButton>
-              )}
               {can.auditView && (
                 <AppButton
                   variant="soft-secondary"
@@ -451,17 +421,6 @@ const QcDetailsPage = () => {
         onHide={recordHistory.hide}
         fetchData={() => qcApi.getHistory(qcId)}
         modelName={`QC Inspection: ${details?.qc_no || ''}`}
-      />
-
-      <DeleteConfirmModal
-        show={deleteModal.open}
-        onHide={deleteModal.hide}
-        onConfirm={handleDeleteConfirm}
-        title="Delete QC Inspection"
-        message="Are you sure you want to permanently delete this QC inspection?"
-        itemName={details?.qc_no}
-        submitting={deleting}
-        error={deleteError}
       />
     </PageAccessGuard>
   )
