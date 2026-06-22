@@ -8,6 +8,8 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -23,6 +25,7 @@ import useOpt from '@/hooks/useOpt'
 import CreateSubCategoryModal from './modals/CreateSubCategoryModal'
 
 const ItemSubCategoryPage = () => {
+  const [apiError, setApiError] = useState(null)
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -80,7 +83,11 @@ const ItemSubCategoryPage = () => {
         totalRecords: data.count ?? 0,
       })
     } catch (err) {
-      showToast(err.message || 'Failed to fetch item subcategories.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to fetch item subcategories.', 'danger')
+      }
     } finally {
       setTableLoading(false)
     }
@@ -96,7 +103,11 @@ const ItemSubCategoryPage = () => {
       const utils = await itemSubcategoryApi.getUtils(companyId)
       setCategoryOptionsList(Array.isArray(utils?.item_categories) ? utils.item_categories : [])
     } catch (err) {
-      showToast(err.message || 'Failed to load options.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load options.', 'danger')
+      }
     }
   }, [])
 
@@ -124,7 +135,11 @@ const ItemSubCategoryPage = () => {
           }
         }
       } catch (err) {
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
         showToast(err.message || 'Failed to load companies.', 'danger')
+      }
       } finally {
         setInitLoading(false)
       }
@@ -245,6 +260,23 @@ const ItemSubCategoryPage = () => {
       deleteConfirmModal.show()
     },
   })
+
+    if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || initLoading) {
     return (

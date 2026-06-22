@@ -7,6 +7,8 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
@@ -19,6 +21,7 @@ import { useItemTableConfig } from '../../item/hooks/useItemTableConfig'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const ItemSubCategoryDetailsPage = () => {
+  const [apiError, setApiError] = useState(null)
   const params = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -74,7 +77,11 @@ const ItemSubCategoryDetailsPage = () => {
         name: data.name || '',
       })
     } catch (err) {
-      showToast(err.message || 'Failed to load item subcategory details.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load item subcategory details.', 'danger')
+      }
     } finally {
       setPageLoading(false)
     }
@@ -89,7 +96,11 @@ const ItemSubCategoryDetailsPage = () => {
       const itemsList = await itemSubcategoryApi.getItems(companyId, subcategoryId)
       setItems(Array.isArray(itemsList) ? itemsList : itemsList?.results || [])
     } catch (err) {
-      showToast(err.message || 'Failed to load items.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load items.', 'danger')
+      }
     } finally {
       setItemsLoading(false)
     }
@@ -207,6 +218,23 @@ const ItemSubCategoryDetailsPage = () => {
     }),
     [itemPage, itemPageSize, filteredItems.length],
   )
+
+    if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || pageLoading) {
     return (

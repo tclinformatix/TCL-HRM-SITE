@@ -8,6 +8,8 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -23,6 +25,7 @@ import useOpt from '@/hooks/useOpt'
 import CreateBinLocationModal from './modals/CreateBinLocationModal'
 
 const BinLocationPage = () => {
+  const [apiError, setApiError] = useState(null)
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -81,7 +84,11 @@ const BinLocationPage = () => {
         totalRecords: data.count ?? 0,
       })
     } catch (err) {
-      showToast(err.message || 'Failed to fetch bin locations.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to fetch bin locations.', 'danger')
+      }
     } finally {
       setTableLoading(false)
     }
@@ -97,7 +104,11 @@ const BinLocationPage = () => {
       const utils = await binLocationApi.getUtils(companyId)
       setWarehouses(Array.isArray(utils?.warehouse) ? utils.warehouse : [])
     } catch (err) {
-      showToast(err.message || 'Failed to load options.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load options.', 'danger')
+      }
     }
   }, [])
 
@@ -125,7 +136,11 @@ const BinLocationPage = () => {
           }
         }
       } catch (err) {
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
         showToast(err.message || 'Failed to load companies.', 'danger')
+      }
       } finally {
         setInitLoading(false)
       }
@@ -239,6 +254,23 @@ const BinLocationPage = () => {
       deleteConfirmModal.show()
     },
   })
+
+    if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || initLoading) {
     return (

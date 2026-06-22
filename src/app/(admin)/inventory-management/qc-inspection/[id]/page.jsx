@@ -6,6 +6,8 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
@@ -18,6 +20,7 @@ import { showToast } from '@/utils/toast'
 import { QcLineItemsSection } from '../components/QcLineItemsSection'
 
 const QcDetailsPage = () => {
+  const [apiError, setApiError] = useState(null)
   const params = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -60,7 +63,11 @@ const QcDetailsPage = () => {
       }))
       setDispositions(dispOptions)
     } catch (err) {
-      showToast(err.message || 'Failed to load disposition options.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load disposition options.', 'danger')
+      }
     }
   }, [])
 
@@ -95,7 +102,11 @@ const QcDetailsPage = () => {
         await loadDropdownOptions(compId)
       }
     } catch (err) {
-      showToast(err.message || 'Failed to load QC Inspection details.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load QC Inspection details.', 'danger')
+      }
     } finally {
       setPageLoading(false)
     }
@@ -242,6 +253,23 @@ const QcDetailsPage = () => {
 
   const statusLabel = details?.status_display || details?.status
   const showSignatoryCard = details?.signatory_details && Object.keys(details.signatory_details).length > 0
+
+    if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || pageLoading) {
     return (

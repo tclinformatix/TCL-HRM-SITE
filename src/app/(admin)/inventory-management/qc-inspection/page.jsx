@@ -8,6 +8,8 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
@@ -22,6 +24,7 @@ import useOpt from '@/hooks/useOpt'
 import CreateQcModal from './modals/CreateQcModal'
 
 const QcInspectionPage = () => {
+  const [apiError, setApiError] = useState(null)
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -87,7 +90,11 @@ const QcInspectionPage = () => {
         totalRecords: data.pagination?.total_count ?? 0,
       })
     } catch (err) {
-      showToast(err.message || 'Failed to fetch QC Inspection records.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to fetch QC Inspection records.', 'danger')
+      }
     } finally {
       setTableLoading(false)
     }
@@ -105,7 +112,11 @@ const QcInspectionPage = () => {
       setQcStatuses(utils?.qc_inspection_status || {})
       setGrns(Array.isArray(utils?.grn) ? utils.grn : [])
     } catch (err) {
-      showToast(err.message || 'Failed to load options.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load options.', 'danger')
+      }
     }
   }, [])
 
@@ -133,7 +144,11 @@ const QcInspectionPage = () => {
           }
         }
       } catch (err) {
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
         showToast(err.message || 'Failed to load companies.', 'danger')
+      }
       } finally {
         setInitLoading(false)
       }
@@ -242,6 +257,23 @@ const QcInspectionPage = () => {
       recordHistoryModal.show()
     },
   })
+
+    if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || initLoading) {
     return (

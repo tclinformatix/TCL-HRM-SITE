@@ -8,6 +8,8 @@ import ItemSubCategoryTableSection from '../../item-sub-category/components/Item
 import ItemTableSection from '../../item/components/ItemTableSection'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
@@ -23,6 +25,7 @@ import { useItemSubCategoryTableConfig } from '../../item-sub-category/hooks/use
 import { useItemTableConfig } from '../../item/hooks/useItemTableConfig'
 
 const ItemCategoryDetailsPage = () => {
+  const [apiError, setApiError] = useState(null)
   const params = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -124,7 +127,11 @@ const ItemCategoryDetailsPage = () => {
         setAccountOptions(Array.isArray(utils?.accounts) ? utils.accounts : [])
       }
     } catch (err) {
-      showToast(err.message || 'Failed to load item category details.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load item category details.', 'danger')
+      }
     } finally {
       setPageLoading(false)
     }
@@ -140,7 +147,11 @@ const ItemCategoryDetailsPage = () => {
       const subcats = await itemCategoryApi.getSubCategories(companyId, categoryId)
       setSubcategories(Array.isArray(subcats) ? subcats : subcats?.results || [])
     } catch (err) {
-      showToast(err.message || 'Failed to load subcategories.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load subcategories.', 'danger')
+      }
     } finally {
       setSubcategoriesLoading(false)
     }
@@ -149,7 +160,11 @@ const ItemCategoryDetailsPage = () => {
       const itemsList = await itemCategoryApi.getItems(companyId, categoryId)
       setItems(Array.isArray(itemsList) ? itemsList : itemsList?.results || [])
     } catch (err) {
-      showToast(err.message || 'Failed to load items.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load items.', 'danger')
+      }
     } finally {
       setItemsLoading(false)
     }
@@ -310,6 +325,23 @@ const ItemCategoryDetailsPage = () => {
     () => rawItemColumns.filter((col) => col.key !== 'checkbox' && col.key !== 'category_name'),
     [rawItemColumns],
   )
+
+    if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || pageLoading) {
     return (

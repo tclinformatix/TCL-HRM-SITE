@@ -6,6 +6,8 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
@@ -21,6 +23,7 @@ import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const GrnDetailsPage = () => {
+  const [apiError, setApiError] = useState(null)
   const params = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -79,7 +82,11 @@ const GrnDetailsPage = () => {
       setWarehouses(Array.isArray(utils?.warehouse) ? utils.warehouse : [])
       setCurrencies(Array.isArray(utils?.currency) ? utils.currency : [])
     } catch (err) {
-      showToast(err.message || 'Failed to load options.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load options.', 'danger')
+      }
     }
   }, [])
 
@@ -106,7 +113,11 @@ const GrnDetailsPage = () => {
         await loadDropdownOptions(compId)
       }
     } catch (err) {
-      showToast(err.message || 'Failed to load Materials Received details.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load Materials Received details.', 'danger')
+      }
     } finally {
       setPageLoading(false)
     }
@@ -246,6 +257,23 @@ const GrnDetailsPage = () => {
 
   const isDraft = details?.status === 'DRAFT'
 
+
+    if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || pageLoading) {
     return (

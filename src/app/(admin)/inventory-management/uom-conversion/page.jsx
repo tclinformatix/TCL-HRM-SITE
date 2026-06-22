@@ -8,6 +8,8 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -23,6 +25,7 @@ import useOpt from '@/hooks/useOpt'
 import CreateUomConversionModal from './modals/CreateUomConversionModal'
 
 const UomConversionPage = () => {
+  const [apiError, setApiError] = useState(null)
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -82,7 +85,11 @@ const UomConversionPage = () => {
         totalRecords: data.count ?? 0,
       })
     } catch (err) {
-      showToast(err.message || 'Failed to fetch UOM conversions.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to fetch UOM conversions.', 'danger')
+      }
     } finally {
       setTableLoading(false)
     }
@@ -106,7 +113,11 @@ const UomConversionPage = () => {
       setOperatorTypes(data?.operator_types || {})
       setAllowedFunctions(data?.allowed_functions || {})
     } catch (err) {
-      showToast(err.message || 'Failed to load options.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load options.', 'danger')
+      }
     }
   }, [])
 
@@ -134,7 +145,11 @@ const UomConversionPage = () => {
           }
         }
       } catch (err) {
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
         showToast(err.message || 'Failed to load companies.', 'danger')
+      }
       } finally {
         setInitLoading(false)
       }
@@ -241,6 +256,23 @@ const UomConversionPage = () => {
       deleteConfirmModal.show()
     },
   })
+
+    if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || initLoading) {
     return (

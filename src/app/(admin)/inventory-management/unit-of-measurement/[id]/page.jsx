@@ -6,6 +6,8 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
@@ -17,6 +19,7 @@ import { showToast } from '@/utils/toast'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const UomDetailsPage = () => {
+  const [apiError, setApiError] = useState(null)
   const params = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -65,7 +68,11 @@ const UomDetailsPage = () => {
         symbol: data.symbol || '',
       })
     } catch (err) {
-      showToast(err.message || 'Failed to load UOM details.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load UOM details.', 'danger')
+      }
     } finally {
       setPageLoading(false)
     }
@@ -134,6 +141,23 @@ const UomDetailsPage = () => {
       setDeleting(false)
     }
   }, [uomId, deleteModal, router, details?.company, searchParams])
+
+    if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || pageLoading) {
     return (

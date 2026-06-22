@@ -6,6 +6,8 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
@@ -19,6 +21,7 @@ import useOpt from '@/hooks/useOpt'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const WarehouseDetailsPage = () => {
+  const [apiError, setApiError] = useState(null)
   const params = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -71,7 +74,11 @@ const WarehouseDetailsPage = () => {
       setProjects(Array.isArray(utils?.projects) ? utils.projects : [])
       setCostCenters(Array.isArray(utils?.cost_centers) ? utils.cost_centers : [])
     } catch (err) {
-      showToast(err.message || 'Failed to load options.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load options.', 'danger')
+      }
     }
   }, [])
 
@@ -97,7 +104,11 @@ const WarehouseDetailsPage = () => {
         await loadDropdownOptions(compId)
       }
     } catch (err) {
-      showToast(err.message || 'Failed to load warehouse details.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load warehouse details.', 'danger')
+      }
     } finally {
       setPageLoading(false)
     }
@@ -190,6 +201,23 @@ const WarehouseDetailsPage = () => {
   }, [projects])
 
   const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+
+    if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || pageLoading) {
     return (

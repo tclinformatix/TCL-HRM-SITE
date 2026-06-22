@@ -8,6 +8,8 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -23,6 +25,7 @@ import useOpt from '@/hooks/useOpt'
 import CreateGrnModal from './modals/CreateGrnModal'
 
 const GrnPage = () => {
+  const [apiError, setApiError] = useState(null)
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -93,7 +96,11 @@ const GrnPage = () => {
         totalRecords: data.pagination?.total_count ?? 0,
       })
     } catch (err) {
-      showToast(err.message || 'Failed to fetch Materials Received records.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to fetch Materials Received records.', 'danger')
+      }
     } finally {
       setTableLoading(false)
     }
@@ -115,7 +122,11 @@ const GrnPage = () => {
       setWarehouses(Array.isArray(utils?.warehouse) ? utils.warehouse : [])
       setCurrencies(Array.isArray(utils?.currency) ? utils.currency : [])
     } catch (err) {
-      showToast(err.message || 'Failed to load options.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load options.', 'danger')
+      }
     }
   }, [])
 
@@ -143,7 +154,11 @@ const GrnPage = () => {
           }
         }
       } catch (err) {
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
         showToast(err.message || 'Failed to load companies.', 'danger')
+      }
       } finally {
         setInitLoading(false)
       }
@@ -289,6 +304,23 @@ const GrnPage = () => {
       deleteConfirmModal.show()
     },
   })
+
+    if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || initLoading) {
     return (

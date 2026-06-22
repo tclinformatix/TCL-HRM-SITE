@@ -16,7 +16,9 @@ const handleApiError = async (response) => {
     const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
     const message = error.error || error.detail || 'API request failed'
     const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/)
-    throw new Error(nonFieldMatch ? nonFieldMatch[1] : message)
+    const err = new Error(nonFieldMatch ? nonFieldMatch[1] : message)
+    err.status = response.status
+    throw err
   }
 
   if (response.status === 204 || response.headers.get('content-length') === '0') {
