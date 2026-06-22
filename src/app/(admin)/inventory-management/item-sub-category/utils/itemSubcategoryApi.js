@@ -72,7 +72,7 @@ export const itemSubcategoryApi = {
   },
 
   delete: async (pk) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/${pk}/delete/`, {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-subcategory/${pk}/delete-subcategory/`, {
       method: 'DELETE',
       headers: getHeaders(),
     })
