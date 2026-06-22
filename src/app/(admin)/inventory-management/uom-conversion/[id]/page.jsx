@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Spinner } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Form, Spinner, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -72,7 +72,7 @@ const UomConversionDetailsPage = () => {
     if (isEditing && variableTypes) {
       const initialTestValues = {}
       Object.keys(variableTypes || {}).forEach((key) => {
-        initialTestValues[key] = key === 'x' ? '10' : '2'
+        initialTestValues[key] = key === 'x' ? '1' : '2'
       })
       setTestValues(initialTestValues)
     }
@@ -873,9 +873,6 @@ const UomConversionDetailsPage = () => {
                               <div className="p-3 border rounded-3 bg-white shadow-xs d-flex flex-column gap-2">
                                 <div className="d-flex align-items-center justify-content-between pb-1.5 border-bottom border-dashed">
                                   <span className="text-muted fs-10 fw-semibold uppercase-tracking text-primary">FORWARD CONVERSION</span>
-                                  <span className="text-muted font-monospace" style={{ fontSize: '10px' }}>
-                                    {formData.formula ? `y = ${formData.formula}` : 'y = (empty)'}
-                                  </span>
                                 </div>
                                 <div className="d-flex align-items-center gap-3 py-1">
                                   <div className="text-secondary fs-13 fw-medium">
@@ -894,19 +891,28 @@ const UomConversionDetailsPage = () => {
                                       {formulaTestResult}
                                     </span>
                                   ) : (
-                                    <div className="text-primary fs-15 fw-bold">
-                                      {formulaTestResult}{' '}
-                                      <span className="text-muted font-monospace fs-11 fw-normal">
-                                        {toUomSymbol || 'To UOM'}
+                                    <div className="text-primary fs-15 fw-bold d-inline-flex align-items-center gap-1">
+                                      <span>
+                                        {formulaTestResult}{' '}
+                                        <span className="text-muted font-monospace fs-11 fw-normal">
+                                          {toUomSymbol || 'To UOM'}
+                                        </span>
                                       </span>
+                                      <OverlayTrigger
+                                        placement="top"
+                                        overlay={
+                                          <Tooltip id="forward-step-tooltip">
+                                            <strong>Step:</strong> {getSubstitutedExpression(formData.formula)} = {formulaTestResult}
+                                          </Tooltip>
+                                        }
+                                      >
+                                        <span className="text-muted cursor-pointer hover-text-primary d-inline-flex align-items-center">
+                                          <IconifyIcon icon="solar:info-circle-broken" className="fs-14 ms-1" />
+                                        </span>
+                                      </OverlayTrigger>
                                     </div>
                                   )}
                                 </div>
-                                {formData.formula && !['Syntax error', 'Invalid chars', 'Error', 'Input error', '—'].includes(formulaTestResult) && (
-                                  <div className="text-muted font-monospace fs-10 mt-1 border-top pt-1 text-truncate" title={`Substituted math: ${getSubstitutedExpression(formData.formula)}`}>
-                                    <strong>Step:</strong> {getSubstitutedExpression(formData.formula)} = <span className="text-primary fw-semibold">{formulaTestResult}</span>
-                                  </div>
-                                )}
                               </div>
                             </Col>
 
@@ -915,9 +921,6 @@ const UomConversionDetailsPage = () => {
                               <div className="p-3 border rounded-3 bg-white shadow-xs d-flex flex-column gap-2">
                                 <div className="d-flex align-items-center justify-content-between pb-1.5 border-bottom border-dashed">
                                   <span className="text-muted fs-10 fw-semibold uppercase-tracking text-success">INVERSE CONVERSION</span>
-                                  <span className="text-muted font-monospace" style={{ fontSize: '10px' }}>
-                                    {formData.inverse_formula ? `x = ${formData.inverse_formula}` : 'x = (empty)'}
-                                  </span>
                                 </div>
                                 <div className="d-flex align-items-center gap-3 py-1">
                                   <div className="text-secondary fs-13 fw-medium">
@@ -936,19 +939,28 @@ const UomConversionDetailsPage = () => {
                                       {inverseTestResult}
                                     </span>
                                   ) : (
-                                    <div className="text-success fs-15 fw-bold">
-                                      {inverseTestResult}{' '}
-                                      <span className="text-muted font-monospace fs-11 fw-normal">
-                                        {fromUomSymbol || 'From UOM'}
+                                    <div className="text-success fs-15 fw-bold d-inline-flex align-items-center gap-1">
+                                      <span>
+                                        {inverseTestResult}{' '}
+                                        <span className="text-muted font-monospace fs-11 fw-normal">
+                                          {fromUomSymbol || 'From UOM'}
+                                        </span>
                                       </span>
+                                      <OverlayTrigger
+                                        placement="top"
+                                        overlay={
+                                          <Tooltip id="inverse-step-tooltip">
+                                            <strong>Step:</strong> {getSubstitutedExpression(formData.inverse_formula)} = {inverseTestResult}
+                                          </Tooltip>
+                                        }
+                                      >
+                                        <span className="text-muted cursor-pointer hover-text-success d-inline-flex align-items-center">
+                                          <IconifyIcon icon="solar:info-circle-broken" className="fs-14 ms-1" />
+                                        </span>
+                                      </OverlayTrigger>
                                     </div>
                                   )}
                                 </div>
-                                {formData.inverse_formula && !['Syntax error', 'Invalid chars', 'Error', 'Input error', '—'].includes(inverseTestResult) && (
-                                  <div className="text-muted font-monospace fs-10 mt-1 border-top pt-1 text-truncate" title={`Substituted math: ${getSubstitutedExpression(formData.inverse_formula)}`}>
-                                    <strong>Step:</strong> {getSubstitutedExpression(formData.inverse_formula)} = <span className="text-success fw-semibold">{inverseTestResult}</span>
-                                  </div>
-                                )}
                               </div>
                             </Col>
                           </Row>
