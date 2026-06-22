@@ -1,20 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Spinner } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
-import BackButton from '@/components/BackButton'
-import AppButton from '@/components/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { uomApi } from '../utils/uomApi'
 import { showToast } from '@/utils/toast'
-import DetailsPageActions from '@/components/DetailsPageActions'
+import DetailsPageHeader from '@/components/DetailsPageHeader'
 
 const UomDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -159,71 +156,27 @@ const UomDetailsPage = () => {
     <PageAccessGuard featureName="unit-of-measurement" requiredAction="view">
       <PageTitle subName="Inventory Management" title={isEditing ? 'Edit UOM' : 'UOM Details'} />
 
-      <Row className="mb-3">
-        <Col xl={12}>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div className="d-flex align-items-center gap-3 flex-nowrap">
-              <BackButton onClick={handleBack} className="" />
-              <div>
-                <h5 className="mb-0">{isEditing ? `Edit: ${details?.name}` : details?.name || 'UOM Details'}</h5>
-                <small className="text-muted font-monospace">{details?.symbol}</small>
-              </div>
-            </div>
-
-            <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-              {!isEditing ? (
-                <>
-                  {can.update && (
-                    <AppButton
-                      variant="soft-warning"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={() => setIsEditing(true)}>
-                      <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                      Edit UOM
-                    </AppButton>
-                  )}
-                  <DetailsPageActions
-                    canDelete={can.delete}
-                    canHistory={can.auditView}
-                    onDelete={() => uomApi.delete(uomId)}
-                    onDeleteSuccess={handleDeleteSuccess}
-                    historyFetchData={() => uomApi.getHistory(uomId)}
-                    historyModelName={`UOM: ${details?.name || ''}`}
-                    deleteTitle="Delete UOM"
-                    deleteMessage="Are you sure you want to permanently delete this UOM?"
-                    deleteItemName={details?.name}
-                  />
-                </>
-              ) : (
-                <>
-                  <AppButton
-                    variant="primary"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap gap-1"
-                    onClick={handleSubmitEdit}
-                    disabled={submitting}>
-                    {submitting ? (
-                      <Spinner animation="border" size="sm" />
-                    ) : (
-                      <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
-                    )}
-                    <span>Save Changes</span>
-                  </AppButton>
-                  <AppButton
-                    variant="light"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={handleCancelEdit}
-                    disabled={submitting}>
-                    Cancel
-                  </AppButton>
-                </>
-              )}
-            </div>
-          </div>
-        </Col>
-      </Row>
+      <DetailsPageHeader
+        title={details?.name || 'UOM Details'}
+        subTitle={details?.symbol}
+        onBack={handleBack}
+        isEditing={isEditing}
+        setIsEditing={setIsEditing}
+        canUpdate={can.update}
+        editLabel="Edit UOM"
+        submitting={submitting}
+        onSubmitEdit={handleSubmitEdit}
+        onCancelEdit={handleCancelEdit}
+        canDelete={can.delete}
+        canHistory={can.auditView}
+        onDelete={() => uomApi.delete(uomId)}
+        onDeleteSuccess={handleDeleteSuccess}
+        historyFetchData={() => uomApi.getHistory(uomId)}
+        historyModelName={`UOM: ${details?.name || ''}`}
+        deleteTitle="Delete UOM"
+        deleteMessage="Are you sure you want to permanently delete this UOM?"
+        deleteItemName={details?.name}
+      />
 
       <Row className="g-3">
         <Col xl={12}>

@@ -8,12 +8,11 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
-import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { qcApi } from '../utils/qcApi'
-import DetailsPageActions from '@/components/DetailsPageActions'
+import DetailsPageHeader from '@/components/DetailsPageHeader'
 import { showToast } from '@/utils/toast'
 import { QcLineItemsSection } from '../components/QcLineItemsSection'
 
@@ -283,38 +282,27 @@ const QcDetailsPage = () => {
     <PageAccessGuard featureName="qc-inspection" requiredAction="view">
       <PageTitle subName="Inventory Management" title="QC Inspection Details" />
 
-      <Row className="mb-3">
-        <Col xl={12}>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div className="d-flex align-items-center gap-3 flex-nowrap">
-              <BackButton onClick={handleBack} />
-              <div>
-                <h5 className="mb-0">{details?.qc_no || 'QC Inspection Details'}</h5>
-                <small className="text-muted font-monospace">{details?.grn_no ? `GRN: ${details.grn_no}` : ''}</small>
-              </div>
-            </div>
-
-            <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-              {details?.can_submit && can.submit && (
-                <AppButton
-                  variant="success"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
-                  onClick={handleSubmitApproval}
-                  disabled={submitting}>
-                  {submitting && <Spinner animation="border" size="sm" className="me-1" />}
-                  <span>Submit</span>
-                </AppButton>
-              )}
-              <DetailsPageActions
-                canHistory={can.auditView}
-                historyFetchData={() => qcApi.getHistory(qcId)}
-                historyModelName={`QC Inspection: ${details?.qc_no || ''}`}
-              />
-            </div>
-          </div>
-        </Col>
-      </Row>
+      <DetailsPageHeader
+        title={details?.qc_no || 'QC Inspection Details'}
+        subTitle={details?.grn_no ? `GRN: ${details.grn_no}` : ''}
+        onBack={handleBack}
+        extraActions={
+          details?.can_submit && can.submit && (
+            <AppButton
+              variant="success"
+              size="sm"
+              className="d-inline-flex align-items-center text-nowrap gap-1"
+              onClick={handleSubmitApproval}
+              disabled={submitting}>
+              {submitting && <Spinner animation="border" size="sm" className="me-1" />}
+              <span>Submit</span>
+            </AppButton>
+          )
+        }
+        canHistory={can.auditView}
+        historyFetchData={() => qcApi.getHistory(qcId)}
+        historyModelName={`QC Inspection: ${details?.qc_no || ''}`}
+      />
 
       <Row className="g-3">
         <Col xs={12}>

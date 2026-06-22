@@ -1,22 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Spinner, Badge } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
-import BackButton from '@/components/BackButton'
-import AppButton from '@/components/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { warehouseApi } from '../utils/warehouseApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
-import DetailsPageActions from '@/components/DetailsPageActions'
+import DetailsPageHeader from '@/components/DetailsPageHeader'
 
 const WarehouseDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -219,71 +216,28 @@ const WarehouseDetailsPage = () => {
     <PageAccessGuard featureName="warehouse-management" requiredAction="view">
       <PageTitle subName="Inventory Management" title={isEditing ? 'Edit Warehouse' : 'Warehouse Details'} />
 
-      <Row className="mb-3">
-        <Col xl={12}>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div className="d-flex align-items-center gap-3 flex-nowrap">
-              <BackButton onClick={handleBack} />
-              <div>
-                <h5 className="mb-0">{isEditing ? `Edit: ${details?.name}` : details?.name || 'Warehouse Details'}</h5>
-                <small className="text-muted font-monospace">{details?.code}</small>
-              </div>
-            </div>
-
-            <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-              {!isEditing ? (
-                <>
-                  {can.update && (
-                    <AppButton
-                      variant="soft-warning"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={() => setIsEditing(true)}>
-                      <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                      Edit Warehouse
-                    </AppButton>
-                  )}
-                  <DetailsPageActions
-                    canDelete={can.delete}
-                    canHistory={can.auditView}
-                    onDelete={() => warehouseApi.delete(warehouseId)}
-                    onDeleteSuccess={handleDeleteSuccess}
-                    historyFetchData={() => warehouseApi.getHistory(warehouseId)}
-                    historyModelName={`Warehouse: ${details?.name || ''}`}
-                    deleteTitle="Delete Warehouse"
-                    deleteMessage="Are you sure you want to permanently delete this warehouse?"
-                    deleteItemName={details?.name}
-                  />
-                </>
-              ) : (
-                <>
-                  <AppButton
-                    variant="primary"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap gap-1"
-                    onClick={handleSubmitEdit}
-                    disabled={submitting || !formData.name?.trim() || !formData.warehouse_type || !formData.project || !formData.address?.trim()}>
-                    {submitting ? (
-                      <Spinner animation="border" size="sm" />
-                    ) : (
-                      <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
-                    )}
-                    <span>Save Changes</span>
-                  </AppButton>
-                  <AppButton
-                    variant="light"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={handleCancelEdit}
-                    disabled={submitting}>
-                    Cancel
-                  </AppButton>
-                </>
-              )}
-            </div>
-          </div>
-        </Col>
-      </Row>
+      <DetailsPageHeader
+        title={details?.name || 'Warehouse Details'}
+        subTitle={details?.code}
+        onBack={handleBack}
+        isEditing={isEditing}
+        setIsEditing={setIsEditing}
+        canUpdate={can.update}
+        editLabel="Edit Warehouse"
+        submitting={submitting}
+        onSubmitEdit={handleSubmitEdit}
+        onCancelEdit={handleCancelEdit}
+        saveDisabled={!formData.name?.trim() || !formData.warehouse_type || !formData.project || !formData.address?.trim()}
+        canDelete={can.delete}
+        canHistory={can.auditView}
+        onDelete={() => warehouseApi.delete(warehouseId)}
+        onDeleteSuccess={handleDeleteSuccess}
+        historyFetchData={() => warehouseApi.getHistory(warehouseId)}
+        historyModelName={`Warehouse: ${details?.name || ''}`}
+        deleteTitle="Delete Warehouse"
+        deleteMessage="Are you sure you want to permanently delete this warehouse?"
+        deleteItemName={details?.name}
+      />
 
       <Row className="g-3">
         <Col xl={12}>

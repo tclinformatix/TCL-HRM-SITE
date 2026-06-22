@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Spinner } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import ItemSubCategoryTableSection from '../../item-sub-category/components/ItemSubCategoryTableSection'
@@ -10,13 +10,12 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
-import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { itemCategoryApi } from '../utils/itemCategoryApi'
 import { showToast } from '@/utils/toast'
-import DetailsPageActions from '@/components/DetailsPageActions'
+import DetailsPageHeader from '@/components/DetailsPageHeader'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { useItemSubCategoryTableConfig } from '../../item-sub-category/hooks/useItemSubCategoryTableConfig'
@@ -342,72 +341,27 @@ const ItemCategoryDetailsPage = () => {
     <PageAccessGuard featureName="item-category" requiredAction="view">
       <PageTitle subName="Inventory Management" title={isEditing ? 'Edit Item Category' : 'Item Category Details'} />
 
-      <Row className="mb-3">
-        <Col xl={12}>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div className="d-flex align-items-center gap-3 flex-nowrap">
-              <BackButton onClick={handleBack} className="" />
-              <div>
-                <h5 className="mb-0">{isEditing ? `Edit: ${details?.name}` : details?.name || 'Item Category'}</h5>
-                <small className="text-muted font-monospace">{details?.code}</small>
-              </div>
-            </div>
-
-            <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-              {!isEditing ? (
-                <>
-                  {can.update && (
-                    <AppButton
-                      variant="soft-warning"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={() => setIsEditing(true)}>
-                      <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                      Edit Category
-                    </AppButton>
-                  )}
-                  <DetailsPageActions
-                    canDelete={can.delete}
-                    canHistory={can.auditView}
-                    onDelete={() => itemCategoryApi.delete(categoryId)}
-                    onDeleteSuccess={handleDeleteSuccess}
-                    historyFetchData={() => itemCategoryApi.getHistory(categoryId)}
-                    historyModelName={`Item Category: ${details?.name || ''}`}
-                    deleteTitle="Delete Item Category"
-                    deleteMessage="Are you sure you want to permanently delete this item category?"
-                    deleteItemName={details?.name}
-                    deleteLabel="Delete"
-                  />
-                </>
-              ) : (
-                <>
-                  <AppButton
-                    variant="primary"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={handleSubmitEdit}
-                    disabled={submitting}>
-                    {submitting ? (
-                      <Spinner animation="border" size="sm" className="me-1" />
-                    ) : (
-                      <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
-                    )}
-                    Save Changes
-                  </AppButton>
-                  <AppButton
-                    variant="light"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={handleCancelEdit}
-                    disabled={submitting}>
-                    Cancel
-                  </AppButton>
-                </>
-              )}
-            </div>
-          </div>
-        </Col>
-      </Row>
+      <DetailsPageHeader
+        title={details?.name || 'Item Category'}
+        subTitle={details?.code}
+        onBack={handleBack}
+        isEditing={isEditing}
+        setIsEditing={setIsEditing}
+        canUpdate={can.update}
+        editLabel="Edit Category"
+        submitting={submitting}
+        onSubmitEdit={handleSubmitEdit}
+        onCancelEdit={handleCancelEdit}
+        canDelete={can.delete}
+        canHistory={can.auditView}
+        onDelete={() => itemCategoryApi.delete(categoryId)}
+        onDeleteSuccess={handleDeleteSuccess}
+        historyFetchData={() => itemCategoryApi.getHistory(categoryId)}
+        historyModelName={`Item Category: ${details?.name || ''}`}
+        deleteTitle="Delete Item Category"
+        deleteMessage="Are you sure you want to permanently delete this item category?"
+        deleteItemName={details?.name}
+      />
 
       <Row className="g-3">
         <Col xl={12}>
