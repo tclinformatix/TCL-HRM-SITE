@@ -22,7 +22,6 @@ const CreateItemModal = ({
   initialFilters = {},
 }) => {
   const [formData, setFormData] = useState({
-    sku: '',
     name: '',
     category: '',
     sub_category: '',
@@ -94,7 +93,6 @@ const CreateItemModal = ({
   useEffect(() => {
     if (show) {
       setFormData({
-        sku: '',
         name: '',
         category: initialFilters?.category_id || '',
         sub_category: initialFilters?.sub_category_id || '',
@@ -138,7 +136,6 @@ const CreateItemModal = ({
     e.preventDefault()
     onSubmit({
       company,
-      sku: formData.sku.trim(),
       name: formData.name.trim(),
       sub_category: formData.sub_category || null,
       base_uom: formData.base_uom || null,
@@ -184,22 +181,7 @@ const CreateItemModal = ({
               <h6 className="text-primary border-bottom pb-1">Core Information</h6>
             </Col>
 
-            <Col md={4}>
-              <Form.Group>
-                <Form.Label>
-                  SKU <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.sku}
-                  onChange={(e) => handleChange('sku', e.target.value)}
-                  placeholder="e.g. ITEM-0001"
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={8}>
+            <Col md={12}>
               <Form.Group>
                 <Form.Label>
                   Item Name <span className="text-danger">*</span>
@@ -579,7 +561,6 @@ const CreateItemModal = ({
             type="submit"
             disabled={
               submitting ||
-              !formData.sku ||
               !formData.name ||
               !formData.sub_category ||
               !formData.base_uom ||

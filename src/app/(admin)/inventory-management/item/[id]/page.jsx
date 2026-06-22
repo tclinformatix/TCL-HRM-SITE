@@ -262,7 +262,7 @@ const ItemDetailsPage = () => {
 
   const handleSubmitEdit = async (e) => {
     e.preventDefault()
-    if (!formData.sku.trim() || !formData.name.trim() || !formData.sub_category || !formData.base_uom) {
+    if (!formData.name.trim() || !formData.sub_category || !formData.base_uom) {
       showToast('Please fill out all required fields.', 'warning')
       return
     }
@@ -270,7 +270,6 @@ const ItemDetailsPage = () => {
     setSubmitting(true)
     try {
       const patchData = {
-        sku: formData.sku.trim(),
         name: formData.name.trim(),
         sub_category: formData.sub_category,
         base_uom: formData.base_uom,
@@ -722,16 +721,7 @@ const ItemDetailsPage = () => {
                       <h6 className="text-primary border-bottom pb-1">Core Information</h6>
                     </Col>
 
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          SKU <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control type="text" value={formData.sku} onChange={(e) => handleFormChange('sku', e.target.value)} required />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={8}>
+                    <Col md={12}>
                       <Form.Group>
                         <Form.Label className="text-muted fs-12 mb-1">
                           Item Name <span className="text-danger">*</span>
