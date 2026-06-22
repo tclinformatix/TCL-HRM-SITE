@@ -15,12 +15,12 @@ export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory
         ),
       },
       {
-        key: 'category_code',
-        label: 'Category Code',
+        key: 'code',
+        label: 'Code',
         width: 150,
         render: (value, record) => (
-          <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
-            {record.category_code || '—'}
+          <div className="text-wrap fw-semibold font-monospace" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
+            {record.code || '—'}
           </div>
         ),
       },
