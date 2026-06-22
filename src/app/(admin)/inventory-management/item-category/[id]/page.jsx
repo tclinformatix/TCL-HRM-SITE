@@ -18,6 +18,8 @@ import { itemCategoryApi } from '../utils/itemCategoryApi'
 import { showToast } from '@/utils/toast'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
+import { useItemSubCategoryTableConfig } from '../../item-sub-category/hooks/useItemSubCategoryTableConfig'
+import { useItemTableConfig } from '../../item/hooks/useItemTableConfig'
 
 const ItemCategoryDetailsPage = () => {
   const params = useParams()
@@ -262,143 +264,30 @@ const ItemCategoryDetailsPage = () => {
     router.push(`/inventory-management/item?company=${defaultCompany}&category_id=${categoryId}&create=true`)
   }
 
+  const { columns: rawSubCategoryColumns, actions: subCategoryActions } = useItemSubCategoryTableConfig({
+    can: { delete: false, auditView: false },
+    onView: (row) => {
+      const defaultCompany = details?.company || searchParams.get('company') || ''
+      router.push(`/inventory-management/item-sub-category/${row.id}?company=${defaultCompany}`)
+    },
+  })
+
   const subCategoryColumns = useMemo(
-    () => [
-      {
-        key: 'name',
-        label: 'Subcategory Name',
-        underlineOnHover: true,
-        width: 180,
-        render: (value) => (
-          <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            {value || '—'}
-          </div>
-        ),
-      },
-      {
-        key: 'company_name',
-        label: 'Company',
-        width: 200,
-        render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-            {value || '—'}
-          </div>
-        ),
-      },
-    ],
-    [],
+    () => rawSubCategoryColumns.filter((col) => col.key !== 'category_name'),
+    [rawSubCategoryColumns],
   )
 
-  const subCategoryActions = useMemo(
-    () => [
-      {
-        key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        onClick: (row) => {
-          const defaultCompany = details?.company || searchParams.get('company') || ''
-          router.push(`/inventory-management/item-sub-category/${row.id}?company=${defaultCompany}`)
-        },
-      },
-    ],
-    [router, details, searchParams],
-  )
+  const { columns: rawItemColumns, actions: itemActions } = useItemTableConfig({
+    can: { create: false, delete: false, auditView: false },
+    onView: (row) => {
+      const defaultCompany = details?.company || searchParams.get('company') || ''
+      router.push(`/inventory-management/item/${row.id}?company=${defaultCompany}`)
+    },
+  })
 
   const itemColumns = useMemo(
-    () => [
-      {
-        key: 'sku',
-        label: 'SKU',
-        width: 120,
-        render: (value) => (
-          <div className="font-monospace fw-semibold text-dark fs-12" style={{ minWidth: '100px' }}>
-            {value || '—'}
-          </div>
-        ),
-      },
-      {
-        key: 'name',
-        label: 'Item Name',
-        underlineOnHover: true,
-        width: 250,
-        render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-            <div className="fw-semibold text-dark fs-13">{value || '—'}</div>
-            {record.brand && <span className="text-muted fs-11 me-2">Brand: {record.brand}</span>}
-            {record.manufacturer && <span className="text-muted fs-11">Mfg: {record.manufacturer}</span>}
-          </div>
-        ),
-      },
-      {
-        key: 'base_uom_name',
-        label: 'Base UOM',
-        width: 120,
-        render: (value, record) => (
-          <div className="text-wrap fs-12 text-dark" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
-            {value || '—'} {record.base_uom_symbol ? `(${record.base_uom_symbol})` : ''}
-          </div>
-        ),
-      },
-      {
-        key: 'flags',
-        label: 'Type Flags',
-        width: 200,
-        render: (value, record) => (
-          <div className="d-flex flex-wrap gap-1" style={{ minWidth: '150px' }}>
-            {record.is_stock_item && (
-              <Badge bg="soft-primary" className="text-primary font-monospace">
-                Stock
-              </Badge>
-            )}
-            {record.is_service && (
-              <Badge bg="soft-info" className="text-info font-monospace">
-                Service
-              </Badge>
-            )}
-            {record.is_producible && (
-              <Badge bg="soft-success" className="text-success font-monospace">
-                Producible
-              </Badge>
-            )}
-            {record.is_tool && (
-              <Badge bg="soft-warning" className="text-warning font-monospace">
-                Tool
-              </Badge>
-            )}
-            {!record.is_stock_item && !record.is_service && !record.is_producible && !record.is_tool && <span className="text-muted fs-12">—</span>}
-          </div>
-        ),
-      },
-      {
-        key: 'is_active',
-        label: 'Status',
-        width: 100,
-        align: 'center',
-        render: (value) => (
-          <Badge bg={value ? 'soft-success' : 'soft-danger'} className={value ? 'text-success' : 'text-danger'}>
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
-      },
-    ],
-    [],
-  )
-
-  const itemActions = useMemo(
-    () => [
-      {
-        key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        onClick: (row) => {
-          const defaultCompany = details?.company || searchParams.get('company') || ''
-          router.push(`/inventory-management/item/${row.id}?company=${defaultCompany}`)
-        },
-      },
-    ],
-    [router, details, searchParams],
+    () => rawItemColumns.filter((col) => col.key !== 'checkbox' && col.key !== 'category_name'),
+    [rawItemColumns],
   )
 
   if (permissionsLoading || pageLoading) {
