@@ -7,6 +7,7 @@ import IconifyIcon      from '@/components/wrappers/IconifyIcon';
 import { boqLineItemApi } from '../utils/boqItemApi';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
+import { ceilTo3Decimals } from '@/utils/numberFormatter';
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqItemAllModal = ({
@@ -94,7 +95,7 @@ const BoqItemAllModal = ({
         setFormData(f => ({ ...f, project_code: projectCode, boq_header: '' }));
     };
 
-    const estimatedCost = (Number(formData.quantity) || 0) * (Number(formData.rate) || 0);
+    const estimatedCost = ceilTo3Decimals((Number(formData.quantity) || 0) * (Number(formData.rate) || 0));
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -103,8 +104,8 @@ const BoqItemAllModal = ({
             work_breakdown:          Number(formData.work_breakdown),
             description:             formData.description.trim(),
             unit:                    formData.unit,
-            quantity:                Number(formData.quantity),
-            rate:                    Number(formData.rate),
+            quantity:                ceilTo3Decimals(formData.quantity),
+            rate:                    ceilTo3Decimals(formData.rate),
             estimated_cost:          estimatedCost,
             reference_to_client_BOQ: formData.reference_to_client_BOQ.trim() || undefined,
         });
@@ -274,7 +275,8 @@ const BoqItemAllModal = ({
                                 <Form.Label>Estimated Cost</Form.Label>
                                 <Form.Control
                                     type="number"
-                                    value={estimatedCost.toFixed(2)}
+                                    step="any"
+                                    value={estimatedCost.toFixed(3)}
                                     readOnly
                                     className="bg-light"
                                 />

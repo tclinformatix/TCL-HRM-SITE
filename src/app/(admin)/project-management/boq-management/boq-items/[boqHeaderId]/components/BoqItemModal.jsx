@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatNumber } from '@/utils/numberFormatter'
+import { ceilTo3Decimals, formatCeil3Decimals } from '@/utils/numberFormatter'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 
@@ -53,8 +53,8 @@ const BoqItemModal = ({
 
   const set = (key, val) => setFormData((f) => ({ ...f, [key]: val }))
 
-  const estimatedCost = (Number(formData.quantity) || 0) * (Number(formData.rate) || 0)
-  const estimatedCostText = formatNumber(estimatedCost, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const estimatedCost = ceilTo3Decimals((Number(formData.quantity) || 0) * (Number(formData.rate) || 0))
+  const estimatedCostText = formatCeil3Decimals(estimatedCost)
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -63,8 +63,8 @@ const BoqItemModal = ({
       item_name: formData.item_name.trim(),
       description: formData.description.trim(),
       unit: formData.unit,
-      quantity: Number(formData.quantity),
-      rate: Number(formData.rate),
+      quantity: ceilTo3Decimals(formData.quantity),
+      rate: ceilTo3Decimals(formData.rate),
       estimated_cost: estimatedCost,
       reference_to_client_BOQ: formData.reference_to_client_BOQ.trim() || undefined,
     })

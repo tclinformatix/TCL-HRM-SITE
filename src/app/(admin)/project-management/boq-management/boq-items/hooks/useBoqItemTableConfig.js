@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
 import { truncateText } from '@/utils/text';
-import { formatNumber }   from '@/utils/numberFormatter';
+import { formatCeil3Decimals }   from '@/utils/numberFormatter';
 
-const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const formatAmount = (value) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const formatQuantity = (value) => formatCeil3Decimals(value);
+const formatAmount = (value) => formatCeil3Decimals(value);
 
 export const useBoqItemTableConfig = ({
     uiPermissions,

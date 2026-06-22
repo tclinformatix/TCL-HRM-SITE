@@ -13,3 +13,12 @@ export const formatNumber = (value, options = {}) => {
 }
 
 export const formatAmount = (value) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+export const ceilTo3Decimals = (value) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.ceil(parsed * 1000) / 1000 : 0;
+};
+
+export const formatCeil3Decimals = (value) => {
+  return formatNumber(ceilTo3Decimals(value), { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+};
