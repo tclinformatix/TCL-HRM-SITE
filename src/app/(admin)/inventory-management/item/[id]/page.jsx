@@ -20,6 +20,8 @@ import { itemApi } from '../utils/itemApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import SupplierLinkModal from '../modals/SupplierLinkModal'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 
 const ItemDetailsPage = () => {
   const params = useParams()
@@ -55,6 +57,7 @@ const ItemDetailsPage = () => {
   const [submitting, setSubmitting] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [apiError, setApiError] = useState(null)
 
   // Options states
   const [categoryOptionsList, setCategoryOptionsList] = useState([])
@@ -124,8 +127,13 @@ const ItemDetailsPage = () => {
       } else {
         setValuationMethodOptionsList([])
       }
+      setApiError(null)
     } catch (err) {
-      showToast(err.message || 'Failed to load options.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load options.', 'danger')
+      }
     }
   }, [])
 
@@ -135,8 +143,13 @@ const ItemDetailsPage = () => {
     try {
       const data = await itemApi.listSuppliers(itemId)
       setSuppliers(data.results || [])
+      setApiError(null)
     } catch (err) {
-      showToast(err.message || 'Failed to fetch linked suppliers.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to fetch linked suppliers.', 'danger')
+      }
     } finally {
       setSuppliersLoading(false)
     }
@@ -189,8 +202,13 @@ const ItemDetailsPage = () => {
       if (data.company) {
         await loadOptions(data.company, data.category?.id || '')
       }
+      setApiError(null)
     } catch (err) {
-      showToast(err.message || 'Failed to load item details.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load item details.', 'danger')
+      }
     } finally {
       setPageLoading(false)
     }
@@ -472,6 +490,24 @@ const ItemDetailsPage = () => {
     ],
     [can.update, can.delete],
   )
+
+  if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            loadDetails()
+            fetchSuppliers()
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || pageLoading) {
     return (

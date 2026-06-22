@@ -24,6 +24,8 @@ import CreateItemModal from './modals/CreateItemModal'
 import CloneItemModal from './modals/CloneItemModal'
 import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 
 const ItemsPage = () => {
   const router = useRouter()
@@ -65,6 +67,7 @@ const ItemsPage = () => {
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
   const [initLoading, setInitLoading] = useState(true)
+  const [apiError, setApiError] = useState(null)
 
   // Options lists
   const [categoryOptionsList, setCategoryOptionsList] = useState([])
@@ -106,8 +109,13 @@ const ItemsPage = () => {
       })
       // Clear selection on page load
       setSelectedIds([])
+      setApiError(null)
     } catch (err) {
-      showToast(err.message || 'Failed to fetch items.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to fetch items.', 'danger')
+      }
     } finally {
       setTableLoading(false)
     }
@@ -142,8 +150,13 @@ const ItemsPage = () => {
       } else {
         setValuationMethodOptionsList([])
       }
+      setApiError(null)
     } catch (err) {
-      showToast(err.message || 'Failed to load options.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to load options.', 'danger')
+      }
     }
   }, [])
 
@@ -170,8 +183,13 @@ const ItemsPage = () => {
             patchUrl('company', targetCompanyId)
           }
         }
+        setApiError(null)
       } catch (err) {
-        showToast(err.message || 'Failed to load companies.', 'danger')
+        if (err.status === 404 || err.status === 500) {
+          setApiError(err)
+        } else {
+          showToast(err.message || 'Failed to load companies.', 'danger')
+        }
       } finally {
         setInitLoading(false)
       }
@@ -444,6 +462,28 @@ const ItemsPage = () => {
     }
     return columns
   }, [columns, isSelectionMode])
+
+  if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            if (company) {
+              fetchItems(company, page, pageSize, activeFilters)
+              loadOptions(company)
+            } else {
+              window.location.reload()
+            }
+          }}
+        />
+      )
+    }
+  }
 
   if (permissionsLoading || initLoading) {
     return <LoadingComponent subName="Inventory Management" title="Items" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
