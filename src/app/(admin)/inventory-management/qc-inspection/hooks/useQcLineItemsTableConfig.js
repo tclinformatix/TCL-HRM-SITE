@@ -1,32 +1,33 @@
 import { useMemo } from 'react'
-import { Form } from 'react-bootstrap'
+import { Form, Badge } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
 export const useQcLineItemsTableConfig = ({
   isEditing = false,
-  lineItemsData = [],
   setLineItemsData = () => {},
   dispositionOptions = [],
   submitting = false,
 }) => {
-  const handleCellChange = (index, field, value) => {
+  const handleCellChange = (lineId, field, value) => {
     setLineItemsData((prev) => {
-      const updated = [...prev]
-      updated[index] = { ...updated[index], [field]: value }
+      return prev.map((item) => {
+        if (item.line_id === lineId) {
+          const updatedItem = { ...item, [field]: value }
 
-      // Auto calculate rejected_quantity = inspected_quantity - accepted_quantity
-      // if inspected_quantity and accepted_quantity are modified
-      if (field === 'inspected_quantity' || field === 'accepted_quantity') {
-        const inspected = Number(updated[index].inspected_quantity || 0)
-        const accepted = Number(updated[index].accepted_quantity || 0)
-        if (inspected >= accepted) {
-          updated[index].rejected_quantity = String((inspected - accepted).toFixed(3))
-        } else {
-          updated[index].rejected_quantity = '0.000'
+          // Auto calculate rejected_quantity = inspected_quantity - accepted_quantity
+          if (field === 'inspected_quantity' || field === 'accepted_quantity') {
+            const inspected = Number(updatedItem.inspected_quantity || 0)
+            const accepted = Number(updatedItem.accepted_quantity || 0)
+            if (inspected >= accepted) {
+              updatedItem.rejected_quantity = String((inspected - accepted).toFixed(3))
+            } else {
+              updatedItem.rejected_quantity = '0.000'
+            }
+          }
+          return updatedItem
         }
-      }
-
-      return updated
+        return item
+      })
     })
   }
 
@@ -35,9 +36,9 @@ export const useQcLineItemsTableConfig = ({
       {
         key: 'item_name',
         label: 'Item Description',
-        width: 220,
+        width: 180,
         render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '220px' }}>
+          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
             <span className="fw-semibold text-dark d-block">{record.item_name || '—'}</span>
             <small className="text-muted font-monospace">{record.item_sku || '—'}</small>
           </div>
@@ -59,7 +60,7 @@ export const useQcLineItemsTableConfig = ({
         label: 'Inspected Qty',
         align: 'right',
         width: 120,
-        render: (value, record, index) => {
+        render: (value, record) => {
           if (isEditing) {
             return (
               <div style={{ minWidth: '100px' }}>
@@ -71,7 +72,7 @@ export const useQcLineItemsTableConfig = ({
                   size="sm"
                   className="font-monospace text-end"
                   value={record.inspected_quantity}
-                  onChange={(e) => handleCellChange(index, 'inspected_quantity', e.target.value)}
+                  onChange={(e) => handleCellChange(record.line_id, 'inspected_quantity', e.target.value)}
                   disabled={submitting}
                   placeholder="0.000"
                   required
@@ -91,7 +92,7 @@ export const useQcLineItemsTableConfig = ({
         label: 'Accepted Qty',
         align: 'right',
         width: 120,
-        render: (value, record, index) => {
+        render: (value, record) => {
           if (isEditing) {
             return (
               <div style={{ minWidth: '100px' }}>
@@ -103,7 +104,7 @@ export const useQcLineItemsTableConfig = ({
                   size="sm"
                   className="font-monospace text-end"
                   value={record.accepted_quantity}
-                  onChange={(e) => handleCellChange(index, 'accepted_quantity', e.target.value)}
+                  onChange={(e) => handleCellChange(record.line_id, 'accepted_quantity', e.target.value)}
                   disabled={submitting}
                   placeholder="0.000"
                   required
@@ -123,7 +124,7 @@ export const useQcLineItemsTableConfig = ({
         label: 'Rejected Qty',
         align: 'right',
         width: 120,
-        render: (value, record, index) => {
+        render: (value, record) => {
           if (isEditing) {
             return (
               <div style={{ minWidth: '100px' }}>
@@ -134,7 +135,7 @@ export const useQcLineItemsTableConfig = ({
                   size="sm"
                   className="font-monospace text-end"
                   value={record.rejected_quantity}
-                  onChange={(e) => handleCellChange(index, 'rejected_quantity', e.target.value)}
+                  onChange={(e) => handleCellChange(record.line_id, 'rejected_quantity', e.target.value)}
                   disabled={submitting}
                   placeholder="0.000"
                   required
@@ -152,15 +153,16 @@ export const useQcLineItemsTableConfig = ({
       {
         key: 'disposition',
         label: 'Disposition',
+        align: 'center',
         width: 180,
-        render: (value, record, index) => {
+        render: (value, record) => {
           if (isEditing) {
             return (
               <div style={{ minWidth: '160px' }}>
                 <UniversalSearchableDropdown
                   options={dispositionOptions}
                   value={record.disposition}
-                  onChange={(e) => handleCellChange(index, 'disposition', e.target.value)}
+                  onChange={(e) => handleCellChange(record.line_id, 'disposition', e.target.value)}
                   placeholder="Select"
                   showIcon={false}
                   disabled={submitting}
@@ -168,10 +170,19 @@ export const useQcLineItemsTableConfig = ({
               </div>
             )
           }
+          const dispVal = record.disposition_display || record.disposition
+          if (!dispVal) return <span className="text-muted">—</span>
+
+          let bg = 'secondary'
+          const upper = dispVal.toUpperCase()
+          if (upper.includes('ACCEPT')) bg = 'success'
+          else if (upper.includes('REJECT')) bg = 'danger'
+          else if (upper.includes('REWORK')) bg = 'warning'
+
           return (
-            <span className="text-muted fs-12">
-              {record.disposition_display || record.disposition || '—'}
-            </span>
+            <Badge bg={bg} className="fw-semibold">
+              {dispVal}
+            </Badge>
           )
         },
       },
@@ -180,7 +191,7 @@ export const useQcLineItemsTableConfig = ({
         label: 'Price Adj.',
         align: 'right',
         width: 110,
-        render: (value, record, index) => {
+        render: (value, record) => {
           if (isEditing) {
             return (
               <div style={{ minWidth: '90px' }}>
@@ -190,7 +201,7 @@ export const useQcLineItemsTableConfig = ({
                   size="sm"
                   className="font-monospace text-end"
                   value={record.price_adjustment}
-                  onChange={(e) => handleCellChange(index, 'price_adjustment', e.target.value)}
+                  onChange={(e) => handleCellChange(record.line_id, 'price_adjustment', e.target.value)}
                   disabled={submitting}
                   placeholder="0.000"
                 />
@@ -208,15 +219,16 @@ export const useQcLineItemsTableConfig = ({
         key: 'defect_reason',
         label: 'Defect Reason',
         width: 180,
-        render: (value, record, index) => {
+        render: (value, record) => {
           if (isEditing) {
             return (
               <div style={{ minWidth: '150px' }}>
                 <Form.Control
-                  type="text"
+                  as="textarea"
+                  rows={2}
                   size="sm"
                   value={record.defect_reason || ''}
-                  onChange={(e) => handleCellChange(index, 'defect_reason', e.target.value)}
+                  onChange={(e) => handleCellChange(record.line_id, 'defect_reason', e.target.value)}
                   disabled={submitting}
                   placeholder="Reason"
                 />
@@ -234,15 +246,16 @@ export const useQcLineItemsTableConfig = ({
         key: 'remarks',
         label: 'Remarks',
         width: 180,
-        render: (value, record, index) => {
+        render: (value, record) => {
           if (isEditing) {
             return (
               <div style={{ minWidth: '150px' }}>
                 <Form.Control
-                  type="text"
+                  as="textarea"
+                  rows={2}
                   size="sm"
                   value={record.remarks || ''}
-                  onChange={(e) => handleCellChange(index, 'remarks', e.target.value)}
+                  onChange={(e) => handleCellChange(record.line_id, 'remarks', e.target.value)}
                   disabled={submitting}
                   placeholder="Remarks"
                 />

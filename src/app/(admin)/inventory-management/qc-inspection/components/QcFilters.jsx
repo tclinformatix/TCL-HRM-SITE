@@ -47,7 +47,7 @@ const QcFilters = ({
         </Col>
 
         {/* GRN */}
-        <Col xs={12} sm={6} md={2} className="d-flex">
+        <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={grnOptions}
@@ -75,7 +75,7 @@ const QcFilters = ({
         </Col>
 
         {/* Date From */}
-        <Col xs={12} sm={6} md={2.5} className="d-flex">
+        <Col xs={12} sm={6} md={2} className="d-flex">
           <Form.Group className="w-100">
             <Form.Label className="fs-12 text-muted mb-1">Date From</Form.Label>
             <Form.Control
@@ -90,7 +90,7 @@ const QcFilters = ({
         </Col>
 
         {/* Date To */}
-        <Col xs={12} sm={6} md={2.5} className="d-flex">
+        <Col xs={12} sm={6} md={2} className="d-flex">
           <Form.Group className="w-100">
             <Form.Label className="fs-12 text-muted mb-1">Date To</Form.Label>
             <Form.Control
