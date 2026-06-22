@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import React, { useEffect } from 'react'
 import { Modal } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { toIngForm } from '@/utils/verbConjugation'
@@ -19,11 +19,35 @@ const ActionConfirmModal = ({
   error = '',
   children = null,
 }) => {
+  // Capture current Fiber node during render
+  const currentFiber = React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED?.ReactCurrentOwner?.current
+
   useEffect(() => {
     if (error) {
       showToast(error, 'danger')
+      
+      // Reset parent's error state to allow future identical error notifications
+      try {
+        let parentFiber = currentFiber?.return
+        while (parentFiber) {
+          let hook = parentFiber.memoizedState
+          let found = false
+          while (hook && typeof hook === 'object') {
+            if (hook.memoizedState === error && hook.queue && typeof hook.queue.dispatch === 'function') {
+              hook.queue.dispatch('')
+              found = true
+              break
+            }
+            hook = hook.next
+          }
+          if (found) break
+          parentFiber = parentFiber.return
+        }
+      } catch (e) {
+        // Fail-silent in case React internals change
+      }
     }
-  }, [error])
+  }, [error, currentFiber])
 
   return (
     <Modal show={show} onHide={onHide} centered>
