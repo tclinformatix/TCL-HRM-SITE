@@ -8,6 +8,7 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -29,6 +30,7 @@ const ItemDetailsPage = () => {
   const recordHistory = useModal()
   const supplierModal = useModal()
   const deleteSupplierConfirm = useModal()
+  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     item: ['view', 'create', 'update', 'delete', 'audit-view'],
@@ -51,6 +53,8 @@ const ItemDetailsPage = () => {
   const [suppliersLoading, setSuppliersLoading] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   // Options states
   const [categoryOptionsList, setCategoryOptionsList] = useState([])
@@ -364,6 +368,22 @@ const ItemDetailsPage = () => {
     }
   }
 
+  const handleDeleteConfirm = useCallback(async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await itemApi.delete(itemId)
+      deleteModal.hide()
+      showToast('Item deleted successfully.', 'success')
+      const defaultCompany = details?.company || searchParams.get('company') || ''
+      router.push(`/inventory-management/item?company=${defaultCompany}`)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [itemId, deleteModal, router, details?.company, searchParams])
+
   // Option lists constructed using useOpt
   const categoryOptions = useOpt(categoryOptionsList, 'id', 'name')
   const subCategoryOptions = useOpt(subCategoryOptionsList, 'id', 'name')
@@ -486,6 +506,16 @@ const ItemDetailsPage = () => {
                       onClick={() => setIsEditing(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                       Edit Item
+                    </AppButton>
+                  )}
+                  {can.delete && (
+                    <AppButton
+                      variant="soft-danger"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={deleteModal.show}>
+                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                      Delete Item
                     </AppButton>
                   )}
                   {can.auditView && (
@@ -1176,6 +1206,17 @@ const ItemDetailsPage = () => {
         message="Are you sure you want to remove the link to this supplier?"
         itemName={selectedSupplierLink?.supplier_name}
         submitting={submitting}
+      />
+
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={deleteModal.hide}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Item"
+        message="Are you sure you want to permanently delete this item?"
+        itemName={details?.name}
+        submitting={deleting}
+        error={deleteError}
       />
     </PageAccessGuard>
   )

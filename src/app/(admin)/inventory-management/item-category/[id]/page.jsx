@@ -16,6 +16,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { itemCategoryApi } from '../utils/itemCategoryApi'
 import { showToast } from '@/utils/toast'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { useItemSubCategoryTableConfig } from '../../item-sub-category/hooks/useItemSubCategoryTableConfig'
@@ -28,15 +29,17 @@ const ItemCategoryDetailsPage = () => {
   const categoryId = params?.id
 
   const recordHistory = useModal()
+  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'item-category': ['view', 'update', 'audit-view'],
+    'item-category': ['view', 'update', 'delete', 'audit-view'],
   })
 
   const can = useMemo(
     () => ({
       view: hasPermission('item-category', 'view'),
       update: hasPermission('item-category', 'update'),
+      delete: hasPermission('item-category', 'delete'),
       auditView: hasPermission('item-category', 'audit-view'),
     }),
     [hasPermission],
@@ -45,6 +48,8 @@ const ItemCategoryDetailsPage = () => {
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   // Related data states
@@ -258,6 +263,22 @@ const ItemCategoryDetailsPage = () => {
     router.push(`/inventory-management/item-sub-category?company=${defaultCompany}&category_id=${categoryId}&create=true`)
   }
 
+  const handleDeleteConfirm = useCallback(async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await itemCategoryApi.delete(categoryId)
+      deleteModal.hide()
+      showToast('Item Category deleted successfully.', 'success')
+      const defaultCompany = details?.company || searchParams.get('company') || ''
+      router.push(`/inventory-management/item-category?company=${defaultCompany}`)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [categoryId, deleteModal, router, details?.company, searchParams])
+
   // Redirect to Create Item
   const handleCreateItemRedirect = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
@@ -328,6 +349,16 @@ const ItemCategoryDetailsPage = () => {
                       Edit Category
                     </AppButton>
                   )}
+                  {can.delete && (
+                    <AppButton
+                      variant="soft-danger"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={deleteModal.show}>
+                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                      Delete
+                    </AppButton>
+                  )}
                   {can.auditView && (
                     <AppButton
                       variant="soft-secondary"
@@ -335,7 +366,7 @@ const ItemCategoryDetailsPage = () => {
                       className="d-inline-flex align-items-center text-nowrap"
                       onClick={recordHistory.show}>
                       <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                      View History
+                       History
                     </AppButton>
                   )}
                 </>
@@ -627,6 +658,17 @@ const ItemCategoryDetailsPage = () => {
         onHide={recordHistory.hide}
         fetchData={() => itemCategoryApi.getHistory(categoryId)}
         modelName={`Item Category: ${details?.name || ''}`}
+      />
+
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={deleteModal.hide}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Item Category"
+        message="Are you sure you want to permanently delete this item category?"
+        itemName={details?.name}
+        submitting={deleting}
+        error={deleteError}
       />
     </PageAccessGuard>
   )

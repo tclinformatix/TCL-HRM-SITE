@@ -15,6 +15,7 @@ import { useModal } from '@/hooks/useModalView'
 import { uomConversionApi } from '../utils/uomConversionApi'
 import { showToast } from '@/utils/toast'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const UomConversionDetailsPage = () => {
   const params = useParams()
@@ -23,15 +24,17 @@ const UomConversionDetailsPage = () => {
   const conversionId = params?.id
 
   const recordHistory = useModal()
+  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'bin-location': ['view', 'update', 'audit-view'],
+    'bin-location': ['view', 'update', 'delete', 'audit-view'],
   })
 
   const can = useMemo(
     () => ({
       view: hasPermission('bin-location', 'view'),
       update: hasPermission('bin-location', 'update'),
+      delete: hasPermission('bin-location', 'delete'),
       auditView: hasPermission('bin-location', 'audit-view'),
     }),
     [hasPermission],
@@ -42,6 +45,8 @@ const UomConversionDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   // States for live formula validator/helper in edit mode
   const [activeField, setActiveField] = useState('formula')
@@ -324,6 +329,22 @@ const UomConversionDetailsPage = () => {
     }
   }
 
+  const handleDeleteConfirm = useCallback(async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await uomConversionApi.delete(conversionId)
+      deleteModal.hide()
+      showToast('UOM Conversion deleted successfully.', 'success')
+      const defaultCompany = searchParams.get('company') || ''
+      router.push(`/inventory-management/uom-conversion?company=${defaultCompany}`)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [conversionId, deleteModal, router, searchParams])
+
   const conversionTypeOptions = useMemo(() => {
     return Object.entries(conversionTypes).map(([key, val]) => ({
       value: key,
@@ -500,6 +521,16 @@ const UomConversionDetailsPage = () => {
                       onClick={() => setIsEditing(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                       Edit Conversion
+                    </AppButton>
+                  )}
+                  {can.delete && (
+                    <AppButton
+                      variant="soft-danger"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={deleteModal.show}>
+                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                      Delete
                     </AppButton>
                   )}
                   {can.auditView && (
@@ -1094,6 +1125,17 @@ const UomConversionDetailsPage = () => {
         onHide={recordHistory.hide}
         fetchData={() => uomConversionApi.getHistory(conversionId)}
         modelName={details ? `UOM Conversion: ${details.from_uom_name} to ${details.to_uom_name}` : ''}
+      />
+
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={deleteModal.hide}
+        onConfirm={handleDeleteConfirm}
+        title="Delete UOM Conversion"
+        message="Are you sure you want to permanently delete this UOM conversion?"
+        itemName={details ? `${details.from_uom_name} to ${details.to_uom_name}` : ''}
+        submitting={deleting}
+        error={deleteError}
       />
     </PageAccessGuard>
   )

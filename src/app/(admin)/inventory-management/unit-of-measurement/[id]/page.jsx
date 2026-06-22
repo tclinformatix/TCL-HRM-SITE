@@ -14,6 +14,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { uomApi } from '../utils/uomApi'
 import { showToast } from '@/utils/toast'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const UomDetailsPage = () => {
   const params = useParams()
@@ -22,15 +23,17 @@ const UomDetailsPage = () => {
   const uomId = params?.id
 
   const recordHistory = useModal()
+  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'unit-of-measurement': ['view', 'update', 'audit-view'],
+    'unit-of-measurement': ['view', 'update', 'delete', 'audit-view'],
   })
 
   const can = useMemo(
     () => ({
       view: hasPermission('unit-of-measurement', 'view'),
       update: hasPermission('unit-of-measurement', 'update'),
+      delete: hasPermission('unit-of-measurement', 'delete'),
       auditView: hasPermission('unit-of-measurement', 'audit-view'),
     }),
     [hasPermission],
@@ -40,6 +43,8 @@ const UomDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   // Edit form states
   const [formData, setFormData] = useState({
@@ -114,6 +119,22 @@ const UomDetailsPage = () => {
     }
   }
 
+  const handleDeleteConfirm = useCallback(async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await uomApi.delete(uomId)
+      deleteModal.hide()
+      showToast('UOM deleted successfully.', 'success')
+      const defaultCompany = details?.company || searchParams.get('company') || ''
+      router.push(`/inventory-management/unit-of-measurement?company=${defaultCompany}`)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [uomId, deleteModal, router, details?.company, searchParams])
+
   if (permissionsLoading || pageLoading) {
     return (
       <LoadingComponent
@@ -150,6 +171,16 @@ const UomDetailsPage = () => {
                       onClick={() => setIsEditing(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                       Edit UOM
+                    </AppButton>
+                  )}
+                  {can.delete && (
+                    <AppButton
+                      variant="soft-danger"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={deleteModal.show}>
+                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                      Delete UOM
                     </AppButton>
                   )}
                   {can.auditView && (
@@ -269,6 +300,17 @@ const UomDetailsPage = () => {
         onHide={recordHistory.hide}
         fetchData={() => uomApi.getHistory(uomId)}
         modelName={`UOM: ${details?.name || ''}`}
+      />
+
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={deleteModal.hide}
+        onConfirm={handleDeleteConfirm}
+        title="Delete UOM"
+        message="Are you sure you want to permanently delete this UOM?"
+        itemName={details?.name}
+        submitting={deleting}
+        error={deleteError}
       />
     </PageAccessGuard>
   )
