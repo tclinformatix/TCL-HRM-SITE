@@ -279,8 +279,21 @@ const ItemDetailsPage = () => {
 
   const handleSubmitEdit = async (e) => {
     e.preventDefault()
-    if (!formData.name.trim() || !formData.sub_category || !formData.base_uom) {
-      showToast('Please fill out all required fields.', 'warning')
+    if (
+      !formData.name.trim() ||
+      !formData.sub_category ||
+      !formData.base_uom ||
+      !formData.purchase_uom ||
+      !formData.sale_uom ||
+      !(
+        formData.is_stock_item ||
+        formData.is_consumable ||
+        formData.is_service ||
+        formData.is_producible ||
+        formData.is_tool
+      )
+    ) {
+      showToast('Please fill out all required fields, including at least one Type Flag.', 'warning')
       return
     }
 
@@ -516,6 +529,20 @@ const ItemDetailsPage = () => {
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
+        saveDisabled={
+          !formData.name?.trim() ||
+          !formData.sub_category ||
+          !formData.base_uom ||
+          !formData.purchase_uom ||
+          !formData.sale_uom ||
+          !(
+            formData.is_stock_item ||
+            formData.is_consumable ||
+            formData.is_service ||
+            formData.is_producible ||
+            formData.is_tool
+          )
+        }
         canDelete={can.delete}
         showDelete={details?.is_active}
         canHistory={can.auditView}
@@ -638,7 +665,9 @@ const ItemDetailsPage = () => {
 
               {/* Type Flags */}
               <Col md={12} className="mt-4">
-                <h6 className="text-primary border-bottom pb-1">Type Flags & Tracking</h6>
+                <h6 className="text-primary border-bottom pb-1">
+                  Type Flags & Tracking <span className="text-danger">*</span>
+                </h6>
               </Col>
 
               <Col md={12} className="d-flex flex-wrap gap-4 py-2">
@@ -712,7 +741,7 @@ const ItemDetailsPage = () => {
                   />
                 </Form.Group>
 
-                <Form.Group>
+                 <Form.Group>
                   <Form.Check
                     type="checkbox"
                     id="edit-is-active"
@@ -722,6 +751,14 @@ const ItemDetailsPage = () => {
                   />
                 </Form.Group>
               </Col>
+
+              {!(formData.is_stock_item || formData.is_consumable || formData.is_service || formData.is_producible || formData.is_tool) && (
+                <Col md={12} className="mt-0">
+                  <small className="text-danger">
+                    At least one Type Flag (Stock, Consumable, Service, Producible, or Tool) must be selected.
+                  </small>
+                </Col>
+              )}
 
               {/* Stock Control */}
               <Col md={12} className="mt-3">
