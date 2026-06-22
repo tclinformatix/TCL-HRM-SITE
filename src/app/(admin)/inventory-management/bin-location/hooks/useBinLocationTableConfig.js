@@ -6,16 +6,26 @@ export const useBinLocationTableConfig = ({ can, onView, onDelete, onHistory }) 
     () => [
       {
         key: 'name',
-        label: 'Bin Location',
+        label: 'Bin Location Name',
         underlineOnHover: true,
         width: 180,
-        render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            <div className="fw-semibold text-dark font-monospace">{record.code || '—'}</div>
-            <div className="text-muted fs-13">{value || '—'}</div>
+        render: (value) => (
+          <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+            {value || '—'}
           </div>
         ),
       },
+      {
+        key: 'code',
+        label: 'Code',
+        width: 120,
+        render: (value, record) => (
+          <div className="text-wrap fw-semibold font-monospace text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+            {record.code || '—'}
+          </div>
+        ),
+      },
+
       {
         key: 'warehouse_name',
         label: 'Warehouse',
