@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form } from 'react-bootstrap'
+import { Col, Row, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import ItemSubCategoryTableSection from '../../item-sub-category/components/ItemSubCategoryTableSection'
@@ -16,6 +16,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { itemCategoryApi } from '../utils/itemCategoryApi'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { useItemSubCategoryTableConfig } from '../../item-sub-category/hooks/useItemSubCategoryTableConfig'
@@ -363,178 +364,126 @@ const ItemCategoryDetailsPage = () => {
         deleteItemName={details?.name}
       />
 
-      <Row className="g-3">
-        <Col xl={12}>
-          <Card className="h-100">
-            <CardHeader className="py-2 border-bottom">
-              <h6 className="mb-0">Category Specifications</h6>
-            </CardHeader>
-            <CardBody className="p-3">
-              {!isEditing ? (
-                /* High-Density Overview/Metadata Grid */
-                <Row className="gy-3 gx-3">
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Category Code</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.code || '—'}</span>
-                  </Col>
+      <DetailsCard
+        title="Category Specifications"
+        isEditing={isEditing}
+        editContent={
+          <Form onSubmit={handleSubmitEdit}>
+            <Row className="g-3">
+              <Col xl={3} lg={4} sm={6}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">
+                    Category Name <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Category Name</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.name || '—'}</span>
-                  </Col>
+              <Col xl={3} lg={4} sm={6}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Company</Form.Label>
+                  <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Company</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.company_name || '—'}</span>
-                  </Col>
+              <Col xl={3} lg={4} sm={6}>
+                <UniversalSearchableDropdown
+                  label="Parent Category"
+                  options={parentOptions}
+                  value={formData.parent}
+                  onChange={(e) => handleFormChange('parent', e.target.value)}
+                  placeholder="Select parent category (optional)..."
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Parent Category</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.parent_name || '—'}</span>
-                  </Col>
+              <Col xl={3} lg={4} sm={6}>
+                <UniversalSearchableDropdown
+                  label="Valuation Method"
+                  required
+                  options={valuationOptions}
+                  value={formData.valuation_method}
+                  onChange={(e) => handleFormChange('valuation_method', e.target.value)}
+                  placeholder="Select valuation method..."
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Valuation Method</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.valuation_method_display || '—'}</span>
-                  </Col>
+              <Col xl={3} lg={4} sm={6}>
+                <UniversalSearchableDropdown
+                  label="Inventory Account"
+                  options={accountOptionsList}
+                  value={formData.inventory_account}
+                  onChange={(e) => handleFormChange('inventory_account', e.target.value)}
+                  placeholder="Select inventory account..."
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Inventory Account</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.inventory_account_name || '—'}</span>
-                  </Col>
+              <Col xl={3} lg={4} sm={6}>
+                <UniversalSearchableDropdown
+                  label="COGS Account"
+                  options={accountOptionsList}
+                  value={formData.cogs_account}
+                  onChange={(e) => handleFormChange('cogs_account', e.target.value)}
+                  placeholder="Select COGS account..."
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">COGS Account</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.cogs_account_name || '—'}</span>
-                  </Col>
+              <Col xl={3} lg={4} sm={6}>
+                <UniversalSearchableDropdown
+                  label="Adjustment Account"
+                  options={accountOptionsList}
+                  value={formData.adjustment_account}
+                  onChange={(e) => handleFormChange('adjustment_account', e.target.value)}
+                  placeholder="Select adjustment account..."
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Adjustment Account</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.adjustment_account_name || '—'}</span>
-                  </Col>
+              <Col xl={3} lg={4} sm={6}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Category Priority</Form.Label>
+                  <Form.Control
+                    type="number"
+                    value={formData.category_priority}
+                    onChange={(e) => handleFormChange('category_priority', e.target.value)}
+                  />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Category Priority</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.category_priority ?? 0}</span>
-                  </Col>
-
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Status</span>
-                    <span className={`badge bg-${details?.is_active ? 'success' : 'secondary'} fw-semibold fs-12`}>
-                      {details?.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                  </Col>
-
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Sub-categories Count</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.children_count ?? 0}</span>
-                  </Col>
-                </Row>
-              ) : (
-                /* Editable Form Grid */
-                <Form onSubmit={handleSubmitEdit}>
-                  <Row className="g-3">
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Category Name <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Company</Form.Label>
-                        <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <UniversalSearchableDropdown
-                        label="Parent Category"
-                        options={parentOptions}
-                        value={formData.parent}
-                        onChange={(e) => handleFormChange('parent', e.target.value)}
-                        placeholder="Select parent category (optional)..."
-                        showIcon={false}
-                      />
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <UniversalSearchableDropdown
-                        label="Valuation Method"
-                        required
-                        options={valuationOptions}
-                        value={formData.valuation_method}
-                        onChange={(e) => handleFormChange('valuation_method', e.target.value)}
-                        placeholder="Select valuation method..."
-                        showIcon={false}
-                      />
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <UniversalSearchableDropdown
-                        label="Inventory Account"
-                        options={accountOptionsList}
-                        value={formData.inventory_account}
-                        onChange={(e) => handleFormChange('inventory_account', e.target.value)}
-                        placeholder="Select inventory account..."
-                        showIcon={false}
-                      />
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <UniversalSearchableDropdown
-                        label="COGS Account"
-                        options={accountOptionsList}
-                        value={formData.cogs_account}
-                        onChange={(e) => handleFormChange('cogs_account', e.target.value)}
-                        placeholder="Select COGS account..."
-                        showIcon={false}
-                      />
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <UniversalSearchableDropdown
-                        label="Adjustment Account"
-                        options={accountOptionsList}
-                        value={formData.adjustment_account}
-                        onChange={(e) => handleFormChange('adjustment_account', e.target.value)}
-                        placeholder="Select adjustment account..."
-                        showIcon={false}
-                      />
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Category Priority</Form.Label>
-                        <Form.Control
-                          type="number"
-                          value={formData.category_priority}
-                          onChange={(e) => handleFormChange('category_priority', e.target.value)}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6} className="d-flex align-items-center mt-4 pt-1">
-                      <Form.Group>
-                        <Form.Check
-                          type="switch"
-                          id="edit-category-active-switch"
-                          label="Is Active"
-                          checked={formData.is_active}
-                          onChange={(e) => handleFormChange('is_active', e.target.checked)}
-                        />
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                </Form>
-              )}
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
+              <Col xl={3} lg={4} sm={6} className="d-flex align-items-center mt-4 pt-1">
+                <Form.Group>
+                  <Form.Check
+                    type="switch"
+                    id="edit-category-active-switch"
+                    label="Is Active"
+                    checked={formData.is_active}
+                    onChange={(e) => handleFormChange('is_active', e.target.checked)}
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+          </Form>
+        }
+      >
+        <DetailsField label="Category Code" value={details?.code} fontMonospace />
+        <DetailsField label="Category Name" value={details?.name} />
+        <DetailsField label="Company" value={details?.company_name} />
+        <DetailsField label="Parent Category" value={details?.parent_name} />
+        <DetailsField label="Valuation Method" value={details?.valuation_method_display} />
+        <DetailsField label="Inventory Account" value={details?.inventory_account_name} />
+        <DetailsField label="COGS Account" value={details?.cogs_account_name} />
+        <DetailsField label="Adjustment Account" value={details?.adjustment_account_name} />
+        <DetailsField label="Category Priority" value={details?.category_priority ?? 0} fontMonospace />
+        <DetailsField label="Status" xl={3} lg={4} sm={6}>
+          <span className={`badge bg-${details?.is_active ? 'success' : 'secondary'} fw-semibold fs-12`}>
+            {details?.is_active ? 'Active' : 'Inactive'}
+          </span>
+        </DetailsField>
+        <DetailsField label="Sub-categories Count" value={details?.children_count ?? 0} fontMonospace />
+      </DetailsCard>
 
       {!isEditing && (
         <Row className="mt-3 g-3">

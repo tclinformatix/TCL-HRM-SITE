@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form } from 'react-bootstrap'
+import { Col, Row, Form } from 'react-bootstrap'
 import ItemTableSection from '../../item/components/ItemTableSection'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -16,6 +16,7 @@ import { itemSubcategoryApi } from '../utils/itemSubcategoryApi'
 import { showToast } from '@/utils/toast'
 import { useItemTableConfig } from '../../item/hooks/useItemTableConfig'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 
 const ItemSubCategoryDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -258,86 +259,52 @@ const ItemSubCategoryDetailsPage = () => {
         historyLabel="View History"
       />
 
-      <Row className="g-3">
-        <Col xl={12}>
-          <Card className="h-100">
-            <CardHeader className="py-2 border-bottom">
-              <h6 className="mb-0">Subcategory Specifications</h6>
-            </CardHeader>
-            <CardBody className="p-3">
-              {!isEditing ? (
-                /* High-Density Overview/Metadata Grid */
-                <Row className="gy-3 gx-3">
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Subcategory Name</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.name || '—'}</span>
-                  </Col>
+      <DetailsCard
+        title="Subcategory Specifications"
+        isEditing={isEditing}
+        editContent={
+          <Form onSubmit={handleSubmitEdit}>
+            <Row className="g-3">
+              <Col xl={4} lg={6} sm={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">
+                    Subcategory Name <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Code</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.code || '—'}</span>
-                  </Col>
+              <Col xl={4} lg={6} sm={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Subcategory Code</Form.Label>
+                  <Form.Control type="text" value={details?.code || ''} disabled className="bg-light font-monospace" />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Category Code</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.category_code || '—'}</span>
-                  </Col>
+              <Col xl={4} lg={6} sm={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Category</Form.Label>
+                  <Form.Control type="text" value={details?.category_name ? `${details.category_name} (${details.category_code})` : ''} disabled className="bg-light" />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Category Name</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.category_name || '—'}</span>
-                  </Col>
-
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Company</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.company_name || '—'}</span>
-                  </Col>
-
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Items Count</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.items_count ?? 0}</span>
-                  </Col>
-                </Row>
-              ) : (
-                /* Editable Form Grid */
-                <Form onSubmit={handleSubmitEdit}>
-                  <Row className="g-3">
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Subcategory Name <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Subcategory Code</Form.Label>
-                        <Form.Control type="text" value={details?.code || ''} disabled className="bg-light font-monospace" />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Category</Form.Label>
-                        <Form.Control type="text" value={details?.category_name ? `${details.category_name} (${details.category_code})` : ''} disabled className="bg-light" />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Company</Form.Label>
-                        <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                </Form>
-              )}
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
+              <Col xl={4} lg={6} sm={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Company</Form.Label>
+                  <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
+                </Form.Group>
+              </Col>
+            </Row>
+          </Form>
+        }
+      >
+        <DetailsField label="Subcategory Name" value={details?.name} />
+        <DetailsField label="Code" value={details?.code} fontMonospace />
+        <DetailsField label="Category Code" value={details?.category_code} fontMonospace />
+        <DetailsField label="Category Name" value={details?.category_name} />
+        <DetailsField label="Company" value={details?.company_name} />
+        <DetailsField label="Items Count" value={details?.items_count ?? 0} fontMonospace />
+      </DetailsCard>
 
       {!isEditing && (
         <Row className="g-3 mt-1">

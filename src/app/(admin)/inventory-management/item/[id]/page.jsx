@@ -9,6 +9,7 @@ import LoadingComponent from '@/components/LoadingComponent'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import TableView from '@/components/TableView'
@@ -529,584 +530,508 @@ const ItemDetailsPage = () => {
       />
 
       {/* Specifications & Properties layout */}
-      <Row className="g-3">
-        <Col xl={12}>
-          <Card className="h-100">
-            <CardHeader className="py-2 border-bottom">
-              <h6 className="mb-0">Item Specifications</h6>
-            </CardHeader>
-            <CardBody className="p-3">
-              {!isEditing ? (
-                /* High-Density Overview/Metadata Grid */
-                <Row className="gy-3 gx-3">
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">SKU</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.sku || '—'}</span>
-                  </Col>
+      <DetailsCard
+        title="Item Specifications"
+        isEditing={isEditing}
+        editContent={
+          <Form onSubmit={handleSubmitEdit}>
+            <Row className="g-3">
+              <Col md={12}>
+                <h6 className="text-primary border-bottom pb-1">Core Information</h6>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Item Name</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.name || '—'}</span>
-                  </Col>
+              <Col md={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">
+                    Item Name <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Category</span>
-                    <span className="text-dark fw-semibold fs-13">
-                      {details?.category?.name ? `${details.category.name} (${details.category.code})` : '—'}
-                    </span>
-                  </Col>
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  label="Category"
+                  required
+                  options={categoryOptions}
+                  value={formData.category}
+                  onChange={(e) => {
+                    const catId = e.target.value
+                    handleFormChange('category', catId)
+                    handleFormChange('sub_category', '')
+                  }}
+                  placeholder="Select category..."
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Sub-category</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.sub_category_detail?.name || '—'}</span>
-                  </Col>
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  label="Sub Category"
+                  required
+                  options={subCategoryOptions}
+                  value={formData.sub_category}
+                  onChange={(e) => handleFormChange('sub_category', e.target.value)}
+                  placeholder="Select sub category..."
+                  showIcon={false}
+                  disabled={!formData.category}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Company</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.company_name || '—'}</span>
-                  </Col>
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  label="Base UOM"
+                  required
+                  options={uomOptions}
+                  value={formData.base_uom}
+                  onChange={(e) => handleFormChange('base_uom', e.target.value)}
+                  placeholder="Select base UOM..."
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Base UOM</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">
-                      {details?.base_uom_detail?.name || '—'} {details?.base_uom_detail?.symbol ? `(${details.base_uom_detail.symbol})` : ''}
-                    </span>
-                  </Col>
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  label="Purchase UOM"
+                  required
+                  options={uomOptions}
+                  value={formData.purchase_uom}
+                  onChange={(e) => handleFormChange('purchase_uom', e.target.value)}
+                  placeholder="Select purchase UOM..."
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Purchase UOM</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">
-                      {details?.purchase_uom_detail?.name || '—'}{' '}
-                      {details?.purchase_uom_detail?.symbol ? `(${details.purchase_uom_detail.symbol})` : ''}
-                    </span>
-                  </Col>
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  label="Sale UOM"
+                  required
+                  options={uomOptions}
+                  value={formData.sale_uom}
+                  onChange={(e) => handleFormChange('sale_uom', e.target.value)}
+                  placeholder="Select sale UOM..."
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Sale UOM</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">
-                      {details?.sale_uom_detail?.name || '—'} {details?.sale_uom_detail?.symbol ? `(${details.sale_uom_detail.symbol})` : ''}
-                    </span>
-                  </Col>
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  label="Valuation Method Override"
+                  options={valuationMethodOptionsList}
+                  value={formData.valuation_method_override}
+                  onChange={(e) => handleFormChange('valuation_method_override', e.target.value)}
+                  placeholder="System Default"
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Barcode</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.barcode || '—'}</span>
-                  </Col>
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  label="Default Warehouse"
+                  options={warehouseOptions}
+                  value={formData.default_warehouse}
+                  onChange={(e) => handleFormChange('default_warehouse', e.target.value)}
+                  placeholder="Select warehouse..."
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Brand</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.brand || '—'}</span>
-                  </Col>
+              {/* Type Flags */}
+              <Col md={12} className="mt-4">
+                <h6 className="text-primary border-bottom pb-1">Type Flags & Tracking</h6>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Manufacturer</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.manufacturer || '—'}</span>
-                  </Col>
+              <Col md={12} className="d-flex flex-wrap gap-4 py-2">
+                <Form.Group>
+                  <Form.Check
+                    type="checkbox"
+                    id="edit-is-stock-item"
+                    label="Is Stock Item"
+                    checked={formData.is_stock_item}
+                    onChange={(e) => handleFormChange('is_stock_item', e.target.checked)}
+                  />
+                </Form.Group>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">HS Code</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.hs_code || '—'}</span>
-                  </Col>
+                <Form.Group>
+                  <Form.Check
+                    type="checkbox"
+                    id="edit-is-consumable"
+                    label="Is Consumable"
+                    checked={formData.is_consumable}
+                    onChange={(e) => handleFormChange('is_consumable', e.target.checked)}
+                  />
+                </Form.Group>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Preferred Supplier</span>
-                    <span className="text-dark fw-semibold fs-13">
-                      {typeof details?.preferred_supplier === 'object'
-                        ? details?.preferred_supplier?.supplier_name || '—'
-                        : details?.preferred_supplier || '—'}
-                    </span>
-                  </Col>
+                <Form.Group>
+                  <Form.Check
+                    type="checkbox"
+                    id="edit-is-service"
+                    label="Is Service"
+                    checked={formData.is_service}
+                    onChange={(e) => handleFormChange('is_service', e.target.checked)}
+                  />
+                </Form.Group>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Min Stock Level</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.min_stock_level || '0.000'}</span>
-                  </Col>
+                <Form.Group>
+                  <Form.Check
+                    type="checkbox"
+                    id="edit-is-producible"
+                    label="Is Producible"
+                    checked={formData.is_producible}
+                    onChange={(e) => handleFormChange('is_producible', e.target.checked)}
+                  />
+                </Form.Group>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Reorder Quantity</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.reorder_qty || '0.000'}</span>
-                  </Col>
+                <Form.Group>
+                  <Form.Check
+                    type="checkbox"
+                    id="edit-is-tool"
+                    label="Is Tool"
+                    checked={formData.is_tool}
+                    onChange={(e) => handleFormChange('is_tool', e.target.checked)}
+                  />
+                </Form.Group>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Valuation Method Override</span>
-                    <span className="text-dark fw-semibold fs-13">
-                      {details?.valuation_method_override === 'WEIGHTED_AVG'
-                        ? 'Weighted Average'
-                        : details?.valuation_method_override === 'FIFO'
-                          ? 'FIFO'
-                          : 'System Default'}
-                    </span>
-                  </Col>
+                <Form.Group>
+                  <Form.Check
+                    type="checkbox"
+                    id="edit-is-batch-tracked"
+                    label="Is Batch Tracked"
+                    checked={formData.is_batch_tracked}
+                    onChange={(e) => handleFormChange('is_batch_tracked', e.target.checked)}
+                  />
+                </Form.Group>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Weight</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">
-                      {details?.weight ? `${details.weight} ${details.weight_uom_detail?.symbol || ''}` : '—'}
-                    </span>
-                  </Col>
+                <Form.Group>
+                  <Form.Check
+                    type="checkbox"
+                    id="edit-is-serial-tracked"
+                    label="Is Serial Tracked"
+                    checked={formData.is_serial_tracked}
+                    onChange={(e) => handleFormChange('is_serial_tracked', e.target.checked)}
+                  />
+                </Form.Group>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Dimensions (L x W x H)</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">
-                      {details?.length || details?.width || details?.height
-                        ? `${details.length || 0} x ${details.width || 0} x ${details.height || 0}`
-                        : '—'}
-                    </span>
-                  </Col>
+                <Form.Group>
+                  <Form.Check
+                    type="checkbox"
+                    id="edit-is-active"
+                    label="Is Active Status"
+                    checked={formData.is_active}
+                    onChange={(e) => handleFormChange('is_active', e.target.checked)}
+                  />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Status</span>
-                    <Badge bg={details?.is_active ? 'soft-success' : 'soft-danger'} className={details?.is_active ? 'text-success' : 'text-danger'}>
-                      {details?.is_active ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </Col>
+              {/* Stock Control */}
+              <Col md={12} className="mt-3">
+                <h6 className="text-primary border-bottom pb-1">Stock Control & Tax</h6>
+              </Col>
 
-                  <Col xl={12}>
-                    <span className="text-muted fs-12 mb-1 d-block">Type Flags</span>
-                    <div className="d-flex flex-wrap gap-2">
-                      {details?.is_stock_item && (
-                        <Badge bg="soft-primary" className="text-primary font-monospace">
-                          Stock Item
-                        </Badge>
-                      )}
-                      {details?.is_consumable && (
-                        <Badge bg="soft-secondary" className="text-secondary font-monospace">
-                          Consumable
-                        </Badge>
-                      )}
-                      {details?.is_service && (
-                        <Badge bg="soft-info" className="text-info font-monospace">
-                          Service
-                        </Badge>
-                      )}
-                      {details?.is_producible && (
-                        <Badge bg="soft-success" className="text-success font-monospace">
-                          Producible
-                        </Badge>
-                      )}
-                      {details?.is_tool && (
-                        <Badge bg="soft-warning" className="text-warning font-monospace">
-                          Tool
-                        </Badge>
-                      )}
-                      {details?.is_batch_tracked && (
-                        <Badge bg="soft-dark" className="text-dark font-monospace">
-                          Batch Tracked
-                        </Badge>
-                      )}
-                      {details?.is_serial_tracked && (
-                        <Badge bg="soft-danger" className="text-danger font-monospace">
-                          Serial Tracked
-                        </Badge>
-                      )}
-                    </div>
-                  </Col>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Min Stock Level</Form.Label>
+                  <Form.Control
+                    type="number"
+                    step="0.001"
+                    value={formData.min_stock_level}
+                    onChange={(e) => handleFormChange('min_stock_level', e.target.value)}
+                  />
+                </Form.Group>
+              </Col>
 
-                  {details?.description && (
-                    <Col xl={12}>
-                      <span className="text-muted fs-12 mb-1 d-block">Description</span>
-                      <span className="text-dark fs-13">{details.description}</span>
-                    </Col>
-                  )}
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Reorder Quantity</Form.Label>
+                  <Form.Control
+                    type="number"
+                    step="0.001"
+                    value={formData.reorder_qty}
+                    onChange={(e) => handleFormChange('reorder_qty', e.target.value)}
+                  />
+                </Form.Group>
+              </Col>
 
-                  {details?.specification && (
-                    <Col xl={12}>
-                      <span className="text-muted fs-12 mb-1 d-block">Specification</span>
-                      <span className="text-dark fs-13">{details.specification}</span>
-                    </Col>
-                  )}
-                </Row>
-              ) : (
-                /* Editable Form Grid */
-                <Form onSubmit={handleSubmitEdit}>
-                  <Row className="g-3">
-                    <Col md={12}>
-                      <h6 className="text-primary border-bottom pb-1">Core Information</h6>
-                    </Col>
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  label="Default Tax Code"
+                  options={taxCodeOptions}
+                  value={formData.default_tax_code}
+                  onChange={(e) => handleFormChange('default_tax_code', e.target.value)}
+                  placeholder="Select tax code..."
+                  showIcon={false}
+                />
+              </Col>
 
-                    <Col md={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Item Name <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
-                      </Form.Group>
-                    </Col>
+              {/* Catalogue Details */}
+              <Col md={12} className="mt-4">
+                <h6 className="text-primary border-bottom pb-1">Rich Catalogue (Optional)</h6>
+              </Col>
 
-                    <Col md={4}>
-                      <UniversalSearchableDropdown
-                        label="Category"
-                        required
-                        options={categoryOptions}
-                        value={formData.category}
-                        onChange={(e) => {
-                          const catId = e.target.value
-                          handleFormChange('category', catId)
-                          handleFormChange('sub_category', '')
-                        }}
-                        placeholder="Select category..."
-                        showIcon={false}
-                      />
-                    </Col>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Brand</Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={formData.brand}
+                    onChange={(e) => handleFormChange('brand', e.target.value)}
+                    placeholder="e.g. Samsung"
+                  />
+                </Form.Group>
+              </Col>
 
-                    <Col md={4}>
-                      <UniversalSearchableDropdown
-                        label="Sub Category"
-                        required
-                        options={subCategoryOptions}
-                        value={formData.sub_category}
-                        onChange={(e) => handleFormChange('sub_category', e.target.value)}
-                        placeholder="Select sub category..."
-                        showIcon={false}
-                        disabled={!formData.category}
-                      />
-                    </Col>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Manufacturer</Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={formData.manufacturer}
+                    onChange={(e) => handleFormChange('manufacturer', e.target.value)}
+                    placeholder="e.g. Samsung Electronics"
+                  />
+                </Form.Group>
+              </Col>
 
-                    <Col md={4}>
-                      <UniversalSearchableDropdown
-                        label="Base UOM"
-                        required
-                        options={uomOptions}
-                        value={formData.base_uom}
-                        onChange={(e) => handleFormChange('base_uom', e.target.value)}
-                        placeholder="Select base UOM..."
-                        showIcon={false}
-                      />
-                    </Col>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Barcode</Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={formData.barcode}
+                    onChange={(e) => handleFormChange('barcode', e.target.value)}
+                    placeholder="e.g. 880608..."
+                  />
+                </Form.Group>
+              </Col>
 
-                    <Col md={4}>
-                      <UniversalSearchableDropdown
-                        label="Purchase UOM"
-                        required
-                        options={uomOptions}
-                        value={formData.purchase_uom}
-                        onChange={(e) => handleFormChange('purchase_uom', e.target.value)}
-                        placeholder="Select purchase UOM..."
-                        showIcon={false}
-                      />
-                    </Col>
+              <Col md={3}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Weight</Form.Label>
+                  <Form.Control
+                    type="number"
+                    step="0.001"
+                    value={formData.weight}
+                    onChange={(e) => handleFormChange('weight', e.target.value)}
+                    placeholder="e.g. 1.500"
+                  />
+                </Form.Group>
+              </Col>
 
-                    <Col md={4}>
-                      <UniversalSearchableDropdown
-                        label="Sale UOM"
-                        required
-                        options={uomOptions}
-                        value={formData.sale_uom}
-                        onChange={(e) => handleFormChange('sale_uom', e.target.value)}
-                        placeholder="Select sale UOM..."
-                        showIcon={false}
-                      />
-                    </Col>
+              <Col md={3}>
+                <UniversalSearchableDropdown
+                  label="Weight UOM"
+                  options={uomOptions}
+                  value={formData.weight_uom}
+                  onChange={(e) => handleFormChange('weight_uom', e.target.value)}
+                  placeholder="Select weight UOM..."
+                  showIcon={false}
+                />
+              </Col>
 
-                    <Col md={4}>
-                      <UniversalSearchableDropdown
-                        label="Valuation Method Override"
-                        options={valuationMethodOptionsList}
-                        value={formData.valuation_method_override}
-                        onChange={(e) => handleFormChange('valuation_method_override', e.target.value)}
-                        placeholder="System Default"
-                        showIcon={false}
-                      />
-                    </Col>
+              <Col md={2}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Length</Form.Label>
+                  <Form.Control
+                    type="number"
+                    step="0.001"
+                    value={formData.length}
+                    onChange={(e) => handleFormChange('length', e.target.value)}
+                    placeholder="e.g. 10.000"
+                  />
+                </Form.Group>
+              </Col>
 
-                    <Col md={4}>
-                      <UniversalSearchableDropdown
-                        label="Default Warehouse"
-                        options={warehouseOptions}
-                        value={formData.default_warehouse}
-                        onChange={(e) => handleFormChange('default_warehouse', e.target.value)}
-                        placeholder="Select warehouse..."
-                        showIcon={false}
-                      />
-                    </Col>
+              <Col md={2}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Width</Form.Label>
+                  <Form.Control
+                    type="number"
+                    step="0.001"
+                    value={formData.width}
+                    onChange={(e) => handleFormChange('width', e.target.value)}
+                    placeholder="e.g. 5.000"
+                  />
+                </Form.Group>
+              </Col>
 
-                    {/* Type Flags */}
-                    <Col md={12} className="mt-4">
-                      <h6 className="text-primary border-bottom pb-1">Type Flags & Tracking</h6>
-                    </Col>
+              <Col md={2}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Height</Form.Label>
+                  <Form.Control
+                    type="number"
+                    step="0.001"
+                    value={formData.height}
+                    onChange={(e) => handleFormChange('height', e.target.value)}
+                    placeholder="e.g. 3.000"
+                  />
+                </Form.Group>
+              </Col>
 
-                    <Col md={12} className="d-flex flex-wrap gap-4 py-2">
-                      <Form.Group>
-                        <Form.Check
-                          type="checkbox"
-                          id="edit-is-stock-item"
-                          label="Is Stock Item"
-                          checked={formData.is_stock_item}
-                          onChange={(e) => handleFormChange('is_stock_item', e.target.checked)}
-                        />
-                      </Form.Group>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">HS Code</Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={formData.hs_code}
+                    onChange={(e) => handleFormChange('hs_code', e.target.value)}
+                    placeholder="e.g. 84714900"
+                  />
+                </Form.Group>
+              </Col>
 
-                      <Form.Group>
-                        <Form.Check
-                          type="checkbox"
-                          id="edit-is-consumable"
-                          label="Is Consumable"
-                          checked={formData.is_consumable}
-                          onChange={(e) => handleFormChange('is_consumable', e.target.checked)}
-                        />
-                      </Form.Group>
+              <Col md={8}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Image URL</Form.Label>
+                  <Form.Control
+                    type="url"
+                    value={formData.image_url}
+                    onChange={(e) => handleFormChange('image_url', e.target.value)}
+                    placeholder="e.g. https://example.com/image.jpg"
+                  />
+                </Form.Group>
+              </Col>
 
-                      <Form.Group>
-                        <Form.Check
-                          type="checkbox"
-                          id="edit-is-service"
-                          label="Is Service"
-                          checked={formData.is_service}
-                          onChange={(e) => handleFormChange('is_service', e.target.checked)}
-                        />
-                      </Form.Group>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Description</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    value={formData.description}
+                    onChange={(e) => handleFormChange('description', e.target.value)}
+                    placeholder="Enter item description..."
+                  />
+                </Form.Group>
+              </Col>
 
-                      <Form.Group>
-                        <Form.Check
-                          type="checkbox"
-                          id="edit-is-producible"
-                          label="Is Producible"
-                          checked={formData.is_producible}
-                          onChange={(e) => handleFormChange('is_producible', e.target.checked)}
-                        />
-                      </Form.Group>
-
-                      <Form.Group>
-                        <Form.Check
-                          type="checkbox"
-                          id="edit-is-tool"
-                          label="Is Tool"
-                          checked={formData.is_tool}
-                          onChange={(e) => handleFormChange('is_tool', e.target.checked)}
-                        />
-                      </Form.Group>
-
-                      <Form.Group>
-                        <Form.Check
-                          type="checkbox"
-                          id="edit-is-batch-tracked"
-                          label="Is Batch Tracked"
-                          checked={formData.is_batch_tracked}
-                          onChange={(e) => handleFormChange('is_batch_tracked', e.target.checked)}
-                        />
-                      </Form.Group>
-
-                      <Form.Group>
-                        <Form.Check
-                          type="checkbox"
-                          id="edit-is-serial-tracked"
-                          label="Is Serial Tracked"
-                          checked={formData.is_serial_tracked}
-                          onChange={(e) => handleFormChange('is_serial_tracked', e.target.checked)}
-                        />
-                      </Form.Group>
-
-                      <Form.Group>
-                        <Form.Check
-                          type="checkbox"
-                          id="edit-is-active"
-                          label="Is Active Status"
-                          checked={formData.is_active}
-                          onChange={(e) => handleFormChange('is_active', e.target.checked)}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    {/* Stock Control */}
-                    <Col md={12} className="mt-3">
-                      <h6 className="text-primary border-bottom pb-1">Stock Control & Tax</h6>
-                    </Col>
-
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Min Stock Level</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={formData.min_stock_level}
-                          onChange={(e) => handleFormChange('min_stock_level', e.target.value)}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Reorder Quantity</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={formData.reorder_qty}
-                          onChange={(e) => handleFormChange('reorder_qty', e.target.value)}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={4}>
-                      <UniversalSearchableDropdown
-                        label="Default Tax Code"
-                        options={taxCodeOptions}
-                        value={formData.default_tax_code}
-                        onChange={(e) => handleFormChange('default_tax_code', e.target.value)}
-                        placeholder="Select tax code..."
-                        showIcon={false}
-                      />
-                    </Col>
-
-                    {/* Catalogue Details */}
-                    <Col md={12} className="mt-4">
-                      <h6 className="text-primary border-bottom pb-1">Rich Catalogue (Optional)</h6>
-                    </Col>
-
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Brand</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={formData.brand}
-                          onChange={(e) => handleFormChange('brand', e.target.value)}
-                          placeholder="e.g. Samsung"
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Manufacturer</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={formData.manufacturer}
-                          onChange={(e) => handleFormChange('manufacturer', e.target.value)}
-                          placeholder="e.g. Samsung Electronics"
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Barcode</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={formData.barcode}
-                          onChange={(e) => handleFormChange('barcode', e.target.value)}
-                          placeholder="e.g. 880608..."
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={3}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Weight</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={formData.weight}
-                          onChange={(e) => handleFormChange('weight', e.target.value)}
-                          placeholder="e.g. 1.500"
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={3}>
-                      <UniversalSearchableDropdown
-                        label="Weight UOM"
-                        options={uomOptions}
-                        value={formData.weight_uom}
-                        onChange={(e) => handleFormChange('weight_uom', e.target.value)}
-                        placeholder="Select weight UOM..."
-                        showIcon={false}
-                      />
-                    </Col>
-
-                    <Col md={2}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Length</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={formData.length}
-                          onChange={(e) => handleFormChange('length', e.target.value)}
-                          placeholder="e.g. 10.000"
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={2}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Width</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={formData.width}
-                          onChange={(e) => handleFormChange('width', e.target.value)}
-                          placeholder="e.g. 5.000"
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={2}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Height</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={formData.height}
-                          onChange={(e) => handleFormChange('height', e.target.value)}
-                          placeholder="e.g. 3.000"
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">HS Code</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={formData.hs_code}
-                          onChange={(e) => handleFormChange('hs_code', e.target.value)}
-                          placeholder="e.g. 84714900"
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={8}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Image URL</Form.Label>
-                        <Form.Control
-                          type="url"
-                          value={formData.image_url}
-                          onChange={(e) => handleFormChange('image_url', e.target.value)}
-                          placeholder="e.g. https://example.com/image.jpg"
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Description</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={2}
-                          value={formData.description}
-                          onChange={(e) => handleFormChange('description', e.target.value)}
-                          placeholder="Enter item description..."
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Specification</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={2}
-                          value={formData.specification}
-                          onChange={(e) => handleFormChange('specification', e.target.value)}
-                          placeholder="Enter item specifications..."
-                        />
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                </Form>
-              )}
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Specification</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    value={formData.specification}
+                    onChange={(e) => handleFormChange('specification', e.target.value)}
+                    placeholder="Enter item specifications..."
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+          </Form>
+        }
+      >
+        <DetailsField label="SKU" value={details?.sku} fontMonospace />
+        <DetailsField label="Item Name" value={details?.name} />
+        <DetailsField
+          label="Category"
+          value={details?.category?.name ? `${details.category.name} (${details.category.code})` : '—'}
+        />
+        <DetailsField label="Sub-category" value={details?.sub_category_detail?.name} />
+        <DetailsField label="Company" value={details?.company_name} />
+        <DetailsField
+          label="Base UOM"
+          value={details?.base_uom_detail?.name ? `${details.base_uom_detail.name} ${details.base_uom_detail.symbol ? `(${details.base_uom_detail.symbol})` : ''}` : '—'}
+          fontMonospace
+        />
+        <DetailsField
+          label="Purchase UOM"
+          value={details?.purchase_uom_detail?.name ? `${details.purchase_uom_detail.name} ${details.purchase_uom_detail.symbol ? `(${details.purchase_uom_detail.symbol})` : ''}` : '—'}
+          fontMonospace
+        />
+        <DetailsField
+          label="Sale UOM"
+          value={details?.sale_uom_detail?.name ? `${details.sale_uom_detail.name} ${details.sale_uom_detail.symbol ? `(${details.sale_uom_detail.symbol})` : ''}` : '—'}
+          fontMonospace
+        />
+        <DetailsField label="Barcode" value={details?.barcode} fontMonospace />
+        <DetailsField label="Brand" value={details?.brand} />
+        <DetailsField label="Manufacturer" value={details?.manufacturer} />
+        <DetailsField label="HS Code" value={details?.hs_code} fontMonospace />
+        <DetailsField
+          label="Preferred Supplier"
+          value={
+            typeof details?.preferred_supplier === 'object'
+              ? details?.preferred_supplier?.supplier_name
+              : details?.preferred_supplier
+          }
+        />
+        <DetailsField label="Min Stock Level" value={details?.min_stock_level || '0.000'} fontMonospace />
+        <DetailsField label="Reorder Quantity" value={details?.reorder_qty || '0.000'} fontMonospace />
+        <DetailsField
+          label="Valuation Method Override"
+          value={
+            details?.valuation_method_override === 'WEIGHTED_AVG'
+              ? 'Weighted Average'
+              : details?.valuation_method_override === 'FIFO'
+                ? 'FIFO'
+                : 'System Default'
+          }
+        />
+        <DetailsField
+          label="Weight"
+          value={details?.weight ? `${details.weight} ${details.weight_uom_detail?.symbol || ''}` : '—'}
+          fontMonospace
+        />
+        <DetailsField
+          label="Dimensions (L x W x H)"
+          value={
+            details?.length || details?.width || details?.height
+              ? `${details.length || 0} x ${details.width || 0} x ${details.height || 0}`
+              : '—'
+          }
+          fontMonospace
+        />
+        <DetailsField label="Status" xl={3} lg={4} sm={6}>
+          <Badge bg={details?.is_active ? 'soft-success' : 'soft-danger'} className={details?.is_active ? 'text-success' : 'text-danger'}>
+            {details?.is_active ? 'Active' : 'Inactive'}
+          </Badge>
+        </DetailsField>
+        <DetailsField label="Type Flags" xl={12}>
+          <div className="d-flex flex-wrap gap-2">
+            {details?.is_stock_item && (
+              <Badge bg="soft-primary" className="text-primary font-monospace">
+                Stock Item
+              </Badge>
+            )}
+            {details?.is_consumable && (
+              <Badge bg="soft-secondary" className="text-secondary font-monospace">
+                Consumable
+              </Badge>
+            )}
+            {details?.is_service && (
+              <Badge bg="soft-info" className="text-info font-monospace">
+                Service
+              </Badge>
+            )}
+            {details?.is_producible && (
+              <Badge bg="soft-success" className="text-success font-monospace">
+                Producible
+              </Badge>
+            )}
+            {details?.is_tool && (
+              <Badge bg="soft-warning" className="text-warning font-monospace">
+                Tool
+              </Badge>
+            )}
+            {details?.is_batch_tracked && (
+              <Badge bg="soft-dark" className="text-dark font-monospace">
+                Batch Tracked
+              </Badge>
+            )}
+            {details?.is_serial_tracked && (
+              <Badge bg="soft-danger" className="text-danger font-monospace">
+                Serial Tracked
+              </Badge>
+            )}
+          </div>
+        </DetailsField>
+        {details?.description && (
+          <DetailsField label="Description" value={details.description} xl={12} fwSemibold={false} />
+        )}
+        {details?.specification && (
+          <DetailsField label="Specification" value={details.specification} xl={12} fwSemibold={false} />
+        )}
+      </DetailsCard>
 
       {/* Linked Suppliers Section */}
       {!isEditing && (

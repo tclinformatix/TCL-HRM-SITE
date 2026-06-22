@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Spinner, Badge } from 'react-bootstrap'
+import { Col, Row, Form, Spinner, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -19,6 +19,7 @@ import { grnApi } from '../utils/grnApi'
 import { showToast } from '@/utils/toast'
 import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 
 const GrnDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -328,210 +329,139 @@ const GrnDetailsPage = () => {
       <Row className="g-3">
         <Col xs={12}>
           <div className="d-flex flex-column gap-3">
-            <Card>
-              <CardHeader className="py-2 border-bottom">
-                <h6 className="mb-0">Materials Received Overview</h6>
-              </CardHeader>
-              <CardBody className="p-3">
-                {!isEditing ? (
-                  /* High-Density Overview/Metadata Grid */
-                  <Row className="gy-3 gx-3">
+            <DetailsCard
+              title="Materials Received Overview"
+              isEditing={isEditing}
+              editContent={
+                <Form onSubmit={handleSubmitEdit}>
+                  <Row className="g-3">
                     <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">GRN Number</span>
-                      <span className="text-dark fw-semibold fs-13 font-monospace">{details?.grn_no || '—'}</span>
+                      <Form.Group>
+                        <Form.Label className="text-muted fs-12 mb-1">
+                          Challan Number <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                          type="text"
+                          value={formData.challan_no}
+                          onChange={(e) => handleFormChange('challan_no', e.target.value)}
+                          required
+                        />
+                      </Form.Group>
                     </Col>
 
                     <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Status</span>
-                      <div>
-                        <Badge bg={
-                          details?.status === 'APPROVED' ? 'success' :
-                          details?.status === 'PENDING_APPROVAL' ? 'warning' :
-                          details?.status === 'REJECTED' ? 'danger' :
-                          details?.status === 'REVERSED' ? 'dark' : 'secondary'
-                        } className="fw-semibold">
-                          {statusLabel}
-                        </Badge>
-                      </div>
+                      <Form.Group>
+                        <Form.Label className="text-muted fs-12 mb-1">
+                          Receive Date <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                          type="date"
+                          value={formData.receive_date}
+                          onChange={(e) => handleFormChange('receive_date', e.target.value)}
+                          max={new Date().toLocaleDateString('en-CA')}
+                          required
+                        />
+                      </Form.Group>
                     </Col>
 
                     <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Purchase Order</span>
-                      <span className="text-dark fw-semibold fs-13 font-monospace">{details?.po_no || '—'}</span>
+                      <UniversalSearchableDropdown
+                        label="Warehouse"
+                        required
+                        options={warehouseOptions}
+                        value={formData.warehouse_id}
+                        onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
+                        placeholder="Select Warehouse"
+                        showIcon={false}
+                      />
                     </Col>
 
                     <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Supplier</span>
-                      <span className="text-dark fw-semibold fs-13">{details?.supplier_name || '—'}</span>
+                      <UniversalSearchableDropdown
+                        label="Currency"
+                        options={currencyOptions}
+                        value={formData.transport_cost_currency_id}
+                        onChange={(e) => handleFormChange('transport_cost_currency_id', e.target.value)}
+                        placeholder="Select Currency"
+                        showIcon={false}
+                      />
                     </Col>
 
                     <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Warehouse</span>
-                      <div className="fs-13">
-                        {details?.warehouse_code ? (
-                          <>
-                            <span className="font-monospace text-muted fw-normal me-1">{details.warehouse_code}</span>
-                            <span className="text-secondary me-1">-</span>
-                            <span className="text-dark fw-semibold">{details.warehouse_name}</span>
-                          </>
-                        ) : (
-                          <span className="text-dark fw-semibold">{details?.warehouse_name || '—'}</span>
-                        )}
-                      </div>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Challan Number</span>
-                      <span className="text-dark fw-semibold fs-13">{details?.challan_no || '—'}</span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Receive Date</span>
-                      <span className="text-dark fw-semibold fs-13 font-monospace">
-                        {details?.receive_date ? new Date(details.receive_date).toLocaleDateString('en-GB') : '—'}
-                      </span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Transport Cost Currency</span>
-                      <span className="text-dark fw-semibold fs-13">{displayCurrency}</span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Exchange Rate</span>
-                      <span className="text-dark fw-semibold fs-13 font-monospace">{details?.transport_cost_exchange_rate || '—'}</span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Total Transport Cost</span>
-                      <span className="text-dark fw-semibold fs-13 font-monospace">{details?.total_transport_cost || '—'}</span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Total Load/Unload Cost</span>
-                      <span className="text-dark fw-semibold fs-13 font-monospace">{details?.total_load_unload_cost || '—'}</span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">GRN Value (Base)</span>
-                      <span className="text-dark fw-semibold fs-13 font-monospace text-primary">
-                        {details?.grn_value_base ? Number(details.grn_value_base).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '—'}
-                      </span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Payable Status</span>
-                      <span className="text-dark fw-semibold fs-13">{details?.payable_status || '—'}</span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Payable Total</span>
-                      <span className="text-dark fw-semibold fs-13 font-monospace">{details?.payable_total || '—'}</span>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted fs-12 mb-1 d-block">Received By</span>
-                      <span className="text-dark fw-semibold fs-13">{details?.received_by_name || '—'}</span>
+                      <Form.Group>
+                        <Form.Label className="text-muted fs-12 mb-1">Exchange Rate</Form.Label>
+                        <Form.Control
+                          type="number"
+                          step="0.000001"
+                          value={formData.transport_cost_exchange_rate}
+                          onChange={(e) => handleFormChange('transport_cost_exchange_rate', e.target.value)}
+                        />
+                      </Form.Group>
                     </Col>
 
                     <Col xl={12}>
-                      <span className="text-muted fs-12 mb-1 d-block">Remarks</span>
-                      <span className="text-dark fs-13">{details?.remarks || '—'}</span>
+                      <Form.Group>
+                        <Form.Label className="text-muted fs-12 mb-1">Remarks</Form.Label>
+                        <Form.Control
+                          as="textarea"
+                          rows={2}
+                          value={formData.remarks}
+                          onChange={(e) => handleFormChange('remarks', e.target.value)}
+                        />
+                      </Form.Group>
                     </Col>
-
-                    {details?.is_reversed && (
-                      <Col xl={12} className="border-top pt-2 mt-2">
-                        <span className="text-danger fs-12 mb-1 d-block fw-semibold">Reversal Information</span>
-                        <div className="fs-13">
-                          Reversed on: <span className="font-monospace text-dark fw-semibold">{details.reversal_of_grn_no || '—'}</span>
-                        </div>
-                      </Col>
-                    )}
                   </Row>
+                </Form>
+              }
+            >
+              <DetailsField label="GRN Number" value={details?.grn_no} fontMonospace />
+              <DetailsField label="Status">
+                <Badge bg={
+                  details?.status === 'APPROVED' ? 'success' :
+                  details?.status === 'PENDING_APPROVAL' ? 'warning' :
+                  details?.status === 'REJECTED' ? 'danger' :
+                  details?.status === 'REVERSED' ? 'dark' : 'secondary'
+                } className="fw-semibold">
+                  {statusLabel}
+                </Badge>
+              </DetailsField>
+              <DetailsField label="Purchase Order" value={details?.po_no} fontMonospace />
+              <DetailsField label="Supplier" value={details?.supplier_name} />
+              <DetailsField label="Warehouse">
+                {details?.warehouse_code ? (
+                  <>
+                    <span className="font-monospace text-muted fw-normal me-1">{details.warehouse_code}</span>
+                    <span className="text-secondary me-1">-</span>
+                    <span className="text-dark fw-semibold">{details.warehouse_name}</span>
+                  </>
                 ) : (
-                  /* Editable Form Grid */
-                  <Form onSubmit={handleSubmitEdit}>
-                    <Row className="g-3">
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="text-muted fs-12 mb-1">
-                            Challan Number <span className="text-danger">*</span>
-                          </Form.Label>
-                          <Form.Control
-                            type="text"
-                            value={formData.challan_no}
-                            onChange={(e) => handleFormChange('challan_no', e.target.value)}
-                            required
-                          />
-                        </Form.Group>
-                      </Col>
-
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="text-muted fs-12 mb-1">
-                            Receive Date <span className="text-danger">*</span>
-                          </Form.Label>
-                          <Form.Control
-                            type="date"
-                            value={formData.receive_date}
-                            onChange={(e) => handleFormChange('receive_date', e.target.value)}
-                            max={new Date().toLocaleDateString('en-CA')}
-                            required
-                          />
-                        </Form.Group>
-                      </Col>
-
-                      <Col xl={3} lg={4} sm={6}>
-                        <UniversalSearchableDropdown
-                          label="Warehouse"
-                          required
-                          options={warehouseOptions}
-                          value={formData.warehouse_id}
-                          onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
-                          placeholder="Select Warehouse"
-                          showIcon={false}
-                        />
-                      </Col>
-
-                      <Col xl={3} lg={4} sm={6}>
-                        <UniversalSearchableDropdown
-                          label="Currency"
-                          options={currencyOptions}
-                          value={formData.transport_cost_currency_id}
-                          onChange={(e) => handleFormChange('transport_cost_currency_id', e.target.value)}
-                          placeholder="Select Currency"
-                          showIcon={false}
-                        />
-                      </Col>
-
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="text-muted fs-12 mb-1">Exchange Rate</Form.Label>
-                          <Form.Control
-                            type="number"
-                            step="0.000001"
-                            value={formData.transport_cost_exchange_rate}
-                            onChange={(e) => handleFormChange('transport_cost_exchange_rate', e.target.value)}
-                          />
-                        </Form.Group>
-                      </Col>
-
-                      <Col xl={12}>
-                        <Form.Group>
-                          <Form.Label className="text-muted fs-12 mb-1">Remarks</Form.Label>
-                          <Form.Control
-                            as="textarea"
-                            rows={2}
-                            value={formData.remarks}
-                            onChange={(e) => handleFormChange('remarks', e.target.value)}
-                          />
-                        </Form.Group>
-                      </Col>
-                    </Row>
-                  </Form>
+                  <span className="text-dark fw-semibold">{details?.warehouse_name || '—'}</span>
                 )}
-              </CardBody>
-            </Card>
+              </DetailsField>
+              <DetailsField label="Challan Number" value={details?.challan_no} />
+              <DetailsField label="Receive Date" value={details?.receive_date ? new Date(details.receive_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
+              <DetailsField label="Transport Cost Currency" value={displayCurrency} />
+              <DetailsField label="Exchange Rate" value={details?.transport_cost_exchange_rate} fontMonospace />
+              <DetailsField label="Total Transport Cost" value={details?.total_transport_cost} fontMonospace />
+              <DetailsField label="Total Load/Unload Cost" value={details?.total_load_unload_cost} fontMonospace />
+              <DetailsField label="GRN Value (Base)" fontMonospace>
+                <span className="text-primary fw-semibold fs-13">
+                  {details?.grn_value_base ? Number(details.grn_value_base).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '—'}
+                </span>
+              </DetailsField>
+              <DetailsField label="Payable Status" value={details?.payable_status} />
+              <DetailsField label="Payable Total" value={details?.payable_total} fontMonospace />
+              <DetailsField label="Received By" value={details?.received_by_name} />
+              <DetailsField label="Remarks" xl={12} lg={12} sm={12} value={details?.remarks} />
+              {details?.is_reversed && (
+                <Col xl={12} className="border-top pt-2 mt-2">
+                  <span className="text-danger fs-12 mb-1 d-block fw-semibold">Reversal Information</span>
+                  <div className="fs-13">
+                    Reversed on: <span className="font-monospace text-dark fw-semibold">{details.reversal_of_grn_no || '—'}</span>
+                  </div>
+                </Col>
+              )}
+            </DetailsCard>
 
             <GrnLineItemsSection
               grnId={grnId}

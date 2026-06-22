@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form } from 'react-bootstrap'
+import { Col, Row, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -12,6 +12,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { uomApi } from '../utils/uomApi'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 
 const UomDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -178,76 +179,46 @@ const UomDetailsPage = () => {
         deleteItemName={details?.name}
       />
 
-      <Row className="g-3">
-        <Col xl={12}>
-          <Card className="h-100">
-            <CardHeader className="py-2 border-bottom">
-              <h6 className="mb-0">UOM Specifications</h6>
-            </CardHeader>
-            <CardBody className="p-3">
-              {!isEditing ? (
-                /* High-Density Overview/Metadata Grid */
-                <Row className="gy-3 gx-3">
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">UOM Name</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.name || '—'}</span>
-                  </Col>
+      <DetailsCard
+        title="UOM Specifications"
+        isEditing={isEditing}
+        editContent={
+          <Form onSubmit={handleSubmitEdit}>
+            <Row className="g-3">
+              <Col xl={4} lg={6} sm={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">
+                    UOM Name <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Symbol</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.symbol || '—'}</span>
-                  </Col>
+              <Col xl={4} lg={6} sm={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">
+                    Symbol <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control type="text" value={formData.symbol} onChange={(e) => handleFormChange('symbol', e.target.value)} required />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Company</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.company_name || '—'}</span>
-                  </Col>
-
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Conversions (As From) Count</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.conversions_as_from_count ?? 0}</span>
-                  </Col>
-
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Conversions (As To) Count</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.conversions_as_to_count ?? 0}</span>
-                  </Col>
-                </Row>
-              ) : (
-                /* Editable Form Grid */
-                <Form onSubmit={handleSubmitEdit}>
-                  <Row className="g-3">
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          UOM Name <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Symbol <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control type="text" value={formData.symbol} onChange={(e) => handleFormChange('symbol', e.target.value)} required />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Company</Form.Label>
-                        <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                </Form>
-              )}
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
+              <Col xl={4} lg={6} sm={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Company</Form.Label>
+                  <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
+                </Form.Group>
+              </Col>
+            </Row>
+          </Form>
+        }
+      >
+        <DetailsField label="UOM Name" value={details?.name} />
+        <DetailsField label="Symbol" value={details?.symbol} fontMonospace />
+        <DetailsField label="Company" value={details?.company_name} />
+        <DetailsField label="Conversions (As From) Count" value={details?.conversions_as_from_count ?? 0} fontMonospace />
+        <DetailsField label="Conversions (As To) Count" value={details?.conversions_as_to_count ?? 0} fontMonospace />
+      </DetailsCard>
 
 
     </PageAccessGuard>

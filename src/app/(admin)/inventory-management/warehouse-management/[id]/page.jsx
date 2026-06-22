@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Badge } from 'react-bootstrap'
+import { Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -14,6 +14,7 @@ import { warehouseApi } from '../utils/warehouseApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 
 const WarehouseDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -239,146 +240,105 @@ const WarehouseDetailsPage = () => {
         deleteItemName={details?.name}
       />
 
-      <Row className="g-3">
-        <Col xl={12}>
-          <Card className="h-100">
-            <CardHeader className="py-2 border-bottom">
-              <h6 className="mb-0">Warehouse Specifications</h6>
-            </CardHeader>
-            <CardBody className="p-3">
-              {!isEditing ? (
-                /* High-Density Overview/Metadata Grid */
-                <Row className="gy-3 gx-3">
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Warehouse Code</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.code || '—'}</span>
-                  </Col>
+      <DetailsCard
+        title="Warehouse Specifications"
+        isEditing={isEditing}
+        editContent={
+          <Form onSubmit={handleSubmitEdit}>
+            <Row className="g-3">
+              <Col xl={4} lg={6} sm={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">
+                    Warehouse Name <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => handleFormChange('name', e.target.value)}
+                    required
+                  />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Warehouse Name</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.name || '—'}</span>
-                  </Col>
+              <Col xl={4} lg={6} sm={12}>
+                <UniversalSearchableDropdown
+                  label="Warehouse Type"
+                  required
+                  options={warehouseTypeOptions}
+                  value={formData.warehouse_type}
+                  onChange={(e) => handleFormChange('warehouse_type', e.target.value)}
+                  placeholder="Select Warehouse Type"
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Type</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.warehouse_type_display || '—'}</span>
-                  </Col>
+              <Col xl={4} lg={6} sm={12}>
+                <UniversalSearchableDropdown
+                  label="Project"
+                  required
+                  options={projectOptions}
+                  value={formData.project}
+                  onChange={(e) => handleFormChange('project', e.target.value)}
+                  placeholder="Select Project"
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Project</span>
-                    <span className="text-dark fw-semibold fs-13">
-                      {details?.project_code ? `${details.project_code} - ${details.project_name || ''}` : '—'}
-                    </span>
-                  </Col>
+              <Col xl={4} lg={6} sm={12}>
+                <UniversalSearchableDropdown
+                  label="Cost Center"
+                  options={costCenterOptions}
+                  value={formData.cost_center}
+                  onChange={(e) => handleFormChange('cost_center', e.target.value)}
+                  placeholder="Select Cost Center"
+                  showIcon={false}
+                />
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Cost Center</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.cost_center_name || '—'}</span>
-                  </Col>
+              <Col xl={8} lg={6} sm={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">
+                    Address <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    value={formData.address}
+                    onChange={(e) => handleFormChange('address', e.target.value)}
+                    required
+                  />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Address</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.address || '—'}</span>
-                  </Col>
-
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Bin Count</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.bin_count ?? 0}</span>
-                  </Col>
-
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Status</span>
-                    <div>
-                      <Badge bg={details?.is_active ? 'success' : 'secondary'} className="fw-semibold">
-                        {details?.is_active ? 'Active' : 'Inactive'}
-                      </Badge>
-                    </div>
-                  </Col>
-                </Row>
-              ) : (
-                /* Editable Form Grid */
-                <Form onSubmit={handleSubmitEdit}>
-                  <Row className="g-3">
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Warehouse Name <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={formData.name}
-                          onChange={(e) => handleFormChange('name', e.target.value)}
-                          required
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={4} lg={6} sm={12}>
-                      <UniversalSearchableDropdown
-                        label="Warehouse Type"
-                        required
-                        options={warehouseTypeOptions}
-                        value={formData.warehouse_type}
-                        onChange={(e) => handleFormChange('warehouse_type', e.target.value)}
-                        placeholder="Select Warehouse Type"
-                        showIcon={false}
-                      />
-                    </Col>
-
-                    <Col xl={4} lg={6} sm={12}>
-                      <UniversalSearchableDropdown
-                        label="Project"
-                        required
-                        options={projectOptions}
-                        value={formData.project}
-                        onChange={(e) => handleFormChange('project', e.target.value)}
-                        placeholder="Select Project"
-                        showIcon={false}
-                      />
-                    </Col>
-
-                    <Col xl={4} lg={6} sm={12}>
-                      <UniversalSearchableDropdown
-                        label="Cost Center"
-                        options={costCenterOptions}
-                        value={formData.cost_center}
-                        onChange={(e) => handleFormChange('cost_center', e.target.value)}
-                        placeholder="Select Cost Center"
-                        showIcon={false}
-                      />
-                    </Col>
-
-                    <Col xl={8} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Address <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={2}
-                          value={formData.address}
-                          onChange={(e) => handleFormChange('address', e.target.value)}
-                          required
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={12}>
-                      <Form.Check
-                        type="checkbox"
-                        id="warehouse-active-checkbox-edit"
-                        label="Is Active"
-                        checked={formData.is_active}
-                        onChange={(e) => handleFormChange('is_active', e.target.checked)}
-                      />
-                    </Col>
-                  </Row>
-                </Form>
-              )}
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
+              <Col xl={12}>
+                <Form.Check
+                  type="checkbox"
+                  id="warehouse-active-checkbox-edit"
+                  label="Is Active"
+                  checked={formData.is_active}
+                  onChange={(e) => handleFormChange('is_active', e.target.checked)}
+                />
+              </Col>
+            </Row>
+          </Form>
+        }
+      >
+        <DetailsField label="Warehouse Code" value={details?.code} fontMonospace />
+        <DetailsField label="Warehouse Name" value={details?.name} />
+        <DetailsField label="Type" value={details?.warehouse_type_display} />
+        <DetailsField
+          label="Project"
+          value={details?.project_code ? `${details.project_code} - ${details.project_name || ''}` : '—'}
+        />
+        <DetailsField label="Cost Center" value={details?.cost_center_name} />
+        <DetailsField label="Address" value={details?.address} />
+        <DetailsField label="Bin Count" value={details?.bin_count ?? 0} fontMonospace />
+        <DetailsField label="Status" xl={3} lg={4} sm={6}>
+          <Badge bg={details?.is_active ? 'success' : 'secondary'} className="fw-semibold">
+            {details?.is_active ? 'Active' : 'Inactive'}
+          </Badge>
+        </DetailsField>
+      </DetailsCard>
 
 
     </PageAccessGuard>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Badge } from 'react-bootstrap'
+import { Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -12,6 +12,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { binLocationApi } from '../utils/binLocationApi'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 
 const BinLocationDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -178,93 +179,64 @@ const BinLocationDetailsPage = () => {
         deleteItemName={details?.name}
       />
 
-      <Row className="g-3">
-        <Col xl={12}>
-          <Card className="h-100">
-            <CardHeader className="py-2 border-bottom">
-              <h6 className="mb-0">Bin Location Specifications</h6>
-            </CardHeader>
-            <CardBody className="p-3">
-              {!isEditing ? (
-                /* High-Density Overview/Metadata Grid */
-                <Row className="gy-3 gx-3">
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Bin Location Code</span>
-                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.code || '—'}</span>
-                  </Col>
+      <DetailsCard
+        title="Bin Location Specifications"
+        isEditing={isEditing}
+        editContent={
+          <Form onSubmit={handleSubmitEdit}>
+            <Row className="g-3">
+              <Col xl={6} lg={6} sm={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">
+                    Bin Location Name <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => handleFormChange('name', e.target.value)}
+                    required
+                  />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Bin Location Name</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.name || '—'}</span>
-                  </Col>
+              <Col xl={6} lg={6} sm={12}>
+                <Form.Group>
+                  <Form.Label className="text-muted fs-12 mb-1">Warehouse</Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={details?.warehouse_name ? `${details.warehouse_code || ''} - ${details.warehouse_name}` : ''}
+                    disabled
+                    className="bg-light"
+                  />
+                </Form.Group>
+              </Col>
 
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Warehouse</span>
-                    <span className="text-dark fw-semibold fs-13">
-                      {details?.warehouse_code ? `${details.warehouse_code} - ${details.warehouse_name || ''}` : '—'}
-                    </span>
-                  </Col>
-
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Warehouse Type</span>
-                    <span className="text-dark fw-semibold fs-13">{details?.warehouse_type_display || '—'}</span>
-                  </Col>
-
-                  <Col xl={3} lg={4} sm={6}>
-                    <span className="text-muted fs-12 mb-1 d-block">Status</span>
-                    <div>
-                      <Badge bg={details?.is_active ? 'success' : 'secondary'} className="fw-semibold">
-                        {details?.is_active ? 'Active' : 'Inactive'}
-                      </Badge>
-                    </div>
-                  </Col>
-                </Row>
-              ) : (
-                /* Editable Form Grid */
-                <Form onSubmit={handleSubmitEdit}>
-                  <Row className="g-3">
-                    <Col xl={6} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Bin Location Name <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={formData.name}
-                          onChange={(e) => handleFormChange('name', e.target.value)}
-                          required
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={6} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Warehouse</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={details?.warehouse_name ? `${details.warehouse_code || ''} - ${details.warehouse_name}` : ''}
-                          disabled
-                          className="bg-light"
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={12}>
-                      <Form.Check
-                        type="checkbox"
-                        id="bin-active-checkbox-edit"
-                        label="Is Active"
-                        checked={formData.is_active}
-                        onChange={(e) => handleFormChange('is_active', e.target.checked)}
-                      />
-                    </Col>
-                  </Row>
-                </Form>
-              )}
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
+              <Col xl={12}>
+                <Form.Check
+                  type="checkbox"
+                  id="bin-active-checkbox-edit"
+                  label="Is Active"
+                  checked={formData.is_active}
+                  onChange={(e) => handleFormChange('is_active', e.target.checked)}
+                />
+              </Col>
+            </Row>
+          </Form>
+        }
+      >
+        <DetailsField label="Bin Location Code" value={details?.code} fontMonospace />
+        <DetailsField label="Bin Location Name" value={details?.name} />
+        <DetailsField
+          label="Warehouse"
+          value={details?.warehouse_code ? `${details.warehouse_code} - ${details.warehouse_name || ''}` : '—'}
+        />
+        <DetailsField label="Warehouse Type" value={details?.warehouse_type_display} />
+        <DetailsField label="Status" xl={3} lg={4} sm={6}>
+          <Badge bg={details?.is_active ? 'success' : 'secondary'} className="fw-semibold">
+            {details?.is_active ? 'Active' : 'Inactive'}
+          </Badge>
+        </DetailsField>
+      </DetailsCard>
 
 
     </PageAccessGuard>
