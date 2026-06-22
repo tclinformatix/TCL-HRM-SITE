@@ -76,6 +76,7 @@ const ItemsPage = () => {
 
   const [searchText, setSearchText] = useState(searchTextFromUrl)
   const [selectedIds, setSelectedIds] = useState([])
+  const [isSelectionMode, setIsSelectionMode] = useState(false)
 
   // Modal triggers
   const [selectedItem, setSelectedItem] = useState(null)
@@ -226,6 +227,7 @@ const ItemsPage = () => {
       setItems([])
       setPagination(EMPTY_PAGINATION)
       setSelectedIds([])
+      setIsSelectionMode(false)
       setSearchText('')
       await loadOptions(id)
       patchUrl({ company: id }, [
@@ -252,6 +254,8 @@ const ItemsPage = () => {
 
   const handleResetFilter = useCallback(async () => {
     setSearchText('')
+    setSelectedIds([])
+    setIsSelectionMode(false)
     patchUrl({}, ['category_id', 'sub_category_id', 'is_active', 'is_stock_item', 'is_service', 'is_producible', 'is_tool', 'search', 'page'])
   }, [patchUrl])
 
@@ -401,16 +405,20 @@ const ItemsPage = () => {
 
   // Bulk Operations Actions in Filter section
   const bulkActionsSection = useMemo(() => {
-    if (selectedIds.length === 0) return null
+    if (!isSelectionMode) return null
+    const hasSelection = selectedIds.length > 0
     return (
       <div className="d-flex align-items-center gap-2">
-        <span className="text-muted fs-12 fw-semibold">{selectedIds.length} selected</span>
+        <span className="text-muted fs-12 fw-semibold">
+          {hasSelection ? `${selectedIds.length} selected` : 'Select items below'}
+        </span>
         {can.update && (
           <>
             <Button
               variant="soft-success"
               size="sm"
               onClick={bulkActivateConfirmModal.show}
+              disabled={!hasSelection}
               className="d-inline-flex align-items-center gap-1"
               style={{ height: 32 }}>
               <IconifyIcon icon="solar:check-read-broken" className="fs-16" /> Activate
@@ -418,6 +426,7 @@ const ItemsPage = () => {
             <Button
               variant="soft-danger"
               size="sm"
+              disabled={!hasSelection}
               onClick={bulkDeactivateConfirmModal.show}
               className="d-inline-flex align-items-center gap-1"
               style={{ height: 32 }}>
@@ -427,7 +436,14 @@ const ItemsPage = () => {
         )}
       </div>
     )
-  }, [selectedIds, can.update])
+  }, [selectedIds, can.update, isSelectionMode])
+
+  const filteredColumns = useMemo(() => {
+    if (!isSelectionMode) {
+      return columns.filter((col) => col.key !== 'checkbox')
+    }
+    return columns
+  }, [columns, isSelectionMode])
 
   if (permissionsLoading || initLoading) {
     return <LoadingComponent subName="Inventory Management" title="Items" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
@@ -460,11 +476,16 @@ const ItemsPage = () => {
             canAuditViewModel={can.auditViewModel}
             onOpenHistory={modelHistoryModal.show}
             bulkActionsSection={bulkActionsSection}
+            isSelectionMode={isSelectionMode}
+            onToggleSelectionMode={() => {
+              setIsSelectionMode(!isSelectionMode)
+              setSelectedIds([])
+            }}
           />
 
           <ItemTableSection
             data={items}
-            columns={columns}
+            columns={filteredColumns}
             actions={actions}
             pagination={pagination}
             tableLoading={tableLoading}

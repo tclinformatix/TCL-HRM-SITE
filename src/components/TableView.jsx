@@ -85,6 +85,9 @@ const TableView = ({
   const hasActions = actions.length > 0
   const colSpan = columns.length + (hasActions ? 1 : 0) + (showSerial ? 1 : 0)
 
+  const checkboxCol = columns.find((col) => col.key === 'checkbox')
+  const otherColumns = columns.filter((col) => col.key !== 'checkbox')
+
   const thStyle = {
     whiteSpace: 'nowrap',
     fontWeight: 600,
@@ -133,6 +136,19 @@ const TableView = ({
           className={customClass}
           style={{ verticalAlign: 'middle', cursor: onRowClick ? 'pointer' : 'default' }}
           onClick={(e) => onRowClick?.(record, e)}>
+          {checkboxCol && (
+            <td
+              key={checkboxCol.id ?? checkboxCol.key}
+              style={{
+                width: checkboxCol.width,
+                textAlign: checkboxCol.align ?? 'start',
+                whiteSpace: 'nowrap',
+                verticalAlign: 'middle',
+              }}>
+              {typeof checkboxCol.render === 'function' ? checkboxCol.render(record[checkboxCol.key], record) : <span className="text-dark">{record[checkboxCol.key] ?? '—'}</span>}
+            </td>
+          )}
+
           {showSerial && (
             <td className="text-muted" style={{ width: 40 }}>
               {underlineColumn === 'serial' || underlineColumn === '#' ? (
@@ -143,7 +159,7 @@ const TableView = ({
             </td>
           )}
 
-          {columns.map((col) => {
+          {otherColumns.map((col) => {
             const value = col.key != null ? record[col.key] : undefined
             let cellContent = typeof col.render === 'function' ? col.render(value, record) : <span className="text-dark">{value ?? '—'}</span>
             if (col.underlineOnHover || (underlineColumn && col.key === underlineColumn)) {
@@ -193,10 +209,21 @@ const TableView = ({
           .join(' ')}>
         <thead className="bg-light-subtle">
           <tr>
-            {showSerial && <th style={{ ...thStyle, width: 40 }}>#</th>}
-            {columns.map((col, ind) => (
+            {checkboxCol && (
               <th
-                key={ind}
+                key={checkboxCol.id ?? checkboxCol.key}
+                style={{
+                  ...thStyle,
+                  width: checkboxCol.width,
+                  textAlign: checkboxCol.align ?? 'start',
+                }}>
+                {checkboxCol.label}
+              </th>
+            )}
+            {showSerial && <th style={{ ...thStyle, width: 40 }}>#</th>}
+            {otherColumns.map((col, ind) => (
+              <th
+                key={col.id ?? col.key ?? ind}
                 style={{
                   ...thStyle,
                   width: col.width,

@@ -313,6 +313,11 @@ const ItemSubCategoryDetailsPage = () => {
                   </Col>
 
                   <Col xl={3} lg={4} sm={6}>
+                    <span className="text-muted fs-12 mb-1 d-block">Code</span>
+                    <span className="text-dark fw-semibold fs-13 font-monospace">{details?.code || '—'}</span>
+                  </Col>
+
+                  <Col xl={3} lg={4} sm={6}>
                     <span className="text-muted fs-12 mb-1 d-block">Category Code</span>
                     <span className="text-dark fw-semibold fs-13 font-monospace">{details?.category_code || '—'}</span>
                   </Col>
@@ -342,6 +347,13 @@ const ItemSubCategoryDetailsPage = () => {
                           Subcategory Name <span className="text-danger">*</span>
                         </Form.Label>
                         <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
+                      </Form.Group>
+                    </Col>
+
+                    <Col xl={4} lg={6} sm={12}>
+                      <Form.Group>
+                        <Form.Label className="text-muted fs-12 mb-1">Subcategory Code</Form.Label>
+                        <Form.Control type="text" value={details?.code || ''} disabled className="bg-light font-monospace" />
                       </Form.Group>
                     </Col>
 

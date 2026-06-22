@@ -22,6 +22,8 @@ const ItemFilters = ({
   canAuditViewModel = false,
   onOpenHistory = () => {},
   bulkActionsSection = null,
+  isSelectionMode = false,
+  onToggleSelectionMode = () => {},
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length
@@ -162,6 +164,17 @@ const ItemFilters = ({
           {bulkActionsSection}
         </Col>
         <Col xs={12} md={6} className="d-flex justify-content-end gap-2 pb-1">
+          {company && (
+            <Button
+              variant={isSelectionMode ? 'soft-danger' : 'soft-primary'}
+              size="sm"
+              onClick={onToggleSelectionMode}
+              style={{ height: 38 }}
+              className="d-inline-flex align-items-center gap-1">
+              <IconifyIcon icon={isSelectionMode ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'} className="fs-16" />
+              {isSelectionMode ? 'Cancel Selection' : 'Select Items'}
+            </Button>
+          )}
           {canCreate && (
             <Button
               variant="primary"

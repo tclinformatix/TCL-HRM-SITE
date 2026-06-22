@@ -34,7 +34,7 @@ const ItemSubCategoryTableSection = ({
             )}
           </small>
 
-          <TableSearch value={searchText} onChange={onSearchChange} placeholder="Search by name..." disabled={!company} width={320} />
+          <TableSearch value={searchText} onChange={onSearchChange} placeholder="Search by name, code..." disabled={!company} width={320} />
         </div>
       </CardHeader>
 
