@@ -8,17 +8,15 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
 import { warehouseApi } from '../utils/warehouseApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import DetailsPageActions from '@/components/DetailsPageActions'
 
 const WarehouseDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -27,8 +25,7 @@ const WarehouseDetailsPage = () => {
   const searchParams = useSearchParams()
   const warehouseId = params?.id
 
-  const recordHistory = useModal()
-  const deleteModal = useModal()
+
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     'warehouse-management': ['view', 'update', 'delete', 'audit-view'],
@@ -48,8 +45,7 @@ const WarehouseDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
+
 
   // Options arrays for edit dropdowns
   const [warehouseTypes, setWarehouseTypes] = useState({})
@@ -170,21 +166,11 @@ const WarehouseDetailsPage = () => {
     }
   }
 
-  const handleDeleteConfirm = useCallback(async () => {
-    setDeleting(true)
-    setDeleteError('')
-    try {
-      await warehouseApi.delete(warehouseId)
-      deleteModal.hide()
-      showToast('Warehouse deleted successfully.', 'success')
-      const defaultCompany = details?.company || searchParams.get('company') || ''
-      router.push(`/inventory-management/warehouse-management?company=${defaultCompany}`)
-    } catch (err) {
-      setDeleteError(err.message || 'Failed to delete record.')
-    } finally {
-      setDeleting(false)
-    }
-  }, [warehouseId, deleteModal, router, details?.company, searchParams])
+  const handleDeleteSuccess = useCallback(() => {
+    showToast('Warehouse deleted successfully.', 'success')
+    const defaultCompany = details?.company || searchParams.get('company') || ''
+    router.push(`/inventory-management/warehouse-management?company=${defaultCompany}`)
+  }, [details?.company, router, searchParams])
 
   const warehouseTypeOptions = useMemo(() => {
     return Object.entries(warehouseTypes || {}).map(([key, value]) => ({
@@ -257,26 +243,17 @@ const WarehouseDetailsPage = () => {
                       Edit Warehouse
                     </AppButton>
                   )}
-                  {can.delete && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap gap-1"
-                      onClick={deleteModal.show}>
-                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                      Delete Warehouse
-                    </AppButton>
-                  )}
-                  {can.auditView && (
-                    <AppButton
-                      variant="soft-secondary"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={recordHistory.show}>
-                      <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                      History
-                    </AppButton>
-                  )}
+                  <DetailsPageActions
+                    canDelete={can.delete}
+                    canHistory={can.auditView}
+                    onDelete={() => warehouseApi.delete(warehouseId)}
+                    onDeleteSuccess={handleDeleteSuccess}
+                    historyFetchData={() => warehouseApi.getHistory(warehouseId)}
+                    historyModelName={`Warehouse: ${details?.name || ''}`}
+                    deleteTitle="Delete Warehouse"
+                    deleteMessage="Are you sure you want to permanently delete this warehouse?"
+                    deleteItemName={details?.name}
+                  />
                 </>
               ) : (
                 <>
@@ -449,23 +426,7 @@ const WarehouseDetailsPage = () => {
         </Col>
       </Row>
 
-      <RecordHistoryModal
-        show={recordHistory.open}
-        onHide={recordHistory.hide}
-        fetchData={() => warehouseApi.getHistory(warehouseId)}
-        modelName={`Warehouse: ${details?.name || ''}`}
-      />
 
-      <DeleteConfirmModal
-        show={deleteModal.open}
-        onHide={deleteModal.hide}
-        onConfirm={handleDeleteConfirm}
-        title="Delete Warehouse"
-        message="Are you sure you want to permanently delete this warehouse?"
-        itemName={details?.name}
-        submitting={deleting}
-        error={deleteError}
-      />
     </PageAccessGuard>
   )
 }

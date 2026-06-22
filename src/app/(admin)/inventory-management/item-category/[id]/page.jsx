@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Spinner, Badge } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Form, Spinner } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import ItemSubCategoryTableSection from '../../item-sub-category/components/ItemSubCategoryTableSection'
@@ -10,15 +10,13 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
 import { itemCategoryApi } from '../utils/itemCategoryApi'
 import { showToast } from '@/utils/toast'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import DetailsPageActions from '@/components/DetailsPageActions'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { useItemSubCategoryTableConfig } from '../../item-sub-category/hooks/useItemSubCategoryTableConfig'
@@ -31,8 +29,7 @@ const ItemCategoryDetailsPage = () => {
   const searchParams = useSearchParams()
   const categoryId = params?.id
 
-  const recordHistory = useModal()
-  const deleteModal = useModal()
+
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     'item-category': ['view', 'update', 'delete', 'audit-view'],
@@ -51,8 +48,6 @@ const ItemCategoryDetailsPage = () => {
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   // Related data states
@@ -278,21 +273,11 @@ const ItemCategoryDetailsPage = () => {
     router.push(`/inventory-management/item-sub-category?company=${defaultCompany}&category_id=${categoryId}&create=true`)
   }
 
-  const handleDeleteConfirm = useCallback(async () => {
-    setDeleting(true)
-    setDeleteError('')
-    try {
-      await itemCategoryApi.delete(categoryId)
-      deleteModal.hide()
-      showToast('Item Category deleted successfully.', 'success')
-      const defaultCompany = details?.company || searchParams.get('company') || ''
-      router.push(`/inventory-management/item-category?company=${defaultCompany}`)
-    } catch (err) {
-      setDeleteError(err.message || 'Failed to delete record.')
-    } finally {
-      setDeleting(false)
-    }
-  }, [categoryId, deleteModal, router, details?.company, searchParams])
+  const handleDeleteSuccess = useCallback(() => {
+    showToast('Item Category deleted successfully.', 'success')
+    const defaultCompany = details?.company || searchParams.get('company') || ''
+    router.push(`/inventory-management/item-category?company=${defaultCompany}`)
+  }, [details?.company, router, searchParams])
 
   // Redirect to Create Item
   const handleCreateItemRedirect = () => {
@@ -381,26 +366,18 @@ const ItemCategoryDetailsPage = () => {
                       Edit Category
                     </AppButton>
                   )}
-                  {can.delete && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap gap-1"
-                      onClick={deleteModal.show}>
-                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                      Delete
-                    </AppButton>
-                  )}
-                  {can.auditView && (
-                    <AppButton
-                      variant="soft-secondary"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={recordHistory.show}>
-                      <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                       History
-                    </AppButton>
-                  )}
+                  <DetailsPageActions
+                    canDelete={can.delete}
+                    canHistory={can.auditView}
+                    onDelete={() => itemCategoryApi.delete(categoryId)}
+                    onDeleteSuccess={handleDeleteSuccess}
+                    historyFetchData={() => itemCategoryApi.getHistory(categoryId)}
+                    historyModelName={`Item Category: ${details?.name || ''}`}
+                    deleteTitle="Delete Item Category"
+                    deleteMessage="Are you sure you want to permanently delete this item category?"
+                    deleteItemName={details?.name}
+                    deleteLabel="Delete"
+                  />
                 </>
               ) : (
                 <>
@@ -685,23 +662,7 @@ const ItemCategoryDetailsPage = () => {
         </Row>
       )}
 
-      <RecordHistoryModal
-        show={recordHistory.open}
-        onHide={recordHistory.hide}
-        fetchData={() => itemCategoryApi.getHistory(categoryId)}
-        modelName={`Item Category: ${details?.name || ''}`}
-      />
 
-      <DeleteConfirmModal
-        show={deleteModal.open}
-        onHide={deleteModal.hide}
-        onConfirm={handleDeleteConfirm}
-        title="Delete Item Category"
-        message="Are you sure you want to permanently delete this item category?"
-        itemName={details?.name}
-        submitting={deleting}
-        error={deleteError}
-      />
     </PageAccessGuard>
   )
 }

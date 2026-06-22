@@ -6,12 +6,11 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import DetailsPageActions from '@/components/DetailsPageActions'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import TableView from '@/components/TableView'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
@@ -29,10 +28,8 @@ const ItemDetailsPage = () => {
   const searchParams = useSearchParams()
   const itemId = params?.id
 
-  const recordHistory = useModal()
   const supplierModal = useModal()
   const deleteSupplierConfirm = useModal()
-  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     item: ['view', 'create', 'update', 'delete', 'audit-view'],
@@ -55,8 +52,6 @@ const ItemDetailsPage = () => {
   const [suppliersLoading, setSuppliersLoading] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
   const [apiError, setApiError] = useState(null)
 
   // Options states
@@ -386,21 +381,11 @@ const ItemDetailsPage = () => {
     }
   }
 
-  const handleDeleteConfirm = useCallback(async () => {
-    setDeleting(true)
-    setDeleteError('')
-    try {
-      await itemApi.delete(itemId)
-      deleteModal.hide()
-      showToast('Item deleted successfully.', 'success')
-      const defaultCompany = details?.company || searchParams.get('company') || ''
-      router.push(`/inventory-management/item?company=${defaultCompany}`)
-    } catch (err) {
-      setDeleteError(err.message || 'Failed to delete record.')
-    } finally {
-      setDeleting(false)
-    }
-  }, [itemId, deleteModal, router, details?.company, searchParams])
+  const handleDeleteSuccess = useCallback(() => {
+    showToast('Item deleted successfully.', 'success')
+    const defaultCompany = details?.company || searchParams.get('company') || ''
+    router.push(`/inventory-management/item?company=${defaultCompany}`)
+  }, [details?.company, router, searchParams])
 
   // Option lists constructed using useOpt
   const categoryOptions = useOpt(categoryOptionsList, 'id', 'name')
@@ -544,26 +529,19 @@ const ItemDetailsPage = () => {
                       Edit Item
                     </AppButton>
                   )}
-                  {can.delete && details?.is_active && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap gap-1"
-                      onClick={deleteModal.show}>
-                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                      Delete Item
-                    </AppButton>
-                  )}
-                  {can.auditView && (
-                    <AppButton
-                      variant="soft-secondary"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap gap-1"
-                      onClick={recordHistory.show}>
-                      <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                      History
-                    </AppButton>
-                  )}
+                  <DetailsPageActions
+                    canDelete={can.delete}
+                    showDelete={details?.is_active}
+                    canHistory={can.auditView}
+                    onDelete={() => itemApi.delete(itemId)}
+                    onDeleteSuccess={handleDeleteSuccess}
+                    historyFetchData={() => itemApi.getHistory(itemId)}
+                    historyModelName={`Item: ${details?.name || ''}`}
+                    deleteTitle="Delete Item"
+                    deleteMessage="Are you sure you want to permanently delete this item?"
+                    deleteItemName={details?.name}
+                    deleteLabel="Delete Item"
+                  />
                 </>
               ) : (
                 <>
@@ -1207,13 +1185,7 @@ const ItemDetailsPage = () => {
         </Row>
       )}
 
-      {/* Item Audit Trail history modal */}
-      <RecordHistoryModal
-        show={recordHistory.open}
-        onHide={recordHistory.hide}
-        fetchData={() => itemApi.getHistory(itemId)}
-        modelName={`Item: ${details?.name || ''}`}
-      />
+
 
       {/* Add / Edit Supplier linkage modal */}
       <SupplierLinkModal
@@ -1244,16 +1216,7 @@ const ItemDetailsPage = () => {
         submitting={submitting}
       />
 
-      <DeleteConfirmModal
-        show={deleteModal.open}
-        onHide={deleteModal.hide}
-        onConfirm={handleDeleteConfirm}
-        title="Delete Item"
-        message="Are you sure you want to permanently delete this item?"
-        itemName={details?.name}
-        submitting={deleting}
-        error={deleteError}
-      />
+
     </PageAccessGuard>
   )
 }

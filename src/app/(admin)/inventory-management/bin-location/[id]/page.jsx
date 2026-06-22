@@ -8,15 +8,13 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
 import { binLocationApi } from '../utils/binLocationApi'
 import { showToast } from '@/utils/toast'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import DetailsPageActions from '@/components/DetailsPageActions'
 
 const BinLocationDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -25,8 +23,7 @@ const BinLocationDetailsPage = () => {
   const searchParams = useSearchParams()
   const binId = params?.id
 
-  const recordHistory = useModal()
-  const deleteModal = useModal()
+
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     'bin-location': ['view', 'update', 'delete', 'audit-view'],
@@ -46,8 +43,7 @@ const BinLocationDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
+
 
   // Edit form states
   const [formData, setFormData] = useState({
@@ -126,21 +122,11 @@ const BinLocationDetailsPage = () => {
     }
   }
 
-  const handleDeleteConfirm = useCallback(async () => {
-    setDeleting(true)
-    setDeleteError('')
-    try {
-      await binLocationApi.delete(binId)
-      deleteModal.hide()
-      showToast('Bin Location deleted successfully.', 'success')
-      const defaultCompany = details?.company || searchParams.get('company') || ''
-      router.push(`/inventory-management/bin-location?company=${defaultCompany}`)
-    } catch (err) {
-      setDeleteError(err.message || 'Failed to delete record.')
-    } finally {
-      setDeleting(false)
-    }
-  }, [binId, deleteModal, router, details?.company, searchParams])
+  const handleDeleteSuccess = useCallback(() => {
+    showToast('Bin Location deleted successfully.', 'success')
+    const defaultCompany = details?.company || searchParams.get('company') || ''
+    router.push(`/inventory-management/bin-location?company=${defaultCompany}`)
+  }, [details?.company, router, searchParams])
 
     if (apiError) {
     if (apiError.status === 404) {
@@ -197,26 +183,17 @@ const BinLocationDetailsPage = () => {
                       Edit Bin Location
                     </AppButton>
                   )}
-                  {can.delete && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap gap-1"
-                      onClick={deleteModal.show}>
-                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                      Delete Bin Location
-                    </AppButton>
-                  )}
-                  {can.auditView && (
-                    <AppButton
-                      variant="soft-secondary"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={recordHistory.show}>
-                      <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                      History
-                    </AppButton>
-                  )}
+                  <DetailsPageActions
+                    canDelete={can.delete}
+                    canHistory={can.auditView}
+                    onDelete={() => binLocationApi.delete(binId)}
+                    onDeleteSuccess={handleDeleteSuccess}
+                    historyFetchData={() => binLocationApi.getHistory(binId)}
+                    historyModelName={`Bin Location: ${details?.name || ''}`}
+                    deleteTitle="Delete Bin Location"
+                    deleteMessage="Are you sure you want to permanently delete this bin location?"
+                    deleteItemName={details?.name}
+                  />
                 </>
               ) : (
                 <>
@@ -336,23 +313,7 @@ const BinLocationDetailsPage = () => {
         </Col>
       </Row>
 
-      <RecordHistoryModal
-        show={recordHistory.open}
-        onHide={recordHistory.hide}
-        fetchData={() => binLocationApi.getHistory(binId)}
-        modelName={`Bin Location: ${details?.name || ''}`}
-      />
 
-      <DeleteConfirmModal
-        show={deleteModal.open}
-        onHide={deleteModal.hide}
-        onConfirm={handleDeleteConfirm}
-        title="Delete Bin Location"
-        message="Are you sure you want to permanently delete this bin location?"
-        itemName={details?.name}
-        submitting={deleting}
-        error={deleteError}
-      />
     </PageAccessGuard>
   )
 }
