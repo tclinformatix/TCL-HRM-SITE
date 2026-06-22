@@ -1,14 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Spinner, Badge, Modal } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Form, Spinner, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -20,7 +19,7 @@ import { useModal } from '@/hooks/useModalView'
 import { grnApi } from '../utils/grnApi'
 import { showToast } from '@/utils/toast'
 import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import DetailsPageActions from '@/components/DetailsPageActions'
 
 const GrnDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -29,9 +28,7 @@ const GrnDetailsPage = () => {
   const searchParams = useSearchParams()
   const grnId = params?.id
 
-  const recordHistory = useModal()
   const reverseModal = useModal()
-  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     'manage-meterials-received': ['view', 'update', 'delete', 'audit-view', 'submit', 'reverse'],
@@ -53,8 +50,7 @@ const GrnDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
+
 
   // Options arrays for edit dropdowns
   const [warehouses, setWarehouses] = useState([])
@@ -132,21 +128,11 @@ const GrnDetailsPage = () => {
     router.push(`/inventory-management/manage-meterials-received?company=${defaultCompany}`)
   }
 
-  const handleDeleteConfirm = useCallback(async () => {
-    setDeleting(true)
-    setDeleteError('')
-    try {
-      await grnApi.delete(grnId)
-      deleteModal.hide()
-      showToast('Materials Received (GRN) deleted successfully.', 'success')
-      const defaultCompany = searchParams.get('company') || ''
-      router.push(`/inventory-management/manage-meterials-received?company=${defaultCompany}`)
-    } catch (err) {
-      setDeleteError(err.message || 'Failed to delete record.')
-    } finally {
-      setDeleting(false)
-    }
-  }, [grnId, deleteModal, router, searchParams])
+  const handleDeleteSuccess = useCallback(() => {
+    showToast('Materials Received (GRN) deleted successfully.', 'success')
+    const defaultCompany = searchParams.get('company') || ''
+    router.push(`/inventory-management/manage-meterials-received?company=${defaultCompany}`)
+  }, [router, searchParams])
 
   const handleFormChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
@@ -337,26 +323,18 @@ const GrnDetailsPage = () => {
                       <span>Reverse GRN</span>
                     </AppButton>
                   )}
-                  {can.delete && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap gap-1"
-                      onClick={deleteModal.show}>
-                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                      Delete
-                    </AppButton>
-                  )}
-                  {can.auditView && (
-                    <AppButton
-                      variant="soft-secondary"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={recordHistory.show}>
-                      <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                      History
-                    </AppButton>
-                  )}
+                  <DetailsPageActions
+                    canDelete={can.delete}
+                    canHistory={can.auditView}
+                    onDelete={() => grnApi.delete(grnId)}
+                    onDeleteSuccess={handleDeleteSuccess}
+                    historyFetchData={() => grnApi.getHistory(grnId)}
+                    historyModelName={`Materials Received: ${details?.grn_no || ''}`}
+                    deleteTitle="Delete Materials Received (GRN)"
+                    deleteMessage="Are you sure you want to permanently delete this materials received (GRN) record?"
+                    deleteItemName={details?.grn_no}
+                    deleteLabel="Delete"
+                  />
                 </>
               ) : (
                 <>
@@ -626,12 +604,7 @@ const GrnDetailsPage = () => {
         )}
       </Row>
 
-      <RecordHistoryModal
-        show={recordHistory.open}
-        onHide={recordHistory.hide}
-        fetchData={() => grnApi.getHistory(grnId)}
-        modelName={`Materials Received: ${details?.grn_no || ''}`}
-      />
+
 
 
 
@@ -665,16 +638,7 @@ const GrnDetailsPage = () => {
         </Form.Control.Feedback>
       </ActionConfirmModal>
 
-      <DeleteConfirmModal
-        show={deleteModal.open}
-        onHide={deleteModal.hide}
-        onConfirm={handleDeleteConfirm}
-        title="Delete Materials Received (GRN)"
-        message="Are you sure you want to permanently delete this materials received (GRN) record?"
-        itemName={details?.grn_no}
-        submitting={deleting}
-        error={deleteError}
-      />
+
     </PageAccessGuard>
   )
 }

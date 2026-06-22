@@ -8,14 +8,12 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
 import { qcApi } from '../utils/qcApi'
+import DetailsPageActions from '@/components/DetailsPageActions'
 import { showToast } from '@/utils/toast'
 import { QcLineItemsSection } from '../components/QcLineItemsSection'
 
@@ -26,7 +24,7 @@ const QcDetailsPage = () => {
   const searchParams = useSearchParams()
   const qcId = params?.id
 
-  const recordHistory = useModal()
+
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     'qc-inspection': ['view', 'update', 'delete', 'audit-view', 'submit'],
@@ -308,16 +306,11 @@ const QcDetailsPage = () => {
                   <span>Submit</span>
                 </AppButton>
               )}
-              {can.auditView && (
-                <AppButton
-                  variant="soft-secondary"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap"
-                  onClick={recordHistory.show}>
-                  <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                  History
-                </AppButton>
-              )}
+              <DetailsPageActions
+                canHistory={can.auditView}
+                historyFetchData={() => qcApi.getHistory(qcId)}
+                historyModelName={`QC Inspection: ${details?.qc_no || ''}`}
+              />
             </div>
           </div>
         </Col>
@@ -444,12 +437,7 @@ const QcDetailsPage = () => {
         )}
       </Row>
 
-      <RecordHistoryModal
-        show={recordHistory.open}
-        onHide={recordHistory.hide}
-        fetchData={() => qcApi.getHistory(qcId)}
-        modelName={`QC Inspection: ${details?.qc_no || ''}`}
-      />
+
     </PageAccessGuard>
   )
 }
