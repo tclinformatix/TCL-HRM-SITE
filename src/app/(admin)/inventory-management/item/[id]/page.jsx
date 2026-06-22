@@ -8,6 +8,7 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -29,6 +30,7 @@ const ItemDetailsPage = () => {
   const recordHistory = useModal()
   const supplierModal = useModal()
   const deleteSupplierConfirm = useModal()
+  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     item: ['view', 'create', 'update', 'delete', 'audit-view'],
@@ -51,6 +53,8 @@ const ItemDetailsPage = () => {
   const [suppliersLoading, setSuppliersLoading] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   // Options states
   const [categoryOptionsList, setCategoryOptionsList] = useState([])
@@ -262,7 +266,7 @@ const ItemDetailsPage = () => {
 
   const handleSubmitEdit = async (e) => {
     e.preventDefault()
-    if (!formData.sku.trim() || !formData.name.trim() || !formData.sub_category || !formData.base_uom) {
+    if (!formData.name.trim() || !formData.sub_category || !formData.base_uom) {
       showToast('Please fill out all required fields.', 'warning')
       return
     }
@@ -270,7 +274,6 @@ const ItemDetailsPage = () => {
     setSubmitting(true)
     try {
       const patchData = {
-        sku: formData.sku.trim(),
         name: formData.name.trim(),
         sub_category: formData.sub_category,
         base_uom: formData.base_uom,
@@ -364,6 +367,22 @@ const ItemDetailsPage = () => {
       showToast(err.message || 'Failed to update preferred supplier.', 'danger')
     }
   }
+
+  const handleDeleteConfirm = useCallback(async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await itemApi.delete(itemId)
+      deleteModal.hide()
+      showToast('Item deleted successfully.', 'success')
+      const defaultCompany = details?.company || searchParams.get('company') || ''
+      router.push(`/inventory-management/item?company=${defaultCompany}`)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [itemId, deleteModal, router, details?.company, searchParams])
 
   // Option lists constructed using useOpt
   const categoryOptions = useOpt(categoryOptionsList, 'id', 'name')
@@ -487,6 +506,16 @@ const ItemDetailsPage = () => {
                       onClick={() => setIsEditing(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                       Edit Item
+                    </AppButton>
+                  )}
+                  {can.delete && (
+                    <AppButton
+                      variant="soft-danger"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={deleteModal.show}>
+                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                      Delete Item
                     </AppButton>
                   )}
                   {can.auditView && (
@@ -722,16 +751,7 @@ const ItemDetailsPage = () => {
                       <h6 className="text-primary border-bottom pb-1">Core Information</h6>
                     </Col>
 
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          SKU <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control type="text" value={formData.sku} onChange={(e) => handleFormChange('sku', e.target.value)} required />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={8}>
+                    <Col md={12}>
                       <Form.Group>
                         <Form.Label className="text-muted fs-12 mb-1">
                           Item Name <span className="text-danger">*</span>
@@ -1186,6 +1206,17 @@ const ItemDetailsPage = () => {
         message="Are you sure you want to remove the link to this supplier?"
         itemName={selectedSupplierLink?.supplier_name}
         submitting={submitting}
+      />
+
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={deleteModal.hide}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Item"
+        message="Are you sure you want to permanently delete this item?"
+        itemName={details?.name}
+        submitting={deleting}
+        error={deleteError}
       />
     </PageAccessGuard>
   )

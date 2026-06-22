@@ -960,6 +960,12 @@ export const MENU_ITEMS = [
         url: '/inventory-management/manage-meterials-received',
         parentKey: 'inventory-management',
       },
+      {
+        key: 'qc-inspection',
+        label: 'Quality Control Inspection',
+        url: '/inventory-management/qc-inspection',
+        parentKey: 'inventory-management',
+      },
     ],
   },
   {

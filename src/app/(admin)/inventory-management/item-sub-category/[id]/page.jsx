@@ -15,6 +15,8 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { itemSubcategoryApi } from '../utils/itemSubcategoryApi'
 import { showToast } from '@/utils/toast'
+import { useItemTableConfig } from '../../item/hooks/useItemTableConfig'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const ItemSubCategoryDetailsPage = () => {
   const params = useParams()
@@ -23,9 +25,10 @@ const ItemSubCategoryDetailsPage = () => {
   const subcategoryId = params?.id
 
   const recordHistory = useModal()
+  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'item-sub-category': ['view', 'update', 'audit-view'],
+    'item-sub-category': ['view', 'update', 'delete', 'audit-view'],
     item: ['create'],
   })
 
@@ -33,6 +36,7 @@ const ItemSubCategoryDetailsPage = () => {
     () => ({
       view: hasPermission('item-sub-category', 'view'),
       update: hasPermission('item-sub-category', 'update'),
+      delete: hasPermission('item-sub-category', 'delete'),
       auditView: hasPermission('item-sub-category', 'audit-view'),
       createItem: hasPermission('item', 'create'),
     }),
@@ -42,6 +46,8 @@ const ItemSubCategoryDetailsPage = () => {
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   // Edit form states
@@ -139,6 +145,22 @@ const ItemSubCategoryDetailsPage = () => {
     }
   }
 
+  const handleDeleteConfirm = useCallback(async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await itemSubcategoryApi.delete(subcategoryId)
+      deleteModal.hide()
+      showToast('Item Sub-Category deleted successfully.', 'success')
+      const defaultCompany = details?.company || searchParams.get('company') || ''
+      router.push(`/inventory-management/item-sub-category?company=${defaultCompany}`)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [subcategoryId, deleteModal, router, details?.company, searchParams])
+
   // Redirect to Create Item
   const handleCreateItemRedirect = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
@@ -146,101 +168,17 @@ const ItemSubCategoryDetailsPage = () => {
     router.push(`/inventory-management/item?company=${defaultCompany}&category_id=${categoryId}&sub_category_id=${subcategoryId}&create=true`)
   }
 
-  // Option lists constructed using memoized values
-  const itemColumns = useMemo(
-    () => [
-      {
-        key: 'sku',
-        label: 'SKU',
-        width: 120,
-        render: (value) => (
-          <div className="font-monospace fw-semibold text-dark fs-12" style={{ minWidth: '100px' }}>
-            {value || '—'}
-          </div>
-        ),
-      },
-      {
-        key: 'name',
-        label: 'Item Name',
-        underlineOnHover: true,
-        width: 250,
-        render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-            <div className="fw-semibold text-dark fs-13">{value || '—'}</div>
-            {record.brand && <span className="text-muted fs-11 me-2">Brand: {record.brand}</span>}
-            {record.manufacturer && <span className="text-muted fs-11">Mfg: {record.manufacturer}</span>}
-          </div>
-        ),
-      },
-      {
-        key: 'base_uom_name',
-        label: 'Base UOM',
-        width: 120,
-        render: (value, record) => (
-          <div className="text-wrap fs-12 text-dark" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
-            {value || '—'} {record.base_uom_symbol ? `(${record.base_uom_symbol})` : ''}
-          </div>
-        ),
-      },
-      {
-        key: 'flags',
-        label: 'Type Flags',
-        width: 200,
-        render: (value, record) => (
-          <div className="d-flex flex-wrap gap-1" style={{ minWidth: '150px' }}>
-            {record.is_stock_item && (
-              <Badge bg="soft-primary" className="text-primary font-monospace">
-                Stock
-              </Badge>
-            )}
-            {record.is_service && (
-              <Badge bg="soft-info" className="text-info font-monospace">
-                Service
-              </Badge>
-            )}
-            {record.is_producible && (
-              <Badge bg="soft-success" className="text-success font-monospace">
-                Producible
-              </Badge>
-            )}
-            {record.is_tool && (
-              <Badge bg="soft-warning" className="text-warning font-monospace">
-                Tool
-              </Badge>
-            )}
-            {!record.is_stock_item && !record.is_service && !record.is_producible && !record.is_tool && <span className="text-muted fs-12">—</span>}
-          </div>
-        ),
-      },
-      {
-        key: 'is_active',
-        label: 'Status',
-        width: 100,
-        align: 'center',
-        render: (value) => (
-          <Badge bg={value ? 'soft-success' : 'soft-danger'} className={value ? 'text-success' : 'text-danger'}>
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
-      },
-    ],
-    [],
-  )
+  const { columns: rawItemColumns, actions: itemActions } = useItemTableConfig({
+    can: { create: false, delete: false, auditView: false },
+    onView: (row) => {
+      const defaultCompany = details?.company || searchParams.get('company') || ''
+      router.push(`/inventory-management/item/${row.id}?company=${defaultCompany}`)
+    },
+  })
 
-  const itemActions = useMemo(
-    () => [
-      {
-        key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        onClick: (row) => {
-          const defaultCompany = details?.company || searchParams.get('company') || ''
-          router.push(`/inventory-management/item/${row.id}?company=${defaultCompany}`)
-        },
-      },
-    ],
-    [details, router, searchParams],
+  const itemColumns = useMemo(
+    () => rawItemColumns.filter((col) => col.key !== 'checkbox' && col.key !== 'category_name'),
+    [rawItemColumns],
   )
 
   const filteredItems = useMemo(() => {
@@ -306,6 +244,16 @@ const ItemSubCategoryDetailsPage = () => {
                       onClick={() => setIsEditing(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                       Edit Subcategory
+                    </AppButton>
+                  )}
+                  {can.delete && (
+                    <AppButton
+                      variant="soft-danger"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={deleteModal.show}>
+                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                      Delete Subcategory
                     </AppButton>
                   )}
                   {can.auditView && (
@@ -465,6 +413,17 @@ const ItemSubCategoryDetailsPage = () => {
         onHide={recordHistory.hide}
         fetchData={() => itemSubcategoryApi.getHistory(subcategoryId)}
         modelName={`Item Subcategory: ${details?.name || ''}`}
+      />
+
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={deleteModal.hide}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Item Sub-Category"
+        message="Are you sure you want to permanently delete this item sub-category?"
+        itemName={details?.name}
+        submitting={deleting}
+        error={deleteError}
       />
     </PageAccessGuard>
   )

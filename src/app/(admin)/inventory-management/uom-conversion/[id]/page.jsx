@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Spinner } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Form, Spinner, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -15,6 +15,7 @@ import { useModal } from '@/hooks/useModalView'
 import { uomConversionApi } from '../utils/uomConversionApi'
 import { showToast } from '@/utils/toast'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const UomConversionDetailsPage = () => {
   const params = useParams()
@@ -23,15 +24,17 @@ const UomConversionDetailsPage = () => {
   const conversionId = params?.id
 
   const recordHistory = useModal()
+  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'bin-location': ['view', 'update', 'audit-view'],
+    'bin-location': ['view', 'update', 'delete', 'audit-view'],
   })
 
   const can = useMemo(
     () => ({
       view: hasPermission('bin-location', 'view'),
       update: hasPermission('bin-location', 'update'),
+      delete: hasPermission('bin-location', 'delete'),
       auditView: hasPermission('bin-location', 'audit-view'),
     }),
     [hasPermission],
@@ -42,6 +45,8 @@ const UomConversionDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   // States for live formula validator/helper in edit mode
   const [activeField, setActiveField] = useState('formula')
@@ -72,7 +77,7 @@ const UomConversionDetailsPage = () => {
     if (isEditing && variableTypes) {
       const initialTestValues = {}
       Object.keys(variableTypes || {}).forEach((key) => {
-        initialTestValues[key] = key === 'x' ? '10' : '2'
+        initialTestValues[key] = key === 'x' ? '1' : '2'
       })
       setTestValues(initialTestValues)
     }
@@ -324,6 +329,22 @@ const UomConversionDetailsPage = () => {
     }
   }
 
+  const handleDeleteConfirm = useCallback(async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await uomConversionApi.delete(conversionId)
+      deleteModal.hide()
+      showToast('UOM Conversion deleted successfully.', 'success')
+      const defaultCompany = searchParams.get('company') || ''
+      router.push(`/inventory-management/uom-conversion?company=${defaultCompany}`)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [conversionId, deleteModal, router, searchParams])
+
   const conversionTypeOptions = useMemo(() => {
     return Object.entries(conversionTypes).map(([key, val]) => ({
       value: key,
@@ -500,6 +521,16 @@ const UomConversionDetailsPage = () => {
                       onClick={() => setIsEditing(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                       Edit Conversion
+                    </AppButton>
+                  )}
+                  {can.delete && (
+                    <AppButton
+                      variant="soft-danger"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={deleteModal.show}>
+                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                      Delete
                     </AppButton>
                   )}
                   {can.auditView && (
@@ -873,9 +904,6 @@ const UomConversionDetailsPage = () => {
                               <div className="p-3 border rounded-3 bg-white shadow-xs d-flex flex-column gap-2">
                                 <div className="d-flex align-items-center justify-content-between pb-1.5 border-bottom border-dashed">
                                   <span className="text-muted fs-10 fw-semibold uppercase-tracking text-primary">FORWARD CONVERSION</span>
-                                  <span className="text-muted font-monospace" style={{ fontSize: '10px' }}>
-                                    {formData.formula ? `y = ${formData.formula}` : 'y = (empty)'}
-                                  </span>
                                 </div>
                                 <div className="d-flex align-items-center gap-3 py-1">
                                   <div className="text-secondary fs-13 fw-medium">
@@ -894,19 +922,28 @@ const UomConversionDetailsPage = () => {
                                       {formulaTestResult}
                                     </span>
                                   ) : (
-                                    <div className="text-primary fs-15 fw-bold">
-                                      {formulaTestResult}{' '}
-                                      <span className="text-muted font-monospace fs-11 fw-normal">
-                                        {toUomSymbol || 'To UOM'}
+                                    <div className="text-primary fs-15 fw-bold d-inline-flex align-items-center gap-1">
+                                      <span>
+                                        {formulaTestResult}{' '}
+                                        <span className="text-muted font-monospace fs-11 fw-normal">
+                                          {toUomSymbol || 'To UOM'}
+                                        </span>
                                       </span>
+                                      <OverlayTrigger
+                                        placement="top"
+                                        overlay={
+                                          <Tooltip id="forward-step-tooltip">
+                                            <strong>Step:</strong> {getSubstitutedExpression(formData.formula)} = {formulaTestResult}
+                                          </Tooltip>
+                                        }
+                                      >
+                                        <span className="text-muted cursor-pointer hover-text-primary d-inline-flex align-items-center">
+                                          <IconifyIcon icon="solar:info-circle-broken" className="fs-14 ms-1" />
+                                        </span>
+                                      </OverlayTrigger>
                                     </div>
                                   )}
                                 </div>
-                                {formData.formula && !['Syntax error', 'Invalid chars', 'Error', 'Input error', '—'].includes(formulaTestResult) && (
-                                  <div className="text-muted font-monospace fs-10 mt-1 border-top pt-1 text-truncate" title={`Substituted math: ${getSubstitutedExpression(formData.formula)}`}>
-                                    <strong>Step:</strong> {getSubstitutedExpression(formData.formula)} = <span className="text-primary fw-semibold">{formulaTestResult}</span>
-                                  </div>
-                                )}
                               </div>
                             </Col>
 
@@ -915,9 +952,6 @@ const UomConversionDetailsPage = () => {
                               <div className="p-3 border rounded-3 bg-white shadow-xs d-flex flex-column gap-2">
                                 <div className="d-flex align-items-center justify-content-between pb-1.5 border-bottom border-dashed">
                                   <span className="text-muted fs-10 fw-semibold uppercase-tracking text-success">INVERSE CONVERSION</span>
-                                  <span className="text-muted font-monospace" style={{ fontSize: '10px' }}>
-                                    {formData.inverse_formula ? `x = ${formData.inverse_formula}` : 'x = (empty)'}
-                                  </span>
                                 </div>
                                 <div className="d-flex align-items-center gap-3 py-1">
                                   <div className="text-secondary fs-13 fw-medium">
@@ -936,19 +970,28 @@ const UomConversionDetailsPage = () => {
                                       {inverseTestResult}
                                     </span>
                                   ) : (
-                                    <div className="text-success fs-15 fw-bold">
-                                      {inverseTestResult}{' '}
-                                      <span className="text-muted font-monospace fs-11 fw-normal">
-                                        {fromUomSymbol || 'From UOM'}
+                                    <div className="text-success fs-15 fw-bold d-inline-flex align-items-center gap-1">
+                                      <span>
+                                        {inverseTestResult}{' '}
+                                        <span className="text-muted font-monospace fs-11 fw-normal">
+                                          {fromUomSymbol || 'From UOM'}
+                                        </span>
                                       </span>
+                                      <OverlayTrigger
+                                        placement="top"
+                                        overlay={
+                                          <Tooltip id="inverse-step-tooltip">
+                                            <strong>Step:</strong> {getSubstitutedExpression(formData.inverse_formula)} = {inverseTestResult}
+                                          </Tooltip>
+                                        }
+                                      >
+                                        <span className="text-muted cursor-pointer hover-text-success d-inline-flex align-items-center">
+                                          <IconifyIcon icon="solar:info-circle-broken" className="fs-14 ms-1" />
+                                        </span>
+                                      </OverlayTrigger>
                                     </div>
                                   )}
                                 </div>
-                                {formData.inverse_formula && !['Syntax error', 'Invalid chars', 'Error', 'Input error', '—'].includes(inverseTestResult) && (
-                                  <div className="text-muted font-monospace fs-10 mt-1 border-top pt-1 text-truncate" title={`Substituted math: ${getSubstitutedExpression(formData.inverse_formula)}`}>
-                                    <strong>Step:</strong> {getSubstitutedExpression(formData.inverse_formula)} = <span className="text-success fw-semibold">{inverseTestResult}</span>
-                                  </div>
-                                )}
                               </div>
                             </Col>
                           </Row>
@@ -1082,6 +1125,17 @@ const UomConversionDetailsPage = () => {
         onHide={recordHistory.hide}
         fetchData={() => uomConversionApi.getHistory(conversionId)}
         modelName={details ? `UOM Conversion: ${details.from_uom_name} to ${details.to_uom_name}` : ''}
+      />
+
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={deleteModal.hide}
+        onConfirm={handleDeleteConfirm}
+        title="Delete UOM Conversion"
+        message="Are you sure you want to permanently delete this UOM conversion?"
+        itemName={details ? `${details.from_uom_name} to ${details.to_uom_name}` : ''}
+        submitting={deleting}
+        error={deleteError}
       />
     </PageAccessGuard>
   )

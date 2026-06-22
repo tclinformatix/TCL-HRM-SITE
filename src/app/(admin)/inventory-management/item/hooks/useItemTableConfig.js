@@ -76,8 +76,9 @@ export const useItemTableConfig = ({
         key: 'flags',
         label: 'Type Flags',
         width: 200,
+        align: 'center',
         render: (value, record) => (
-          <div className="d-flex flex-wrap gap-1" style={{ minWidth: '150px' }}>
+          <div className="d-flex flex-wrap gap-1 align-items-center justify-content-center" style={{ minWidth: '150px' }}>
             {record.is_stock_item && (
               <Badge bg="soft-primary" className="text-primary font-monospace">
                 Stock

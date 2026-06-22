@@ -14,6 +14,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { binLocationApi } from '../utils/binLocationApi'
 import { showToast } from '@/utils/toast'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const BinLocationDetailsPage = () => {
   const params = useParams()
@@ -22,15 +23,17 @@ const BinLocationDetailsPage = () => {
   const binId = params?.id
 
   const recordHistory = useModal()
+  const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'bin-location': ['view', 'update', 'audit-view'],
+    'bin-location': ['view', 'update', 'delete', 'audit-view'],
   })
 
   const can = useMemo(
     () => ({
       view: hasPermission('bin-location', 'view'),
       update: hasPermission('bin-location', 'update'),
+      delete: hasPermission('bin-location', 'delete'),
       auditView: hasPermission('bin-location', 'audit-view'),
     }),
     [hasPermission],
@@ -40,6 +43,8 @@ const BinLocationDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   // Edit form states
   const [formData, setFormData] = useState({
@@ -114,6 +119,22 @@ const BinLocationDetailsPage = () => {
     }
   }
 
+  const handleDeleteConfirm = useCallback(async () => {
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await binLocationApi.delete(binId)
+      deleteModal.hide()
+      showToast('Bin Location deleted successfully.', 'success')
+      const defaultCompany = details?.company || searchParams.get('company') || ''
+      router.push(`/inventory-management/bin-location?company=${defaultCompany}`)
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [binId, deleteModal, router, details?.company, searchParams])
+
   if (permissionsLoading || pageLoading) {
     return (
       <LoadingComponent
@@ -150,6 +171,16 @@ const BinLocationDetailsPage = () => {
                       onClick={() => setIsEditing(true)}>
                       <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                       Edit Bin Location
+                    </AppButton>
+                  )}
+                  {can.delete && (
+                    <AppButton
+                      variant="soft-danger"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={deleteModal.show}>
+                      <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                      Delete Bin Location
                     </AppButton>
                   )}
                   {can.auditView && (
@@ -286,6 +317,17 @@ const BinLocationDetailsPage = () => {
         onHide={recordHistory.hide}
         fetchData={() => binLocationApi.getHistory(binId)}
         modelName={`Bin Location: ${details?.name || ''}`}
+      />
+
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={deleteModal.hide}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Bin Location"
+        message="Are you sure you want to permanently delete this bin location?"
+        itemName={details?.name}
+        submitting={deleting}
+        error={deleteError}
       />
     </PageAccessGuard>
   )
