@@ -11,7 +11,14 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  */
 const FilterContainer = ({ children, activeFilterCount = 0 }) => {
   return (
-    <Card className="mb-3 border">
+    <Card 
+      className="mb-3 border"
+      style={{
+        position: 'sticky',
+        top: 'calc(var(--bs-topbar-height, 90px) + 10px)',
+        zIndex: 990,
+      }}
+    >
       <CardHeader className="py-2 border-bottom">
         <div className="d-flex justify-content-between align-items-center">
           <span className="fw-medium d-flex align-items-center gap-2">
