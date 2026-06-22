@@ -28,17 +28,17 @@ const UomConversionPage = () => {
   const patchUrl = useUrlFilter()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'bin-location': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+    'uom-conversion': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
   })
 
   const can = useMemo(
     () => ({
-      view: hasPermission('bin-location', 'view'),
-      create: hasPermission('bin-location', 'create'),
-      update: hasPermission('bin-location', 'update'),
-      delete: hasPermission('bin-location', 'delete'),
-      auditView: hasPermission('bin-location', 'audit-view'),
-      auditViewModel: hasPermission('bin-location', 'audit-view-model'),
+      view: hasPermission('uom-conversion', 'view'),
+      create: hasPermission('uom-conversion', 'create'),
+      update: hasPermission('uom-conversion', 'update'),
+      delete: hasPermission('uom-conversion', 'delete'),
+      auditView: hasPermission('uom-conversion', 'audit-view'),
+      auditViewModel: hasPermission('uom-conversion', 'audit-view-model'),
     }),
     [hasPermission],
   )

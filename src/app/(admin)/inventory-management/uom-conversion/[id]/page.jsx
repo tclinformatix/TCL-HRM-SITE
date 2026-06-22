@@ -27,15 +27,15 @@ const UomConversionDetailsPage = () => {
   const deleteModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'bin-location': ['view', 'update', 'delete', 'audit-view'],
+    'uom-conversion': ['view', 'update', 'delete', 'audit-view'],
   })
 
   const can = useMemo(
     () => ({
-      view: hasPermission('bin-location', 'view'),
-      update: hasPermission('bin-location', 'update'),
-      delete: hasPermission('bin-location', 'delete'),
-      auditView: hasPermission('bin-location', 'audit-view'),
+      view: hasPermission('uom-conversion', 'view'),
+      update: hasPermission('uom-conversion', 'update'),
+      delete: hasPermission('uom-conversion', 'delete'),
+      auditView: hasPermission('uom-conversion', 'audit-view'),
     }),
     [hasPermission],
   )

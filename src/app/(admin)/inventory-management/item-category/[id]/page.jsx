@@ -294,7 +294,7 @@ const ItemCategoryDetailsPage = () => {
   })
 
   const subCategoryColumns = useMemo(
-    () => rawSubCategoryColumns.filter((col) => col.key !== 'category_name'),
+    () => rawSubCategoryColumns.filter((col) => col.key !== 'category_name' && col.key !== 'category_code'),
     [rawSubCategoryColumns],
   )
 
