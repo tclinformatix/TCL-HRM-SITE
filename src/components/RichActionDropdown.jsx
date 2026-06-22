@@ -90,7 +90,7 @@ const RichActionDropdown = memo(({
             <Dropdown.Item
               key={idx}
               onClick={onClick}
-              className="d-flex align-items-center rounded-2 py-1.5 px-3 mb-1"
+              className="d-flex align-items-center rounded-2 py-1.5 px-3 mb-1 gap-1"
             >
               {icon && (
                 renderCircle ? (
