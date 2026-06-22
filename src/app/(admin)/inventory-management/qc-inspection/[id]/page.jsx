@@ -277,7 +277,7 @@ const QcDetailsPage = () => {
                   onClick={handleSubmitApproval}
                   disabled={submitting}>
                   {submitting && <Spinner animation="border" size="sm" className="me-1" />}
-                  <span>Submit for Approval</span>
+                  <span>Submit</span>
                 </AppButton>
               )}
               {can.auditView && (
