@@ -15,6 +15,7 @@ import { useModal } from '@/hooks/useModalView'
 import useTimedState from '@/hooks/useTimedState'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
+import { formatAmount } from '@/utils/numberFormatter'
 
 import RequisitionInfoHeader from './components/RequisitionInfoHeader'
 import LineItemsSection from './components/LineItemsSection'
@@ -187,9 +188,16 @@ const RequisitionDetailsPage = () => {
   const filteredLineItems = useMemo(() => {
     if (!lineItemSearch.trim()) return lineItems
     const q = lineItemSearch.toLowerCase()
-    return lineItems.filter(
-      (li) => li.item_name?.toLowerCase().includes(q) || li.item_sku?.toLowerCase().includes(q) || li.item_type_display?.toLowerCase().includes(q),
-    )
+    return lineItems.filter((li) => {
+      const nameMatch = li.item_name?.toLowerCase().includes(q)
+      const skuMatch = li.item_sku?.toLowerCase().includes(q)
+      const typeMatch = li.item_type_display?.toLowerCase().includes(q)
+      const hasTotal = li.line_total !== null && li.line_total !== undefined && !isNaN(Number(li.line_total))
+      const totalRawMatch = hasTotal && String(li.line_total).toLowerCase().includes(q)
+      const totalFormattedMatch = hasTotal && formatAmount(li.line_total).toLowerCase().includes(q)
+      const remarksMatch = li.requisition_remarks?.toLowerCase().includes(q)
+      return nameMatch || skuMatch || typeMatch || totalRawMatch || totalFormattedMatch || remarksMatch
+    })
   }, [lineItems, lineItemSearch])
 
   const selectableLineItemIds = useMemo(() => {

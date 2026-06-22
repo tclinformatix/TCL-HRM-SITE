@@ -227,7 +227,7 @@ const LineItemsSection = ({
               </InputGroup.Text>
               <Form.Control
                 className="border-start-0 bg-light"
-                placeholder="Search items…"
+                placeholder="Search by items, total, remarks…"
                 value={searchText}
                 onChange={(e) => onSearchChange(e.target.value)}
               />
