@@ -27,7 +27,7 @@ const AppButton = React.forwardRef(({
       ref={ref}
       size={size}
       style={{...style, height: '32px' }}
-      className={clsx('text-nowrap d-inline-flex align-items-center justify-content-center ', className)}
+      className={clsx('text-nowrap d-inline-flex align-items-center justify-content-center gap-1', className)}
       {...props}
     >
       {processedChildren}
