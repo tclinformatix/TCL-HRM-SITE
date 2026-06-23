@@ -62,7 +62,7 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                         ) : '—'}
                     </Field>
 
-                    <Field label="Remaining Balance">
+                    <Field label="Remaining Budget">
                         <span className={`font-monospace ${isNegative ? 'text-danger fw-bold' : 'text-success fw-bold'}`}>
                             {remainingAmount !== undefined && remainingAmount !== null ? (
                                 <>
