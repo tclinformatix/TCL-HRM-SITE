@@ -611,7 +611,7 @@ const EmployeeResignationPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Employee Management" title="My Resignation Requests" />
+                <PageTitle title="My Resignation Requests" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -633,7 +633,7 @@ const EmployeeResignationPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Employee Management" title="My Resignation Requests" />
+                <PageTitle title="My Resignation Requests" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -655,7 +655,7 @@ const EmployeeResignationPage = () => {
     return (
         <PageAccessGuard featureName="employee-resignation" requiredAction="view">
             <>
-                <PageTitle subName="Employee Management" title="My Resignation Requests" />
+                <PageTitle title="My Resignation Requests" />
 
                 {alert.show && (
                     <Row>

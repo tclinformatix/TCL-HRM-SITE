@@ -164,7 +164,7 @@ const MyAssetReturnRequestDetailsPage = () => {
   return (
     <PageAccessGuard featureName="my-asset-return-requests" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Return Request Details" />
+        <PageTitle title="Asset Return Request Details" />
 
         <Row className="mb-3">
           <Col xl={12}>

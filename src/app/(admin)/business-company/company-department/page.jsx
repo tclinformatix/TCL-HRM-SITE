@@ -2595,7 +2595,7 @@ const CompanyDepartmentManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Company Department Management" />
+                <PageTitle title="Company Department Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -2617,7 +2617,7 @@ const CompanyDepartmentManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Company Department Management" />
+                <PageTitle title="Company Department Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -2639,7 +2639,7 @@ const CompanyDepartmentManagementPage = () => {
     return (
         <PageAccessGuard featureName="company-department" requiredAction="view">
             <>
-                <PageTitle subName="Company Management" title="Company Department Management" />
+                <PageTitle title="Company Department Management" />
 
                 {/* Alert */}
                 {alert.show && (

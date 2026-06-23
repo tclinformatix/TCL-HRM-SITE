@@ -93,7 +93,7 @@ function MessFoodingDisbursementPage() {
       const results = data.results || []
       setRecords(results)
       setGrandTotal(data.grand_total_credited || data.grand_total_disbursement || 0)
-      
+
       // If header is selected, update headerStatus from first record if available
       if (filters.mess_fooding_header_id && results.length > 0) {
         setHeaderStatus(results[0].header_status)
@@ -117,7 +117,7 @@ function MessFoodingDisbursementPage() {
       if (compId) params.company_id = compId
       if (payPeriodId) params.pay_period_id = payPeriodId
       if (headerId) params.mess_fooding_header_id = headerId
-      
+
       const data = await messFoodingDisbursementApi.getUtils(params)
       if (!compId) {
         setCompanies(data.companies || [])
@@ -126,7 +126,7 @@ function MessFoodingDisbursementPage() {
           setPayPeriods(data.pay_periods)
         }
         setHeaders(data.mess_fooding_header || [])
-        
+
         const filteredHeader = data.mess_fooding_header_filtered?.[0]
         if (filteredHeader) {
           setHeaderStatus(filteredHeader.status)
@@ -142,11 +142,11 @@ function MessFoodingDisbursementPage() {
   }, [])
 
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await loadUtils()
         const companyList = data.companies || []
-        
+
         if (companyList.length > 0) {
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           let targetCompanyId = urlCompanyId
@@ -156,7 +156,7 @@ function MessFoodingDisbursementPage() {
           }
 
           setCompany(targetCompanyId)
-          
+
           let urlPayPeriodId = searchParams.get('pay_period_id') || ''
           let urlHeaderId = searchParams.get('mess_fooding_header_id') || ''
           const utilsData = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
@@ -168,7 +168,7 @@ function MessFoodingDisbursementPage() {
             const today = new Date().toISOString().split('T')[0]
             const currentPeriod = payPeriodList.find((p) => today >= p.start_date && today <= p.end_date)
             urlPayPeriodId = currentPeriod ? currentPeriod.id.toString() : payPeriodList[0].id.toString()
-            
+
             // Re-load utils to get headers for the auto-selected period
             const periodUtils = await loadUtils(targetCompanyId, urlPayPeriodId, urlHeaderId)
             headerList = periodUtils.mess_fooding_header || []
@@ -182,7 +182,7 @@ function MessFoodingDisbursementPage() {
 
           setPayPeriod(urlPayPeriodId)
           setHeader(urlHeaderId)
-          
+
           const selectedPeriod = payPeriodList.find(p => String(p.id) === String(urlPayPeriodId))
           setStartDate(searchParams.get('start_date') || selectedPeriod?.start_date || '')
           setEndDate(searchParams.get('end_date') || selectedPeriod?.end_date || '')
@@ -251,12 +251,12 @@ function MessFoodingDisbursementPage() {
 
   const handlePayPeriodChange = async (v) => {
     setPayPeriod(v)
-    
+
     // Find the period details to autofill dates
     const selectedPeriod = payPeriods.find(p => String(p.id) === String(v))
     const sDate = selectedPeriod?.start_date || ''
     const eDate = selectedPeriod?.end_date || ''
-    
+
     setStartDate(sDate)
     setEndDate(eDate)
 
@@ -264,7 +264,7 @@ function MessFoodingDisbursementPage() {
     const headerList = utilsData.mess_fooding_header || []
     const firstHeaderId = headerList[0]?.pk?.toString() || ''
     setHeader(firstHeaderId)
-    
+
     if (firstHeaderId) {
       await loadUtils(company, v, firstHeaderId)
     } else {
@@ -369,7 +369,7 @@ function MessFoodingDisbursementPage() {
   return (
     <PageAccessGuard featureName="mess-fooding-disbursement" requiredAction="view">
       <>
-        <PageTitle subName="Mess Fooding" title="Mess Fooding Disbursement" />
+        <PageTitle title="Mess Fooding Disbursement" />
 
         {!payPeriod && (
           <div className="alert alert-info">
@@ -440,11 +440,11 @@ function MessFoodingDisbursementPage() {
               emptyAction={
                 can.create
                   ? {
-                      label: 'Add Disbursement',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: handleCreateRecord,
-                    }
+                    label: 'Add Disbursement',
+                    icon: 'solar:add-circle-broken',
+                    variant: 'primary',
+                    onClick: handleCreateRecord,
+                  }
                   : null
               }
             />

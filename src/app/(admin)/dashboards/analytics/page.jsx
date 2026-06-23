@@ -9,59 +9,59 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
 import Image from 'next/image';
-  import { useBranding } from '@/context/BrandingContext';
-  import { getEmployeeWorkSchedule } from '@/helpers/employeeData';
-  import EmployeeWorkSchedule from '../../employees/[employeeId]/components/EmployeeWorkSchedule';
-  import { secureTokenManager } from '@/utils/secureTokenManager';
-  import { usePagePermissions } from '@/hooks/usePermissions';
-  import PageAccessGuard from '@/components/PageAccessGuard';
-  import formatTimeHours from '@/utils/formatTimeHours';
-  import formatTime from '@/utils/formatTime';
-  
-  const EmployeeDashboardPage = () => {
-    const {
-      permissions,
-      loading: permissionsLoading,
-      hasPermission,
-      hasAnyPermission,
-      isSuperUser
-    } = usePagePermissions('analytics', ['view']);
-  
-    // ✅ PERMISSIONS: UI permissions object
-    const uiPermissions = useMemo(() => ({
-      canView: hasPermission('view'),
-      isReadOnly: true, // Employee dashboard is view-only
-      isSuperUser: isSuperUser
-    }), [hasPermission, isSuperUser]);
-  
-    // Optimized: Use global branding context instead of heavy profile details
-    const {
-      user: brandingUser,
-      loading: userLoading,
-      error: userError
-    } = useBranding();
+import { useBranding } from '@/context/BrandingContext';
+import { getEmployeeWorkSchedule } from '@/helpers/employeeData';
+import EmployeeWorkSchedule from '../../employees/[employeeId]/components/EmployeeWorkSchedule';
+import { secureTokenManager } from '@/utils/secureTokenManager';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
+import formatTimeHours from '@/utils/formatTimeHours';
+import formatTime from '@/utils/formatTime';
 
-    // Map branding user to the format expected by this page's UI
-    const profileData = useMemo(() => brandingUser ? {
-      ...brandingUser,
-      employee_id: brandingUser.employee_id,
-      employee_full_name: brandingUser.full_name,
-      employee_photo: brandingUser.profile_photo_url,
-      employee_status: 'Active', // Default status for shell data
-      employee_company: brandingUser.company?.id || 1, // Fallback to 1 if not provided
-    } : null, [brandingUser]);
-    
-    // Fallback values for sub-details that aren't needed for IDs
-    const designationDetails = profileData?.designation ? { title: profileData.designation } : null;
-    const departmentDetails = null;
-    const appointmentLocationDetails = null;
-    const workingLocationDetails = null;
-    
-    const departmentLoading = false;
-    const designationLoading = false;
-    const appointmentLocationLoading = false;
-    const workingLocationLoading = false;
-    const hasError = false;
+const EmployeeDashboardPage = () => {
+  const {
+    permissions,
+    loading: permissionsLoading,
+    hasPermission,
+    hasAnyPermission,
+    isSuperUser
+  } = usePagePermissions('analytics', ['view']);
+
+  // ✅ PERMISSIONS: UI permissions object
+  const uiPermissions = useMemo(() => ({
+    canView: hasPermission('view'),
+    isReadOnly: true, // Employee dashboard is view-only
+    isSuperUser: isSuperUser
+  }), [hasPermission, isSuperUser]);
+
+  // Optimized: Use global branding context instead of heavy profile details
+  const {
+    user: brandingUser,
+    loading: userLoading,
+    error: userError
+  } = useBranding();
+
+  // Map branding user to the format expected by this page's UI
+  const profileData = useMemo(() => brandingUser ? {
+    ...brandingUser,
+    employee_id: brandingUser.employee_id,
+    employee_full_name: brandingUser.full_name,
+    employee_photo: brandingUser.profile_photo_url,
+    employee_status: 'Active', // Default status for shell data
+    employee_company: brandingUser.company?.id || 1, // Fallback to 1 if not provided
+  } : null, [brandingUser]);
+
+  // Fallback values for sub-details that aren't needed for IDs
+  const designationDetails = profileData?.designation ? { title: profileData.designation } : null;
+  const departmentDetails = null;
+  const appointmentLocationDetails = null;
+  const workingLocationDetails = null;
+
+  const departmentLoading = false;
+  const designationLoading = false;
+  const appointmentLocationLoading = false;
+  const workingLocationLoading = false;
+  const hasError = false;
 
   // State management
   const [loading, setLoading] = useState(true);
@@ -2452,7 +2452,7 @@ import Image from 'next/image';
   if (permissionsLoading) {
     return (
       <>
-        <PageTitle subName="Dashboard" title="Employee Dashboard" />
+        <PageTitle title="Employee Dashboard" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -2472,7 +2472,7 @@ import Image from 'next/image';
   if (userLoading || loading) {
     return (
       <>
-        <PageTitle subName="Dashboard" title="Employee Dashboard" />
+        <PageTitle title="Employee Dashboard" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -2494,7 +2494,7 @@ import Image from 'next/image';
   if (profileData && !profileData.employee_id) {
     return (
       <>
-        <PageTitle subName="Dashboard" title="Employee Dashboard" />
+        <PageTitle title="Employee Dashboard" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -2521,7 +2521,7 @@ import Image from 'next/image';
   if (hasError || userError) {
     return (
       <>
-        <PageTitle subName="Dashboard" title="Employee Dashboard" />
+        <PageTitle title="Employee Dashboard" />
         <Alert variant="danger" className="m-4">
           <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
           {userError || 'Error loading dashboard data'}
@@ -2537,7 +2537,7 @@ import Image from 'next/image';
   return (
     <PageAccessGuard featureName="analytics" requiredAction="view">
       <>
-        <PageTitle subName="Dashboard" title="Employee Dashboard" />
+        <PageTitle title="Employee Dashboard" />
 
         {/* Enhanced Welcome Section using profile data */}
         <Card className="mb-3">

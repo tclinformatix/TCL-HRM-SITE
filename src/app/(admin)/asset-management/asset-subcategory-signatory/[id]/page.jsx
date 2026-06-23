@@ -291,7 +291,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   return (
     <PageAccessGuard featureName="asset-subcategory-signatory" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Sub Category Signatory Details" />
+        <PageTitle title="Asset Sub Category Signatory Details" />
 
         <Row className="mb-3">
           <Col xl={12}>

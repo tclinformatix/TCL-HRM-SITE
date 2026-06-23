@@ -4,28 +4,28 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Alert, Badge, Card, CardBody, CardHeader, Col, Collapse, Form, InputGroup, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
-import useUrlFilter    from '@/hooks/useUrlFilter';
+import useUrlFilter from '@/hooks/useUrlFilter';
 import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
-import IconifyIcon          from '@/components/wrappers/IconifyIcon';
-import PageTitle            from '@/components/PageTitle';
-import PageAccessGuard      from '@/components/PageAccessGuard';
-import LoadingComponent     from '@/components/LoadingComponent';
-import PaginationBar        from '@/components/PaginationBar';
-import RecordHistoryModal   from '@/components/modals/RecordHistoryModal';
-import HistoryViewModal     from '@/components/modals/HistoryViewModal';
-import ModelHistoryButton   from '@/components/ModelHistoryButton';
-import DeleteConfirmModal   from '@/components/modals/DeleteConfirmModal';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import PageTitle from '@/components/PageTitle';
+import PageAccessGuard from '@/components/PageAccessGuard';
+import LoadingComponent from '@/components/LoadingComponent';
+import PaginationBar from '@/components/PaginationBar';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import ModelHistoryButton from '@/components/ModelHistoryButton';
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { useModal }           from '@/hooks/useModalView';
+import { useModal } from '@/hooks/useModalView';
 import { boqBudgetingApi, boqBudgetingLineApi } from '../utils/budgetApi';
 import { formatNumber } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 
-import BudgetItemsTable      from './[budgetHeaderId]/components/BudgetItemsTable';
+import BudgetItemsTable from './[budgetHeaderId]/components/BudgetItemsTable';
 import SignatoryCard from '@/components/signatory/SignatoryCard';
-import BudgetItemAllModal    from './components/BudgetItemAllModal';
+import BudgetItemAllModal from './components/BudgetItemAllModal';
 
 const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
@@ -34,18 +34,18 @@ const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, ma
 const BudgetItemsAllPage = () => {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const patchUrl    = useUrlFilter();
+    const patchUrl = useUrlFilter();
 
     // ── URL-driven filter params ───────────────────────────────────────────────
-    const urlCompany        = searchParams.get('company')         || '';
-    const urlProject        = searchParams.get('project')         || '';
-    const urlBoqHeader      = searchParams.get('boq_header')      || '';
-    const urlBoqItem        = searchParams.get('boq_item')        || '';
-    const urlBudgetHeader   = searchParams.get('budget_header')   || '';
-    const urlVersion        = searchParams.get('version')         || '';
-    const urlSearch         = searchParams.get('search')          || '';
-    const page     = useMemo(() => toPositiveInt(searchParams.get('page'),      1),                [searchParams]);
-    const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE),[searchParams]);
+    const urlCompany = searchParams.get('company') || '';
+    const urlProject = searchParams.get('project') || '';
+    const urlBoqHeader = searchParams.get('boq_header') || '';
+    const urlBoqItem = searchParams.get('boq_item') || '';
+    const urlBudgetHeader = searchParams.get('budget_header') || '';
+    const urlVersion = searchParams.get('version') || '';
+    const urlSearch = searchParams.get('search') || '';
+    const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams]);
+    const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams]);
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permLoading, hasPermission, isSuperUser } =
@@ -57,16 +57,16 @@ const BudgetItemsAllPage = () => {
         ]);
 
     const uiPermissions = useMemo(() => ({
-        canCreate:         hasPermission('create'),
-        canUpdate:         hasPermission('update'),
-        canDelete:         hasPermission('delete'),
-        canAuditView:      hasPermission('audit-view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canAuditView: hasPermission('audit-view'),
         canAuditViewModel: hasPermission('audit-view-model'),
-        canApprove:        hasPermission('approve'),
-        canReject:         hasPermission('reject'),
-        canOverride:       hasPermission('override'),
-        canSubmit:         hasPermission('submit'),
-        canResubmit:       hasPermission('resubmit'),
+        canApprove: hasPermission('approve'),
+        canReject: hasPermission('reject'),
+        canOverride: hasPermission('override'),
+        canSubmit: hasPermission('submit'),
+        canResubmit: hasPermission('resubmit'),
     }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Alert ─────────────────────────────────────────────────────────────────
@@ -75,39 +75,39 @@ const BudgetItemsAllPage = () => {
     }, []);
 
     // ── Filter state (local mirror for dependent dropdowns) ───────────────────
-    const [selectedCompanyId,      setSelectedCompanyId]      = useState(urlCompany);
-    const [selectedProjectCode,    setSelectedProjectCode]    = useState(urlProject);
-    const [selectedBoqHeaderPk,    setSelectedBoqHeaderPk]   = useState(urlBoqHeader);
-    const [selectedBoqItemPk,      setSelectedBoqItemPk]     = useState(urlBoqItem);
-    const [selectedBudgetHeaderId, setSelectedBudgetHeaderId]= useState(urlBudgetHeader);
-    const [selectedVersionId,      setSelectedVersionId]     = useState(urlVersion);
-    const [searchText,             setSearchText]            = useState(urlSearch);
+    const [selectedCompanyId, setSelectedCompanyId] = useState(urlCompany);
+    const [selectedProjectCode, setSelectedProjectCode] = useState(urlProject);
+    const [selectedBoqHeaderPk, setSelectedBoqHeaderPk] = useState(urlBoqHeader);
+    const [selectedBoqItemPk, setSelectedBoqItemPk] = useState(urlBoqItem);
+    const [selectedBudgetHeaderId, setSelectedBudgetHeaderId] = useState(urlBudgetHeader);
+    const [selectedVersionId, setSelectedVersionId] = useState(urlVersion);
+    const [searchText, setSearchText] = useState(urlSearch);
 
     // ── Utils / filter lists ──────────────────────────────────────────────────
-    const [companies,        setCompanies]        = useState([]);
-    const [projects,         setProjects]         = useState([]);
+    const [companies, setCompanies] = useState([]);
+    const [projects, setProjects] = useState([]);
     const [filterBoqHeaders, setFilterBoqHeaders] = useState([]);
-    const [filterBoqItems,   setFilterBoqItems]   = useState([]);
+    const [filterBoqItems, setFilterBoqItems] = useState([]);
     const [filterBudgetHeaders, setFilterBudgetHeaders] = useState([]);
-    const [filterVersions,   setFilterVersions]   = useState([]);
-    const [utilsLoading,     setUtilsLoading]     = useState(false);
+    const [filterVersions, setFilterVersions] = useState([]);
+    const [utilsLoading, setUtilsLoading] = useState(false);
 
     // ── Item utils (for modal) ────────────────────────────────────────────────
-    const [itemTypes,      setItemTypes]      = useState({});
+    const [itemTypes, setItemTypes] = useState({});
     const [itemCategories, setItemCategories] = useState([]);
-    const [units,          setUnits]          = useState([]);
+    const [units, setUnits] = useState([]);
 
     // ── Budget header data (for signatory) ────────────────────────────────────
-    const [budgetHeaderData,    setBudgetHeaderData]    = useState(null);
+    const [budgetHeaderData, setBudgetHeaderData] = useState(null);
     const [budgetHeaderLoading, setBudgetHeaderLoading] = useState(false);
 
     // ── Table data ────────────────────────────────────────────────────────────
-    const [sections,      setSections]      = useState({});
-    const [grandTotal,    setGrandTotal]    = useState(null);
-    const [pageTotal,     setPageTotal]     = useState(null);
-    const [labelMap,      setLabelMap]      = useState({});
-    const [pagination,    setPagination]    = useState(EMPTY_PAGINATION);
-    const [tableLoading,  setTableLoading]  = useState(false);
+    const [sections, setSections] = useState({});
+    const [grandTotal, setGrandTotal] = useState(null);
+    const [pageTotal, setPageTotal] = useState(null);
+    const [labelMap, setLabelMap] = useState({});
+    const [pagination, setPagination] = useState(EMPTY_PAGINATION);
+    const [tableLoading, setTableLoading] = useState(false);
 
     // ── Collapsible sections ──────────────────────────────────────────────────
     const [collapsedSections, setCollapsedSections] = useState(new Set());
@@ -120,23 +120,23 @@ const BudgetItemsAllPage = () => {
     };
 
     // ── Search refs ───────────────────────────────────────────────────────────
-    const searchTimerRef      = useRef(null);
+    const searchTimerRef = useRef(null);
     const activeBackendSearch = useRef('');
-    const allItemsRef         = useRef([]);
+    const allItemsRef = useRef([]);
 
     // ── Modal state ───────────────────────────────────────────────────────────
-    const [selected,       setSelected]       = useState(null);
-    const [modalMode,      setModalMode]      = useState('create');
-    const [modalError,     setModalError]     = useState('');
-    const [submitting,     setSubmitting]     = useState(false);
-    const [deleteError,    setDeleteError]    = useState('');
-    const [deleting,       setDeleting]       = useState(false);
-    const [itemLoading,    setItemLoading]    = useState(false);
+    const [selected, setSelected] = useState(null);
+    const [modalMode, setModalMode] = useState('create');
+    const [modalError, setModalError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [deleteError, setDeleteError] = useState('');
+    const [deleting, setDeleting] = useState(false);
+    const [itemLoading, setItemLoading] = useState(false);
     const [canUpdateCheck, setCanUpdateCheck] = useState(null);
 
-    const itemModal     = useModal();
-    const deleteModal   = useModal();
-    const historyModal  = useModal();
+    const itemModal = useModal();
+    const deleteModal = useModal();
+    const historyModal = useModal();
     const recordHistory = useModal();
 
     // ── Tab title ─────────────────────────────────────────────────────────────
@@ -157,7 +157,7 @@ const BudgetItemsAllPage = () => {
                 const data = await boqBudgetingLineApi.getUtils({});
                 const list = data.companies || [];
                 setCompanies(list);
-                
+
                 // Auto-select logic
                 const companyIdFromUrl = searchParams.get('company');
                 let targetCompanyId = companyIdFromUrl;
@@ -215,7 +215,7 @@ const BudgetItemsAllPage = () => {
         (async () => {
             try {
                 const data = await boqBudgetingLineApi.getUtils({
-                    companyId:   selectedCompanyId,
+                    companyId: selectedCompanyId,
                     projectCode: selectedProjectCode,
                 });
                 if (!cancelled) setFilterBoqHeaders(data.boq_headers || []);
@@ -231,7 +231,7 @@ const BudgetItemsAllPage = () => {
         (async () => {
             try {
                 const data = await boqBudgetingLineApi.getUtils({
-                    companyId:   selectedCompanyId,
+                    companyId: selectedCompanyId,
                     projectCode: selectedProjectCode,
                     boqHeaderPk: selectedBoqHeaderPk,
                 });
@@ -248,9 +248,9 @@ const BudgetItemsAllPage = () => {
         (async () => {
             try {
                 const data = await boqBudgetingLineApi.getUtils({
-                    companyId:           selectedCompanyId,
-                    projectCode:         selectedProjectCode,
-                    boqHeaderPk:         selectedBoqHeaderPk,
+                    companyId: selectedCompanyId,
+                    projectCode: selectedProjectCode,
+                    boqHeaderPk: selectedBoqHeaderPk,
                     boqHeaderLineItemPk: selectedBoqItemPk,
                 });
                 if (!cancelled) setFilterBudgetHeaders(data.boq_budgeting_headers || []);
@@ -271,10 +271,10 @@ const BudgetItemsAllPage = () => {
             try {
                 const [utilsData, headerData] = await Promise.all([
                     boqBudgetingLineApi.getUtils({
-                        companyId:            selectedCompanyId,
-                        projectCode:          selectedProjectCode,
-                        boqHeaderPk:          selectedBoqHeaderPk,
-                        boqHeaderLineItemPk:  selectedBoqItemPk,
+                        companyId: selectedCompanyId,
+                        projectCode: selectedProjectCode,
+                        boqHeaderPk: selectedBoqHeaderPk,
+                        boqHeaderLineItemPk: selectedBoqItemPk,
                         boqBudgetingHeaderPk: selectedBudgetHeaderId,
                     }),
                     boqBudgetingApi.getById(selectedBudgetHeaderId),
@@ -313,18 +313,18 @@ const BudgetItemsAllPage = () => {
         setTableLoading(true);
         try {
             const data = await boqBudgetingLineApi.getAllCompany({
-                companyId:            selectedCompanyId,
-                projectCode:          selectedProjectCode     || undefined,
-                boqHeaderPk:          selectedBoqHeaderPk     || undefined,
-                boqHeaderLineItemPk:  selectedBoqItemPk       || undefined,
-                boqBudgetingHeaderId: selectedBudgetHeaderId  || undefined,
-                versionId:            selectedVersionId       || undefined,
-                page:     pg,
+                companyId: selectedCompanyId,
+                projectCode: selectedProjectCode || undefined,
+                boqHeaderPk: selectedBoqHeaderPk || undefined,
+                boqHeaderLineItemPk: selectedBoqItemPk || undefined,
+                boqBudgetingHeaderId: selectedBudgetHeaderId || undefined,
+                versionId: selectedVersionId || undefined,
+                page: pg,
                 pageSize: size,
-                search:   search || undefined,
+                search: search || undefined,
             });
 
-            const results     = data.results || {};
+            const results = data.results || {};
             const sectionData = {};
             for (const itemTypeObj of (results.item_types || [])) {
                 const typeKey = Object.keys(itemTypeObj).find(k => k !== 'total_cost' && k !== 'total_quantity');
@@ -342,15 +342,15 @@ const BudgetItemsAllPage = () => {
                 grand_total_before_vat_addition: results.grand_total_before_vat_addition || 0,
                 grand_total_after_vat_addition: results.grand_total_after_vat_addition || 0,
             } : null);
-            setPageTotal(results.page_total   || null);
+            setPageTotal(results.page_total || null);
             allItemsRef.current = Object.values(sectionData).flatMap(t => t.categories.flatMap(c => c.data));
 
             setPagination({
-                currentPage:  data.current_page ?? 1,
-                totalPage:    data.total_pages  ?? 1,
+                currentPage: data.current_page ?? 1,
+                totalPage: data.total_pages ?? 1,
                 previousPage: data.previous,
-                nextPage:     data.next,
-                totalRecords: data.count        ?? 0,
+                nextPage: data.next,
+                totalRecords: data.count ?? 0,
             });
         } catch (err) {
             showAlert(err.message || 'Failed to fetch budget items.', 'danger');
@@ -400,45 +400,45 @@ const BudgetItemsAllPage = () => {
     // ── Filter change handlers (all URL-synced) ───────────────────────────────
     const handleCompanyChange = (id) => {
         setSelectedCompanyId(id);
-        setSelectedProjectCode('');     setProjects([]);
-        setSelectedBoqHeaderPk('');     setFilterBoqHeaders([]);
-        setSelectedBoqItemPk('');       setFilterBoqItems([]);
-        setSelectedBudgetHeaderId('');  setFilterBudgetHeaders([]);
-        setSelectedVersionId('');       setFilterVersions([]);
+        setSelectedProjectCode(''); setProjects([]);
+        setSelectedBoqHeaderPk(''); setFilterBoqHeaders([]);
+        setSelectedBoqItemPk(''); setFilterBoqItems([]);
+        setSelectedBudgetHeaderId(''); setFilterBudgetHeaders([]);
+        setSelectedVersionId(''); setFilterVersions([]);
         setBudgetHeaderData(null);
         patchUrl({ company: id }, ['project', 'boq_header', 'boq_item', 'budget_header', 'version', 'search', 'page']);
     };
 
     const handleProjectChange = (code) => {
         setSelectedProjectCode(code);
-        setSelectedBoqHeaderPk('');     setFilterBoqHeaders([]);
-        setSelectedBoqItemPk('');       setFilterBoqItems([]);
-        setSelectedBudgetHeaderId('');  setFilterBudgetHeaders([]);
-        setSelectedVersionId('');       setFilterVersions([]);
+        setSelectedBoqHeaderPk(''); setFilterBoqHeaders([]);
+        setSelectedBoqItemPk(''); setFilterBoqItems([]);
+        setSelectedBudgetHeaderId(''); setFilterBudgetHeaders([]);
+        setSelectedVersionId(''); setFilterVersions([]);
         setBudgetHeaderData(null);
         patchUrl({ project: code }, ['boq_header', 'boq_item', 'budget_header', 'version', 'page']);
     };
 
     const handleBoqHeaderChange = (pk) => {
         setSelectedBoqHeaderPk(pk);
-        setSelectedBoqItemPk('');       setFilterBoqItems([]);
-        setSelectedBudgetHeaderId('');  setFilterBudgetHeaders([]);
-        setSelectedVersionId('');       setFilterVersions([]);
+        setSelectedBoqItemPk(''); setFilterBoqItems([]);
+        setSelectedBudgetHeaderId(''); setFilterBudgetHeaders([]);
+        setSelectedVersionId(''); setFilterVersions([]);
         setBudgetHeaderData(null);
         patchUrl({ boq_header: pk }, ['boq_item', 'budget_header', 'version', 'page']);
     };
 
     const handleBoqItemChange = (pk) => {
         setSelectedBoqItemPk(pk);
-        setSelectedBudgetHeaderId('');  setFilterBudgetHeaders([]);
-        setSelectedVersionId('');       setFilterVersions([]);
+        setSelectedBudgetHeaderId(''); setFilterBudgetHeaders([]);
+        setSelectedVersionId(''); setFilterVersions([]);
         setBudgetHeaderData(null);
         patchUrl({ boq_item: pk }, ['budget_header', 'version', 'page']);
     };
 
     const handleBudgetHeaderChange = (id) => {
         setSelectedBudgetHeaderId(id);
-        setSelectedVersionId('');       setFilterVersions([]);
+        setSelectedVersionId(''); setFilterVersions([]);
         setBudgetHeaderData(null);
         patchUrl({ budget_header: id }, ['version', 'page']);
     };
@@ -449,11 +449,11 @@ const BudgetItemsAllPage = () => {
     };
 
     const clearFilters = () => {
-        setSelectedProjectCode('');     setProjects([]);
-        setSelectedBoqHeaderPk('');     setFilterBoqHeaders([]);
-        setSelectedBoqItemPk('');       setFilterBoqItems([]);
-        setSelectedBudgetHeaderId('');  setFilterBudgetHeaders([]);
-        setSelectedVersionId('');       setFilterVersions([]);
+        setSelectedProjectCode(''); setProjects([]);
+        setSelectedBoqHeaderPk(''); setFilterBoqHeaders([]);
+        setSelectedBoqItemPk(''); setFilterBoqItems([]);
+        setSelectedBudgetHeaderId(''); setFilterBudgetHeaders([]);
+        setSelectedVersionId(''); setFilterVersions([]);
         setSearchText('');
         setBudgetHeaderData(null);
         patchUrl({}, ['project', 'boq_header', 'boq_item', 'budget_header', 'version', 'search', 'page']);
@@ -493,7 +493,7 @@ const BudgetItemsAllPage = () => {
         setSelected(row); recordHistory.show();
     };
 
-    const closeItemModal  = () => { itemModal.hide();  setSelected(null); setModalError(''); setCanUpdateCheck(null); };
+    const closeItemModal = () => { itemModal.hide(); setSelected(null); setModalError(''); setCanUpdateCheck(null); };
     const closeDeleteModal = () => { deleteModal.hide(); setSelected(null); setDeleteError(''); };
 
     // ── Save ──────────────────────────────────────────────────────────────────
@@ -508,7 +508,7 @@ const BudgetItemsAllPage = () => {
                 }
                 await boqBudgetingLineApi.create({
                     boq_budgeting_header: String(budgetHeaderPk),
-                    consumption:          0,
+                    consumption: 0,
                     ...(versionPk ? { version_id: String(versionPk) } : {}),
                     ...payload,
                 });
@@ -546,18 +546,18 @@ const BudgetItemsAllPage = () => {
 
     // ── Table actions ─────────────────────────────────────────────────────────
     const tableActions = useMemo(() => [
-        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,    onClick: r => openEditModal(r),    disabled: itemLoading },
-        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,    onClick: r => openDeleteModal(r) },
-        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: r => openRecordHistory(r) },
+        { key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-warning', visible: uiPermissions.canUpdate, onClick: r => openEditModal(r), disabled: itemLoading },
+        { key: 'delete', label: 'Delete', icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger', visible: uiPermissions.canDelete, onClick: r => openDeleteModal(r) },
+        { key: 'history', label: 'View History', icon: 'solar:history-broken', variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: r => openRecordHistory(r) },
     ], [uiPermissions, itemLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Dropdown options ──────────────────────────────────────────────────────
-    const companyOptions      = useMemo(() => companies.map(c => ({ value: c.id, label: c.company_name })), [companies]);
-    const projectOptions      = useMemo(() => projects.map(p => ({ value: p.project_code, label: `${p.project_name} (${p.project_code})` })), [projects]);
-    const boqHeaderOptions    = useMemo(() => filterBoqHeaders.map(h => ({ value: String(h.boq_header_pk), label: h.boq_header_code + (h.title ? ` — ${h.title}` : '') })), [filterBoqHeaders]);
-    const boqItemOptions      = useMemo(() => filterBoqItems.map(i => ({ value: String(i.boq_header_line_item_pk), label: i.boq_header_line_item_code })), [filterBoqItems]);
+    const companyOptions = useMemo(() => companies.map(c => ({ value: c.id, label: c.company_name })), [companies]);
+    const projectOptions = useMemo(() => projects.map(p => ({ value: p.project_code, label: `${p.project_name} (${p.project_code})` })), [projects]);
+    const boqHeaderOptions = useMemo(() => filterBoqHeaders.map(h => ({ value: String(h.boq_header_pk), label: h.boq_header_code + (h.title ? ` — ${h.title}` : '') })), [filterBoqHeaders]);
+    const boqItemOptions = useMemo(() => filterBoqItems.map(i => ({ value: String(i.boq_header_line_item_pk), label: i.boq_header_line_item_code })), [filterBoqItems]);
     const budgetHeaderOptions = useMemo(() => filterBudgetHeaders.map(b => ({ value: String(b.boq_budgeting_header_pk), label: b.title })), [filterBudgetHeaders]);
-    const versionOptions      = useMemo(() => filterVersions.map(v => ({ value: String(v.boq_budget_version_pk), label: `Version ${v.version_no}` })), [filterVersions]);
+    const versionOptions = useMemo(() => filterVersions.map(v => ({ value: String(v.boq_budget_version_pk), label: `Version ${v.version_no}` })), [filterVersions]);
 
     const activeFilterCount = [selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk, selectedBudgetHeaderId, selectedVersionId].filter(Boolean).length + (urlSearch ? 1 : 0);
 
@@ -569,7 +569,7 @@ const BudgetItemsAllPage = () => {
     return (
         <PageAccessGuard featureName="budget-items" requiredAction="view">
             <>
-                <PageTitle subName="Budget Management" title="Budget Items" />
+                <PageTitle title="Budget Items" />
 
                 <Row>
                     <Col xl={12}>
@@ -759,7 +759,7 @@ const BudgetItemsAllPage = () => {
 
                                 {/* Grouped sections */}
                                 {!tableLoading && Object.entries(filteredSections).map(([typeKey, typeData]) => {
-                                    const itemCount  = typeData.categories.reduce((a, c) => a + c.data.length, 0);
+                                    const itemCount = typeData.categories.reduce((a, c) => a + c.data.length, 0);
                                     const isCollapsed = collapsedSections.has(typeKey);
                                     return (
                                         <div key={typeKey} className="border-top">
@@ -823,23 +823,23 @@ const BudgetItemsAllPage = () => {
                         {/* ── Signatory section (only when a budget header is selected) ── */}
                         {selectedBudgetHeaderId && !budgetHeaderLoading && budgetHeaderData?.signatory_details
                             && Object.keys(budgetHeaderData.signatory_details).length > 0 && (
-                            <Row className="mt-3">
-                                <Col xl={12}>
-                                    <SignatoryCard
-                                        signatory_details={budgetHeaderData.signatory_details}
-                                        signatory_history={budgetHeaderData.signatory_history || {}}
-                                        objectId={budgetHeaderData.boq_budget_latest_version_pk}
-                                        modelName="boqbudgetversion"
-                                        status={budgetHeaderData.status_display}
-                                        uiPermissions={uiPermissions}
-                                        onActionSuccess={() => {
-                                            fetchBudgetHeaderData();
-                                            fetchItems(page, activeBackendSearch.current, pageSize);
-                                        }}
-                                    />
-                                </Col>
-                            </Row>
-                        )}
+                                <Row className="mt-3">
+                                    <Col xl={12}>
+                                        <SignatoryCard
+                                            signatory_details={budgetHeaderData.signatory_details}
+                                            signatory_history={budgetHeaderData.signatory_history || {}}
+                                            objectId={budgetHeaderData.boq_budget_latest_version_pk}
+                                            modelName="boqbudgetversion"
+                                            status={budgetHeaderData.status_display}
+                                            uiPermissions={uiPermissions}
+                                            onActionSuccess={() => {
+                                                fetchBudgetHeaderData();
+                                                fetchItems(page, activeBackendSearch.current, pageSize);
+                                            }}
+                                        />
+                                    </Col>
+                                </Row>
+                            )}
 
                     </Col>
                 </Row>

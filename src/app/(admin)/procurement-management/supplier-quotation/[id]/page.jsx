@@ -382,7 +382,7 @@ const SupplierQuotationDetailsPage = () => {
     <PageAccessGuard featureName="supplier-quotation" requiredAction="view">
       <>
         {/* Title area */}
-        <PageTitle subName="Procurement" title="Supplier Quotation Details" />
+        <PageTitle title="Supplier Quotation Details" />
 
         {/* Toolbar Header Row */}
         <Row className="mb-3">
@@ -434,12 +434,12 @@ const SupplierQuotationDetailsPage = () => {
                         Cancel
                       </Button>
                     )}
-                      <ModelHistoryButton
-                        show={can.auditView}
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={historyModal.show}
-                      />
+                    <ModelHistoryButton
+                      show={can.auditView}
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap"
+                      onClick={historyModal.show}
+                    />
                   </>
                 ) : (
                   <>
@@ -658,12 +658,12 @@ const SupplierQuotationDetailsPage = () => {
                         <span className="text-muted d-block small">Quotation Number</span>
                         <span className="text-dark fw-semibold font-monospace">{record.quotation_no || '—'}</span>
                       </Col>
- 
+
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">RFQ Number</span>
                         <span className="text-dark fw-semibold font-monospace">{record.rfq_no || '—'}</span>
                       </Col>
- 
+
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Supplier</span>
                         <span className="text-dark fw-medium">
@@ -671,7 +671,7 @@ const SupplierQuotationDetailsPage = () => {
                           {record.supplier_code && <span className="text-muted small ms-1 font-monospace">({record.supplier_code})</span>}
                         </span>
                       </Col>
- 
+
                       {record.quotation_currency_code && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Currency</span>
@@ -681,54 +681,54 @@ const SupplierQuotationDetailsPage = () => {
                           </span>
                         </Col>
                       )}
- 
+
                       {record.quotation_date && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Quotation Date</span>
                           <span className="text-dark fw-medium font-monospace">{new Date(record.quotation_date).toLocaleDateString('en-GB')}</span>
                         </Col>
                       )}
- 
+
                       {record.validity_date && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Validity Date</span>
                           <span className="text-dark fw-medium font-monospace">{new Date(record.validity_date).toLocaleDateString('en-GB')}</span>
                         </Col>
                       )}
- 
+
                       {record.proposed_delivery_date && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Proposed Delivery Date</span>
                           <span className="text-dark fw-medium font-monospace">{new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')}</span>
                         </Col>
                       )}
- 
+
                       {record.delivery_terms && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Delivery Terms</span>
                           <span className="text-dark fw-medium">{record.delivery_terms}</span>
                         </Col>
                       )}
- 
+
                       {record.payment_terms && (
                         <Col xl={3} lg={4} sm={6}>
                           <span className="text-muted d-block small">Payment Terms</span>
                           <span className="text-dark fw-medium">{record.payment_terms}</span>
                         </Col>
                       )}
- 
+
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Created By</span>
                         <span className="text-dark fw-medium">
                           {record.created_by_name || '—'} <span className="text-muted small font-monospace">({record.created_by || '—'})</span>
                         </span>
                       </Col>
- 
+
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Created At</span>
                         <span className="text-dark fw-medium font-monospace">{record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}</span>
                       </Col>
- 
+
                       {record.submitted_by && (
                         <>
                           <Col xl={3} lg={4} sm={6}>
@@ -737,7 +737,7 @@ const SupplierQuotationDetailsPage = () => {
                               {record.submitted_by_name || '—'} <span className="text-muted small font-monospace">({record.submitted_by || '—'})</span>
                             </span>
                           </Col>
- 
+
                           <Col xl={3} lg={4} sm={6}>
                             <span className="text-muted d-block small">Submitted At</span>
                             <span className="text-dark fw-medium font-monospace">
@@ -746,28 +746,28 @@ const SupplierQuotationDetailsPage = () => {
                           </Col>
                         </>
                       )}
- 
+
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">VAT %</span>
                         <span className="text-dark fw-semibold font-monospace">
                           {Number(record.value_added_tax_percentage || 0).toFixed(2)}%
                         </span>
                       </Col>
- 
+
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">AIT %</span>
                         <span className="text-dark fw-semibold font-monospace">
                           {Number(record.advance_income_tax_percentage || 0).toFixed(2)}%
                         </span>
                       </Col>
- 
+
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Discount Amount</span>
                         <span className="text-dark fw-semibold font-monospace">
                           {Number(record.discount_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </Col>
- 
+
                       {record.notes && (
                         <Col xs={12}>
                           <span className="text-muted d-block small">Notes</span>
@@ -803,12 +803,12 @@ const SupplierQuotationDetailsPage = () => {
                             Add Line Item
                           </Button>
                         )}
-                          <ModelHistoryButton
-                            show={lineItemCan.auditViewModel}
-                            size="sm"
-                            className="d-inline-flex align-items-center text-nowrap"
-                            onClick={lineItemModelHistoryModal.show}
-                          />
+                        <ModelHistoryButton
+                          show={lineItemCan.auditViewModel}
+                          size="sm"
+                          className="d-inline-flex align-items-center text-nowrap"
+                          onClick={lineItemModelHistoryModal.show}
+                        />
                       </div>
                     </div>
                     <TableView

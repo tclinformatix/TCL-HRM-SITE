@@ -209,7 +209,7 @@ const ItemSubCategoryDetailsPage = () => {
     [itemPage, itemPageSize, filteredItems.length],
   )
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -238,7 +238,7 @@ const ItemSubCategoryDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="item-sub-category" requiredAction="view">
-      <PageTitle subName="Inventory Management" title={isEditing ? 'Edit Item Subcategory' : 'Item Subcategory Details'} />
+      <PageTitle title={isEditing ? 'Edit Item Subcategory' : 'Item Subcategory Details'} />
 
       <DetailsPageHeader
         title={details?.name || 'Item Subcategory'}

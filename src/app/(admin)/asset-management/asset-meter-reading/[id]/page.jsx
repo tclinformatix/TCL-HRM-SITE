@@ -68,7 +68,7 @@ const AssetMeterReadingDetailsPage = () => {
   const [editMode, setEditMode] = useState(false)
   const [updating, setUpdating] = useState(false)
   const [error, setError] = useTimedState('')
-  
+
   // Form State
   const [formData, setFormData] = useState({
     meter_type: 'HOUR_METER',
@@ -235,7 +235,7 @@ const AssetMeterReadingDetailsPage = () => {
   return (
     <PageAccessGuard featureName="asset-meter-reading" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Meter Reading Details" />
+        <PageTitle title="Meter Reading Details" />
 
         <Row className="mb-3">
           <Col xl={12}>

@@ -570,7 +570,7 @@ const SalaryGradeManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Salary Grade Management" />
+                <PageTitle title="Salary Grade Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -592,7 +592,7 @@ const SalaryGradeManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Salary Grade Management" />
+                <PageTitle title="Salary Grade Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -614,7 +614,7 @@ const SalaryGradeManagementPage = () => {
     return (
         <PageAccessGuard featureName="salary-grades" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Salary Grade Management" />
+                <PageTitle title="Salary Grade Management" />
 
                 {/* Alert */}
                 {alert.show && (

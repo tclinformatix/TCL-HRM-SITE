@@ -155,7 +155,7 @@ const ProcurementAccountingConfigPage = () => {
 
   // Initial load of companies list
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await procurementAccountingConfigApi.getCompanies()
         const rawCompanies = data.companies || []
@@ -312,7 +312,7 @@ const ProcurementAccountingConfigPage = () => {
 
   return (
     <PageAccessGuard featureName="procurement-accounting-config" requiredAction="view">
-      <PageTitle subName="Procurement Management" title="Procurement Accounting Config" />
+      <PageTitle title="Procurement Accounting Config" />
 
       <Row>
         <Col xl={12}>

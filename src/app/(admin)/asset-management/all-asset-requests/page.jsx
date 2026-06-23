@@ -160,7 +160,7 @@ const AllAssetRequestsPage = () => {
   }, [companyName])
 
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await allAssetRequestApi.getUtils()
         const companyList = data.companies || []
@@ -170,7 +170,7 @@ const AllAssetRequestsPage = () => {
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           const urlCategoryId = searchParams.get('category_id')
           let targetCompanyId = urlCompanyId
-          
+
           if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
             targetCompanyId = companyList[0].id.toString()
           }
@@ -272,7 +272,7 @@ const AllAssetRequestsPage = () => {
     setSelectedRequest(row)
     assignModal.show()
     setAssignError('')
-    
+
     // Load assets and locations for the selected request's category
     try {
       const companyId = company
@@ -344,84 +344,84 @@ const AllAssetRequestsPage = () => {
 
   return (
     <PageAccessGuard featureName="all-asset-requests" requiredAction="view">
-        <PageTitle subName="Asset Management" title="All Asset Requests" />
-        <Row>
-          <Col xl={12}>
-            <AllAssetRequestFilters
-              companyOptions={companyOptions}
-              company={company}
-              onCompanyChange={handleCompanyChange}
-              statusOptions={statusFilterOptions}
-              categoryOptions={filterCategoryOptions}
-              subCategoryOptions={filterSubCategoryOptions}
-              projectOptions={filterProjectOptions}
-              employeeOptions={filterEmployeeOptions}
-              requestTypeOptions={requestTypeOptions}
-              filters={{
-                status,
-                category_id: categoryId,
-                sub_category_id: subCategoryId,
-                request_type: requestType,
-                project_code: projectId,
-                employee_id: employeeId,
-              }}
-              onFilterChange={handleFilterChange}
-              onResetFilter={handleResetFilter}
-              canResetFilter={Boolean(status || categoryId || subCategoryId || requestType || projectId || employeeId || searchTextFromUrl)}
-              canCreate={false} // Typically "All Requests" is read-only or managed, not for creating new ones.
-              onOpenHistory={historyModal.show}
-            />
+      <PageTitle title="All Asset Requests" />
+      <Row>
+        <Col xl={12}>
+          <AllAssetRequestFilters
+            companyOptions={companyOptions}
+            company={company}
+            onCompanyChange={handleCompanyChange}
+            statusOptions={statusFilterOptions}
+            categoryOptions={filterCategoryOptions}
+            subCategoryOptions={filterSubCategoryOptions}
+            projectOptions={filterProjectOptions}
+            employeeOptions={filterEmployeeOptions}
+            requestTypeOptions={requestTypeOptions}
+            filters={{
+              status,
+              category_id: categoryId,
+              sub_category_id: subCategoryId,
+              request_type: requestType,
+              project_code: projectId,
+              employee_id: employeeId,
+            }}
+            onFilterChange={handleFilterChange}
+            onResetFilter={handleResetFilter}
+            canResetFilter={Boolean(status || categoryId || subCategoryId || requestType || projectId || employeeId || searchTextFromUrl)}
+            canCreate={false} // Typically "All Requests" is read-only or managed, not for creating new ones.
+            onOpenHistory={historyModal.show}
+          />
 
-            <AllAssetRequestTableSection
-              data={requests}
-              columns={columns}
-              actions={actions}
-              pagination={pagination}
-              tableLoading={tableLoading}
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              onClearSearch={() => setSearchText('')}
-              pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-              onPageChange={(p) => patchUrl({ page: String(p) })}
-              company={company}
-              onRowClick={(row) => router.push(`/asset-management/all-asset-requests/${row.id}?company=${company}`)}
-            />
-          </Col>
-        </Row>
+          <AllAssetRequestTableSection
+            data={requests}
+            columns={columns}
+            actions={actions}
+            pagination={pagination}
+            tableLoading={tableLoading}
+            searchText={searchText}
+            onSearchChange={setSearchText}
+            onClearSearch={() => setSearchText('')}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+            onPageChange={(p) => patchUrl({ page: String(p) })}
+            company={company}
+            onRowClick={(row) => router.push(`/asset-management/all-asset-requests/${row.id}?company=${company}`)}
+          />
+        </Col>
+      </Row>
 
-        <RecordHistoryModal
-          show={historyModal.open}
-          onHide={historyModal.hide}
-          fetchData={allAssetRequestApi.getModelHistory}
-          modelName="Asset Requests"
-        />
+      <RecordHistoryModal
+        show={historyModal.open}
+        onHide={historyModal.hide}
+        fetchData={allAssetRequestApi.getModelHistory}
+        modelName="Asset Requests"
+      />
 
-        <RecordHistoryModal
-          show={recordHistory.open}
-          onHide={() => {
-            recordHistory.hide()
-            setSelectedRequest(null)
-          }}
-          fetchData={() => allAssetRequestApi.getHistory(selectedRequest?.id)}
-          modelName={`Asset Request #${selectedRequest?.id}`}
-        />
+      <RecordHistoryModal
+        show={recordHistory.open}
+        onHide={() => {
+          recordHistory.hide()
+          setSelectedRequest(null)
+        }}
+        fetchData={() => allAssetRequestApi.getHistory(selectedRequest?.id)}
+        modelName={`Asset Request #${selectedRequest?.id}`}
+      />
 
-        <AssetAssignModal
-          show={assignModal.open}
-          onHide={() => {
-            assignModal.hide()
-            setSelectedRequest(null)
-          }}
-          onAssign={handleAssign}
-          company={company}
-          assetOptions={assetOptions}
-          locationOptions={locationOptions}
-          submitting={assigning}
-          error={assignError}
-          requiredDate={selectedRequest?.required_date}
-        />
-      </PageAccessGuard>
+      <AssetAssignModal
+        show={assignModal.open}
+        onHide={() => {
+          assignModal.hide()
+          setSelectedRequest(null)
+        }}
+        onAssign={handleAssign}
+        company={company}
+        assetOptions={assetOptions}
+        locationOptions={locationOptions}
+        submitting={assigning}
+        error={assignError}
+        requiredDate={selectedRequest?.required_date}
+      />
+    </PageAccessGuard>
   )
 }
 

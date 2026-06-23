@@ -1149,7 +1149,7 @@ const AttendanceRegularizationPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Attendance Management" title="Regularization Requests" />
+                <PageTitle title="Regularization Requests" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1171,7 +1171,7 @@ const AttendanceRegularizationPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Attendance Management" title="Regularization Requests" />
+                <PageTitle title="Regularization Requests" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1189,7 +1189,7 @@ const AttendanceRegularizationPage = () => {
     return (
         <PageAccessGuard featureName="attendance-regularization-request" requiredAction="view">
             <>
-                <PageTitle subName="Attendance Management" title="Regularization Requests" />
+                <PageTitle title="Regularization Requests" />
 
                 {/* Alert */}
                 {alert.show && (

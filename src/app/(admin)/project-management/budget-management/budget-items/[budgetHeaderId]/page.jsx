@@ -4,26 +4,26 @@ import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
-import IconifyIcon         from '@/components/wrappers/IconifyIcon';
-import PageTitle           from '@/components/PageTitle';
-import PageAccessGuard     from '@/components/PageAccessGuard';
-import LoadingComponent    from '@/components/LoadingComponent';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import PageTitle from '@/components/PageTitle';
+import PageAccessGuard from '@/components/PageAccessGuard';
+import LoadingComponent from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { projectApi } from '../../../project/utils/projectApi';
 import { boqBudgetingApi } from '../../utils/budgetApi';
 import { showToast } from '@/utils/toast';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 
-import BudgetInfoSection       from './components/BudgetInfoSection';
-import BudgetSummarySection    from './components/BudgetSummarySection';
-import BudgetItemsSection      from './components/BudgetItemsSection';
+import BudgetInfoSection from './components/BudgetInfoSection';
+import BudgetSummarySection from './components/BudgetSummarySection';
+import BudgetItemsSection from './components/BudgetItemsSection';
 import SignatoryCard from '@/components/signatory/SignatoryCard';
 
 const BudgetItemsPage = () => {
     const { budgetHeaderId } = useParams();
-    const searchParams       = useSearchParams();
-    const companyId          = searchParams.get('company_id');
-    const router             = useRouter();
+    const searchParams = useSearchParams();
+    const companyId = searchParams.get('company_id');
+    const router = useRouter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permLoading, hasPermission, isSuperUser } =
@@ -35,20 +35,20 @@ const BudgetItemsPage = () => {
         ]);
 
     const uiPermissions = useMemo(() => ({
-        canCreate:         hasPermission('create'),
-        canUpdate:         hasPermission('update'),
-        canDelete:         hasPermission('delete'),
-        canAuditView:      hasPermission('audit-view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canAuditView: hasPermission('audit-view'),
         canAuditViewModel: hasPermission('audit-view-model'),
-        canApprove:        hasPermission('approve'),
-        canReject:         hasPermission('reject'),
-        canOverride:       hasPermission('override'),
-        canSubmit:         hasPermission('submit'),
-        canResubmit:       hasPermission('resubmit'),
+        canApprove: hasPermission('approve'),
+        canReject: hasPermission('reject'),
+        canOverride: hasPermission('override'),
+        canSubmit: hasPermission('submit'),
+        canResubmit: hasPermission('resubmit'),
     }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Data ──────────────────────────────────────────────────────────────────
-    const [data,    setData]    = useState(null);
+    const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [resolvedCompanyId, setResolvedCompanyId] = useState(companyId);
     const [boqHeaderLineEstimatedCost, setBoqHeaderLineEstimatedCost] = useState(0);
@@ -72,6 +72,8 @@ const BudgetItemsPage = () => {
 
     const [submitting, setSubmitting] = useState(false);
     const [showReviseModal, setShowReviseModal] = useState(false);
+    const [showSubmitModal, setShowSubmitModal] = useState(false);
+    const [showResubmitModal, setShowResubmitModal] = useState(false);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const showAlert = useCallback((message, type) => {
@@ -160,7 +162,7 @@ const BudgetItemsPage = () => {
     return (
         <PageAccessGuard featureName="budget-items" requiredAction="view">
             <>
-                <PageTitle subName="Budgeting" title="Budget Items" />
+                <PageTitle title="Budget Items" />
 
 
 
@@ -199,13 +201,13 @@ const BudgetItemsPage = () => {
                                         </AppButton>
                                     )}
                                     {data.can_submit && uiPermissions.canSubmit && (
-                                        <AppButton variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
+                                        <AppButton variant="success" size="sm" disabled={submitting} onClick={() => setShowSubmitModal(true)}>
                                             <IconifyIcon icon="solar:check-circle-broken" className="" />
                                             {submitting ? 'Submitting...' : 'Submit'}
                                         </AppButton>
                                     )}
                                     {data.can_resubmit && uiPermissions.canResubmit && (
-                                        <AppButton variant="primary" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('resubmit')}>
+                                        <AppButton variant="primary" size="sm" disabled={submitting} onClick={() => setShowResubmitModal(true)}>
                                             <IconifyIcon icon="solar:restart-broken" className="" />
                                             {submitting ? 'Resubmitting...' : 'Resubmit'}
                                         </AppButton>
@@ -275,6 +277,36 @@ const BudgetItemsPage = () => {
                             variant="warning"
                             icon="solar:pen-new-square-broken"
                             message="Are you sure you want to revise this budget? This will create a new draft version from the approved budget."
+                            itemName={data?.title}
+                            submitting={submitting}
+                        />
+
+                        <ActionConfirmModal
+                            show={showSubmitModal}
+                            onHide={() => setShowSubmitModal(false)}
+                            onConfirm={async () => {
+                                await handleWorkflowAction('submit');
+                                setShowSubmitModal(false);
+                            }}
+                            actionName="Submit"
+                            variant="success"
+                            icon="solar:check-circle-broken"
+                            message="Are you sure you want to submit this budget for approval?"
+                            itemName={data?.title}
+                            submitting={submitting}
+                        />
+
+                        <ActionConfirmModal
+                            show={showResubmitModal}
+                            onHide={() => setShowResubmitModal(false)}
+                            onConfirm={async () => {
+                                await handleWorkflowAction('resubmit');
+                                setShowResubmitModal(false);
+                            }}
+                            actionName="Resubmit"
+                            variant="primary"
+                            icon="solar:restart-broken"
+                            message="Are you sure you want to resubmit this budget for approval?"
                             itemName={data?.title}
                             submitting={submitting}
                         />

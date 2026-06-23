@@ -433,7 +433,7 @@ const LoanTypePage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Loan Type Management" />
+                <PageTitle title="Loan Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -453,7 +453,7 @@ const LoanTypePage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Loan Type Management" />
+                <PageTitle title="Loan Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -473,7 +473,7 @@ const LoanTypePage = () => {
     return (
         <PageAccessGuard featureName="loan-types" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Loan Type Management" />
+                <PageTitle title="Loan Type Management" />
 
                 {/* Alert */}
                 {alert.show && (

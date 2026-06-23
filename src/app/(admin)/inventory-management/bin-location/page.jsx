@@ -114,7 +114,7 @@ const BinLocationPage = () => {
 
   // Load companies and initial state
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await binLocationApi.getUtils()
         const companyList = data.companies || []
@@ -136,11 +136,11 @@ const BinLocationPage = () => {
           }
         }
       } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to load companies.', 'danger')
-      }
+        if (err.status === 404 || err.status === 500) {
+          setApiError(err)
+        } else {
+          showToast(err.message || 'Failed to load companies.', 'danger')
+        }
       } finally {
         setInitLoading(false)
       }
@@ -255,7 +255,7 @@ const BinLocationPage = () => {
     },
   })
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -284,7 +284,7 @@ const BinLocationPage = () => {
 
   return (
     <PageAccessGuard featureName="bin-location" requiredAction="view">
-      <PageTitle subName="Inventory Management" title="Bin Location Management" />
+      <PageTitle title="Bin Location Management" />
       <Row>
         <Col xl={12}>
           <BinLocationFilters

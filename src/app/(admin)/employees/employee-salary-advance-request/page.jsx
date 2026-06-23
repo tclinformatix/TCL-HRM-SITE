@@ -481,7 +481,7 @@ const MyAdvanceRequestPage = () => {
         if (advanceId) {
             setSingleViewMode(true);
             setSingleAdvanceId(advanceId);
-            
+
             const advance = myAdvances.find(a => a.id.toString() === advanceId);
             if (advance) {
                 setSingleAdvanceData(advance);
@@ -566,7 +566,7 @@ const MyAdvanceRequestPage = () => {
     if (permissionsLoading || loading) {
         return (
             <>
-                <PageTitle subName="Employee Self Service" title="My Salary Advance Requests" />
+                <PageTitle title="My Salary Advance Requests" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -592,8 +592,8 @@ const MyAdvanceRequestPage = () => {
                         <Alert variant="warning" className="text-center">
                             <h4>Salary Advance Not Found</h4>
                             <p>The requested salary advance could not be found.</p>
-                            <AppButton 
-                                variant="primary" 
+                            <AppButton
+                                variant="primary"
                                 onClick={() => router.push('/employees/employee-salary-advance-request')}
                             >
                                 Back to My Advances
@@ -622,8 +622,8 @@ const MyAdvanceRequestPage = () => {
 
                     <Row className="mb-3">
                         <Col>
-                            <AppButton 
-                                variant="secondary" 
+                            <AppButton
+                                variant="secondary"
                                 onClick={() => router.push('/employees/employee-salary-advance-request')}
                             >
                                 <IconifyIcon icon="solar:arrow-left-line-duotone" className="me-2" />
@@ -816,11 +816,11 @@ const MyAdvanceRequestPage = () => {
                                                             .sort((a, b) => a.layer_order - b.layer_order)
                                                             .map((layer, index) => (
                                                                 <div key={index} className="text-center" style={{ flex: 1 }}>
-                                                                    <Badge 
+                                                                    <Badge
                                                                         bg={
-                                                                            layer.layer_status === 'Approved' ? 'success' : 
-                                                                            layer.layer_status === 'Rejected' ? 'danger' : 
-                                                                            'warning'
+                                                                            layer.layer_status === 'Approved' ? 'success' :
+                                                                                layer.layer_status === 'Rejected' ? 'danger' :
+                                                                                    'warning'
                                                                         }
                                                                         className="mb-1"
                                                                     >
@@ -858,11 +858,11 @@ const MyAdvanceRequestPage = () => {
                                                                     <div className="flex-grow-1">
                                                                         <div className="d-flex align-items-center mb-2">
                                                                             <h6 className="mb-0 me-3">{layer.layer_name}</h6>
-                                                                            <Badge 
+                                                                            <Badge
                                                                                 bg={
-                                                                                    layer.layer_status === 'Approved' ? 'success' : 
-                                                                                    layer.layer_status === 'Rejected' ? 'danger' : 
-                                                                                    'warning'
+                                                                                    layer.layer_status === 'Approved' ? 'success' :
+                                                                                        layer.layer_status === 'Rejected' ? 'danger' :
+                                                                                            'warning'
                                                                                 }
                                                                             >
                                                                                 {layer.layer_status}
@@ -1349,7 +1349,7 @@ const MyAdvanceRequestPage = () => {
     return (
         <PageAccessGuard featureName="employee-salary-advance-request" requiredAction="view">
             <>
-                <PageTitle subName="Employee Self Service" title="My Salary Advance Requests" />
+                <PageTitle title="My Salary Advance Requests" />
 
                 {/* Alert */}
                 {alert.show && (

@@ -620,7 +620,7 @@ const LeaveApprovalsPage = () => {
     const handleShowEditModal = async (approval) => {
         // Check if user can edit when button is clicked
         const canEdit = await checkCanEdit(approval.id);
-        
+
         if (!canEdit) {
             setShowPermissionDeniedModal(true);
             return;
@@ -1365,7 +1365,7 @@ const LeaveApprovalsPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Approvals" />
+                <PageTitle title="Leave Approvals" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1383,7 +1383,7 @@ const LeaveApprovalsPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Approvals" />
+                <PageTitle title="Leave Approvals" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1401,7 +1401,7 @@ const LeaveApprovalsPage = () => {
     return (
         <PageAccessGuard featureName="leave-approval" requiredAction="view">
             <>
-                <PageTitle subName="Leave Management" title="Leave Approvals" />
+                <PageTitle title="Leave Approvals" />
 
                 {/* Alert */}
                 {alert.show && (
@@ -3331,14 +3331,14 @@ const LeaveApprovalsPage = () => {
                 <Modal show={showPermissionDeniedModal} onHide={() => setShowPermissionDeniedModal(false)} centered>
                     <Modal.Body className="text-center py-5">
                         <div className="mb-4">
-                            <div 
+                            <div
                                 className="rounded-circle bg-danger bg-opacity-10 d-inline-flex align-items-center justify-content-center"
                                 style={{ width: '80px', height: '80px' }}
                             >
-                                <IconifyIcon 
-                                    icon="solar:forbidden-circle-broken" 
-                                    className="text-danger" 
-                                    style={{ fontSize: '40px' }} 
+                                <IconifyIcon
+                                    icon="solar:forbidden-circle-broken"
+                                    className="text-danger"
+                                    style={{ fontSize: '40px' }}
                                 />
                             </div>
                         </div>
@@ -3346,8 +3346,8 @@ const LeaveApprovalsPage = () => {
                         <p className="text-muted mb-4">
                             You cannot edit this request now.
                         </p>
-                        <AppButton 
-                            variant="secondary" 
+                        <AppButton
+                            variant="secondary"
                             onClick={() => setShowPermissionDeniedModal(false)}
                             className="px-4"
                         >

@@ -186,7 +186,7 @@ const WarehouseDetailsPage = () => {
 
   const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -215,7 +215,7 @@ const WarehouseDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="warehouse-management" requiredAction="view">
-      <PageTitle subName="Inventory Management" title={isEditing ? 'Edit Warehouse' : 'Warehouse Details'} />
+      <PageTitle title={isEditing ? 'Edit Warehouse' : 'Warehouse Details'} />
 
       <DetailsPageHeader
         title={details?.name || 'Warehouse Details'}

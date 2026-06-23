@@ -3,22 +3,22 @@
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Alert, Col, Row } from 'react-bootstrap';
-import IconifyIcon      from '@/components/wrappers/IconifyIcon';
-import PageTitle        from '@/components/PageTitle';
-import PageAccessGuard  from '@/components/PageAccessGuard';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import PageTitle from '@/components/PageTitle';
+import PageAccessGuard from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { boqHeaderApi, projectApi } from './utils/boqDetailApi';
 import { showToast } from '@/utils/toast';
 
-import BoqInfoSection  from './components/BoqInfoSection';
+import BoqInfoSection from './components/BoqInfoSection';
 import BoqItemsSection from './components/BoqItemsSection';
 
 const BoqItemsPage = () => {
     const { boqHeaderId } = useParams();
-    const searchParams    = useSearchParams();
-    const companyId       = searchParams.get('company_id');
-    const router          = useRouter();
+    const searchParams = useSearchParams();
+    const companyId = searchParams.get('company_id');
+    const router = useRouter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: itemsPermLoading, hasPermission, isSuperUser } =
@@ -27,10 +27,10 @@ const BoqItemsPage = () => {
         ]);
 
     const uiPermissions = useMemo(() => ({
-        canCreate:         hasPermission('create'),
-        canUpdate:         hasPermission('update'),
-        canDelete:         hasPermission('delete'),
-        canAuditView:      hasPermission('audit-view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canAuditView: hasPermission('audit-view'),
         canAuditViewModel: hasPermission('audit-view-model'),
     }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -43,10 +43,10 @@ const BoqItemsPage = () => {
     );
 
     // ── Data ──────────────────────────────────────────────────────────────────
-    const [data,     setData]     = useState(null);
+    const [data, setData] = useState(null);
     const [statuses, setStatuses] = useState([]);
-    const [loading,  setLoading]  = useState(true);
-    const [error,    setError]    = useState('');
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
     const [resolvedCompanyId, setResolvedCompanyId] = useState(companyId);
 
     // Keep resolvedCompanyId in sync with valid query parameters
@@ -91,7 +91,7 @@ const BoqItemsPage = () => {
                         if (fetchedCompId) {
                             compId = String(fetchedCompId);
                             setResolvedCompanyId(compId);
-                            
+
                             // Sync browser URL search parameters
                             const params = new URLSearchParams(searchParams.toString());
                             params.set('company_id', compId);
@@ -122,7 +122,7 @@ const BoqItemsPage = () => {
     return (
         <PageAccessGuard featureName="boq-items" requiredAction="view">
             <>
-                <PageTitle subName="BOQ Management" title="Bill Of Quotation (BOQ) Items" />
+                <PageTitle title="Bill Of Quotation (BOQ) Items" />
 
                 {error && (
                     <Row><Col xl={12}>
@@ -149,7 +149,7 @@ const BoqItemsPage = () => {
                                     showAlert('BOQ header updated successfully.', 'success');
                                 }}
                             />
-                            
+
                             <BoqItemsSection
                                 boqHeaderId={boqHeaderId}
                                 boqHeaderCode={data.code}

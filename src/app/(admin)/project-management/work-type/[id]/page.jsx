@@ -29,8 +29,8 @@ const WorkTypeDetailsPage = () => {
     });
 
     const can = useMemo(() => ({
-        view:      hasPermission('work-type', 'view'),
-        update:      hasPermission('work-type', 'update'),
+        view: hasPermission('work-type', 'view'),
+        update: hasPermission('work-type', 'update'),
         auditView: hasPermission('work-type', 'audit-view'),
     }), [hasPermission]);
 
@@ -121,7 +121,7 @@ const WorkTypeDetailsPage = () => {
 
     return (
         <PageAccessGuard featureName="work-type" requiredAction="view">
-            <PageTitle subName="Project Management" title={isEditing ? 'Edit Work Type' : 'Work Type Details'} />
+            <PageTitle title={isEditing ? 'Edit Work Type' : 'Work Type Details'} />
 
             <Row className="mb-3">
                 <Col xl={12}>

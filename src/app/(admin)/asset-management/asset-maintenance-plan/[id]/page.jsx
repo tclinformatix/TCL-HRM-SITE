@@ -79,7 +79,7 @@ const AssetMaintenancePlanDetailsPage = () => {
       const today = new Date()
       selectedDate.setHours(0, 0, 0, 0)
       today.setHours(0, 0, 0, 0)
-    } catch {}
+    } catch { }
     return ''
   }, [formData.last_service_date])
 
@@ -293,7 +293,7 @@ const AssetMaintenancePlanDetailsPage = () => {
   return (
     <PageAccessGuard featureName="asset-maintenance-plan" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Maintenance Plan Details" />
+        <PageTitle title="Maintenance Plan Details" />
 
         <Row className="mb-3">
           <Col xl={12}>

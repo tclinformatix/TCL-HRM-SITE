@@ -93,7 +93,7 @@ const UomPage = () => {
 
   // Load companies and initial state
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await uomApi.getUtils()
         const companyList = data.companies || []
@@ -114,11 +114,11 @@ const UomPage = () => {
           }
         }
       } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to load companies.', 'danger')
-      }
+        if (err.status === 404 || err.status === 500) {
+          setApiError(err)
+        } else {
+          showToast(err.message || 'Failed to load companies.', 'danger')
+        }
       } finally {
         setInitLoading(false)
       }
@@ -222,7 +222,7 @@ const UomPage = () => {
     },
   })
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -251,7 +251,7 @@ const UomPage = () => {
 
   return (
     <PageAccessGuard featureName="unit-of-measurement" requiredAction="view">
-      <PageTitle subName="Inventory Management" title="Unit of Measurement" />
+      <PageTitle title="Unit of Measurement" />
       <Row>
         <Col xl={12}>
           <UomFilters

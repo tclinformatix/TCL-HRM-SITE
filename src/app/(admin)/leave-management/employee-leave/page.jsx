@@ -1209,7 +1209,7 @@ const EmployeeLeavePage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="My Leave" />
+                <PageTitle title="My Leave" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1227,7 +1227,7 @@ const EmployeeLeavePage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="My Leave" />
+                <PageTitle title="My Leave" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1245,7 +1245,7 @@ const EmployeeLeavePage = () => {
     return (
         <PageAccessGuard featureName="employee-leave" requiredAction="view">
             <>
-                <PageTitle subName="Leave Management" title="My Leave" />
+                <PageTitle title="My Leave" />
 
                 {/* Alert */}
                 {alert.show && (

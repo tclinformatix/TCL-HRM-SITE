@@ -691,7 +691,7 @@ const LoanAnalyticsPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Loan Management" title="Loan Analytics Dashboard" />
+                <PageTitle title="Loan Analytics Dashboard" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -711,7 +711,7 @@ const LoanAnalyticsPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Loan Management" title="Loan Analytics Dashboard" />
+                <PageTitle title="Loan Analytics Dashboard" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -731,7 +731,7 @@ const LoanAnalyticsPage = () => {
     return (
         <PageAccessGuard featureName="loan-analytics" requiredAction="view">
             <>
-                <PageTitle subName="Loan Management" title="Loan Analytics Dashboard" />
+                <PageTitle title="Loan Analytics Dashboard" />
 
                 {/* Alert */}
                 {alert.show && (

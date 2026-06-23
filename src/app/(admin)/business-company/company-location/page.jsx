@@ -592,7 +592,7 @@ const CompanyLocationManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Company Location Management" />
+                <PageTitle title="Company Location Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -614,7 +614,7 @@ const CompanyLocationManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Company Location Management" />
+                <PageTitle title="Company Location Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -636,7 +636,7 @@ const CompanyLocationManagementPage = () => {
     return (
         <PageAccessGuard featureName="company-location" requiredAction="view">
             <>
-                <PageTitle subName="Company Management" title="Company Location Management" />
+                <PageTitle title="Company Location Management" />
 
                 {/* Alert */}
                 {alert.show && (

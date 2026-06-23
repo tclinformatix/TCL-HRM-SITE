@@ -443,7 +443,7 @@ const CompanyRelationshipManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Company Relationship Management" />
+                <PageTitle title="Company Relationship Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -465,7 +465,7 @@ const CompanyRelationshipManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Company Relationship Management" />
+                <PageTitle title="Company Relationship Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -487,7 +487,7 @@ const CompanyRelationshipManagementPage = () => {
     return (
         <PageAccessGuard featureName="company-relationship" requiredAction="view">
             <>
-                <PageTitle subName="Company Management" title="Company Relationship Management" />
+                <PageTitle title="Company Relationship Management" />
 
                 {/* Alert */}
                 {alert.show && (

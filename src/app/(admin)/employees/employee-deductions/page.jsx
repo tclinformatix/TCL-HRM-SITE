@@ -858,7 +858,7 @@ const EmployeeDeductionPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Employee Deduction Management" />
+                <PageTitle title="Employee Deduction Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -878,7 +878,7 @@ const EmployeeDeductionPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Employee Deduction Management" />
+                <PageTitle title="Employee Deduction Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -898,7 +898,7 @@ const EmployeeDeductionPage = () => {
     return (
         <PageAccessGuard featureName="employee-deductions" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Employee Deduction Management" />
+                <PageTitle title="Employee Deduction Management" />
 
                 {/* Alert */}
                 {alert.show && (

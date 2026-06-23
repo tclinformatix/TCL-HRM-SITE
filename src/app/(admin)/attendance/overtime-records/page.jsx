@@ -891,7 +891,7 @@ const OvertimeRecordPage = () => {
     if (permissionsLoading || loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Overtime Records Management" />
+                <PageTitle title="Overtime Records Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -914,7 +914,7 @@ const OvertimeRecordPage = () => {
     return (
         <PageAccessGuard featureName="overtime-records" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Overtime Records Management" />
+                <PageTitle title="Overtime Records Management" />
 
                 {/* Alert */}
                 {alert.show && (

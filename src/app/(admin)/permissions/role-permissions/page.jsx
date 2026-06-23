@@ -1356,7 +1356,7 @@ const RolePermissionsPage = () => {
     if (loadingStates.initial) {
         return (
             <>
-                <PageTitle subName="Role Management" title="Role Permissions" />
+                <PageTitle title="Role Permissions" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1392,7 +1392,7 @@ const RolePermissionsPage = () => {
     return (
         <PageAccessGuard featureName="role-permissions" requiredAction="view">
             <>
-                <PageTitle subName="Role Management" title="Role Permissions" />
+                <PageTitle title="Role Permissions" />
 
                 {/* Alert */}
                 {alert.show && (

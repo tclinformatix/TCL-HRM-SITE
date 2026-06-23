@@ -846,7 +846,7 @@ const SalaryAdvanceManagementPage = () => {
             if (exportFilters.start_date) params.append('start_date', exportFilters.start_date);
             if (exportFilters.end_date) params.append('end_date', exportFilters.end_date);
             if (exportFilters.location_id) params.append('location_id', exportFilters.location_id);
-            params.append('detailed_breakdown',exportFilters.detailed_breakdown);
+            params.append('detailed_breakdown', exportFilters.detailed_breakdown);
 
             const endpoint = format === 'excel' ? 'export-excel' : 'export-pdf';
             const url = `${API_BASE_URL}/api/service_payroll/salary-advances/${endpoint}/?${params.toString()}`;
@@ -1296,7 +1296,7 @@ const SalaryAdvanceManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Salary Advance Management" />
+                <PageTitle title="Salary Advance Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1316,7 +1316,7 @@ const SalaryAdvanceManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Salary Advance Management" />
+                <PageTitle title="Salary Advance Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1334,7 +1334,7 @@ const SalaryAdvanceManagementPage = () => {
     return (
         <PageAccessGuard featureName="salary-advance-management" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Salary Advance Management" />
+                <PageTitle title="Salary Advance Management" />
 
                 {/* Alert */}
                 {alert.show && (

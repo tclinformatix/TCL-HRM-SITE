@@ -3,25 +3,25 @@
 import PageTitle from '@/components/PageTitle';
 import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import PageAccessGuard  from '@/components/PageAccessGuard';
+import PageAccessGuard from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal   from '@/components/modals/HistoryViewModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import ProjectModal       from './components/ProjectModal';
-import ProjectFilters     from './components/ProjectFilters';
+import ProjectModal from './components/ProjectModal';
+import ProjectFilters from './components/ProjectFilters';
 import ProjectTableSection from './components/ProjectTableSection';
 import { useProjectTableConfig } from './hooks/useProjectTableConfig';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { useModal }           from '@/hooks/useModalView';
-import { projectApi }         from './utils/projectApi';
+import { useModal } from '@/hooks/useModalView';
+import { projectApi } from './utils/projectApi';
 import { useSearchParams, useRouter } from 'next/navigation';
-import useUrlFilter           from '@/hooks/useUrlFilter';
-import { toPositiveInt }      from '@/utils/query';
+import useUrlFilter from '@/hooks/useUrlFilter';
+import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
-import { showToast }          from '@/utils/toast';
+import { showToast } from '@/utils/toast';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const toOpt = (arr, valFn, labelFn) => arr.map(i => ({ value: valFn(i), label: labelFn(i) }));
@@ -45,10 +45,10 @@ const ProjectPage = () => {
         usePagePermissions('project', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
 
     const can = useMemo(() => ({
-        create:       hasPermission('create'),
-        update:       hasPermission('update'),
-        delete:       hasPermission('delete'),
-        auditView:    hasPermission('audit-view'),
+        create: hasPermission('create'),
+        update: hasPermission('update'),
+        delete: hasPermission('delete'),
+        auditView: hasPermission('audit-view'),
         auditViewModel: hasPermission('audit-view-model'),
     }), [hasPermission]);
 
@@ -58,35 +58,35 @@ const ProjectPage = () => {
     }, []);
 
     // ── Utils data ────────────────────────────────────────────────────────────
-    const [companies,    setCompanies]    = useState([]);
-    const [locations,    setLocations]    = useState([]);
+    const [companies, setCompanies] = useState([]);
+    const [locations, setLocations] = useState([]);
     const [projectTypes, setProjectTypes] = useState([]);
-    const [managers,     setManagers]     = useState([]);
+    const [managers, setManagers] = useState([]);
 
     // ── Search State ──────────────────────────────────────────────────────────
     const [searchText, setSearchText] = useState(searchFromUrl);
 
     // ── Table ─────────────────────────────────────────────────────────────────
-    const [projects,       setProjects]       = useState([]);
-    const [pagination,     setPagination]     = useState(EMPTY_PAGINATION);
-    const [tableLoading,   setTableLoading]   = useState(false);
+    const [projects, setProjects] = useState([]);
+    const [pagination, setPagination] = useState(EMPTY_PAGINATION);
+    const [tableLoading, setTableLoading] = useState(false);
 
     // ── Loading flags ─────────────────────────────────────────────────────────
-    const [initLoading,     setInitLoading]     = useState(true);
-    const [utilsLoading,    setUtilsLoading]    = useState(false);
+    const [initLoading, setInitLoading] = useState(true);
+    const [utilsLoading, setUtilsLoading] = useState(false);
     const [managersLoading, setManagersLoading] = useState(false);
 
     // ── Modals ────────────────────────────────────────────────────────────────
-    const [selected,    setSelected]    = useState(null);
-    const [modalMode,   setModalMode]   = useState('create');
-    const [modalError,  setModalError]  = useState('');
+    const [selected, setSelected] = useState(null);
+    const [modalMode, setModalMode] = useState('create');
+    const [modalError, setModalError] = useState('');
     const [deleteError, setDeleteError] = useState('');
-    const [deleting,    setDeleting]    = useState(false);
-    const [submitting,  setSubmitting]  = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
 
-    const projectModal  = useModal();
-    const deleteModal   = useModal();
-    const historyModal  = useModal();
+    const projectModal = useModal();
+    const deleteModal = useModal();
+    const historyModal = useModal();
     const recordHistory = useModal();
 
     // ── Tab title ─────────────────────────────────────────────────────────────
@@ -108,18 +108,18 @@ const ProjectPage = () => {
                 companyId,
                 location_id: f.location_id || undefined,
                 projectType: f.projectType || undefined,
-                manager_id:  f.manager_id  || undefined,
-                search:      f.search      || undefined,
-                page:        pageNum,
-                pageSize:    size,
+                manager_id: f.manager_id || undefined,
+                search: f.search || undefined,
+                page: pageNum,
+                pageSize: size,
             });
             setProjects(data.results || []);
             setPagination({
-                currentPage:  data.current_page ?? 1,
-                totalPage:    data.total_pages  ?? 1,
+                currentPage: data.current_page ?? 1,
+                totalPage: data.total_pages ?? 1,
                 previousPage: data.previous,
-                nextPage:     data.next,
-                totalRecords: data.count        ?? 0,
+                nextPage: data.next,
+                totalRecords: data.count ?? 0,
             });
         } catch (err) {
             showAlert(err.message || 'Failed to fetch projects.', 'danger');
@@ -134,7 +134,7 @@ const ProjectPage = () => {
         setLocations([]); setProjectTypes([]); setManagers([]);
         try {
             const data = await projectApi.getUtils({ companyId });
-            setLocations(data.location      || []);
+            setLocations(data.location || []);
             setProjectTypes(data.project_types || []);
         } catch (err) {
             showAlert(err.message || 'Failed to load company data.', 'danger');
@@ -164,7 +164,7 @@ const ProjectPage = () => {
                 const data = await projectApi.getUtils({});
                 const list = data.companies || [];
                 setCompanies(list);
-                
+
                 const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
                 let targetCompanyId = urlCompanyId;
 
@@ -302,10 +302,10 @@ const ProjectPage = () => {
     }, [patchUrl]);
 
     // ── Options ───────────────────────────────────────────────────────────────
-    const companyOptions     = useMemo(() => toOpt(companies,    c => c.id,          c => c.company_name),       [companies]);
-    const locationOptions    = useMemo(() => toOpt(locations,    l => l.id,          l => l.location_name),      [locations]);
-    const projectTypeOptions = useMemo(() => toOpt(projectTypes, p => p.id,          p => p.type_name),          [projectTypes]);
-    const managerOptions     = useMemo(() => toOpt(managers,     e => e.employee_id, e => e.employee_full_name), [managers]);
+    const companyOptions = useMemo(() => toOpt(companies, c => c.id, c => c.company_name), [companies]);
+    const locationOptions = useMemo(() => toOpt(locations, l => l.id, l => l.location_name), [locations]);
+    const projectTypeOptions = useMemo(() => toOpt(projectTypes, p => p.id, p => p.type_name), [projectTypes]);
+    const managerOptions = useMemo(() => toOpt(managers, e => e.employee_id, e => e.employee_full_name), [managers]);
 
     const { columns, actions } = useProjectTableConfig({
         can,
@@ -326,7 +326,7 @@ const ProjectPage = () => {
     return (
         <PageAccessGuard featureName="project" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Projects" />
+                <PageTitle title="Projects" />
 
                 <Row>
                     <Col xl={12}>

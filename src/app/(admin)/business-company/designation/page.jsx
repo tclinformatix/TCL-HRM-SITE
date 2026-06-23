@@ -1747,7 +1747,7 @@ const DesignationManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Designation Management" />
+                <PageTitle title="Designation Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1769,7 +1769,7 @@ const DesignationManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Designation Management" />
+                <PageTitle title="Designation Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1791,7 +1791,7 @@ const DesignationManagementPage = () => {
     return (
         <PageAccessGuard featureName="designation" requiredAction="view">
             <>
-                <PageTitle subName="Company Management" title="Designation Management" />
+                <PageTitle title="Designation Management" />
 
                 {/* Alert */}
                 {alert.show && (

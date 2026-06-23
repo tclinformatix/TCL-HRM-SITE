@@ -122,7 +122,7 @@ const WarehousePage = () => {
 
   // Load companies and initial state
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await warehouseApi.getUtils()
         const companyList = data.companies || []
@@ -144,11 +144,11 @@ const WarehousePage = () => {
           }
         }
       } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to load companies.', 'danger')
-      }
+        if (err.status === 404 || err.status === 500) {
+          setApiError(err)
+        } else {
+          showToast(err.message || 'Failed to load companies.', 'danger')
+        }
       } finally {
         setInitLoading(false)
       }
@@ -280,7 +280,7 @@ const WarehousePage = () => {
     },
   })
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -309,7 +309,7 @@ const WarehousePage = () => {
 
   return (
     <PageAccessGuard featureName="warehouse-management" requiredAction="view">
-      <PageTitle subName="Inventory Management" title="Warehouse Management" />
+      <PageTitle title="Warehouse Management" />
       <Row>
         <Col xl={12}>
           <WarehouseFilters

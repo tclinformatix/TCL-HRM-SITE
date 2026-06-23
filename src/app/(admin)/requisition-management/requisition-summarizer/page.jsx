@@ -166,7 +166,7 @@ const RequisitionSummarizerPage = () => {
   return (
     <PageAccessGuard featureName="top-sheet" requiredAction="view">
       <div className="container-fluid px-0 requisition-summarizer-page">
-        <PageTitle subName="Requisition Management" title="Requisition Summarizer" />
+        <PageTitle title="Requisition Summarizer" />
         {/* --- Default Company + Date Filter Card --- */}
         <Card className="rs-card mb-4">
           <Card.Body className="py-2">

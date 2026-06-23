@@ -878,7 +878,7 @@ const LeaveBalancesPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Balances" />
+                <PageTitle title="Leave Balances" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -896,7 +896,7 @@ const LeaveBalancesPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Balances" />
+                <PageTitle title="Leave Balances" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -914,7 +914,7 @@ const LeaveBalancesPage = () => {
     return (
         <PageAccessGuard featureName="leave-balance" requiredAction="view">
             <>
-                <PageTitle subName="Leave Management" title="Leave Balances" />
+                <PageTitle title="Leave Balances" />
 
                 {/* Alert */}
                 {alert.show && (

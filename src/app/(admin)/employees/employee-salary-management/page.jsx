@@ -508,7 +508,7 @@ const EmployeeSalaryManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Employee Salary Management" />
+                <PageTitle title="Employee Salary Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -528,7 +528,7 @@ const EmployeeSalaryManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Employee Salary Management" />
+                <PageTitle title="Employee Salary Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -548,7 +548,7 @@ const EmployeeSalaryManagementPage = () => {
     return (
         <PageAccessGuard featureName="employee-salary-management" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Employee Salary Management" />
+                <PageTitle title="Employee Salary Management" />
 
                 {/* Alert */}
                 {alert.show && (

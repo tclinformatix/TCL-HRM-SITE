@@ -45,11 +45,11 @@ const LoanSettings = () => {
     // ============================================================
     // STATE MANAGEMENT
     // ============================================================
-    
+
     // Data States
     const [settings, setSettings] = useState([]);
     const [companies, setCompanies] = useState([]);
-    
+
     // Loading States
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -57,7 +57,7 @@ const LoanSettings = () => {
     // Filter States
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCompany, setSelectedCompany] = useState('');
-    
+
     // Pagination States
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
@@ -257,10 +257,10 @@ const LoanSettings = () => {
             const response = await fetchLoanSettingsAPI();
             if (response.ok) {
                 const data = await response.json();
-                
+
                 // Ensure data is an array
                 const dataArray = Array.isArray(data) ? data : [data];
-                
+
                 // Enrich settings with company names
                 const enrichedData = dataArray.map(setting => {
                     const company = companiesList.find(c => c.id === setting.company);
@@ -304,11 +304,11 @@ const LoanSettings = () => {
 
             if (response.ok) {
                 showAlert('Loan settings created successfully', 'success');
-                
+
                 // Refresh data
                 const companiesList = await fetchUtilsData();
                 await fetchSettings(companiesList);
-                
+
                 // Close modal and reset form
                 handleCloseCreateModal();
             } else {
@@ -346,11 +346,11 @@ const LoanSettings = () => {
 
             if (response.ok) {
                 showAlert('Loan settings updated successfully', 'success');
-                
+
                 // Refresh data
                 const companiesList = await fetchUtilsData();
                 await fetchSettings(companiesList);
-                
+
                 // Close modal
                 handleCloseEditModal();
             } else {
@@ -381,11 +381,11 @@ const LoanSettings = () => {
 
             if (response.ok) {
                 showAlert('Loan settings deleted successfully', 'success');
-                
+
                 // Refresh data
                 const companiesList = await fetchUtilsData();
                 await fetchSettings(companiesList);
-                
+
                 // Close modal
                 handleCloseDeleteModal();
             } else {
@@ -421,14 +421,14 @@ const LoanSettings = () => {
                 setting.company_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 setting.id?.toString().includes(searchTerm);
 
-            const matchesCompany = selectedCompany === '' || 
+            const matchesCompany = selectedCompany === '' ||
                 setting.company.toString() === selectedCompany;
 
             return matchesSearch && matchesCompany;
         });
 
         // Sort by company name alphabetically
-        filtered.sort((a, b) => 
+        filtered.sort((a, b) =>
             (a.company_name || '').localeCompare(b.company_name || '')
         );
 
@@ -470,14 +470,14 @@ const LoanSettings = () => {
         if (!permissionsLoading && uiPermissions.canView) {
             const loadData = async () => {
                 setLoading(true);
-                
+
                 // Fetch companies first, then settings
                 const companiesList = await fetchUtilsData();
                 await fetchSettings(companiesList);
-                
+
                 setLoading(false);
             };
-            
+
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
@@ -493,7 +493,7 @@ const LoanSettings = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Loan Management" title="Loan Settings" />
+                <PageTitle title="Loan Settings" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -512,7 +512,7 @@ const LoanSettings = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Loan Management" title="Loan Settings" />
+                <PageTitle title="Loan Settings" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -534,15 +534,15 @@ const LoanSettings = () => {
     return (
         <PageAccessGuard featureName="loan-settings" requiredAction="view">
             <>
-                <PageTitle subName="Loan Management" title="Loan Settings" />
+                <PageTitle title="Loan Settings" />
 
                 {/* Global Alert */}
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert 
-                                variant={alert.type} 
-                                dismissible 
+                            <Alert
+                                variant={alert.type}
+                                dismissible
                                 onClose={() => setAlert({ show: false, message: '', type: '' })}
                             >
                                 {alert.message}
@@ -746,7 +746,7 @@ const LoanSettings = () => {
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
                                                                 </AppButton>
-                                                                
+
                                                                 {/* Edit Button */}
                                                                 {uiPermissions.canUpdate && (
                                                                     <AppButton
@@ -758,7 +758,7 @@ const LoanSettings = () => {
                                                                         <IconifyIcon icon="solar:pen-broken" />
                                                                     </AppButton>
                                                                 )}
-                                                                
+
                                                                 {/* Delete Button */}
                                                                 {uiPermissions.canDelete && (
                                                                     <AppButton
@@ -817,8 +817,8 @@ const LoanSettings = () => {
                                                     }
 
                                                     return (
-                                                        <li 
-                                                            key={pageNum} 
+                                                        <li
+                                                            key={pageNum}
                                                             className={`page-item ${currentPage === pageNum ? 'active' : ''}`}
                                                         >
                                                             <AppButton
@@ -954,9 +954,9 @@ const LoanSettings = () => {
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <AppButton 
-                            variant="secondary" 
-                            onClick={handleCloseCreateModal} 
+                        <AppButton
+                            variant="secondary"
+                            onClick={handleCloseCreateModal}
                             disabled={submitting}
                         >
                             Cancel
@@ -1074,9 +1074,9 @@ const LoanSettings = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <AppButton 
-                            variant="secondary" 
-                            onClick={handleCloseEditModal} 
+                        <AppButton
+                            variant="secondary"
+                            onClick={handleCloseEditModal}
                             disabled={submitting}
                         >
                             Cancel
@@ -1309,16 +1309,16 @@ const LoanSettings = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <AppButton 
-                            variant="secondary" 
-                            onClick={handleCloseDeleteModal} 
+                        <AppButton
+                            variant="secondary"
+                            onClick={handleCloseDeleteModal}
                             disabled={submitting}
                         >
                             Cancel
                         </AppButton>
-                        <AppButton 
-                            variant="danger" 
-                            onClick={deleteSettings} 
+                        <AppButton
+                            variant="danger"
+                            onClick={deleteSettings}
                             disabled={submitting}
                         >
                             {submitting ? (

@@ -297,7 +297,7 @@ const AssetSubCategoryPage = () => {
   )
 
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await assetSubCategoryApi.getUtils(null)
         const companyList = data.companies || []
@@ -307,7 +307,7 @@ const AssetSubCategoryPage = () => {
           // URL as source of truth
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           let targetCompanyId = urlCompanyId
-          
+
           if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
             targetCompanyId = companyList[0].id.toString()
           }
@@ -479,7 +479,7 @@ const AssetSubCategoryPage = () => {
     [subCategoryModal, selectedCategory],
   )
 
-  const companyOptions  = useOpt(companies,  'id', 'company_name')
+  const companyOptions = useOpt(companies, 'id', 'company_name')
   const categoryOptions = useOpt(categories, 'id', 'name')
 
   const { columns, actions } = useAssetSubCategoryTableConfig({
@@ -488,7 +488,7 @@ const AssetSubCategoryPage = () => {
     router,
     can,
     setSelected,
-    setDeleteError: () => {},
+    setDeleteError: () => { },
     deleteModal,
     recordHistory,
   })
@@ -506,7 +506,7 @@ const AssetSubCategoryPage = () => {
   return (
     <PageAccessGuard featureName="asset-sub-category" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Sub Categories" />
+        <PageTitle title="Asset Sub Categories" />
 
 
         <Row>
@@ -542,11 +542,11 @@ const AssetSubCategoryPage = () => {
               emptyAction={
                 can.create
                   ? {
-                      label: 'Create Asset Sub Category',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: () => openModal('create', null, { categoryId: selectedCategory }),
-                    }
+                    label: 'Create Asset Sub Category',
+                    icon: 'solar:add-circle-broken',
+                    variant: 'primary',
+                    onClick: () => openModal('create', null, { categoryId: selectedCategory }),
+                  }
                   : null
               }
             />

@@ -1,27 +1,27 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import PageTitle        from '@/components/PageTitle';
+import PageTitle from '@/components/PageTitle';
 import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import PageAccessGuard          from '@/components/PageAccessGuard';
-import LoadingComponent         from '@/components/LoadingComponent';
+import PageAccessGuard from '@/components/PageAccessGuard';
+import LoadingComponent from '@/components/LoadingComponent';
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal   from '@/components/modals/HistoryViewModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import BudgetingModal     from './components/BudgetingModal';
-import BudgetFilters      from './components/BudgetFilters';
+import BudgetingModal from './components/BudgetingModal';
+import BudgetFilters from './components/BudgetFilters';
 import BudgetTableSection from './components/BudgetTableSection';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { useModal }           from '@/hooks/useModalView';
-import useUrlFilter           from '@/hooks/useUrlFilter';
-import { toPositiveInt }      from '@/utils/query';
+import { useModal } from '@/hooks/useModalView';
+import useUrlFilter from '@/hooks/useUrlFilter';
+import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
-import { boqBudgetingApi }    from './utils/budgetApi';
+import { boqBudgetingApi } from './utils/budgetApi';
 import { useBudgetTableConfig } from './hooks/useBudgetTableConfig';
-import { showToast }          from '@/utils/toast';
+import { showToast } from '@/utils/toast';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const toOpt = (arr, valFn, labelFn) => arr.map(i => ({ value: valFn(i), label: labelFn(i) }));
@@ -47,10 +47,10 @@ const BudgetingPage = () => {
         usePagePermissions('budget-management', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
 
     const can = useMemo(() => ({
-        create:         hasPermission('create'),
-        update:         hasPermission('update'),
-        delete:         hasPermission('delete'),
-        auditView:      hasPermission('audit-view'),
+        create: hasPermission('create'),
+        update: hasPermission('update'),
+        delete: hasPermission('delete'),
+        auditView: hasPermission('audit-view'),
         auditViewModel: hasPermission('audit-view-model'),
     }), [hasPermission, isSuperUser]);
 
@@ -61,18 +61,18 @@ const BudgetingPage = () => {
 
     // ── Utils data ────────────────────────────────────────────────────────────
     const [companies, setCompanies] = useState([]);
-    const [statuses,  setStatuses]  = useState([]);
-    const [projects,  setProjects]  = useState([]);
+    const [statuses, setStatuses] = useState([]);
+    const [projects, setProjects] = useState([]);
 
     // ── Search ────────────────────────────────────────────────────────────────
     const [searchText, setSearchText] = useState(urlSearch);
-    const searchTimerRef      = useRef(null);
+    const searchTimerRef = useRef(null);
     const budgetingHeadersRef = useRef([]);
 
     // ── Table ─────────────────────────────────────────────────────────────────
     const [budgetingHeaders, setBudgetingHeaders] = useState([]);
-    const [pagination,       setPagination]       = useState(EMPTY_PAGINATION);
-    const [tableLoading,     setTableLoading]     = useState(false);
+    const [pagination, setPagination] = useState(EMPTY_PAGINATION);
+    const [tableLoading, setTableLoading] = useState(false);
 
     useEffect(() => { budgetingHeadersRef.current = budgetingHeaders; }, [budgetingHeaders]);
 
@@ -86,21 +86,21 @@ const BudgetingPage = () => {
     }, [budgetingHeaders, searchText]);
 
     // ── Loading flags ─────────────────────────────────────────────────────────
-    const [initLoading,  setInitLoading]  = useState(true);
+    const [initLoading, setInitLoading] = useState(true);
     const [utilsLoading, setUtilsLoading] = useState(false);
 
     // ── Modals ────────────────────────────────────────────────────────────────
-    const [selected,    setSelected]    = useState(null);
-    const [modalMode,   setModalMode]   = useState('create');
-    const [modalError,  setModalError]  = useState('');
+    const [selected, setSelected] = useState(null);
+    const [modalMode, setModalMode] = useState('create');
+    const [modalError, setModalError] = useState('');
     const [deleteError, setDeleteError] = useState('');
-    const [deleting,    setDeleting]    = useState(false);
-    const [submitting,  setSubmitting]  = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
 
     const budgetingModal = useModal();
-    const deleteModal    = useModal();
-    const historyModal   = useModal();
-    const recordHistory  = useModal();
+    const deleteModal = useModal();
+    const historyModal = useModal();
+    const recordHistory = useModal();
 
     // ── Tab title ─────────────────────────────────────────────────────────────
     const companyName = useMemo(
@@ -120,18 +120,18 @@ const BudgetingPage = () => {
             const data = await boqBudgetingApi.get({
                 companyId,
                 projectCode: projectCode || undefined,
-                status:      status      || undefined,
-                search:      search      || undefined,
+                status: status || undefined,
+                search: search || undefined,
                 page,
-                pageSize:    size,
+                pageSize: size,
             });
             setBudgetingHeaders(data.results || []);
             setPagination({
-                currentPage:  data.current_page ?? 1,
-                totalPage:    data.total_pages  ?? 1,
+                currentPage: data.current_page ?? 1,
+                totalPage: data.total_pages ?? 1,
                 previousPage: data.previous,
-                nextPage:     data.next,
-                totalRecords: data.count        ?? 0,
+                nextPage: data.next,
+                totalRecords: data.count ?? 0,
             });
         } catch (err) {
             showAlert(err.message || 'Failed to fetch budgeting headers.', 'danger');
@@ -309,7 +309,7 @@ const BudgetingPage = () => {
     // ── Options ───────────────────────────────────────────────────────────────
     const companyOptions = useMemo(() => toOpt(companies, c => c.id, c => c.company_name), [companies]);
     const projectOptions = useMemo(() => toOpt(projects, p => p.project_code, p => p.project_name), [projects]);
-    const statusOptions  = useMemo(() => statuses.map(s => ({
+    const statusOptions = useMemo(() => statuses.map(s => ({
         value: s,
         label: s.charAt(0).toUpperCase() + s.slice(1),
     })), [statuses]);
@@ -337,7 +337,7 @@ const BudgetingPage = () => {
     return (
         <PageAccessGuard featureName="budget-management" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Budget Management" />
+                <PageTitle title="Budget Management" />
 
                 <Row>
                     <Col xl={12}>

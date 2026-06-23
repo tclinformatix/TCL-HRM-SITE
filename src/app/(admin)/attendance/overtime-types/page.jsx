@@ -457,7 +457,7 @@ const OvertimeTypePage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Overtime Types Management" />
+                <PageTitle title="Overtime Types Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -477,7 +477,7 @@ const OvertimeTypePage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Overtime Types Management" />
+                <PageTitle title="Overtime Types Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -497,7 +497,7 @@ const OvertimeTypePage = () => {
     return (
         <PageAccessGuard featureName="overtime-types" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Overtime Types Management" />
+                <PageTitle title="Overtime Types Management" />
 
                 {/* Alert */}
                 {alert.show && (

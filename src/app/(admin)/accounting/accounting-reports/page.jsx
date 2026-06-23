@@ -27,7 +27,7 @@ const AccountingReportsPage = () => {
   return (
     <PageAccessGuard featureName="accounting-reports" requiredAction="view">
       <>
-        <PageTitle subName="Accounting" title="Financial Reports" />
+        <PageTitle title="Financial Reports" />
 
         <Row>
           <Col xl={12}>

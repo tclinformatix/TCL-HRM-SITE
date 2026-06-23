@@ -478,7 +478,7 @@ const InvestmentSignatoryPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Investment Management" title="Investment Signatory" />
+                <PageTitle title="Investment Signatory" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -496,7 +496,7 @@ const InvestmentSignatoryPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Investment Management" title="Investment Signatory" />
+                <PageTitle title="Investment Signatory" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -514,7 +514,7 @@ const InvestmentSignatoryPage = () => {
     return (
         <PageAccessGuard featureName="investment-signatory" requiredAction="view">
             <>
-                <PageTitle subName="Investment Management" title="Investment Signatory" />
+                <PageTitle title="Investment Signatory" />
 
                 {/* Alert */}
                 {alert.show && (

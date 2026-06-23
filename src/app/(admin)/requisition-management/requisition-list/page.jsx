@@ -165,7 +165,7 @@ const RequisitionListPage = () => {
 
   // Initial load
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const utilsData = await requisitionApi.getManagementUtils()
         const companyList = utilsData.companies || []
@@ -408,7 +408,7 @@ const RequisitionListPage = () => {
   return (
     <PageAccessGuard featureName="requisition-list" requiredAction="view">
       <>
-        <PageTitle subName="Requisition Management" title="Requisition List" />
+        <PageTitle title="Requisition List" />
 
         <Row>
           <Col xl={12}>
@@ -463,11 +463,11 @@ const RequisitionListPage = () => {
               emptyAction={
                 uiPermissions.canCreate
                   ? {
-                      label: 'Create Requisition',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: createModal.show,
-                    }
+                    label: 'Create Requisition',
+                    icon: 'solar:add-circle-broken',
+                    variant: 'primary',
+                    onClick: createModal.show,
+                  }
                   : null
               }
             />

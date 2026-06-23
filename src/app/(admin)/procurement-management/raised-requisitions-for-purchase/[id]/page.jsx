@@ -207,7 +207,7 @@ const RaisedRequisitionDetailsPage = () => {
     <PageAccessGuard featureName="raised-requisitions-for-purchase" requiredAction="view">
       <>
         {/* Title area */}
-        <PageTitle subName="Procurement" title="Raised Requisition Details" />
+        <PageTitle title="Raised Requisition Details" />
 
         {/* Toolbar Header Row */}
         <Row className="mb-3">
@@ -288,12 +288,12 @@ const RaisedRequisitionDetailsPage = () => {
                         Delete
                       </Button>
                     )}
-                      <ModelHistoryButton
-                        show={can.auditView}
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={historyModal.show}
-                      />
+                    <ModelHistoryButton
+                      show={can.auditView}
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap"
+                      onClick={historyModal.show}
+                    />
                   </>
                 )}
 

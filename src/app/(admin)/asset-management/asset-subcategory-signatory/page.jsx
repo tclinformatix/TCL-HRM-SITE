@@ -171,57 +171,57 @@ const AssetSubCategorySignatoryPage = () => {
   useEffect(() => {
     let active = true
 
-    ;(async () => {
-      try {
-        const data = await assetCategoryApi.getUtils(null)
-        const companyList = data.companies || []
-        if (!active) return
-        setCompanies(companyList)
+      ; (async () => {
+        try {
+          const data = await assetCategoryApi.getUtils(null)
+          const companyList = data.companies || []
+          if (!active) return
+          setCompanies(companyList)
 
-        if (!companyList.length) return
+          if (!companyList.length) return
 
-        const urlCompanyId = searchParams.get('company_id') || searchParams.get('company')
-        let targetCompanyId = urlCompanyId
-        if (!targetCompanyId || !companyList.some((item) => String(item.id) === String(targetCompanyId))) {
-          targetCompanyId = String(companyList[0].id)
+          const urlCompanyId = searchParams.get('company_id') || searchParams.get('company')
+          let targetCompanyId = urlCompanyId
+          if (!targetCompanyId || !companyList.some((item) => String(item.id) === String(targetCompanyId))) {
+            targetCompanyId = String(companyList[0].id)
+          }
+
+          setCompany(targetCompanyId)
+
+          const categoryList = await loadCategories(targetCompanyId)
+
+          const urlCategoryId = normalizeQueryValue(searchParams.get('category_id'))
+          const resolvedCategoryId = urlCategoryId && categoryList.some((item) => String(item.id) === String(urlCategoryId)) ? urlCategoryId : ''
+          if (!active) return
+          setCategory(resolvedCategoryId)
+
+          const subCategoryList = resolvedCategoryId ? await loadSubCategories(targetCompanyId, resolvedCategoryId) : []
+
+          const urlSubCategoryId = normalizeQueryValue(searchParams.get('sub_category_id'))
+          const resolvedSubCategoryId =
+            urlSubCategoryId && subCategoryList.some((item) => String(getItemId(item)) === String(urlSubCategoryId)) ? urlSubCategoryId : ''
+          if (!active) return
+          setSubCategory(resolvedSubCategoryId)
+
+          const params = new URLSearchParams(searchParams.toString())
+          params.set('company_id', targetCompanyId)
+          if (resolvedCategoryId) params.set('category_id', resolvedCategoryId)
+          else params.delete('category_id')
+          if (resolvedSubCategoryId) params.set('sub_category_id', resolvedSubCategoryId)
+          else params.delete('sub_category_id')
+          params.set('page', String(initialPageRef.current))
+          params.set('page_size', String(initialPageSizeRef.current))
+          router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+
+          if (isValidId(resolvedCategoryId) && isValidId(resolvedSubCategoryId)) {
+            await fetchLayers(targetCompanyId, resolvedCategoryId, resolvedSubCategoryId, initialPageRef.current, initialPageSizeRef.current)
+          }
+        } catch (err) {
+          showToast(err.message || 'Failed to load asset sub-category signatories.', 'danger')
+        } finally {
+          if (active) setInitLoading(false)
         }
-
-        setCompany(targetCompanyId)
-
-        const categoryList = await loadCategories(targetCompanyId)
-
-        const urlCategoryId = normalizeQueryValue(searchParams.get('category_id'))
-        const resolvedCategoryId = urlCategoryId && categoryList.some((item) => String(item.id) === String(urlCategoryId)) ? urlCategoryId : ''
-        if (!active) return
-        setCategory(resolvedCategoryId)
-
-        const subCategoryList = resolvedCategoryId ? await loadSubCategories(targetCompanyId, resolvedCategoryId) : []
-
-        const urlSubCategoryId = normalizeQueryValue(searchParams.get('sub_category_id'))
-        const resolvedSubCategoryId =
-          urlSubCategoryId && subCategoryList.some((item) => String(getItemId(item)) === String(urlSubCategoryId)) ? urlSubCategoryId : ''
-        if (!active) return
-        setSubCategory(resolvedSubCategoryId)
-
-        const params = new URLSearchParams(searchParams.toString())
-        params.set('company_id', targetCompanyId)
-        if (resolvedCategoryId) params.set('category_id', resolvedCategoryId)
-        else params.delete('category_id')
-        if (resolvedSubCategoryId) params.set('sub_category_id', resolvedSubCategoryId)
-        else params.delete('sub_category_id')
-        params.set('page', String(initialPageRef.current))
-        params.set('page_size', String(initialPageSizeRef.current))
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-
-        if (isValidId(resolvedCategoryId) && isValidId(resolvedSubCategoryId)) {
-          await fetchLayers(targetCompanyId, resolvedCategoryId, resolvedSubCategoryId, initialPageRef.current, initialPageSizeRef.current)
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load asset sub-category signatories.', 'danger')
-      } finally {
-        if (active) setInitLoading(false)
-      }
-    })()
+      })()
 
     return () => {
       active = false
@@ -237,7 +237,7 @@ const AssetSubCategorySignatoryPage = () => {
     searchParams,
     can,
     setSelectedRow,
-    setDeleteError: () => {},
+    setDeleteError: () => { },
     deleteModal,
     recordHistory,
   })
@@ -406,7 +406,7 @@ const AssetSubCategorySignatoryPage = () => {
   return (
     <PageAccessGuard featureName="asset-subcategory-signatory" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Sub Category Signatories" />
+        <PageTitle title="Asset Sub Category Signatories" />
 
         <Row>
           <Col xl={12}>

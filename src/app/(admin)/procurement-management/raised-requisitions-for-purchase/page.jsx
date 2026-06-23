@@ -61,7 +61,7 @@ const RaisedRequisitionsPage = () => {
   const [company, setCompany] = useState('')
   const [requisitions, setRequisitions] = useState([])
   const [statusOptions, setStatusOptions] = useState([])
-  
+
   const [raisedRequisitions, setRaisedRequisitions] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
@@ -69,7 +69,7 @@ const RaisedRequisitionsPage = () => {
   const [searchText, setSearchText] = useState(searchTextFromUrl)
   const [statistics, setStatistics] = useState(null)
   const [showStats, setShowStats] = useState(false)
-  
+
   // Modals state
   const [showRaiseModal, setShowRaiseModal] = useState(false)
   const raiseError = ''
@@ -160,7 +160,7 @@ const RaisedRequisitionsPage = () => {
 
   // Initial load
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await raisedRequisitionApi.getUtils()
         const companyList = data.companies || []
@@ -358,7 +358,7 @@ const RaisedRequisitionsPage = () => {
   return (
     <PageAccessGuard featureName="raised-requisitions-for-purchase" requiredAction="view">
       <>
-        <PageTitle subName="Procurement" title="Raised Requisitions For Purchase" />
+        <PageTitle title="Raised Requisitions For Purchase" />
 
         <Row>
           <Col xl={12}>

@@ -42,57 +42,57 @@ const SignatoryLayersPage = () => {
     ]);
 
     const uiPermissions = useMemo(() => ({
-        canView:      hasPermission("view"),
-        canCreate:    hasPermission("create"),
-        canUpdate:    hasPermission("update"),
-        canDelete:    hasPermission("delete"),
+        canView: hasPermission("view"),
+        canCreate: hasPermission("create"),
+        canUpdate: hasPermission("update"),
+        canDelete: hasPermission("delete"),
         canAuditView: hasPermission("audit-view"),
         canAuditViewModel: hasPermission("audit-view-model"),
-        superUser:    isSuperUser,
+        superUser: isSuperUser,
     }), [hasPermission, isSuperUser]);
 
     // ── Data ──────────────────────────────────────────────────────────────────
-    const [initLoading,     setInitLoading]     = useState(true);
-    const [companies,       setCompanies]       = useState([]);
-    const [engines,         setEngines]         = useState([]);
-    const [layers,          setLayers]          = useState([]);
-    const [employees,       setEmployees]       = useState([]);
-    const [selectedLayer,   setSelectedLayer]   = useState(null);
+    const [initLoading, setInitLoading] = useState(true);
+    const [companies, setCompanies] = useState([]);
+    const [engines, setEngines] = useState([]);
+    const [layers, setLayers] = useState([]);
+    const [employees, setEmployees] = useState([]);
+    const [selectedLayer, setSelectedLayer] = useState(null);
 
     // ── Filters & Pagination state (derived from searchParams or default) ────
     const [companyFilter, setCompanyFilter] = useState(() => searchParams.get('company') || searchParams.get('company_id') || "");
-    const [engineFilter,  setEngineFilter]  = useState(() => searchParams.get('engine') || searchParams.get('engine_id') || "");
-    const [currentPage,   setCurrentPage]   = useState(() => Number(searchParams.get('page')) || 1);
-    const [pageSize,      setPageSize]      = useState(() => Number(searchParams.get('page_size')) || 20);
-    const [pagination,    setPagination]    = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+    const [engineFilter, setEngineFilter] = useState(() => searchParams.get('engine') || searchParams.get('engine_id') || "");
+    const [currentPage, setCurrentPage] = useState(() => Number(searchParams.get('page')) || 1);
+    const [pageSize, setPageSize] = useState(() => Number(searchParams.get('page_size')) || 20);
+    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     // ── Search State with Debouncing ──────────────────────────────────────────
     const [searchText, setSearchText] = useState(() => searchParams.get('search') || "");
-    const [search, setSearch]         = useState(() => searchParams.get('search') || "");
+    const [search, setSearch] = useState(() => searchParams.get('search') || "");
 
     // ── Derived objects ────────────────────────────────────────────────────────
     const selectedCompany = useMemo(() => companies.find(c => String(c.id) === String(companyFilter)) || null, [companies, companyFilter]);
     const selectedEngine = useMemo(() => engines.find(e => String(e.id) === String(engineFilter)) || null, [engines, engineFilter]);
 
     // ── UI ────────────────────────────────────────────────────────────────────
-    const [loading,            setLoading]            = useState(false);
-    const [loadingEmployees,   setLoadingEmployees]   = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [loadingEmployees, setLoadingEmployees] = useState(false);
     const [loadingLayerDetail, setLoadingLayerDetail] = useState(false);
-    const [submitting,         setSubmitting]         = useState(false);
-    const [viewLayerDetail,    setViewLayerDetail]    = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [viewLayerDetail, setViewLayerDetail] = useState(null);
 
     // ── Modal toggles ─────────────────────────────────────────────────────────
-    const [showCreate,        setShowCreate]        = useState(false);
-    const [showEdit,          setShowEdit]          = useState(false);
-    const [showView,          setShowView]          = useState(false);
-    const [showDelete,        setShowDelete]        = useState(false);
-    const [showHistory,       setShowHistory]       = useState(false);
+    const [showCreate, setShowCreate] = useState(false);
+    const [showEdit, setShowEdit] = useState(false);
+    const [showView, setShowView] = useState(false);
+    const [showDelete, setShowDelete] = useState(false);
+    const [showHistory, setShowHistory] = useState(false);
     const [showRecordHistory, setShowRecordHistory] = useState(false);
 
     // ── Form ──────────────────────────────────────────────────────────────────
     const [formData, setFormData] = useState(EMPTY_FORM_DATA);
-    const patchForm  = (patch) => setFormData((prev) => ({ ...prev, ...patch }));
-    const resetForm  = () => setFormData(EMPTY_FORM_DATA);
+    const patchForm = (patch) => setFormData((prev) => ({ ...prev, ...patch }));
+    const resetForm = () => setFormData(EMPTY_FORM_DATA);
 
     const companyOptions = useOpt(companies, "id", "company_name");
     const engineOptions = useOpt(engines, "id", "name");
@@ -197,7 +197,7 @@ const SignatoryLayersPage = () => {
         ]).then(([detail, utils]) => {
             setFormData({
                 ...EMPTY_FORM_DATA,
-                name:         detail.name,
+                name: detail.name,
                 layer_number: detail.layer_number,
                 employee_ids: detail.signatories.map((s) => s.employee_id),
                 can_override: detail.can_override,
@@ -231,10 +231,10 @@ const SignatoryLayersPage = () => {
         try {
             setSubmitting(true);
             await signatoryLayerApi.create({
-                engine:       engineFilter,
-                name:         name.trim(),
+                engine: engineFilter,
+                name: name.trim(),
                 layer_number: Number(layer_number),
-                signatories:  employee_ids,
+                signatories: employee_ids,
                 can_override: formData.can_override,
             });
             showToast("Layer created successfully.", "success");
@@ -257,9 +257,9 @@ const SignatoryLayersPage = () => {
         try {
             setSubmitting(true);
             await signatoryLayerApi.update(selectedLayer.id, {
-                name:         name.trim(),
+                name: name.trim(),
                 layer_number: Number(layer_number),
-                signatories:  employee_ids,
+                signatories: employee_ids,
                 can_override: formData.can_override,
             });
             showToast("Layer updated successfully.", "success");
@@ -391,7 +391,7 @@ const SignatoryLayersPage = () => {
     return (
         <PageAccessGuard featureName="erp-signatory-layers" requiredAction="view">
             <>
-                <PageTitle subName="Signatory" title="Signatory Layer" />
+                <PageTitle title="Signatory Layer" />
 
                 {/* ── Filters Section ───────────────────────────────────── */}
                 <SignatoryLayerFilters

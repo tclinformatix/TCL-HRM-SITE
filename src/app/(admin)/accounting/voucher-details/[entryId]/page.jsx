@@ -25,19 +25,19 @@ const JournalDetailsPage = () => {
   )
 
   const uiPermissions = useMemo(() => ({
-    canView:           hasPermission('view'),
-    canCreate:         hasPermission('create'),
-    canUpdate:         hasPermission('update'),
-    canDelete:         hasPermission('delete'),
-    canAuditView:      hasPermission('audit-view'),
+    canView: hasPermission('view'),
+    canCreate: hasPermission('create'),
+    canUpdate: hasPermission('update'),
+    canDelete: hasPermission('delete'),
+    canAuditView: hasPermission('audit-view'),
     canAuditViewModel: hasPermission('audit-view-model'),
-    canApprove:        hasPermission('approve'),
-    canReject:         hasPermission('reject'),
-    canOverride:       hasPermission('override'),
-    canExport:         hasPermission('export'),
-    canSubmit:         hasPermission('submit'),
-    canResubmit:       hasPermission('resubmit'),
-    canBulkUpload:     hasPermission('bulk_upload'),
+    canApprove: hasPermission('approve'),
+    canReject: hasPermission('reject'),
+    canOverride: hasPermission('override'),
+    canExport: hasPermission('export'),
+    canSubmit: hasPermission('submit'),
+    canResubmit: hasPermission('resubmit'),
+    canBulkUpload: hasPermission('bulk_upload'),
     isSuperUser,
   }), [hasPermission, isSuperUser])
 
@@ -67,7 +67,7 @@ const JournalDetailsPage = () => {
   return (
     <PageAccessGuard featureName="voucher-management" requiredAction="view">
       <>
-        <PageTitle subName="Accounting" title="Voucher Details" />
+        <PageTitle title="Voucher Details" />
 
         <Row>
           <Col xl={12}>

@@ -360,7 +360,7 @@ const AssetRequestDetailsPage = () => {
   return (
     <PageAccessGuard featureName="my-asset-requests" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Request Details" />
+        <PageTitle title="Asset Request Details" />
 
         <Row className="mb-3">
           <Col xl={12}>
@@ -732,8 +732,8 @@ const AssetRequestDetailsPage = () => {
                             <tr>
                               <td className="text-muted ps-3 py-2 small">Status</td>
                               <td className="text-end pe-3 py-2">
-                                <Badge 
-                                  bg={request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' ? 'success' : 'warning'} 
+                                <Badge
+                                  bg={request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' ? 'success' : 'warning'}
                                   className={`bg-opacity-10 fw-normal ${request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' ? 'text-success' : 'text-warning'}`}>
                                   {toText(request?.asset_assignment?.status)}
                                 </Badge>

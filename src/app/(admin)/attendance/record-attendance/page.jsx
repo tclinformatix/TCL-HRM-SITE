@@ -672,13 +672,13 @@ const AttendanceRecordPage = () => {
     const updates = {
       date: selectedDate
         ? (() => {
-            const parts = selectedDate.split('-')
-            if (parts.length === 3) {
-              const [year, month, day] = parts
-              return `${day}-${month}-${year}`
-            }
-            return selectedDate
-          })()
+          const parts = selectedDate.split('-')
+          if (parts.length === 3) {
+            const [year, month, day] = parts
+            return `${day}-${month}-${year}`
+          }
+          return selectedDate
+        })()
         : '',
       company_id: selectedCompany,
       location_id: selectedLocation,
@@ -2240,7 +2240,7 @@ const AttendanceRecordPage = () => {
   if (permissionsLoading) {
     return (
       <>
-        <PageTitle subName="Attendance Management" title="Attendance Records" />
+        <PageTitle title="Attendance Records" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -2263,7 +2263,7 @@ const AttendanceRecordPage = () => {
   if (loadingStates.initial) {
     return (
       <>
-        <PageTitle subName="Attendance Management" title="Attendance Records" />
+        <PageTitle title="Attendance Records" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -2447,7 +2447,7 @@ const AttendanceRecordPage = () => {
                         background-color: #d66f6a !important;
                     }
                 `}</style>
-        <PageTitle subName="Attendance Management" title="Attendance Records" />
+        <PageTitle title="Attendance Records" />
 
         <div className="d-flex justify-content-end mb-3">
           <Button

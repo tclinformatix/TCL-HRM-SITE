@@ -134,13 +134,13 @@ const UomConversionDetailsPage = () => {
     const inputId = activeField === 'formula' ? 'uom-conv-edit-formula-input' : 'uom-conv-edit-inverse-input'
     const input = document.getElementById(inputId)
     const val = formData[activeField] || ''
-    
+
     if (input) {
       const start = input.selectionStart ?? 0
       const end = input.selectionEnd ?? 0
       const newVal = val.substring(0, start) + token + val.substring(end)
       handleFormChange(activeField, newVal)
-      
+
       setTimeout(() => {
         input.focus()
         input.setSelectionRange(start + token.length, start + token.length)
@@ -345,7 +345,7 @@ const UomConversionDetailsPage = () => {
     }))
   }, [conversionTypes])
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -503,7 +503,7 @@ const UomConversionDetailsPage = () => {
           box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
         }
       `}</style>
-      <PageTitle subName="Inventory Management" title={isEditing ? 'Edit UOM Conversion' : 'UOM Conversion Details'} />
+      <PageTitle title={isEditing ? 'Edit UOM Conversion' : 'UOM Conversion Details'} />
 
       <DetailsPageHeader
         title={isEditing ? 'Edit UOM Conversion' : `Conversion: ${details?.from_uom_name} → ${details?.to_uom_name}`}
@@ -528,7 +528,7 @@ const UomConversionDetailsPage = () => {
         deleteLabel="Delete"
       />
 
-            <DetailsCard
+      <DetailsCard
         title="Conversion Specifications"
         isEditing={isEditing}
         editContent={
@@ -603,14 +603,13 @@ const UomConversionDetailsPage = () => {
 
                       <div className="d-flex flex-column gap-3">
                         {/* Formula Editor */}
-                        <div 
+                        <div
                           onClick={() => {
                             setActiveField('formula')
                             setTimeout(() => document.getElementById('uom-conv-edit-formula-input')?.focus(), 0)
                           }}
-                          className={`p-3 border rounded-3 transition-all cursor-pointer bg-white ${
-                            activeField === 'formula' ? 'uom-card-active-formula' : 'uom-card-inactive'
-                          }`}>
+                          className={`p-3 border rounded-3 transition-all cursor-pointer bg-white ${activeField === 'formula' ? 'uom-card-active-formula' : 'uom-card-inactive'
+                            }`}>
                           <div className="d-flex align-items-center justify-content-between mb-2">
                             <Form.Label className="fw-semibold text-dark mb-0 d-flex align-items-center gap-1 fs-12 select-none">
                               <span className={`bullet-indicator me-1 ${activeField === 'formula' ? 'bg-primary' : 'bg-secondary bg-opacity-50'}`} style={{ width: '6px', height: '6px', borderRadius: '50%', display: 'inline-block' }}></span>
@@ -656,14 +655,13 @@ const UomConversionDetailsPage = () => {
                         </div>
 
                         {/* Inverse Formula Editor */}
-                        <div 
+                        <div
                           onClick={() => {
                             setActiveField('inverse_formula')
                             setTimeout(() => document.getElementById('uom-conv-edit-inverse-input')?.focus(), 0)
                           }}
-                          className={`p-3 border rounded-3 transition-all cursor-pointer bg-white ${
-                            activeField === 'inverse_formula' ? 'uom-card-active-inverse' : 'uom-card-inactive'
-                          }`}>
+                          className={`p-3 border rounded-3 transition-all cursor-pointer bg-white ${activeField === 'inverse_formula' ? 'uom-card-active-inverse' : 'uom-card-inactive'
+                            }`}>
                           <div className="d-flex align-items-center justify-content-between mb-2">
                             <Form.Label className="fw-semibold text-dark mb-0 d-flex align-items-center gap-1 fs-12 select-none">
                               <span className={`bullet-indicator me-1 ${activeField === 'inverse_formula' ? 'bg-primary' : 'bg-secondary bg-opacity-50'}`} style={{ width: '6px', height: '6px', borderRadius: '50%', display: 'inline-block' }}></span>
@@ -720,7 +718,7 @@ const UomConversionDetailsPage = () => {
                           </div>
                           <span className="text-muted fs-11">Verify and test your mathematical equations with sample values</span>
                         </div>
-                        
+
                         <div className="d-flex flex-column gap-3">
                           {/* Information Guide on Variables */}
                           <div className="bg-light-subtle rounded-3 p-3 border fs-11 text-secondary select-none">
@@ -737,7 +735,7 @@ const UomConversionDetailsPage = () => {
                           {/* 1. Enter Test Input Values */}
                           <div className="p-3 border rounded-3 bg-light bg-opacity-25">
                             <span className="text-muted d-block mb-3 uppercase-tracking fw-bold" style={{ fontSize: '9px', letterSpacing: '0.05em' }}>1. Enter Test Input Values</span>
-                            
+
                             <Row className="g-3 align-items-end">
                               {/* Primary Variable x */}
                               {variableTypes['x'] && (
@@ -786,7 +784,7 @@ const UomConversionDetailsPage = () => {
                           {/* 2. Simulated Outputs */}
                           <div className="p-3 border rounded-3 bg-light bg-opacity-25">
                             <span className="text-muted d-block mb-3 uppercase-tracking fw-bold" style={{ fontSize: '9px', letterSpacing: '0.05em' }}>2. Live Simulated Outputs</span>
-                            
+
                             <Row className="g-3">
                               {/* Forward Conversion */}
                               <Col md={6}>

@@ -162,7 +162,7 @@ const ItemsPage = () => {
 
   // Load companies and initial auto-select
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await itemApi.getUtils()
         const companyList = data.companies || []
@@ -491,7 +491,7 @@ const ItemsPage = () => {
 
   return (
     <PageAccessGuard featureName="item" requiredAction="view">
-      <PageTitle subName="Inventory Management" title="Items" />
+      <PageTitle title="Items" />
       <Row>
         <Col xl={12}>
           <ItemFilters

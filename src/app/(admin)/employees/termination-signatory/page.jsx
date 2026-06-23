@@ -461,7 +461,7 @@ const TerminationSignatoryPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Employee Management" title="Termination Signatory Layers" />
+                <PageTitle title="Termination Signatory Layers" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -483,7 +483,7 @@ const TerminationSignatoryPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Employee Management" title="Termination Signatory Layers" />
+                <PageTitle title="Termination Signatory Layers" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -505,7 +505,7 @@ const TerminationSignatoryPage = () => {
     return (
         <PageAccessGuard featureName="termination-signatory" requiredAction="view">
             <>
-                <PageTitle subName="Employee Management" title="Termination Signatory Layers" />
+                <PageTitle title="Termination Signatory Layers" />
 
                 {/* Alert */}
                 {alert.show && (

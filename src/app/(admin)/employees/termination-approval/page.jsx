@@ -480,7 +480,7 @@ const TerminationApprovalAdminPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Admin Panel" title="Termination Approval Management" />
+                <PageTitle title="Termination Approval Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -502,7 +502,7 @@ const TerminationApprovalAdminPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Admin Panel" title="Termination Approval Management" />
+                <PageTitle title="Termination Approval Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -524,7 +524,7 @@ const TerminationApprovalAdminPage = () => {
     return (
         <PageAccessGuard featureName="termination-approval" requiredAction="view">
             <>
-                <PageTitle subName="Admin Panel" title="Termination Approval Management" />
+                <PageTitle title="Termination Approval Management" />
 
                 {alert.show && (
                     <Row>

@@ -1203,7 +1203,7 @@ const PaymentMethodManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payment Method Management" />
+                <PageTitle title="Payment Method Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1223,7 +1223,7 @@ const PaymentMethodManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payment Method Management" />
+                <PageTitle title="Payment Method Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1241,7 +1241,7 @@ const PaymentMethodManagementPage = () => {
     return (
         <PageAccessGuard featureName="payment-method-management" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Payment Method Management" />
+                <PageTitle title="Payment Method Management" />
 
                 {/* Alert */}
                 {alert.show && (

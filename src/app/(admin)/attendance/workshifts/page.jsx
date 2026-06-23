@@ -1381,7 +1381,7 @@ const WorkShiftsManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Attendance Management" title="Work Shifts Management" />
+                <PageTitle title="Work Shifts Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1404,7 +1404,7 @@ const WorkShiftsManagementPage = () => {
     if (loadingStates.initial) {
         return (
             <>
-                <PageTitle subName="Attendance Management" title="Work Shifts Management" />
+                <PageTitle title="Work Shifts Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1443,7 +1443,7 @@ const WorkShiftsManagementPage = () => {
     return (
         <PageAccessGuard featureName="workshifts" requiredAction="view">
             <>
-                <PageTitle subName="Attendance Management" title="Work Shifts Management" />
+                <PageTitle title="Work Shifts Management" />
 
                 {/* Alert */}
                 {alert.show && (

@@ -136,13 +136,13 @@ const AssetAssignmentPage = () => {
   const anyFilterSet = useMemo(() => {
     return Boolean(
       (status && String(status).trim()) ||
-        (assetId && String(assetId).trim()) ||
-        (locationId && String(locationId).trim()) ||
-        (projectCode && String(projectCode).trim()) ||
-        (operatorEmployeeId && String(operatorEmployeeId).trim()) ||
-        (assignedFrom && String(assignedFrom).trim()) ||
-        (assignedTo && String(assignedTo).trim()) ||
-        (localSearchText && localSearchText.trim()),
+      (assetId && String(assetId).trim()) ||
+      (locationId && String(locationId).trim()) ||
+      (projectCode && String(projectCode).trim()) ||
+      (operatorEmployeeId && String(operatorEmployeeId).trim()) ||
+      (assignedFrom && String(assignedFrom).trim()) ||
+      (assignedTo && String(assignedTo).trim()) ||
+      (localSearchText && localSearchText.trim()),
     )
   }, [status, assetId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo, localSearchText])
 
@@ -289,7 +289,7 @@ const AssetAssignmentPage = () => {
   return (
     <PageAccessGuard featureName="asset-assignment" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Assignments" />
+        <PageTitle title="Asset Assignments" />
         <Row>
           <Col xl={12}>
             <AssetAssignmentFilters
@@ -349,11 +349,11 @@ const AssetAssignmentPage = () => {
               emptyAction={
                 can.create
                   ? {
-                      label: 'Create Assignment',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: handleOpenCreate,
-                    }
+                    label: 'Create Assignment',
+                    icon: 'solar:add-circle-broken',
+                    variant: 'primary',
+                    onClick: handleOpenCreate,
+                  }
                   : null
               }
             />

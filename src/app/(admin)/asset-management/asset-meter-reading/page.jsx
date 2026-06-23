@@ -138,7 +138,7 @@ const AssetMeterReadingPage = () => {
 
   // Initialize companies and default selection
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await assetMeterReadingApi.getUtils()
         const companyList = data.companies || []
@@ -338,7 +338,7 @@ const AssetMeterReadingPage = () => {
   return (
     <PageAccessGuard featureName="asset-meter-reading" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Meter Readings" />
+        <PageTitle title="Asset Meter Readings" />
 
         <Row>
           <Col xl={12}>
@@ -381,11 +381,11 @@ const AssetMeterReadingPage = () => {
               emptyAction={
                 can.create
                   ? {
-                      label: 'Create Reading',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: () => setShowCreateModal(true),
-                    }
+                    label: 'Create Reading',
+                    icon: 'solar:add-circle-broken',
+                    variant: 'primary',
+                    onClick: () => setShowCreateModal(true),
+                  }
                   : null
               }
             />

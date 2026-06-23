@@ -570,7 +570,7 @@ const PayrollApprovalPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Approvals" />
+                <PageTitle title="Payroll Approvals" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -588,7 +588,7 @@ const PayrollApprovalPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Approvals" />
+                <PageTitle title="Payroll Approvals" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -606,7 +606,7 @@ const PayrollApprovalPage = () => {
     return (
         <PageAccessGuard featureName="payroll-approval" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Approvals" />
+                <PageTitle title="Payroll Approvals" />
 
                 {/* Alert */}
                 {alert.show && (

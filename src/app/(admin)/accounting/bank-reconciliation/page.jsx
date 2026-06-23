@@ -18,7 +18,7 @@ const BankReconciliationPage = () => {
   return (
     <PageAccessGuard featureName="bank-reconciliation" requiredAction="view">
       <>
-        <PageTitle subName="Accounting" title="Bank Reconciliation" />
+        <PageTitle title="Bank Reconciliation" />
         <Row>
           <Col xl={12}>
             <Card>

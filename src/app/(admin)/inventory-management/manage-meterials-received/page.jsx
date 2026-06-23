@@ -132,7 +132,7 @@ const GrnPage = () => {
 
   // Load companies and initial state
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await grnApi.getUtils()
         const companyList = data.companies || []
@@ -154,11 +154,11 @@ const GrnPage = () => {
           }
         }
       } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to load companies.', 'danger')
-      }
+        if (err.status === 404 || err.status === 500) {
+          setApiError(err)
+        } else {
+          showToast(err.message || 'Failed to load companies.', 'danger')
+        }
       } finally {
         setInitLoading(false)
       }
@@ -305,7 +305,7 @@ const GrnPage = () => {
     },
   })
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -334,7 +334,7 @@ const GrnPage = () => {
 
   return (
     <PageAccessGuard featureName="manage-meterials-received" requiredAction="view">
-      <PageTitle subName="Inventory Management" title="Materials Received Management" />
+      <PageTitle title="Materials Received Management" />
       <Row>
         <Col xl={12}>
           <GrnFilters

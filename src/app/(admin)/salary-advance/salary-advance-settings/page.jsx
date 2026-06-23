@@ -357,7 +357,7 @@ const SalaryAdvanceSettings = () => {
   if (permissionsLoading) {
     return (
       <>
-        <PageTitle subName="Salary Advance" title="Company Settings" />
+        <PageTitle title="Company Settings" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -375,7 +375,7 @@ const SalaryAdvanceSettings = () => {
   if (loading) {
     return (
       <>
-        <PageTitle subName="Salary Advance" title="Company Settings" />
+        <PageTitle title="Company Settings" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -393,7 +393,7 @@ const SalaryAdvanceSettings = () => {
   return (
     <PageAccessGuard featureName="salary-advance-settings" requiredAction="view">
       <>
-        <PageTitle subName="Salary Advance" title="Company Settings" />
+        <PageTitle title="Company Settings" />
 
         {/* Alert */}
         {alert.show && (

@@ -189,7 +189,7 @@ const AssetWorkLogPage = () => {
 
   // Initialize companies lists
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await assetWorkLogApi.getUtils()
         const companyList = data.companies || []
@@ -304,7 +304,7 @@ const AssetWorkLogPage = () => {
   const handleSave = useCallback(
     async (payload) => {
       setSubmitting(true)
- 
+
       try {
         await assetWorkLogApi.create(payload)
         showToast('Work log created successfully.', 'success')
@@ -436,7 +436,7 @@ const AssetWorkLogPage = () => {
   return (
     <PageAccessGuard featureName="asset-work-log" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Work Logs" />
+        <PageTitle title="Asset Work Logs" />
 
         <Row>
           <Col xl={12}>
@@ -483,11 +483,11 @@ const AssetWorkLogPage = () => {
               emptyAction={
                 can.create
                   ? {
-                      label: 'Create Work Log',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: handleOpenCreateModal,
-                    }
+                    label: 'Create Work Log',
+                    icon: 'solar:add-circle-broken',
+                    variant: 'primary',
+                    onClick: handleOpenCreateModal,
+                  }
                   : null
               }
             />

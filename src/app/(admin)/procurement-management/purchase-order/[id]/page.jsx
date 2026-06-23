@@ -84,7 +84,7 @@ const PurchaseOrderDetailsPage = () => {
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
-  
+
   // Updatable states via custom hook
   const {
     editSupplierId,
@@ -346,7 +346,7 @@ const PurchaseOrderDetailsPage = () => {
   const getStatusBadge = (statusValue) => {
     const text = record?.status_display || statusValue || '—'
     let bgVariant = 'secondary'
-    
+
     if (statusValue === 'PENDING_APPROVAL') bgVariant = 'warning'
     else if (statusValue === 'APPROVED') bgVariant = 'success'
     else if (statusValue === 'SENT_TO_VENDOR') bgVariant = 'primary'
@@ -396,7 +396,7 @@ const PurchaseOrderDetailsPage = () => {
     <PageAccessGuard featureName="purchase-order" requiredAction="view">
       <>
         {/* Title area */}
-        <PageTitle subName="Procurement" title="Purchase Order Details" />
+        <PageTitle title="Purchase Order Details" />
 
         {/* Toolbar Header Row */}
         <Row className="mb-3">
@@ -923,7 +923,7 @@ const PurchaseOrderDetailsPage = () => {
             </Col>
 
             {/* Signatories panel */}
-            
+
 
             {/* Terms & Conditions Card */}
             <Col xs={12}>
@@ -960,8 +960,8 @@ const PurchaseOrderDetailsPage = () => {
                       </Col>
                     </Row>
                   ) : (
-                    <div 
-                      className="bg-light p-3 rounded border text-break ql-editor font-monospace fs-13" 
+                    <div
+                      className="bg-light p-3 rounded border text-break ql-editor font-monospace fs-13"
                       dangerouslySetInnerHTML={{ __html: record.terms_and_conditions_text || 'No terms & conditions specified.' }}
                     />
                   )}

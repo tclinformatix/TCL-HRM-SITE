@@ -343,7 +343,7 @@ const CompanyDepartmentTypeManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Department Type Management" />
+                <PageTitle title="Department Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -365,7 +365,7 @@ const CompanyDepartmentTypeManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Department Type Management" />
+                <PageTitle title="Department Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -387,7 +387,7 @@ const CompanyDepartmentTypeManagementPage = () => {
     return (
         <PageAccessGuard featureName="company-department-type" requiredAction="view">
             <>
-                <PageTitle subName="Company Management" title="Department Type Management" />
+                <PageTitle title="Department Type Management" />
 
                 {/* Alert */}
                 {alert.show && (

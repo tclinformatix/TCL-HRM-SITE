@@ -164,7 +164,7 @@ const AccountingConfigPage = () => {
     if (companies.length === 0) {
         return (
             <PageAccessGuard featureName="accounting-configuration" requiredAction="view">
-                <PageTitle subName="Accounting" title="Accounting Configuration" />
+                <PageTitle title="Accounting Configuration" />
                 <Row><Col xl={12}><Card><CardBody className="text-center py-5">
                     <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
                     <h5 className="text-muted">No Companies Available</h5>
@@ -176,7 +176,7 @@ const AccountingConfigPage = () => {
 
     return (
         <PageAccessGuard featureName="accounting-configuration" requiredAction="view">
-            <PageTitle subName="Accounting" title="Accounting Configuration" />
+            <PageTitle title="Accounting Configuration" />
 
             {/* Company selector */}
             {!activeStep && (

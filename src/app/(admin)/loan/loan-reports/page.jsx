@@ -320,7 +320,7 @@ const LoanReportingPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Loan Management" title="Loan Reports" />
+                <PageTitle title="Loan Reports" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -340,7 +340,7 @@ const LoanReportingPage = () => {
     return (
         <PageAccessGuard featureName="loan-reports" requiredAction="view">
             <>
-                <PageTitle subName="Loan Management" title="Loan Reports" />
+                <PageTitle title="Loan Reports" />
 
                 {/* Alert */}
                 {alert.show && (

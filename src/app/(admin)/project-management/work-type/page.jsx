@@ -32,11 +32,11 @@ const WorkTypePage = () => {
     });
 
     const can = useMemo(() => ({
-        view:           hasPermission('work-type', 'view'),
-        create:         hasPermission('work-type', 'create'),
-        update:         hasPermission('work-type', 'update'),
-        delete:         hasPermission('work-type', 'delete'),
-        auditView:      hasPermission('work-type', 'audit-view'),
+        view: hasPermission('work-type', 'view'),
+        create: hasPermission('work-type', 'create'),
+        update: hasPermission('work-type', 'update'),
+        delete: hasPermission('work-type', 'delete'),
+        auditView: hasPermission('work-type', 'audit-view'),
         auditViewModel: hasPermission('work-type', 'audit-view-model'),
     }), [hasPermission]);
 
@@ -71,11 +71,11 @@ const WorkTypePage = () => {
             const data = await workTypeApi.get(companyId, pageNum, size, searchVal);
             setWorkTypes(data.results || []);
             setPagination({
-                currentPage:  data.current_page  ?? 1,
-                totalPage:    data.total_pages   ?? 1,
+                currentPage: data.current_page ?? 1,
+                totalPage: data.total_pages ?? 1,
                 previousPage: data.previous,
-                nextPage:     data.next,
-                totalRecords: data.count         ?? 0,
+                nextPage: data.next,
+                totalRecords: data.count ?? 0,
             });
         } catch (err) {
             showToast(err.message || 'Failed to fetch work types.', 'danger');
@@ -211,7 +211,7 @@ const WorkTypePage = () => {
     return (
         <PageAccessGuard featureName="work-type" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Work Types" />
+                <PageTitle title="Work Types" />
 
                 <Row>
                     <Col xl={12}>

@@ -379,7 +379,7 @@ const InvestmentApprovalPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Investment Management" title="Investment Approvals" />
+                <PageTitle title="Investment Approvals" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -397,7 +397,7 @@ const InvestmentApprovalPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Investment Management" title="Investment Approvals" />
+                <PageTitle title="Investment Approvals" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -415,7 +415,7 @@ const InvestmentApprovalPage = () => {
     return (
         <PageAccessGuard featureName="investment-approval" requiredAction="view">
             <>
-                <PageTitle subName="Investment Management" title="Investment Approvals" />
+                <PageTitle title="Investment Approvals" />
 
                 {/* Alert */}
                 {alert.show && (

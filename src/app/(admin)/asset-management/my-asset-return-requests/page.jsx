@@ -139,7 +139,7 @@ const MyAssetReturnRequestsPage = () => {
   }, [companyName])
 
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await assetReturnRequestApi.getUtils()
         const companyList = data.companies || []
@@ -150,7 +150,7 @@ const MyAssetReturnRequestsPage = () => {
           const urlCategoryId = searchParams.get('category_id')
           const urlSubCategoryId = searchParams.get('sub_category_id')
           let targetCompanyId = urlCompanyId
-          
+
           if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
             targetCompanyId = companyList[0].id.toString()
           }
@@ -307,89 +307,89 @@ const MyAssetReturnRequestsPage = () => {
 
   return (
     <PageAccessGuard featureName="my-asset-return-requests" requiredAction="view">
-        <PageTitle subName="Asset Management" title="My Asset Return Requests" />
-        <Row>
-          <Col xl={12}>
-            <MyAssetReturnRequestFilters
-              companyOptions={companyOptions}
-              company={company}
-              onCompanyChange={handleCompanyChange}
-              statusOptions={statusFilterOptions}
-              categoryOptions={filterCategoryOptions}
-              subCategoryOptions={filterSubCategoryOptions}
-              assignmentOptions={filterAssignmentOptions}
-              filters={{
-                status,
-                category_id: categoryId,
-                sub_category_id: subCategoryId,
-                assignment_id: assignmentId,
-              }}
-              onFilterChange={handleFilterChange}
-              onResetFilter={handleResetFilter}
-              canResetFilter={Boolean(status || categoryId || subCategoryId || assignmentId || searchTextFromUrl)}
-              canCreate={can.create}
-              onCreateRequest={requestModal.show}
-              onOpenHistory={historyModal.show}
-            />
+      <PageTitle title="My Asset Return Requests" />
+      <Row>
+        <Col xl={12}>
+          <MyAssetReturnRequestFilters
+            companyOptions={companyOptions}
+            company={company}
+            onCompanyChange={handleCompanyChange}
+            statusOptions={statusFilterOptions}
+            categoryOptions={filterCategoryOptions}
+            subCategoryOptions={filterSubCategoryOptions}
+            assignmentOptions={filterAssignmentOptions}
+            filters={{
+              status,
+              category_id: categoryId,
+              sub_category_id: subCategoryId,
+              assignment_id: assignmentId,
+            }}
+            onFilterChange={handleFilterChange}
+            onResetFilter={handleResetFilter}
+            canResetFilter={Boolean(status || categoryId || subCategoryId || assignmentId || searchTextFromUrl)}
+            canCreate={can.create}
+            onCreateRequest={requestModal.show}
+            onOpenHistory={historyModal.show}
+          />
 
-            <MyAssetReturnRequestTableSection
-              data={requests}
-              columns={columns}
-              actions={actions}
-              pagination={pagination}
-              tableLoading={tableLoading}
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              onClearSearch={() => setSearchText('')}
-              pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-              onPageChange={(p) => patchUrl({ page: String(p) })}
-              company={company}
-              onRowClick={(row) => router.push(`/asset-management/my-asset-return-requests/${row.pk}?company=${company}`)}
-              rowClassName={() => 'entity-list-row'}
-            />
-          </Col>
-        </Row>
+          <MyAssetReturnRequestTableSection
+            data={requests}
+            columns={columns}
+            actions={actions}
+            pagination={pagination}
+            tableLoading={tableLoading}
+            searchText={searchText}
+            onSearchChange={setSearchText}
+            onClearSearch={() => setSearchText('')}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+            onPageChange={(p) => patchUrl({ page: String(p) })}
+            company={company}
+            onRowClick={(row) => router.push(`/asset-management/my-asset-return-requests/${row.pk}?company=${company}`)}
+            rowClassName={() => 'entity-list-row'}
+          />
+        </Col>
+      </Row>
 
-        <AssetReturnRequestModal
-          show={requestModal.open}
-          onHide={requestModal.hide}
-          onSave={handleSave}
-          company={company}
-          categoryOptions={filterCategoryOptions}
-          submitting={submitting}
-        />
+      <AssetReturnRequestModal
+        show={requestModal.open}
+        onHide={requestModal.hide}
+        onSave={handleSave}
+        company={company}
+        categoryOptions={filterCategoryOptions}
+        submitting={submitting}
+      />
 
-        <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={() => {
-            deleteModal.hide()
-            setSelectedRequest(null)
-          }}
-          onConfirm={handleDeleteConfirm}
-          submitting={deleting}
-          error={deleteError}
-          title="Delete Asset Return Request"
-          message={`Are you sure you want to delete asset return request #${selectedRequest?.pk}?`}
-        />
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={() => {
+          deleteModal.hide()
+          setSelectedRequest(null)
+        }}
+        onConfirm={handleDeleteConfirm}
+        submitting={deleting}
+        error={deleteError}
+        title="Delete Asset Return Request"
+        message={`Are you sure you want to delete asset return request #${selectedRequest?.pk}?`}
+      />
 
-        <RecordHistoryModal
-          show={historyModal.open}
-          onHide={historyModal.hide}
-          fetchData={assetReturnRequestApi.getModelHistory}
-          modelName="Asset Return Requests"
-        />
+      <RecordHistoryModal
+        show={historyModal.open}
+        onHide={historyModal.hide}
+        fetchData={assetReturnRequestApi.getModelHistory}
+        modelName="Asset Return Requests"
+      />
 
-        <RecordHistoryModal
-          show={recordHistory.open}
-          onHide={() => {
-            recordHistory.hide()
-            setSelectedRequest(null)
-          }}
-          fetchData={() => assetReturnRequestApi.getHistory(selectedRequest?.pk)}
-          modelName={`Asset Return Request #${selectedRequest?.pk}`}
-        />
-      </PageAccessGuard>
+      <RecordHistoryModal
+        show={recordHistory.open}
+        onHide={() => {
+          recordHistory.hide()
+          setSelectedRequest(null)
+        }}
+        fetchData={() => assetReturnRequestApi.getHistory(selectedRequest?.pk)}
+        modelName={`Asset Return Request #${selectedRequest?.pk}`}
+      />
+    </PageAccessGuard>
   )
 }
 

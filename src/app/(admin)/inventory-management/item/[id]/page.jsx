@@ -515,7 +515,7 @@ const ItemDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="item" requiredAction="view">
-      <PageTitle subName="Inventory Management" title={isEditing ? 'Edit Item' : 'Item Details'} />
+      <PageTitle title={isEditing ? 'Edit Item' : 'Item Details'} />
 
       {/* Header and main actions */}
       <DetailsPageHeader
@@ -741,7 +741,7 @@ const ItemDetailsPage = () => {
                   />
                 </Form.Group>
 
-                 <Form.Group>
+                <Form.Group>
                   <Form.Check
                     type="checkbox"
                     id="edit-is-active"

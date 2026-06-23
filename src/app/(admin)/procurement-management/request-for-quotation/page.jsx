@@ -148,7 +148,7 @@ const RfqsPage = () => {
 
   // Initial load
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await rfqApi.getUtils()
         const companyList = data.companies || []
@@ -290,7 +290,7 @@ const RfqsPage = () => {
   return (
     <PageAccessGuard featureName="request-for-quotation" requiredAction="view">
       <>
-        <PageTitle subName="Procurement" title="Request For Quotation (RFQ)" />
+        <PageTitle title="Request For Quotation (RFQ)" />
 
         <Row>
           <Col xl={12}>

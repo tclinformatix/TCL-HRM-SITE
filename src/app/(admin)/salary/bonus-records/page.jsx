@@ -1216,7 +1216,7 @@ const BonusRecordPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Bonus Record Management" />
+                <PageTitle title="Bonus Record Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1236,7 +1236,7 @@ const BonusRecordPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Bonus Record Management" />
+                <PageTitle title="Bonus Record Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1256,7 +1256,7 @@ const BonusRecordPage = () => {
     return (
         <PageAccessGuard featureName="bonus-records" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Bonus Record Management" />
+                <PageTitle title="Bonus Record Management" />
 
                 {/* Alert */}
                 {alert.show && (

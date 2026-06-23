@@ -26,7 +26,7 @@ const PaymentDetailPage = () => {
   return (
     // <PageAccessGuard featureName="payment-management" requiredAction="view">
     <>
-      <PageTitle subName="Accounting" title="Payment Details" />
+      <PageTitle title="Payment Details" />
       <Row>
         <Col xl={12}>
           <Card>

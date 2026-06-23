@@ -451,7 +451,7 @@ const SalaryIncrementSignatoryPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Salary Appraisal" title="Signatory Layer Management" />
+                <PageTitle title="Signatory Layer Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -469,7 +469,7 @@ const SalaryIncrementSignatoryPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Salary Appraisal" title="Signatory Layer Management" />
+                <PageTitle title="Signatory Layer Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -487,7 +487,7 @@ const SalaryIncrementSignatoryPage = () => {
     return (
         <PageAccessGuard featureName="salary-increment-signatory-layer" requiredAction="view">
             <>
-                <PageTitle subName="Salary Appraisal" title="Signatory Layer Management" />
+                <PageTitle title="Signatory Layer Management" />
 
                 {/* Alert */}
                 {alert.show && (

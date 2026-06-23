@@ -569,7 +569,7 @@ const MyLoanRequestPage = () => {
   if (permissionsLoading) {
     return (
       <>
-        <PageTitle subName="Employee Self Service" title="My Loan Requests" />
+        <PageTitle title="My Loan Requests" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -589,7 +589,7 @@ const MyLoanRequestPage = () => {
   if (loading) {
     return (
       <>
-        <PageTitle subName="Employee Self Service" title="My Loan Requests" />
+        <PageTitle title="My Loan Requests" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -609,7 +609,7 @@ const MyLoanRequestPage = () => {
   return (
     <PageAccessGuard featureName="employee-loan-request" requiredAction="view">
       <>
-        <PageTitle subName="Employee Self Service" title="My Loan Requests" />
+        <PageTitle title="My Loan Requests" />
 
         {/* Alert */}
         {alert.show && (
@@ -905,132 +905,132 @@ const MyLoanRequestPage = () => {
                     </>
                   )
                 ) : // Existing table content for other tabs
-                currentItems.length === 0 ? (
-                  <div className="text-center py-5">
-                    <IconifyIcon icon="solar:wallet-money-broken" className="fs-48 text-muted mb-3" />
-                    <h5 className="text-muted">{activeTab === 'pending-requests' ? 'No Pending Requests' : 'No Loans Found'}</h5>
-                    <p className="text-muted mb-3">
-                      {currentData.length === 0 && (activeTab === 'pending-requests' ? pendingRequests.length : myLoans.length) > 0
-                        ? 'Try adjusting your search or filter criteria'
-                        : activeTab === 'pending-requests'
-                          ? 'You have no pending loan requests'
-                          : "You haven't requested any loans yet"}
-                    </p>
-                    {currentData.length === 0 && (activeTab === 'pending-requests' ? pendingRequests.length : myLoans.length) > 0 ? (
-                      <AppButton variant="outline-primary" onClick={clearFilters}>
-                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                        Clear Filters
-                      </AppButton>
-                    ) : (
-                      <>
-                        {uiPermissions.canCreate && (
-                          <AppButton variant="primary" onClick={handleRequestClick} disabled={eligibilityLoading}>
-                            {eligibilityLoading ? (
-                              <>
-                                <Spinner animation="border" size="sm" className="me-1" />
-                                Checking Eligibility...
-                              </>
-                            ) : (
-                              <>
-                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                Request Loan
-                              </>
-                            )}
-                          </AppButton>
-                        )}
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  <div className="table-responsive">
-                    <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                      <thead className="bg-light-subtle">
-                        <tr>
-                          <th style={{ width: '50px' }}>#</th>
-                          <th>Loan Details</th>
-                          <th>Amount & Progress</th>
-                          <th>Installment</th>
-                          <th>Status</th>
-                          <th style={{ width: '200px' }}>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {currentItems.map((loan, idx) => (
-                          <tr key={loan.id}>
-                            <td>{startIndex + idx + 1}</td>
-                            <td>
-                              <div>
-                                <span className="fw-medium text-dark">{loan.loan_type_name}</span>
-                                <br />
-                                <small className="text-muted">Loan Required on: {new Date(loan.loan_date).toLocaleDateString()}</small>
-                                <br />
-                                {loan.repayment_start_date && (
-                                  <>
-                                    <small className="text-muted">Repayment Start: {new Date(loan.repayment_start_date).toLocaleDateString()}</small>
-                                    <br />
-                                  </>
-                                )}
-                                <small className="text-info">Interest: {loan.interest_rate}%</small>
-                              </div>
-                            </td>
-                            <td>
-                              <div>
-                                <div className="fw-medium text-dark">৳{formatCurrency(loan.loan_amount)}</div>
-                                {loan.status !== 'PENDING' && (
-                                  <>
-                                    <div className="d-flex align-items-center gap-2 mt-1">
-                                      <div className="flex-grow-1">
-                                        <ProgressBar
-                                          now={calculateProgress(loan)}
-                                          style={{ height: '6px' }}
-                                          variant={loan.status === 'COMPLETED' ? 'success' : 'primary'}
-                                        />
-                                      </div>
-                                      <small className="text-muted">{calculateProgress(loan).toFixed(1)}%</small>
-                                    </div>
-                                    <small className="text-success">Paid: ৳{formatCurrency(loan.total_paid || 0)}</small>
-                                  </>
-                                )}
-                              </div>
-                            </td>
-                            <td>
-                              <div>
-                                <div className="fw-medium text-dark">৳{formatCurrency(loan.installment_amount)}</div>
-                                <small className="text-muted">{loan.total_installments} installments</small>
-                                {loan.status !== 'PENDING' && (
-                                  <>
-                                    <br />
-                                    <small className="text-warning">Remaining: ৳{formatCurrency(loan.remaining_balance || 0)}</small>
-                                  </>
-                                )}
-                              </div>
-                            </td>
-                            <td>{getStatusBadge(loan.status)}</td>
-                            <td>
-                              <div className="d-flex gap-1 flex-wrap">
-                                <AppButton variant="soft-primary" onClick={() => handleViewClick(loan)} title="View loan details">
-                                  <IconifyIcon icon="solar:eye-broken" />
-                                </AppButton>
-
-                                {loan.status === 'PENDING' && uiPermissions.canUpdate && (
-                                  <AppButton variant="soft-info" onClick={() => handleEditClick(loan)} title="Edit request">
-                                    <IconifyIcon icon="solar:pen-2-broken" />
-                                  </AppButton>
-                                )}
-
-                                {loan.status === 'PENDING' && uiPermissions.canDelete && (
-                                  <AppButton variant="soft-danger" onClick={() => handleCancelClick(loan)} title="Cancel request">
-                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                  </AppButton>
-                                )}
-                              </div>
-                            </td>
+                  currentItems.length === 0 ? (
+                    <div className="text-center py-5">
+                      <IconifyIcon icon="solar:wallet-money-broken" className="fs-48 text-muted mb-3" />
+                      <h5 className="text-muted">{activeTab === 'pending-requests' ? 'No Pending Requests' : 'No Loans Found'}</h5>
+                      <p className="text-muted mb-3">
+                        {currentData.length === 0 && (activeTab === 'pending-requests' ? pendingRequests.length : myLoans.length) > 0
+                          ? 'Try adjusting your search or filter criteria'
+                          : activeTab === 'pending-requests'
+                            ? 'You have no pending loan requests'
+                            : "You haven't requested any loans yet"}
+                      </p>
+                      {currentData.length === 0 && (activeTab === 'pending-requests' ? pendingRequests.length : myLoans.length) > 0 ? (
+                        <AppButton variant="outline-primary" onClick={clearFilters}>
+                          <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                          Clear Filters
+                        </AppButton>
+                      ) : (
+                        <>
+                          {uiPermissions.canCreate && (
+                            <AppButton variant="primary" onClick={handleRequestClick} disabled={eligibilityLoading}>
+                              {eligibilityLoading ? (
+                                <>
+                                  <Spinner animation="border" size="sm" className="me-1" />
+                                  Checking Eligibility...
+                                </>
+                              ) : (
+                                <>
+                                  <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                  Request Loan
+                                </>
+                              )}
+                            </AppButton>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="table-responsive">
+                      <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                        <thead className="bg-light-subtle">
+                          <tr>
+                            <th style={{ width: '50px' }}>#</th>
+                            <th>Loan Details</th>
+                            <th>Amount & Progress</th>
+                            <th>Installment</th>
+                            <th>Status</th>
+                            <th style={{ width: '200px' }}>Actions</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                        </thead>
+                        <tbody>
+                          {currentItems.map((loan, idx) => (
+                            <tr key={loan.id}>
+                              <td>{startIndex + idx + 1}</td>
+                              <td>
+                                <div>
+                                  <span className="fw-medium text-dark">{loan.loan_type_name}</span>
+                                  <br />
+                                  <small className="text-muted">Loan Required on: {new Date(loan.loan_date).toLocaleDateString()}</small>
+                                  <br />
+                                  {loan.repayment_start_date && (
+                                    <>
+                                      <small className="text-muted">Repayment Start: {new Date(loan.repayment_start_date).toLocaleDateString()}</small>
+                                      <br />
+                                    </>
+                                  )}
+                                  <small className="text-info">Interest: {loan.interest_rate}%</small>
+                                </div>
+                              </td>
+                              <td>
+                                <div>
+                                  <div className="fw-medium text-dark">৳{formatCurrency(loan.loan_amount)}</div>
+                                  {loan.status !== 'PENDING' && (
+                                    <>
+                                      <div className="d-flex align-items-center gap-2 mt-1">
+                                        <div className="flex-grow-1">
+                                          <ProgressBar
+                                            now={calculateProgress(loan)}
+                                            style={{ height: '6px' }}
+                                            variant={loan.status === 'COMPLETED' ? 'success' : 'primary'}
+                                          />
+                                        </div>
+                                        <small className="text-muted">{calculateProgress(loan).toFixed(1)}%</small>
+                                      </div>
+                                      <small className="text-success">Paid: ৳{formatCurrency(loan.total_paid || 0)}</small>
+                                    </>
+                                  )}
+                                </div>
+                              </td>
+                              <td>
+                                <div>
+                                  <div className="fw-medium text-dark">৳{formatCurrency(loan.installment_amount)}</div>
+                                  <small className="text-muted">{loan.total_installments} installments</small>
+                                  {loan.status !== 'PENDING' && (
+                                    <>
+                                      <br />
+                                      <small className="text-warning">Remaining: ৳{formatCurrency(loan.remaining_balance || 0)}</small>
+                                    </>
+                                  )}
+                                </div>
+                              </td>
+                              <td>{getStatusBadge(loan.status)}</td>
+                              <td>
+                                <div className="d-flex gap-1 flex-wrap">
+                                  <AppButton variant="soft-primary" onClick={() => handleViewClick(loan)} title="View loan details">
+                                    <IconifyIcon icon="solar:eye-broken" />
+                                  </AppButton>
+
+                                  {loan.status === 'PENDING' && uiPermissions.canUpdate && (
+                                    <AppButton variant="soft-info" onClick={() => handleEditClick(loan)} title="Edit request">
+                                      <IconifyIcon icon="solar:pen-2-broken" />
+                                    </AppButton>
+                                  )}
+
+                                  {loan.status === 'PENDING' && uiPermissions.canDelete && (
+                                    <AppButton variant="soft-danger" onClick={() => handleCancelClick(loan)} title="Cancel request">
+                                      <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                    </AppButton>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
               </CardBody>
 
               {/* Pagination */}

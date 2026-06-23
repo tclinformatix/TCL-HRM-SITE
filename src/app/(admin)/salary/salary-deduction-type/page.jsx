@@ -831,7 +831,7 @@ const DeductionTypeManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Deduction Type Management" />
+                <PageTitle title="Deduction Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -853,7 +853,7 @@ const DeductionTypeManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Deduction Type Management" />
+                <PageTitle title="Deduction Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -875,7 +875,7 @@ const DeductionTypeManagementPage = () => {
     return (
         <PageAccessGuard featureName="salary-deduction-type" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Deduction Type Management" />
+                <PageTitle title="Deduction Type Management" />
 
                 {/* Alert */}
                 {alert.show && (

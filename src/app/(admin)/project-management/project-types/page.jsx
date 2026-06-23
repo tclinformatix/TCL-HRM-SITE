@@ -13,19 +13,19 @@ import { useProjectTypeTableConfig } from './hooks/useProjectTypeTableConfig';
 
 // ── Modals ────────────────────────────────────────────────────────────────────
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal   from '@/components/modals/HistoryViewModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 
 // ── Hooks / API ───────────────────────────────────────────────────────────────
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { useModal }           from '@/hooks/useModalView';
-import { projectTypeApi }     from './utils/projectTypeApi';
+import { useModal } from '@/hooks/useModalView';
+import { projectTypeApi } from './utils/projectTypeApi';
 import { useSearchParams } from 'next/navigation';
-import { toPositiveInt }      from '@/utils/query';
+import { toPositiveInt } from '@/utils/query';
 import { EMPTY_PAGINATION } from '@/utils/pagination';
-import useUrlFilter           from '@/hooks/useUrlFilter';
-import useOpt                 from '@/hooks/useOpt';
-import { showToast }          from '@/utils/toast';
+import useUrlFilter from '@/hooks/useUrlFilter';
+import useOpt from '@/hooks/useOpt';
+import { showToast } from '@/utils/toast';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Page
@@ -40,10 +40,10 @@ const ProjectTypesPage = () => {
     ]);
 
     const can = useMemo(() => ({
-        create:         hasPermission('create'),
-        update:         hasPermission('update'),
-        delete:         hasPermission('delete'),
-        auditView:      hasPermission('audit-view'),
+        create: hasPermission('create'),
+        update: hasPermission('update'),
+        delete: hasPermission('delete'),
+        auditView: hasPermission('audit-view'),
         auditViewModel: hasPermission('audit-view-model'),
     }), [hasPermission]);
 
@@ -59,28 +59,28 @@ const ProjectTypesPage = () => {
     const searchTextFromUrl = searchParams.get('search') || '';
 
     // ── State ──────────────────────────────────────────────────────────────────
-    const [companies,       setCompanies]       = useState([]);
-    const [projectTypes,    setProjectTypes]    = useState([]);
-    const [paginationInfo,  setPaginationInfo]  = useState(EMPTY_PAGINATION);
-    const [searchText,      setSearchText]      = useState(searchTextFromUrl);
+    const [companies, setCompanies] = useState([]);
+    const [projectTypes, setProjectTypes] = useState([]);
+    const [paginationInfo, setPaginationInfo] = useState(EMPTY_PAGINATION);
+    const [searchText, setSearchText] = useState(searchTextFromUrl);
 
     // ── Loading ───────────────────────────────────────────────────────────────
-    const [loading,      setLoading]      = useState(false);
+    const [loading, setLoading] = useState(false);
     const [utilsLoading, setUtilsLoading] = useState(false);
-    const [submitting,   setSubmitting]   = useState(false);
-    const [deleting,     setDeleting]     = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
     // ── Selected row ──────────────────────────────────────────────────────────
     const [selectedProjectType, setSelectedProjectType] = useState(null);
-    const [modalMode,           setModalMode]           = useState('create');
-    const [modalError,          setModalError]          = useState('');
-    const [deleteError,         setDeleteError]         = useState('');
+    const [modalMode, setModalMode] = useState('create');
+    const [modalError, setModalError] = useState('');
+    const [deleteError, setDeleteError] = useState('');
 
     // ── Modals ────────────────────────────────────────────────────────────────
     const projectTypeModal = useModal();
-    const deleteModal      = useModal();
-    const historyModal     = useModal();
-    const recordHistory    = useModal();
+    const deleteModal = useModal();
+    const historyModal = useModal();
+    const recordHistory = useModal();
 
     const selectedCompanyName = useMemo(
         () => companies.find(c => c.id === company)?.company_name ?? '',
@@ -130,11 +130,11 @@ const ProjectTypesPage = () => {
             const data = await projectTypeApi.get(companyId, page, size, filters.search || '');
             setProjectTypes(data.results || []);
             setPaginationInfo({
-                currentPage:  data.current_page  ?? 1,
-                totalPage:    data.total_pages   ?? 1,
+                currentPage: data.current_page ?? 1,
+                totalPage: data.total_pages ?? 1,
                 previousPage: data.previous,
-                nextPage:     data.next,
-                totalRecords: data.count         ?? 0,
+                nextPage: data.next,
+                totalRecords: data.count ?? 0,
             });
         } catch (err) {
             showAlert(err.message || 'Failed to fetch project types', 'danger');
@@ -263,7 +263,7 @@ const ProjectTypesPage = () => {
     return (
         <PageAccessGuard featureName="project-types" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Project Types" />
+                <PageTitle title="Project Types" />
 
                 {/* ── Main Content ────────────────────────────────────── */}
                 <Row>

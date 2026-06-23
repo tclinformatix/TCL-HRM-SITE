@@ -487,7 +487,7 @@ const PayrollSignatoryPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Signatory" />
+                <PageTitle title="Payroll Signatory" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -505,7 +505,7 @@ const PayrollSignatoryPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Signatory" />
+                <PageTitle title="Payroll Signatory" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -523,7 +523,7 @@ const PayrollSignatoryPage = () => {
     return (
         <PageAccessGuard featureName="payroll-signatory" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Signatory" />
+                <PageTitle title="Payroll Signatory" />
 
                 {/* Alert */}
                 {alert.show && (

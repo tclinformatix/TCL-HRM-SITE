@@ -311,7 +311,7 @@ const ItemCategoryDetailsPage = () => {
     [rawItemColumns],
   )
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -340,7 +340,7 @@ const ItemCategoryDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="item-category" requiredAction="view">
-      <PageTitle subName="Inventory Management" title={isEditing ? 'Edit Item Category' : 'Item Category Details'} />
+      <PageTitle title={isEditing ? 'Edit Item Category' : 'Item Category Details'} />
 
       <DetailsPageHeader
         title={details?.name || 'Item Category'}

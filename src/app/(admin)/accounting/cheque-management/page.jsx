@@ -64,7 +64,7 @@ const ChequeManagementPage = () => {
 
   return (
     <>
-      <PageTitle subName="Accounting" title="Cheque Management" />
+      <PageTitle title="Cheque Management" />
 
       <Row>
         <Col xl={12}>

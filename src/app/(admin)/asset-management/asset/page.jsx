@@ -218,7 +218,7 @@ const AssetPage = () => {
   )
 
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await assetApi.getUtils()
         const companyList = data.companies || []
@@ -227,7 +227,7 @@ const AssetPage = () => {
         if (companyList.length > 0) {
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           let targetCompanyId = urlCompanyId
-          
+
           if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
             targetCompanyId = companyList[0].id.toString()
           }
@@ -319,8 +319,8 @@ const AssetPage = () => {
     }
   }, [patchUrl, fetchSubCategoryOptions, company])
 
-  const canResetFilter = useMemo(() => 
-    Boolean(status || categoryId || subCategoryId || locationId || projectCode || custodianId || searchTextFromUrl), 
+  const canResetFilter = useMemo(() =>
+    Boolean(status || categoryId || subCategoryId || locationId || projectCode || custodianId || searchTextFromUrl),
     [status, categoryId, subCategoryId, locationId, projectCode, custodianId, searchTextFromUrl]
   )
 
@@ -413,7 +413,7 @@ const AssetPage = () => {
   return (
     <PageAccessGuard featureName="asset" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Assets" />
+        <PageTitle title="Assets" />
 
 
         <Row>
@@ -463,11 +463,11 @@ const AssetPage = () => {
               emptyAction={
                 can.create
                   ? {
-                      label: 'Create Asset',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: () => setShowCreateModal(true),
-                    }
+                    label: 'Create Asset',
+                    icon: 'solar:add-circle-broken',
+                    variant: 'primary',
+                    onClick: () => setShowCreateModal(true),
+                  }
                   : null
               }
             />

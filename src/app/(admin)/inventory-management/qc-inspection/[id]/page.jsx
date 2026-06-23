@@ -252,7 +252,7 @@ const QcDetailsPage = () => {
   const statusLabel = details?.status_display || details?.status
   const showSignatoryCard = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -281,7 +281,7 @@ const QcDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="qc-inspection" requiredAction="view">
-      <PageTitle subName="Inventory Management" title="QC Inspection Details" />
+      <PageTitle title="QC Inspection Details" />
 
       <DetailsPageHeader
         title={details?.qc_no || 'QC Inspection Details'}
@@ -313,8 +313,8 @@ const QcDetailsPage = () => {
               <DetailsField label="Status">
                 <Badge bg={
                   details?.status === 'APPROVED' ? 'success' :
-                  details?.status === 'PENDING_APPROVAL' ? 'warning' :
-                  details?.status === 'REJECTED' ? 'danger' : 'secondary'
+                    details?.status === 'PENDING_APPROVAL' ? 'warning' :
+                      details?.status === 'REJECTED' ? 'danger' : 'secondary'
                 } className="fw-semibold">
                   {statusLabel}
                 </Badge>

@@ -1461,7 +1461,7 @@ const AssetDetailsPage = () => {
   return (
     <PageAccessGuard featureName="asset" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Details" />
+        <PageTitle title="Asset Details" />
 
         <Row className="mb-3">
           <Col xl={12}>
@@ -1825,11 +1825,11 @@ const AssetDetailsPage = () => {
                     emptyAction={
                       workLogCan.create
                         ? {
-                            label: 'Create Work Log',
-                            icon: 'solar:add-circle-broken',
-                            variant: 'primary',
-                            onClick: handleOpenCreateModal,
-                          }
+                          label: 'Create Work Log',
+                          icon: 'solar:add-circle-broken',
+                          variant: 'primary',
+                          onClick: handleOpenCreateModal,
+                        }
                         : null
                     }
                   />
@@ -1874,11 +1874,11 @@ const AssetDetailsPage = () => {
                     emptyAction={
                       meterCan.create
                         ? {
-                            label: 'Create Reading',
-                            icon: 'solar:add-circle-broken',
-                            variant: 'primary',
-                            onClick: handleOpenMeterCreateModal,
-                          }
+                          label: 'Create Reading',
+                          icon: 'solar:add-circle-broken',
+                          variant: 'primary',
+                          onClick: handleOpenMeterCreateModal,
+                        }
                         : null
                     }
                   />
@@ -1923,11 +1923,11 @@ const AssetDetailsPage = () => {
                     emptyAction={
                       fuelCan.create
                         ? {
-                            label: 'Create Fuel Log',
-                            icon: 'solar:add-circle-broken',
-                            variant: 'primary',
-                            onClick: handleOpenFuelCreateModal,
-                          }
+                          label: 'Create Fuel Log',
+                          icon: 'solar:add-circle-broken',
+                          variant: 'primary',
+                          onClick: handleOpenFuelCreateModal,
+                        }
                         : null
                     }
                   />
@@ -1976,11 +1976,11 @@ const AssetDetailsPage = () => {
                     emptyAction={
                       maintCan.create
                         ? {
-                            label: 'Create Plan',
-                            icon: 'solar:add-circle-broken',
-                            variant: 'primary',
-                            onClick: handleOpenMaintCreateModal,
-                          }
+                          label: 'Create Plan',
+                          icon: 'solar:add-circle-broken',
+                          variant: 'primary',
+                          onClick: handleOpenMaintCreateModal,
+                        }
                         : null
                     }
                   />
@@ -2150,7 +2150,7 @@ const AssetDetailsPage = () => {
             submitting={workLogSubmitting}
           />
         )}
- 
+
         {/* Nested Fuel Creation Modal */}
         {asset && (
           <AssetFuelLogModal

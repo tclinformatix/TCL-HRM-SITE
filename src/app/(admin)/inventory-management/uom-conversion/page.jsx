@@ -123,7 +123,7 @@ const UomConversionPage = () => {
 
   // Load companies and initial state
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await uomConversionApi.getUtils()
         const companyList = data.companies || []
@@ -145,11 +145,11 @@ const UomConversionPage = () => {
           }
         }
       } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to load companies.', 'danger')
-      }
+        if (err.status === 404 || err.status === 500) {
+          setApiError(err)
+        } else {
+          showToast(err.message || 'Failed to load companies.', 'danger')
+        }
       } finally {
         setInitLoading(false)
       }
@@ -257,7 +257,7 @@ const UomConversionPage = () => {
     },
   })
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -286,7 +286,7 @@ const UomConversionPage = () => {
 
   return (
     <PageAccessGuard featureName="bin-location" requiredAction="view">
-      <PageTitle subName="Inventory Management" title="UOM Conversion Management" />
+      <PageTitle title="UOM Conversion Management" />
       <Row>
         <Col xl={12}>
           <UomConversionFilters

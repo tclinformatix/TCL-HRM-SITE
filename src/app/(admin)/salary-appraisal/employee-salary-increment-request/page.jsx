@@ -503,7 +503,7 @@ const EmployeeSalaryIncrementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Salary Appraisal" title="My Salary Increment Requests" />
+                <PageTitle title="My Salary Increment Requests" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -521,7 +521,7 @@ const EmployeeSalaryIncrementPage = () => {
     return (
         <PageAccessGuard featureName="employee-salary-increment-request" requiredAction="view">
             <>
-                <PageTitle subName="Salary Appraisal" title="My Salary Increment Requests" />
+                <PageTitle title="My Salary Increment Requests" />
 
                 {/* Alert */}
                 {alert.show && (

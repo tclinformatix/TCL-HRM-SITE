@@ -1291,65 +1291,65 @@ const HRLeaveRequestsPage = () => {
         setShowModal(true)
         setModalDataLoading(true)
 
-        // Wrap in async IIFE to handle the async operations properly
-        ;(async () => {
-          try {
-            // Fetch full request details
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${request.id}/fetch-request/`, {
-              headers: {
-                Authorization: `Bearer ${API_TOKEN}`,
-                'Content-Type': 'application/json',
-              },
-            })
-
-            if (response.ok) {
-              const fullData = await response.json()
-              setSelectedRequest(fullData)
-
-              // Get the company from the employee
-              const employee = employees.find((emp) => emp.employee_id === fullData.employee)
-              const companyId = employee ? employee.employee_company : ''
-
-              // Set existing documents
-              setExistingDocuments(fullData.documents || [])
-              setDocumentsToRemove([])
-
-              // Set filtered data FIRST before setting form data
-              if (companyId) {
-                const companyEmployees = employees.filter((emp) => emp.employee_company.toString() === companyId.toString())
-                const companyPolicies = leavePolicies.filter((policy) => policy.company.toString() === companyId.toString())
-
-                setFilteredEmployees(companyEmployees)
-                setFilteredLeavePolicies(companyPolicies)
-              }
-
-              // Fetch policy details first
-              if (fullData.leave_policy) {
-                await handleLeavePolicyChange(fullData.leave_policy)
-              }
-
-              // NOW set the form data after filtered lists are ready
-              setFormData({
-                company: companyId,
-                employee: fullData.employee,
-                leave_policy: fullData.leave_policy,
-                leave_start_date: fullData.leave_start_date,
-                leave_end_date: fullData.leave_end_date,
-                leave_reason: fullData.leave_reason || '',
-                status: fullData.status,
+          // Wrap in async IIFE to handle the async operations properly
+          ; (async () => {
+            try {
+              // Fetch full request details
+              const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${request.id}/fetch-request/`, {
+                headers: {
+                  Authorization: `Bearer ${API_TOKEN}`,
+                  'Content-Type': 'application/json',
+                },
               })
-            } else {
+
+              if (response.ok) {
+                const fullData = await response.json()
+                setSelectedRequest(fullData)
+
+                // Get the company from the employee
+                const employee = employees.find((emp) => emp.employee_id === fullData.employee)
+                const companyId = employee ? employee.employee_company : ''
+
+                // Set existing documents
+                setExistingDocuments(fullData.documents || [])
+                setDocumentsToRemove([])
+
+                // Set filtered data FIRST before setting form data
+                if (companyId) {
+                  const companyEmployees = employees.filter((emp) => emp.employee_company.toString() === companyId.toString())
+                  const companyPolicies = leavePolicies.filter((policy) => policy.company.toString() === companyId.toString())
+
+                  setFilteredEmployees(companyEmployees)
+                  setFilteredLeavePolicies(companyPolicies)
+                }
+
+                // Fetch policy details first
+                if (fullData.leave_policy) {
+                  await handleLeavePolicyChange(fullData.leave_policy)
+                }
+
+                // NOW set the form data after filtered lists are ready
+                setFormData({
+                  company: companyId,
+                  employee: fullData.employee,
+                  leave_policy: fullData.leave_policy,
+                  leave_start_date: fullData.leave_start_date,
+                  leave_end_date: fullData.leave_end_date,
+                  leave_reason: fullData.leave_reason || '',
+                  status: fullData.status,
+                })
+              } else {
+                showAlert('Failed to load request details', 'danger')
+                setShowModal(false)
+              }
+            } catch (error) {
+              console.error('Error fetching request details:', error)
               showAlert('Failed to load request details', 'danger')
               setShowModal(false)
+            } finally {
+              setModalDataLoading(false)
             }
-          } catch (error) {
-            console.error('Error fetching request details:', error)
-            showAlert('Failed to load request details', 'danger')
-            setShowModal(false)
-          } finally {
-            setModalDataLoading(false)
-          }
-        })()
+          })()
       }
     },
     [API_BASE_URL, API_TOKEN, employees, leavePolicies, handleLeavePolicyChange, showAlert, uiPermissions.canCreate, uiPermissions.canUpdate],
@@ -1719,7 +1719,7 @@ const HRLeaveRequestsPage = () => {
   if (permissionsLoading) {
     return (
       <>
-        <PageTitle subName="Leave Management" title="HR Leave Requests" />
+        <PageTitle title="HR Leave Requests" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -1737,7 +1737,7 @@ const HRLeaveRequestsPage = () => {
   if (loading) {
     return (
       <>
-        <PageTitle subName="Leave Management" title="HR Leave Requests" />
+        <PageTitle title="HR Leave Requests" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -1755,7 +1755,7 @@ const HRLeaveRequestsPage = () => {
   return (
     <PageAccessGuard featureName="hr-leave-requests" requiredAction="view">
       <>
-        <PageTitle subName="Leave Management" title="HR Leave Requests" />
+        <PageTitle title="HR Leave Requests" />
 
         {/* Alert */}
         {alert.show && (
@@ -1821,13 +1821,13 @@ const HRLeaveRequestsPage = () => {
               }}
               canResetFilter={Boolean(
                 selectedRequestId ||
-                  selectedLocation ||
-                  (selectedStatus && selectedStatus !== 'Pending') ||
-                  selectedLeaveType ||
-                  selectedEmployee ||
-                  searchInput ||
-                  dateRange.start ||
-                  dateRange.end,
+                selectedLocation ||
+                (selectedStatus && selectedStatus !== 'Pending') ||
+                selectedLeaveType ||
+                selectedEmployee ||
+                searchInput ||
+                dateRange.start ||
+                dateRange.end,
               )}
               canCreate={uiPermissions.canCreate}
               onCreateRequest={() => handleShowModal('create')}
@@ -2625,9 +2625,8 @@ const HRLeaveRequestsPage = () => {
                     {['Approved', 'Pending', 'Rejected', 'Cancelled'].map((status) => (
                       <div
                         key={status}
-                        className={`p-2 rounded cursor-pointer ${
-                          selectedStatuses.includes(status) ? 'bg-primary bg-opacity-10' : 'border-secondary'
-                        }`}
+                        className={`p-2 rounded cursor-pointer ${selectedStatuses.includes(status) ? 'bg-primary bg-opacity-10' : 'border-secondary'
+                          }`}
                         style={{ cursor: 'pointer', transition: 'all 0.2s', minWidth: '120px' }}
                         onClick={() => {
                           if (selectedStatuses.includes(status)) {
@@ -2640,7 +2639,7 @@ const HRLeaveRequestsPage = () => {
                           type="checkbox"
                           id={`status-${status}`}
                           checked={selectedStatuses.includes(status)}
-                          onChange={() => {}}
+                          onChange={() => { }}
                           label={
                             <div className="d-flex align-items-center">
                               <Badge bg={getStatusBadge(status)} className="me-2">

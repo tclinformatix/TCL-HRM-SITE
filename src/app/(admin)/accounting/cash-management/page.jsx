@@ -18,7 +18,7 @@ const CashManagementPage = () => {
   return (
     <PageAccessGuard featureName="cash-management" requiredAction="view">
       <>
-        <PageTitle subName="Accounting" title="Cash Management" />
+        <PageTitle title="Cash Management" />
         <Row>
           <Col xl={12}>
             <Card>

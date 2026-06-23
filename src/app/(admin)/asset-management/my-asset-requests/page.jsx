@@ -156,7 +156,7 @@ const MyAssetRequestsPage = () => {
   }, [companyName])
 
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await assetRequestApi.getUtils()
         const companyList = data.companies || []
@@ -166,7 +166,7 @@ const MyAssetRequestsPage = () => {
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           const urlCategoryId = searchParams.get('category_id')
           let targetCompanyId = urlCompanyId
-          
+
           if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
             targetCompanyId = companyList[0].id.toString()
           }
@@ -317,90 +317,90 @@ const MyAssetRequestsPage = () => {
 
   return (
     <PageAccessGuard featureName="my-asset-requests" requiredAction="view">
-        <PageTitle subName="Asset Management" title="My Asset Requests" />
-        <Row>
-          <Col xl={12}>
-            <MyAssetRequestFilters
-              companyOptions={companyOptions}
-              company={company}
-              onCompanyChange={handleCompanyChange}
-              statusOptions={statusFilterOptions}
-              categoryOptions={filterCategoryOptions}
-              subCategoryOptions={filterSubCategoryOptions}
-              projectOptions={filterProjectOptions}
-              requestTypeOptions={requestTypeOptions}
-              filters={{
-                status,
-                category_id: categoryId,
-                sub_category_id: subCategoryId,
-                request_type: requestType,
-                project_id: projectId,
-              }}
-              onFilterChange={handleFilterChange}
-              onResetFilter={handleResetFilter}
-              canResetFilter={Boolean(status || categoryId || subCategoryId || requestType || projectId || searchTextFromUrl)}
-              canCreate={can.create}
-              onCreateRequest={requestModal.show}
-              onOpenHistory={historyModal.show}
-            />
+      <PageTitle title="My Asset Requests" />
+      <Row>
+        <Col xl={12}>
+          <MyAssetRequestFilters
+            companyOptions={companyOptions}
+            company={company}
+            onCompanyChange={handleCompanyChange}
+            statusOptions={statusFilterOptions}
+            categoryOptions={filterCategoryOptions}
+            subCategoryOptions={filterSubCategoryOptions}
+            projectOptions={filterProjectOptions}
+            requestTypeOptions={requestTypeOptions}
+            filters={{
+              status,
+              category_id: categoryId,
+              sub_category_id: subCategoryId,
+              request_type: requestType,
+              project_id: projectId,
+            }}
+            onFilterChange={handleFilterChange}
+            onResetFilter={handleResetFilter}
+            canResetFilter={Boolean(status || categoryId || subCategoryId || requestType || projectId || searchTextFromUrl)}
+            canCreate={can.create}
+            onCreateRequest={requestModal.show}
+            onOpenHistory={historyModal.show}
+          />
 
-            <MyAssetRequestTableSection
-              data={requests}
-              columns={columns}
-              actions={actions}
-              pagination={pagination}
-              tableLoading={tableLoading}
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              onClearSearch={() => setSearchText('')}
-              pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-              onPageChange={(p) => patchUrl({ page: String(p) })}
-              company={company}
-              onRowClick={(row) => router.push(`/asset-management/my-asset-requests/${row.id}?company=${company}`)}
-            />
-          </Col>
-        </Row>
+          <MyAssetRequestTableSection
+            data={requests}
+            columns={columns}
+            actions={actions}
+            pagination={pagination}
+            tableLoading={tableLoading}
+            searchText={searchText}
+            onSearchChange={setSearchText}
+            onClearSearch={() => setSearchText('')}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+            onPageChange={(p) => patchUrl({ page: String(p) })}
+            company={company}
+            onRowClick={(row) => router.push(`/asset-management/my-asset-requests/${row.id}?company=${company}`)}
+          />
+        </Col>
+      </Row>
 
-        <AssetRequestModal
-          show={requestModal.open}
-          onHide={requestModal.hide}
-          onSave={handleSave}
-          company={company}
-          categoryOptions={filterCategoryOptions}
-          projectOptions={filterProjectOptions}
-          submitting={submitting}
-        />
+      <AssetRequestModal
+        show={requestModal.open}
+        onHide={requestModal.hide}
+        onSave={handleSave}
+        company={company}
+        categoryOptions={filterCategoryOptions}
+        projectOptions={filterProjectOptions}
+        submitting={submitting}
+      />
 
-        <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={() => {
-            deleteModal.hide()
-            setSelectedRequest(null)
-          }}
-          onConfirm={handleDeleteConfirm}
-          submitting={deleting}
-          title="Delete Asset Request"
-          message={`Are you sure you want to delete asset request #${selectedRequest?.id}?`}
-        />
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={() => {
+          deleteModal.hide()
+          setSelectedRequest(null)
+        }}
+        onConfirm={handleDeleteConfirm}
+        submitting={deleting}
+        title="Delete Asset Request"
+        message={`Are you sure you want to delete asset request #${selectedRequest?.id}?`}
+      />
 
-        <RecordHistoryModal
-          show={historyModal.open}
-          onHide={historyModal.hide}
-          fetchData={assetRequestApi.getModelHistory}
-          modelName="Asset Requests"
-        />
+      <RecordHistoryModal
+        show={historyModal.open}
+        onHide={historyModal.hide}
+        fetchData={assetRequestApi.getModelHistory}
+        modelName="Asset Requests"
+      />
 
-        <RecordHistoryModal
-          show={recordHistory.open}
-          onHide={() => {
-            recordHistory.hide()
-            setSelectedRequest(null)
-          }}
-          fetchData={() => assetRequestApi.getHistory(selectedRequest?.id)}
-          modelName={`Asset Request #${selectedRequest?.id}`}
-        />
-      </PageAccessGuard>
+      <RecordHistoryModal
+        show={recordHistory.open}
+        onHide={() => {
+          recordHistory.hide()
+          setSelectedRequest(null)
+        }}
+        fetchData={() => assetRequestApi.getHistory(selectedRequest?.id)}
+        modelName={`Asset Request #${selectedRequest?.id}`}
+      />
+    </PageAccessGuard>
   )
 }
 

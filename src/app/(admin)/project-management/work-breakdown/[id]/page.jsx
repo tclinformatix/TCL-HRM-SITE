@@ -30,8 +30,8 @@ const WorkBreakdownDetailsPage = () => {
     });
 
     const can = useMemo(() => ({
-        view:      hasPermission('work-breakdown', 'view'),
-        update:    hasPermission('work-breakdown', 'update'),
+        view: hasPermission('work-breakdown', 'view'),
+        update: hasPermission('work-breakdown', 'update'),
         auditView: hasPermission('work-breakdown', 'audit-view'),
     }), [hasPermission]);
 
@@ -148,7 +148,7 @@ const WorkBreakdownDetailsPage = () => {
 
     return (
         <PageAccessGuard featureName="work-breakdown" requiredAction="view">
-            <PageTitle subName="Project Management" title={isEditing ? 'Edit Work Breakdown' : 'Work Breakdown Details'} />
+            <PageTitle title={isEditing ? 'Edit Work Breakdown' : 'Work Breakdown Details'} />
 
             <Row className="mb-3">
                 <Col xl={12}>

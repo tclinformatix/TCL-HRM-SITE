@@ -163,7 +163,7 @@ const AllAssetRequestDetailsPage = () => {
   return (
     <PageAccessGuard featureName="all-asset-requests" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Request Details" />
+        <PageTitle title="Asset Request Details" />
 
         <Row className="mb-3">
           <Col xl={12}>

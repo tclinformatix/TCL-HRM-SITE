@@ -244,7 +244,7 @@ const GrnDetailsPage = () => {
   const isDraft = details?.status === 'DRAFT'
 
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -276,7 +276,7 @@ const GrnDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="manage-meterials-received" requiredAction="view">
-      <PageTitle subName="Inventory Management" title={isEditing ? 'Edit Materials Received' : 'Materials Received Details'} />
+      <PageTitle title={isEditing ? 'Edit Materials Received' : 'Materials Received Details'} />
 
       <DetailsPageHeader
         title={details?.grn_no || 'Materials Received Details'}
@@ -418,9 +418,9 @@ const GrnDetailsPage = () => {
               <DetailsField label="Status">
                 <Badge bg={
                   details?.status === 'APPROVED' ? 'success' :
-                  details?.status === 'PENDING_APPROVAL' ? 'warning' :
-                  details?.status === 'REJECTED' ? 'danger' :
-                  details?.status === 'REVERSED' ? 'dark' : 'secondary'
+                    details?.status === 'PENDING_APPROVAL' ? 'warning' :
+                      details?.status === 'REJECTED' ? 'danger' :
+                        details?.status === 'REVERSED' ? 'dark' : 'secondary'
                 } className="fw-semibold">
                   {statusLabel}
                 </Badge>

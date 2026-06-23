@@ -889,10 +889,10 @@ const EmployeeListPage = () => {
     setShowNewcomerModal(true)
     setNewcomerData(null)
     setNewcomerError('')
-    
+
     const initialCompanyId = companyFilter || ''
     const initialLocationId = locationFilter || ''
-    
+
     setNewcomerFilters({
       start_date: new Date().toISOString().split('T')[0],
       end_date: new Date().toISOString().split('T')[0],
@@ -1040,7 +1040,7 @@ const EmployeeListPage = () => {
       if (locationId) {
         params.append('location_id', locationId)
       }
-      
+
       const response = await fetch(`${API_BASE_URL}/api/employee/employees/utils/?${params.toString()}`, {
         headers: {
           'Content-Type': 'application/json',
@@ -2705,7 +2705,7 @@ const EmployeeListPage = () => {
   if (permissionsLoading) {
     return (
       <>
-        <PageTitle subName="Employee Management" title="Employee List" />
+        <PageTitle title="Employee List" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -2725,7 +2725,7 @@ const EmployeeListPage = () => {
   if (loading && employeeData.length === 0 && !hasLoadedEmployeesOnce.current) {
     return (
       <>
-        <PageTitle subName="Employee Management" title="Employee List" />
+        <PageTitle title="Employee List" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -2748,7 +2748,7 @@ const EmployeeListPage = () => {
     // ✅ PERMISSIONS: PageAccessGuard wrapper
     <PageAccessGuard featureName="employee-list" requiredAction="view">
       <>
-        <PageTitle subName="Employee Management" title="Employee List" />
+        <PageTitle title="Employee List" />
 
         <Row>
           <Col xl={12}>
@@ -3067,10 +3067,10 @@ const EmployeeListPage = () => {
                             <td>
                               {employee.employee_joining_date
                                 ? new Date(employee.employee_joining_date).toLocaleDateString('en-US', {
-                                    day: '2-digit',
-                                    month: 'short',
-                                    year: 'numeric',
-                                  })
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })
                                 : 'Not Set'}
                             </td>
                             <td>
@@ -5005,9 +5005,8 @@ const EmployeeListPage = () => {
                         {availablePayrollRuns.map((run) => (
                           <div
                             key={run.id}
-                            className={`border rounded p-3 mb-2 cursor-pointer ${
-                              selectedPayrollRun?.id === run.id ? 'border-primary bg-primary bg-opacity-10' : ''
-                            }`}
+                            className={`border rounded p-3 mb-2 cursor-pointer ${selectedPayrollRun?.id === run.id ? 'border-primary bg-primary bg-opacity-10' : ''
+                              }`}
                             style={{ cursor: 'pointer' }}
                             onClick={() => {
                               setSelectedPayrollRun(run)
@@ -5016,7 +5015,7 @@ const EmployeeListPage = () => {
                             <div className="d-flex justify-content-between align-items-start">
                               <div className="flex-grow-1">
                                 <div className="d-flex align-items-center mb-2">
-                                  <Form.Check type="radio" checked={selectedPayrollRun?.id === run.id} onChange={() => {}} className="me-2" />
+                                  <Form.Check type="radio" checked={selectedPayrollRun?.id === run.id} onChange={() => { }} className="me-2" />
                                   <h6 className="mb-0">{run.pay_period_name || 'N/A'}</h6>
                                 </div>
                               </div>

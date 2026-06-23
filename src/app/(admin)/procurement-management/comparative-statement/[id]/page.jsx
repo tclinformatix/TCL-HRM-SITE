@@ -229,7 +229,7 @@ const ComparativeStatementDetailsPage = () => {
     <PageAccessGuard featureName="comparative-statement" requiredAction="view">
       <>
         {/* Title area */}
-        <PageTitle subName="Procurement" title="Comparative Statement Details" />
+        <PageTitle title="Comparative Statement Details" />
 
         {record && (
           <>

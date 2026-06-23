@@ -691,7 +691,7 @@ const LoanCalculatorPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Loan Management" title="Loan Calculator" />
+                <PageTitle title="Loan Calculator" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -711,7 +711,7 @@ const LoanCalculatorPage = () => {
     return (
         <PageAccessGuard featureName="loan-calculator" requiredAction="view">
             <>
-                <PageTitle subName="Loan Management" title="Loan Calculator" />
+                <PageTitle title="Loan Calculator" />
 
                 {/* Alert */}
                 {alert.show && (

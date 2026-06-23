@@ -532,7 +532,7 @@ const CompanyTerminationPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Employee Management" title="Company Terminations" />
+                <PageTitle title="Company Terminations" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -554,7 +554,7 @@ const CompanyTerminationPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Employee Management" title="Company Terminations" />
+                <PageTitle title="Company Terminations" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -576,7 +576,7 @@ const CompanyTerminationPage = () => {
     return (
         <PageAccessGuard featureName="company-termination" requiredAction="view">
             <>
-                <PageTitle subName="Employee Management" title="Company Terminations" />
+                <PageTitle title="Company Terminations" />
 
                 {/* Alert */}
                 {alert.show && (

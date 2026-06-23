@@ -51,7 +51,7 @@ function MessFoodingCollectionPage() {
   const [grandTotalDebited, setGrandTotalDebited] = useState(0)
   const [grandTotalCredited, setGrandTotalCredited] = useState(0)
   const [tableLoading, setTableLoading] = useState(false)
-  
+
   const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
   const pageSize = useMemo(() => Number(searchParams.get('page_size')) || 20, [searchParams])
   const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
@@ -154,7 +154,7 @@ function MessFoodingCollectionPage() {
       if (compId) params.company_id = compId
       if (payPeriodId) params.pay_period_id = payPeriodId
       if (headerId) params.mess_fooding_header_id = headerId
-      
+
       const data = await messFoodingCollectionApi.getUtils(params)
       if (!compId) {
         setCompanies(data.companies || [])
@@ -164,7 +164,7 @@ function MessFoodingCollectionPage() {
         }
         setHeaders(data.mess_fooding_header || [])
         setEmployees(data.employees || [])
-        
+
         const filteredHeader = data.mess_fooding_header_filtered?.[0]
         if (filteredHeader) {
           setHeaderStatus(filteredHeader.status)
@@ -180,11 +180,11 @@ function MessFoodingCollectionPage() {
   }, [])
 
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await loadUtils()
         const companyList = data.companies || []
-        
+
         if (companyList.length > 0) {
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           let targetCompanyId = urlCompanyId
@@ -388,14 +388,14 @@ function MessFoodingCollectionPage() {
       showToast('Please select Company and Pay Period to download template.', 'warning')
       return
     }
-    
+
     try {
       const { blob, filename } = await messFoodingCollectionApi.bulkDownloadTemplate({
         company_id: company,
         pay_period_id: payPeriod,
         mess_fooding_header_id: header || '',
       })
-      
+
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -414,13 +414,13 @@ function MessFoodingCollectionPage() {
       showToast('Please select a Pay Period to export PDF.', 'warning')
       return
     }
-    
+
     try {
       const { blob, filename } = await messFoodingCollectionApi.exportPdf({
         pay_period_id: payPeriod,
         mess_fooding_header_id: header || '',
       })
-      
+
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -590,13 +590,13 @@ function MessFoodingCollectionPage() {
   })
 
   if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Collection" message={(permissionsLoading ) ? 'Checking Permissions...' : 'Loading...'} />
+    return <LoadingComponent subName="Mess Fooding" title="Mess Fooding Collection" message={(permissionsLoading) ? 'Checking Permissions...' : 'Loading...'} />
   }
 
   return (
     <PageAccessGuard featureName="mess-fooding-collection" requiredAction="view">
       <>
-        <PageTitle subName="Mess Fooding" title="Mess Fooding Collection" />
+        <PageTitle title="Mess Fooding Collection" />
 
 
 
@@ -640,9 +640,9 @@ function MessFoodingCollectionPage() {
 
 
             {payPeriod && (
-              <MessFoodingCollectionSummary 
-                debited={grandTotalDebited} 
-                credited={grandTotalCredited} 
+              <MessFoodingCollectionSummary
+                debited={grandTotalDebited}
+                credited={grandTotalCredited}
                 onShowDisbursementSummary={handleShowDisbursementSummary}
               />
             )}

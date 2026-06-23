@@ -349,7 +349,7 @@ const IndustryManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Business & Company Management" title="Industry Management" />
+                <PageTitle title="Industry Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -371,7 +371,7 @@ const IndustryManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Business & Company Management" title="Industry Management" />
+                <PageTitle title="Industry Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -393,7 +393,7 @@ const IndustryManagementPage = () => {
     return (
         <PageAccessGuard featureName="industry" requiredAction="view">
             <>
-                <PageTitle subName="Business & Company Management" title="Industry Management" />
+                <PageTitle title="Industry Management" />
 
                 {/* Alert */}
                 {alert.show && (

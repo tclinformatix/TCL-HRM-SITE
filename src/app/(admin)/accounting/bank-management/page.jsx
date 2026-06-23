@@ -50,7 +50,7 @@ const BankManagementPage = () => {
 
   return (
     <>
-      <PageTitle subName="Accounting" title="Bank Management" />
+      <PageTitle title="Bank Management" />
 
       <Row>
         <Col xl={12}>

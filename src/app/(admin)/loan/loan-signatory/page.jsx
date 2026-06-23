@@ -46,16 +46,16 @@ const LoanSignatory = () => {
     // ============================================================
     // STATE MANAGEMENT
     // ============================================================
-    
+
     // Data States
     const [signatoryLayers, setSignatoryLayers] = useState([]);
     const [companies, setCompanies] = useState([]);
     const [availableEmployees, setAvailableEmployees] = useState([]);
-    
+
     // Search States
     const [employeeSearch, setEmployeeSearch] = useState('');
     const [editEmployeeSearch, setEditEmployeeSearch] = useState('');
-    
+
     // Loading States
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -148,8 +148,8 @@ const LoanSignatory = () => {
      * Get assigned employee IDs for edit modal (exclude current layer)
      */
     const editAssignedIds = signatoryLayers
-        .filter(layer => 
-            layer.company.toString() === formData.company_id.toString() && 
+        .filter(layer =>
+            layer.company.toString() === formData.company_id.toString() &&
             layer.id !== selectedLayer?.id
         )
         .flatMap(layer => layer.signatory || []);
@@ -404,7 +404,7 @@ const LoanSignatory = () => {
                     emp.employee_id?.toLowerCase().includes(searchTerm.toLowerCase())
                 );
 
-            const matchesCompany = selectedCompany === '' || 
+            const matchesCompany = selectedCompany === '' ||
                 layer.company.toString() === selectedCompany;
 
             return matchesSearch && matchesCompany;
@@ -467,7 +467,7 @@ const LoanSignatory = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Loan Management" title="Signatory Layer Management" />
+                <PageTitle title="Signatory Layer Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -485,7 +485,7 @@ const LoanSignatory = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Loan Management" title="Signatory Layer Management" />
+                <PageTitle title="Signatory Layer Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -507,15 +507,15 @@ const LoanSignatory = () => {
     return (
         <PageAccessGuard featureName="loan-signatory-layer" requiredAction="view">
             <>
-                <PageTitle subName="Loan Management" title="Signatory Layer Management" />
+                <PageTitle title="Signatory Layer Management" />
 
                 {/* Global Alert */}
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert 
-                                variant={alert.type} 
-                                dismissible 
+                            <Alert
+                                variant={alert.type}
+                                dismissible
                                 onClose={() => setAlert({ show: false, message: '', type: '' })}
                             >
                                 {alert.message}
@@ -778,8 +778,8 @@ const LoanSignatory = () => {
                                                     }
 
                                                     return (
-                                                        <li 
-                                                            key={pageNum} 
+                                                        <li
+                                                            key={pageNum}
                                                             className={`page-item ${currentPage === pageNum ? 'active' : ''}`}
                                                         >
                                                             <AppButton
@@ -824,9 +824,9 @@ const LoanSignatory = () => {
                     }))}
                     submitting={submitting}
                     companies={companies}
-                    handleLayerChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
-                        signatory_layer: e.target.value 
+                    handleLayerChange={(e) => setFormData(prev => ({
+                        ...prev,
+                        signatory_layer: e.target.value
                     }))}
                     employeeSearch={employeeSearch}
                     handleEmployeeSearch={(e) => setEmployeeSearch(e.target.value)}
@@ -861,9 +861,9 @@ const LoanSignatory = () => {
                     showEditModal={showEditModal}
                     setShowEditModal={setShowEditModal}
                     selectedLayer={selectedLayer}
-                    handleLayerChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
-                        signatory_layer: e.target.value 
+                    handleLayerChange={(e) => setFormData(prev => ({
+                        ...prev,
+                        signatory_layer: e.target.value
                     }))}
                     formData={formData}
                     submitting={submitting}
@@ -1023,16 +1023,16 @@ const LoanSignatory = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <AppButton 
-                            variant="secondary" 
-                            onClick={() => setShowDeleteModal(false)} 
+                        <AppButton
+                            variant="secondary"
+                            onClick={() => setShowDeleteModal(false)}
                             disabled={submitting}
                         >
                             Cancel
                         </AppButton>
-                        <AppButton 
-                            variant="danger" 
-                            onClick={deleteSignatoryLayer} 
+                        <AppButton
+                            variant="danger"
+                            onClick={deleteSignatoryLayer}
                             disabled={submitting}
                         >
                             {submitting ? (

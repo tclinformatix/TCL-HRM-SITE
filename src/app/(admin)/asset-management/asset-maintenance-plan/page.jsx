@@ -137,7 +137,7 @@ const AssetMaintenancePlanPage = () => {
 
   // Initialize companies and default selection
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await assetMaintenancePlanApi.getUtils()
         const companyList = data.companies || []
@@ -245,7 +245,7 @@ const AssetMaintenancePlanPage = () => {
   const handleSave = useCallback(
     async (payload) => {
       setSubmitting(true)
- 
+
       try {
         if (selectedPlan) {
           await assetMaintenancePlanApi.update(selectedPlan.id, payload)
@@ -331,7 +331,7 @@ const AssetMaintenancePlanPage = () => {
   return (
     <PageAccessGuard featureName="asset-maintenance-plan" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Maintenance Plans" />
+        <PageTitle title="Asset Maintenance Plans" />
 
         <Row>
           <Col xl={12}>

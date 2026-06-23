@@ -336,7 +336,7 @@ const ManualAttendancePage = () => {
                     // Check if employee has existing attendance record
                     const attendanceRecord = employee.attendance_record;
                     const hasExistingRecord = attendanceRecord && attendanceRecord.id;
-                    
+
                     let applied_for_leave = false;
                     let leave_link = '';
                     let status = 'absent';
@@ -990,7 +990,7 @@ const ManualAttendancePage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Attendance Management" title="Manual Attendance" />
+                <PageTitle title="Manual Attendance" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1012,7 +1012,7 @@ const ManualAttendancePage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Attendance Management" title="Manual Attendance" />
+                <PageTitle title="Manual Attendance" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1036,7 +1036,7 @@ const ManualAttendancePage = () => {
         // ✅ PERMISSIONS: PageAccessGuard wrapper
         <PageAccessGuard featureName="manual-attendance" requiredAction="view">
             <>
-                <PageTitle subName="Attendance Management" title="Manual Attendance" />
+                <PageTitle title="Manual Attendance" />
 
                 {/* Alert */}
                 {alert.show && (

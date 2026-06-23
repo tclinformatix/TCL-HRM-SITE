@@ -657,7 +657,7 @@ const AllowanceTypeManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Allowance Type Management" />
+                <PageTitle title="Allowance Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -679,7 +679,7 @@ const AllowanceTypeManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Allowance Type Management" />
+                <PageTitle title="Allowance Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -701,7 +701,7 @@ const AllowanceTypeManagementPage = () => {
     return (
         <PageAccessGuard featureName="salary-allowance-type" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Allowance Type Management" />
+                <PageTitle title="Allowance Type Management" />
 
                 {/* Alert */}
                 {alert.show && (

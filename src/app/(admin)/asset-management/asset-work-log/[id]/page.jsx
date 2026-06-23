@@ -336,7 +336,7 @@ const AssetWorkLogDetailsPage = () => {
   return (
     <PageAccessGuard featureName="asset-work-log" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Work Log Details" />
+        <PageTitle title="Work Log Details" />
 
         <Row className="mb-3">
           <Col xl={12}>
@@ -582,168 +582,168 @@ const AssetWorkLogDetailsPage = () => {
         ) : (
           <>
             <Row className="mb-3 g-3">
-            {/* Left Card - Identity & Meter */}
-            <Col xl={6} className="d-grid gap-3 align-content-start">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Identity & Meters</h6>
-                </CardHeader>
-                <CardBody>
-                  <Table size="sm" responsive className="mb-0 align-middle">
-                    <tbody>
-                      {identityRows.map(([label, value, type]) => (
-                        <tr key={label}>
-                          <th style={{ width: '38%' }}>{label}</th>
-                          <td>
-                            {type === 'code' ? (
-                              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-                                {toText(value)}
-                              </Badge>
-                            ) : type === 'date' ? (
-                              value ? new Date(value).toLocaleDateString('en-GB') : '—'
-                            ) : type === 'value' ? (
-                              <span className="text-dark font-monospace">
-                                {value ? Number(value).toFixed(3) : '—'}
-                              </span>
-                            ) : (
-                              toText(value)
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
-            </Col>
+              {/* Left Card - Identity & Meter */}
+              <Col xl={6} className="d-grid gap-3 align-content-start">
+                <Card>
+                  <CardHeader className="py-2">
+                    <h6 className="mb-0">Identity & Meters</h6>
+                  </CardHeader>
+                  <CardBody>
+                    <Table size="sm" responsive className="mb-0 align-middle">
+                      <tbody>
+                        {identityRows.map(([label, value, type]) => (
+                          <tr key={label}>
+                            <th style={{ width: '38%' }}>{label}</th>
+                            <td>
+                              {type === 'code' ? (
+                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+                                  {toText(value)}
+                                </Badge>
+                              ) : type === 'date' ? (
+                                value ? new Date(value).toLocaleDateString('en-GB') : '—'
+                              ) : type === 'value' ? (
+                                <span className="text-dark font-monospace">
+                                  {value ? Number(value).toFixed(3) : '—'}
+                                </span>
+                              ) : (
+                                toText(value)
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </CardBody>
+                </Card>
+              </Col>
 
-            {/* Right Card - Assignments & Work */}
-            <Col xl={6} className="d-grid gap-3 align-content-start">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Assignments & Notes</h6>
-                </CardHeader>
-                <CardBody>
-                  <Table size="sm" responsive className="mb-0 align-middle">
-                    <tbody>
-                      {assignmentRows.map(([label, value, type]) => (
-                        <tr key={label}>
-                          <th style={{ width: '38%' }}>{label}</th>
-                          <td>
-                            {type === 'run_hours' ? (
-                              <span className="text-primary fw-bold font-monospace fs-15">
-                                {value ? Number(value).toFixed(3) : '—'}
-                              </span>
-                            ) : (
-                              toText(value)
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
-            </Col>
-          </Row>
-        
-          {(meterDetails || fuelDetails) && (
-            <Row className="mb-3 g-3">
-              {meterDetails && (
-                <Col xl={6}>
-                  <Card className="h-100">
-                    <CardHeader className="py-2 d-flex align-items-center justify-content-between">
-                      <h6 className="mb-0 text-primary d-flex align-items-center gap-1">
-                        <IconifyIcon icon="solar:meter-broken" />
-                        Linked Meter Reading
-                      </h6>
-                      <Badge bg="info" className="bg-opacity-10 text-info fw-normal font-monospace">
-                        ID: {log?.asset_meter_reading}
-                      </Badge>
-                    </CardHeader>
-                    <CardBody>
-                      <Table size="sm" className="mb-0 table-borderless">
-                        <tbody>
-                          <tr>
-                            <th style={{ width: '40%' }}>Meter Type</th>
-                            <td>{toText(meterDetails.meter_type === 'HOUR_METER' ? 'Hour Meter' : meterDetails.meter_type === 'ODOMETER' ? 'Odometer' : meterDetails.meter_type)}</td>
+              {/* Right Card - Assignments & Work */}
+              <Col xl={6} className="d-grid gap-3 align-content-start">
+                <Card>
+                  <CardHeader className="py-2">
+                    <h6 className="mb-0">Assignments & Notes</h6>
+                  </CardHeader>
+                  <CardBody>
+                    <Table size="sm" responsive className="mb-0 align-middle">
+                      <tbody>
+                        {assignmentRows.map(([label, value, type]) => (
+                          <tr key={label}>
+                            <th style={{ width: '38%' }}>{label}</th>
+                            <td>
+                              {type === 'run_hours' ? (
+                                <span className="text-primary fw-bold font-monospace fs-15">
+                                  {value ? Number(value).toFixed(3) : '—'}
+                                </span>
+                              ) : (
+                                toText(value)
+                              )}
+                            </td>
                           </tr>
-                          <tr>
-                            <th>Reading Value</th>
-                            <td className="font-monospace fw-bold text-success">{meterDetails.reading_value ? Number(meterDetails.reading_value).toFixed(3) : '—'}</td>
-                          </tr>
-                          {meterDetails.source_note && (
-                            <tr>
-                              <th>Source Note</th>
-                              <td>{toText(meterDetails.source_note)}</td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </Table>
-                    </CardBody>
-                  </Card>
-                </Col>
-              )}
-
-              {fuelDetails && (
-                <Col xl={6}>
-                  <Card className="h-100">
-                    <CardHeader className="py-2 d-flex align-items-center justify-content-between">
-                      <h6 className="mb-0 text-warning d-flex align-items-center gap-1">
-                        <IconifyIcon icon="solar:gas-station-broken" />
-                        Linked Fuel Log
-                      </h6>
-                      <Badge bg="warning" className="bg-opacity-10 text-warning fw-normal font-monospace">
-                        ID: {log?.asset_fuel_reading}
-                      </Badge>
-                    </CardHeader>
-                    <CardBody>
-                      <Table size="sm" className="mb-0 table-borderless">
-                        <tbody>
-                          <tr>
-                            <th style={{ width: '40%' }}>Fuel Date</th>
-                            <td>{fuelDetails.fuel_date ? new Date(fuelDetails.fuel_date).toLocaleDateString('en-GB') : '—'}</td>
-                          </tr>
-                          <tr>
-                            <th>Fuel Type</th>
-                            <td>{toText(fuelDetails.fuel_type)}</td>
-                          </tr>
-                          <tr>
-                            <th>Quantity</th>
-                            <td className="font-monospace fw-bold text-primary">{fuelDetails.quantity} {fuelDetails.unit}</td>
-                          </tr>
-                          {fuelDetails.rate_per_unit && (
-                            <tr>
-                              <th>Rate per Unit</th>
-                              <td>{Number(fuelDetails.rate_per_unit).toFixed(2)}</td>
-                            </tr>
-                          )}
-                          {(fuelDetails.supplier_name || fuelDetails.supplier) && (
-                            <tr>
-                              <th>Supplier</th>
-                              <td>{toText(fuelDetails.supplier_name || fuelDetails.supplier)}</td>
-                            </tr>
-                          )}
-                          {fuelDetails.slip_no && (
-                            <tr>
-                              <th>Slip No</th>
-                              <td>{toText(fuelDetails.slip_no)}</td>
-                            </tr>
-                          )}
-                          {fuelDetails.notes && (
-                            <tr>
-                              <th>Notes</th>
-                              <td>{toText(fuelDetails.notes)}</td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </Table>
-                    </CardBody>
-                  </Card>
-                </Col>
-              )}
+                        ))}
+                      </tbody>
+                    </Table>
+                  </CardBody>
+                </Card>
+              </Col>
             </Row>
-          )}
+
+            {(meterDetails || fuelDetails) && (
+              <Row className="mb-3 g-3">
+                {meterDetails && (
+                  <Col xl={6}>
+                    <Card className="h-100">
+                      <CardHeader className="py-2 d-flex align-items-center justify-content-between">
+                        <h6 className="mb-0 text-primary d-flex align-items-center gap-1">
+                          <IconifyIcon icon="solar:meter-broken" />
+                          Linked Meter Reading
+                        </h6>
+                        <Badge bg="info" className="bg-opacity-10 text-info fw-normal font-monospace">
+                          ID: {log?.asset_meter_reading}
+                        </Badge>
+                      </CardHeader>
+                      <CardBody>
+                        <Table size="sm" className="mb-0 table-borderless">
+                          <tbody>
+                            <tr>
+                              <th style={{ width: '40%' }}>Meter Type</th>
+                              <td>{toText(meterDetails.meter_type === 'HOUR_METER' ? 'Hour Meter' : meterDetails.meter_type === 'ODOMETER' ? 'Odometer' : meterDetails.meter_type)}</td>
+                            </tr>
+                            <tr>
+                              <th>Reading Value</th>
+                              <td className="font-monospace fw-bold text-success">{meterDetails.reading_value ? Number(meterDetails.reading_value).toFixed(3) : '—'}</td>
+                            </tr>
+                            {meterDetails.source_note && (
+                              <tr>
+                                <th>Source Note</th>
+                                <td>{toText(meterDetails.source_note)}</td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </Table>
+                      </CardBody>
+                    </Card>
+                  </Col>
+                )}
+
+                {fuelDetails && (
+                  <Col xl={6}>
+                    <Card className="h-100">
+                      <CardHeader className="py-2 d-flex align-items-center justify-content-between">
+                        <h6 className="mb-0 text-warning d-flex align-items-center gap-1">
+                          <IconifyIcon icon="solar:gas-station-broken" />
+                          Linked Fuel Log
+                        </h6>
+                        <Badge bg="warning" className="bg-opacity-10 text-warning fw-normal font-monospace">
+                          ID: {log?.asset_fuel_reading}
+                        </Badge>
+                      </CardHeader>
+                      <CardBody>
+                        <Table size="sm" className="mb-0 table-borderless">
+                          <tbody>
+                            <tr>
+                              <th style={{ width: '40%' }}>Fuel Date</th>
+                              <td>{fuelDetails.fuel_date ? new Date(fuelDetails.fuel_date).toLocaleDateString('en-GB') : '—'}</td>
+                            </tr>
+                            <tr>
+                              <th>Fuel Type</th>
+                              <td>{toText(fuelDetails.fuel_type)}</td>
+                            </tr>
+                            <tr>
+                              <th>Quantity</th>
+                              <td className="font-monospace fw-bold text-primary">{fuelDetails.quantity} {fuelDetails.unit}</td>
+                            </tr>
+                            {fuelDetails.rate_per_unit && (
+                              <tr>
+                                <th>Rate per Unit</th>
+                                <td>{Number(fuelDetails.rate_per_unit).toFixed(2)}</td>
+                              </tr>
+                            )}
+                            {(fuelDetails.supplier_name || fuelDetails.supplier) && (
+                              <tr>
+                                <th>Supplier</th>
+                                <td>{toText(fuelDetails.supplier_name || fuelDetails.supplier)}</td>
+                              </tr>
+                            )}
+                            {fuelDetails.slip_no && (
+                              <tr>
+                                <th>Slip No</th>
+                                <td>{toText(fuelDetails.slip_no)}</td>
+                              </tr>
+                            )}
+                            {fuelDetails.notes && (
+                              <tr>
+                                <th>Notes</th>
+                                <td>{toText(fuelDetails.notes)}</td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </Table>
+                      </CardBody>
+                    </Card>
+                  </Col>
+                )}
+              </Row>
+            )}
           </>
         )}
 

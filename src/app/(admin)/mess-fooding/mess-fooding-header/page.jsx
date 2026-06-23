@@ -115,11 +115,11 @@ function MessFoodingHeaderPage() {
   }, [])
 
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await loadUtils()
         const companyList = data.companies || []
-        
+
         if (companyList.length > 0) {
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           let targetCompanyId = urlCompanyId
@@ -130,7 +130,7 @@ function MessFoodingHeaderPage() {
 
           setCompany(targetCompanyId)
           setMessFooding(searchParams.get('mess_fooding_id') || '')
-          
+
           let urlPayPeriodId = searchParams.get('pay_period_id') || ''
           const utilsData = await loadUtils(targetCompanyId)
           const payPeriodList = utilsData.pay_periods || []
@@ -267,7 +267,7 @@ function MessFoodingHeaderPage() {
   return (
     <PageAccessGuard featureName="mess-fooding-header" requiredAction="view">
       <>
-        <PageTitle subName="Mess Fooding" title="Mess Fooding Header" />
+        <PageTitle title="Mess Fooding Header" />
 
         <Row>
           <Col xl={12}>
@@ -322,11 +322,11 @@ function MessFoodingHeaderPage() {
               emptyAction={
                 can.create
                   ? {
-                      label: 'Create Header',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: handleCreateRecord,
-                    }
+                    label: 'Create Header',
+                    icon: 'solar:add-circle-broken',
+                    variant: 'primary',
+                    onClick: handleCreateRecord,
+                  }
                   : null
               }
             />

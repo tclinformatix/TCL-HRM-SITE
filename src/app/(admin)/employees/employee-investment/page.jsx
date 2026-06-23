@@ -437,7 +437,7 @@ const EmployeeInvestmentPage = () => {
 
         return filtered;
     }, [investments, searchTerm, selectedStatus]);
-    
+
     // Pagination
     const totalPages = Math.ceil(filteredInvestments.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -474,7 +474,7 @@ const EmployeeInvestmentPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Investment Management" title="My Investments" />
+                <PageTitle title="My Investments" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -492,7 +492,7 @@ const EmployeeInvestmentPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Investment Management" title="My Investments" />
+                <PageTitle title="My Investments" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -510,7 +510,7 @@ const EmployeeInvestmentPage = () => {
     return (
         <PageAccessGuard featureName="employee-investment" requiredAction="view">
             <>
-                <PageTitle subName="Investment Management" title="My Investments" />
+                <PageTitle title="My Investments" />
 
                 {/* Alert */}
                 {alert.show && (

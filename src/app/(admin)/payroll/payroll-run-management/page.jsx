@@ -2814,7 +2814,7 @@ const PayrollRunManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Run Management" />
+                <PageTitle title="Payroll Run Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -2834,7 +2834,7 @@ const PayrollRunManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Run Management" />
+                <PageTitle title="Payroll Run Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -3120,7 +3120,7 @@ const PayrollRunManagementPage = () => {
                                                         onClick={() => setSearchTerm('')}
                                                         title="Clear search"
                                                     >
-                                                        <IconifyIcon icon="solar:close-circle-broken"/>
+                                                        <IconifyIcon icon="solar:close-circle-broken" />
                                                     </AppButton>)}
                                             </div>
                                             {searchTerm && (selectedEmployeesForDisbursement.length > 0 || hasExcelChanges) && (
@@ -5588,10 +5588,10 @@ const PayrollRunManagementPage = () => {
                             </AppButton>
                         </Modal.Footer>
                     </Modal>
-                    <Modal show={showBulkUpdateModal} onHide={() => { 
-                        setShowBulkUpdateModal(false); 
-                        setBulkUpdateFile(null); 
-                        setBulkUpdateResults(null); 
+                    <Modal show={showBulkUpdateModal} onHide={() => {
+                        setShowBulkUpdateModal(false);
+                        setBulkUpdateFile(null);
+                        setBulkUpdateResults(null);
                         if (bulkUpdateFileInputRef.current) bulkUpdateFileInputRef.current.value = '';
                     }} size="lg" centered>
                         <Modal.Header closeButton>
@@ -5735,10 +5735,10 @@ const PayrollRunManagementPage = () => {
                             )}
                         </Modal.Body>
                         <Modal.Footer>
-                            <AppButton variant="secondary" onClick={() => { 
-                                setShowBulkUpdateModal(false); 
-                                setBulkUpdateFile(null); 
-                                setBulkUpdateResults(null); 
+                            <AppButton variant="secondary" onClick={() => {
+                                setShowBulkUpdateModal(false);
+                                setBulkUpdateFile(null);
+                                setBulkUpdateResults(null);
                                 if (bulkUpdateFileInputRef.current) bulkUpdateFileInputRef.current.value = '';
                             }}>
                                 {bulkUpdateResults ? 'Close' : 'Cancel'}
@@ -6332,14 +6332,14 @@ const PayrollRunManagementPage = () => {
     return (
         <PageAccessGuard featureName="payroll-run-management" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Run Management" />
+                <PageTitle title="Payroll Run Management" />
 
                 {/* Alert */}
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} 
-                                dismissible 
+                            <Alert variant={alert.type}
+                                dismissible
                                 onClose={() => setAlert({ show: false, message: '', type: '' })}
                             >
                                 {alert.message}

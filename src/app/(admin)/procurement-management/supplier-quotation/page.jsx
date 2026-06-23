@@ -130,7 +130,7 @@ const SupplierQuotationsPage = () => {
 
   // Initial load
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await supplierQuotationApi.getUtils()
         const companyList = data.companies || []
@@ -271,7 +271,7 @@ const SupplierQuotationsPage = () => {
   return (
     <PageAccessGuard featureName="supplier-quotation" requiredAction="view">
       <>
-        <PageTitle subName="Procurement" title="Supplier Quotation" />
+        <PageTitle title="Supplier Quotation" />
 
         <Row>
           <Col xl={12}>

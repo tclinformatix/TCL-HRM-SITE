@@ -24,7 +24,7 @@ function MessFoodingDisbursementDetailsPage() {
   const { pk } = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
-  
+
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
@@ -105,7 +105,7 @@ function MessFoodingDisbursementDetailsPage() {
   return (
     <PageAccessGuard featureName="mess-fooding-disbursement" requiredAction="view">
       <div className="animate__animated animate__fadeIn">
-        <PageTitle subName="Mess Fooding" title="Disbursement Details" />
+        <PageTitle title="Disbursement Details" />
 
         {/* Header Section */}
         <Row className="mb-3">

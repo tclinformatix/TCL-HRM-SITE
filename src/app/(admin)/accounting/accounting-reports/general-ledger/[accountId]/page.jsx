@@ -21,7 +21,7 @@ const GeneralLedgerPage = () => {
   return (
     <PageAccessGuard featureName="accounting-reports" requiredAction="view">
       <>
-        <PageTitle subName="Accounting" title="General Ledger" />
+        <PageTitle title="General Ledger" />
 
         <Row>
           <Col xl={12}>

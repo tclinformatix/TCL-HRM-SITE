@@ -477,7 +477,7 @@ const AttendanceSettingsPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Attendance Management" title="Attendance Settings" />
+                <PageTitle title="Attendance Settings" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -500,7 +500,7 @@ const AttendanceSettingsPage = () => {
         // ✅ PAGE ACCESS GUARD: Protects entire page
         <PageAccessGuard featureName="attendance-settings" requiredAction="view">
             <>
-                <PageTitle subName="Attendance Management" title="Attendance Settings" />
+                <PageTitle title="Attendance Settings" />
 
 
                 {alert.show && (

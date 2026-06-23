@@ -385,7 +385,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Salary Appraisal" title="Company Settings" />
+                <PageTitle title="Company Settings" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -403,7 +403,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Salary Appraisal" title="Company Settings" />
+                <PageTitle title="Company Settings" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -421,7 +421,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
     return (
         <PageAccessGuard featureName="company-salary-appraisal-settings" requiredAction="view">
             <>
-                <PageTitle subName="Salary Appraisal" title="Company Settings" />
+                <PageTitle title="Company Settings" />
 
                 {/* Alert */}
                 {alert.show && (

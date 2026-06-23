@@ -313,7 +313,7 @@ const RoleManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Role Management" title="Roles" />
+                <PageTitle title="Roles" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -336,7 +336,7 @@ const RoleManagementPage = () => {
     if (loadingStates.initial) {
         return (
             <>
-                <PageTitle subName="Role Management" title="Roles" />
+                <PageTitle title="Roles" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -354,7 +354,7 @@ const RoleManagementPage = () => {
     return (
         <PageAccessGuard featureName="role-management" requiredAction="view">
             <>
-                <PageTitle subName="Role Management" title="Roles" />
+                <PageTitle title="Roles" />
 
                 {/* Alert */}
                 {alert.show && (

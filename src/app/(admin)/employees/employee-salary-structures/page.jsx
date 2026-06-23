@@ -882,7 +882,7 @@ const EmployeeSalaryStructurePage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Employee Salary Structure Assignment" />
+                <PageTitle title="Employee Salary Structure Assignment" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -902,7 +902,7 @@ const EmployeeSalaryStructurePage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Employee Salary Structure Assignment" />
+                <PageTitle title="Employee Salary Structure Assignment" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -922,7 +922,7 @@ const EmployeeSalaryStructurePage = () => {
     return (
         <PageAccessGuard featureName="employee-salary-structures" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Employee Salary Structure Assignment" />
+                <PageTitle title="Employee Salary Structure Assignment" />
 
                 {/* Alert */}
                 {alert.show && (

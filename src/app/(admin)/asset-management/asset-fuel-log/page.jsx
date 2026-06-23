@@ -150,7 +150,7 @@ const AssetFuelLogPage = () => {
 
   // Initialize companies and default selection
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await assetFuelLogApi.getUtils()
         const companyList = data.companies || []
@@ -265,7 +265,7 @@ const AssetFuelLogPage = () => {
   const handleSave = useCallback(
     async (payload) => {
       setSubmitting(true)
- 
+
       try {
         await assetFuelLogApi.create(payload)
         showToast('Fuel log created successfully.', 'success')
@@ -343,7 +343,7 @@ const AssetFuelLogPage = () => {
   return (
     <PageAccessGuard featureName="asset-fuel-log" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Fuel Logs" />
+        <PageTitle title="Asset Fuel Logs" />
 
         <Row>
           <Col xl={12}>
@@ -388,11 +388,11 @@ const AssetFuelLogPage = () => {
               emptyAction={
                 can.create
                   ? {
-                      label: 'Create Fuel Log',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: () => setShowCreateModal(true),
-                    }
+                    label: 'Create Fuel Log',
+                    icon: 'solar:add-circle-broken',
+                    variant: 'primary',
+                    onClick: () => setShowCreateModal(true),
+                  }
                   : null
               }
             />

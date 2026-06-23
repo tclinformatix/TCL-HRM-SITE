@@ -44,7 +44,7 @@ const EmployeeAttendanceReportPage = () => {
         loading: userLoading,
         error: userError
     } = useBranding();
-    
+
     // Map branding user to the format expected by this page's UI
     const profileData = useMemo(() => brandingUser ? {
         ...brandingUser,
@@ -699,7 +699,7 @@ const EmployeeAttendanceReportPage = () => {
     if (userLoading || permissionsLoading || sectionLoading.initial) {
         return (
             <>
-                <PageTitle subName="Employee" title="My Attendance Report" />
+                <PageTitle title="My Attendance Report" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -725,7 +725,7 @@ const EmployeeAttendanceReportPage = () => {
     if (profileData && !profileData.employee_id) {
         return (
             <>
-                <PageTitle subName="Employee" title="My Attendance Report" />
+                <PageTitle title="My Attendance Report" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -752,7 +752,7 @@ const EmployeeAttendanceReportPage = () => {
     if (hasError || userError || error) {
         return (
             <>
-                <PageTitle subName="Employee" title="My Attendance Report" />
+                <PageTitle title="My Attendance Report" />
                 <Alert variant="danger" className="m-4">
                     <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
                     {error || userError || 'Error loading attendance data'}
@@ -774,7 +774,7 @@ const EmployeeAttendanceReportPage = () => {
         // PERMISSIONS: PageAccessGuard wrapper
         <PageAccessGuard featureName="my-attendance-report" requiredAction="view">
             <>
-                <PageTitle subName="Employee" title="My Attendance Report" />
+                <PageTitle title="My Attendance Report" />
 
                 {/* Header with Employee Info */}
                 <Card className="mb-4">

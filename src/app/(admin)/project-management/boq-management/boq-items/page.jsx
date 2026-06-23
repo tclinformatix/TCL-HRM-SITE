@@ -3,17 +3,17 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Alert, Col, Row, Modal } from 'react-bootstrap';
-import PageTitle          from '@/components/PageTitle';
-import PageAccessGuard    from '@/components/PageAccessGuard';
-import LoadingComponent   from '@/components/LoadingComponent';
-import IconifyIcon        from '@/components/wrappers/IconifyIcon';
+import PageTitle from '@/components/PageTitle';
+import PageAccessGuard from '@/components/PageAccessGuard';
+import LoadingComponent from '@/components/LoadingComponent';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import HistoryViewModal   from '@/components/modals/HistoryViewModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { useModal }           from '@/hooks/useModalView';
-import useUrlFilter           from '@/hooks/useUrlFilter';
-import { toPositiveInt }      from '@/utils/query';
+import { useModal } from '@/hooks/useModalView';
+import useUrlFilter from '@/hooks/useUrlFilter';
+import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 import { boqLineItemApi, boqBudgetingApi } from './utils/boqItemApi';
 import BoqItemAllModal from './components/BoqItemAllModal';
@@ -44,10 +44,10 @@ const BoqItemsAllPage = () => {
         ]);
 
     const uiPermissions = useMemo(() => ({
-        canCreate:         hasPermission('create'),
-        canUpdate:         hasPermission('update'),
-        canDelete:         hasPermission('delete'),
-        canAuditView:      hasPermission('audit-view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canAuditView: hasPermission('audit-view'),
         canAuditViewModel: hasPermission('audit-view-model'),
     }), [hasPermission]);
 
@@ -57,22 +57,22 @@ const BoqItemsAllPage = () => {
     }, []);
 
     // ── Utils data ────────────────────────────────────────────────────────────
-    const [companies,        setCompanies]        = useState([]);
-    const [projects,         setProjects]         = useState([]);
+    const [companies, setCompanies] = useState([]);
+    const [projects, setProjects] = useState([]);
     const [filterBoqHeaders, setFilterBoqHeaders] = useState([]);
-    const [workBreakdowns,   setWorkBreakdowns]   = useState([]);
-    const [units,            setUnits]            = useState([]);
-    const [utilsLoading,     setUtilsLoading]     = useState(false);
+    const [workBreakdowns, setWorkBreakdowns] = useState([]);
+    const [units, setUnits] = useState([]);
+    const [utilsLoading, setUtilsLoading] = useState(false);
 
     // ── Table data ────────────────────────────────────────────────────────────
-    const [items,        setItems]        = useState([]);
-    const [pagination,   setPagination]   = useState(EMPTY_PAGINATION);
+    const [items, setItems] = useState([]);
+    const [pagination, setPagination] = useState(EMPTY_PAGINATION);
     const [tableLoading, setTableLoading] = useState(false);
 
     // ── Search ────────────────────────────────────────────────────────────────
-    const [searchText,   setSearchText]   = useState(urlSearch);
+    const [searchText, setSearchText] = useState(urlSearch);
     const searchTimerRef = useRef(null);
-    const itemsRef       = useRef([]);
+    const itemsRef = useRef([]);
     useEffect(() => { itemsRef.current = items; }, [items]);
 
     const SEARCH_KEYS = [
@@ -95,25 +95,25 @@ const BoqItemsAllPage = () => {
     }, [urlSearch]);
 
     // ── Modal state ───────────────────────────────────────────────────────────
-    const [selected,    setSelected]    = useState(null);
-    const [modalMode,   setModalMode]   = useState('create');
-    const [modalError,  setModalError]  = useState('');
-    const [submitting,  setSubmitting]  = useState(false);
+    const [selected, setSelected] = useState(null);
+    const [modalMode, setModalMode] = useState('create');
+    const [modalError, setModalError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
     const [deleteError, setDeleteError] = useState('');
-    const [deleting,    setDeleting]    = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const [itemLoading, setItemLoading] = useState(false);
 
-    const itemModal     = useModal();
-    const deleteModal   = useModal();
-    const historyModal  = useModal();
+    const itemModal = useModal();
+    const deleteModal = useModal();
+    const historyModal = useModal();
     const recordHistory = useModal();
 
     // ── Create Budgeting Header modal ─────────────────────────────────────────
-    const [budgetTarget,      setBudgetTarget]      = useState(null);
+    const [budgetTarget, setBudgetTarget] = useState(null);
     const [budgetCreateTitle, setBudgetCreateTitle] = useState('');
-    const [budgetCreateVat,   setBudgetCreateVat]   = useState('');
+    const [budgetCreateVat, setBudgetCreateVat] = useState('');
     const [budgetCreateError, setBudgetCreateError] = useState('');
-    const [budgetCreating,    setBudgetCreating]    = useState(false);
+    const [budgetCreating, setBudgetCreating] = useState(false);
     const budgetCreateModal = useModal();
 
     // ── Tab title ─────────────────────────────────────────────────────────────
@@ -149,8 +149,8 @@ const BoqItemsAllPage = () => {
         try {
             const created = await boqBudgetingApi.create({
                 boq_header_line: String(budgetTarget.id),
-                title:           budgetCreateTitle.trim(),
-                vat:             budgetCreateVat !== '' ? Number(budgetCreateVat) : 0,
+                title: budgetCreateTitle.trim(),
+                vat: budgetCreateVat !== '' ? Number(budgetCreateVat) : 0,
             });
             showAlert('Budgeting header created successfully.', 'success');
             closeBudgetCreateModal();
@@ -170,7 +170,7 @@ const BoqItemsAllPage = () => {
                 const data = await boqLineItemApi.getUtils({});
                 const list = data.companies || [];
                 setCompanies(list);
-                
+
                 // Auto-select logic if not specified
                 const companyIdFromUrl = searchParams.get('company');
                 if (!companyIdFromUrl && list.length > 0) {
@@ -220,7 +220,7 @@ const BoqItemsAllPage = () => {
         (async () => {
             try {
                 const data = await boqLineItemApi.getUtils({
-                    companyId:   selectedCompanyId,
+                    companyId: selectedCompanyId,
                     projectCode: selectedProjectCode,
                 });
                 if (!cancelled) setFilterBoqHeaders(data.boq_headers || []);
@@ -237,21 +237,21 @@ const BoqItemsAllPage = () => {
         setTableLoading(true);
         try {
             const data = await boqLineItemApi.getAllCompany({
-                companyId:       selectedCompanyId,
-                projectCode:     selectedProjectCode     || undefined,
-                boqHeaderCode:   selectedBoqHeaderCode   || undefined,
+                companyId: selectedCompanyId,
+                projectCode: selectedProjectCode || undefined,
+                boqHeaderCode: selectedBoqHeaderCode || undefined,
                 workBreakdownId: selectedWorkBreakdownId || undefined,
                 page,
-                pageSize:        size,
+                pageSize: size,
                 search,
             });
             setItems(data.results || []);
             setPagination({
-                currentPage:  data.current_page ?? 1,
-                totalPage:    data.total_pages  ?? 1,
+                currentPage: data.current_page ?? 1,
+                totalPage: data.total_pages ?? 1,
                 previousPage: data.previous,
-                nextPage:     data.next,
-                totalRecords: data.count        ?? 0,
+                nextPage: data.next,
+                totalRecords: data.count ?? 0,
             });
         } catch (err) {
             showAlert(err.message || 'Failed to fetch BOQ items.', 'danger');
@@ -427,9 +427,9 @@ const BoqItemsAllPage = () => {
         }
     }, [selectedCompanyId, router]);
 
-    const companyOptions       = useMemo(() => companies.map(c => ({ value: c.id,       label: c.company_name })), [companies]);
-    const projectOptions       = useMemo(() => projects.map(p => ({ value: p.code,      label: `${p.name} (${p.code})` })), [projects]);
-    const boqHeaderOptions     = useMemo(() => filterBoqHeaders.map(bh => ({ value: bh.code, label: bh.code + (bh.title ? ` — ${bh.title}` : '') })), [filterBoqHeaders]);
+    const companyOptions = useMemo(() => companies.map(c => ({ value: c.id, label: c.company_name })), [companies]);
+    const projectOptions = useMemo(() => projects.map(p => ({ value: p.code, label: `${p.name} (${p.code})` })), [projects]);
+    const boqHeaderOptions = useMemo(() => filterBoqHeaders.map(bh => ({ value: bh.code, label: bh.code + (bh.title ? ` — ${bh.title}` : '') })), [filterBoqHeaders]);
     const workBreakdownOptions = useMemo(() => workBreakdowns.map(wb => ({ value: String(wb.pk), label: `${wb.name} (${wb.code})` })), [workBreakdowns]);
 
     const activeFilterCount = [selectedProjectCode, selectedBoqHeaderCode, selectedWorkBreakdownId].filter(Boolean).length + (searchText ? 1 : 0);
@@ -441,7 +441,7 @@ const BoqItemsAllPage = () => {
     return (
         <PageAccessGuard featureName="boq-items" requiredAction="view">
             <>
-                <PageTitle subName="BOQ Management" title="Bill Of Quotation (BOQ) Items" />
+                <PageTitle title="Bill Of Quotation (BOQ) Items" />
 
                 <Row>
                     <Col xl={12}>

@@ -977,7 +977,7 @@ const EmployeeDetailsPage = () => {
     };
 
     useEffect(() => {
-        
+
         if (employeeId && !permissionsLoading && uiPermissions.canView) {
             fetchEmployeeDetails();
         } else if (!permissionsLoading && !uiPermissions.canView) {
@@ -1049,7 +1049,7 @@ const EmployeeDetailsPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Employee Management" title="Employee Details" />
+                <PageTitle title="Employee Details" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1069,7 +1069,7 @@ const EmployeeDetailsPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Employee Management" title="Employee Details" />
+                <PageTitle title="Employee Details" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1093,7 +1093,7 @@ const EmployeeDetailsPage = () => {
             // ✅ PERMISSIONS: Still wrap with PageAccessGuard for consistent behavior
             <PageAccessGuard featureName="employee-list" requiredAction="view">
                 <>
-                    <PageTitle subName="Employee Management" title="Employee Details" />
+                    <PageTitle title="Employee Details" />
                     <Row>
                         <Col xl={12}>
                             <Card>
@@ -1126,7 +1126,7 @@ const EmployeeDetailsPage = () => {
         return (
             <PageAccessGuard featureName="employee-list" requiredAction="view">
                 <>
-                    <PageTitle subName="Employee Management" title="Employee Details" />
+                    <PageTitle title="Employee Details" />
                     <Row>
                         <Col xl={12}>
                             <Card>
@@ -1153,7 +1153,7 @@ const EmployeeDetailsPage = () => {
         // ✅ PERMISSIONS: PageAccessGuard wrapper
         <PageAccessGuard featureName="employee-list" requiredAction="view">
             <>
-                <PageTitle subName="Employee Management" title="Employee Details" />
+                <PageTitle title="Employee Details" />
 
                 {/* ✅ DELETE: Delete loading overlay */}
                 {deleteLoading && (

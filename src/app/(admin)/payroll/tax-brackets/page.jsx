@@ -609,7 +609,7 @@ const TaxBracketPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Tax Bracket Management" />
+                <PageTitle title="Tax Bracket Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -629,7 +629,7 @@ const TaxBracketPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Tax Bracket Management" />
+                <PageTitle title="Tax Bracket Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -649,7 +649,7 @@ const TaxBracketPage = () => {
     return (
         <PageAccessGuard featureName="tax-brackets" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Tax Bracket Management" />
+                <PageTitle title="Tax Bracket Management" />
 
                 {/* Alert */}
                 {alert.show && (

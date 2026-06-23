@@ -1619,12 +1619,12 @@ const EmployeePermissionPage = () => {
                           {feature.description ||
                             (feature.name
                               ? feature.name
-                                  .split(/[-_]/)
-                                  .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-                                  .join(' ')
+                                .split(/[-_]/)
+                                .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                                .join(' ')
                               : '')}
                         </h5>
-                        {feature.description && <small className="text-muted">{}</small>}
+                        {feature.description && <small className="text-muted">{ }</small>}
                       </div>
                     </div>
                     <div className="d-flex align-items-center gap-2">
@@ -1695,7 +1695,7 @@ const EmployeePermissionPage = () => {
   if (permissionsLoading) {
     return (
       <>
-        <PageTitle subName="Permission Management" title="Employee Permissions" />
+        <PageTitle title="Employee Permissions" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -1718,7 +1718,7 @@ const EmployeePermissionPage = () => {
   if (loadingStates.initial) {
     return (
       <>
-        <PageTitle subName="Permission Management" title="Employee Permissions" />
+        <PageTitle title="Employee Permissions" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -1742,7 +1742,7 @@ const EmployeePermissionPage = () => {
   return (
     <PageAccessGuard featureName="employee-permissions" requiredAction="view">
       <>
-        <PageTitle subName="Permission Management" title="Employee Permissions" />
+        <PageTitle title="Employee Permissions" />
 
         {/* Alert */}
         {alert.show && (

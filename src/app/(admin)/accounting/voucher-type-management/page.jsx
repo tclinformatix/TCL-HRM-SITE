@@ -49,7 +49,7 @@ const JournalTypeManagementPage = () => {
     return (
         <PageAccessGuard featureName="voucher-type-management" requiredAction="view">
             <>
-                <PageTitle subName="Accounting" title="Voucher Types" />
+                <PageTitle title="Voucher Types" />
 
                 <BackToSetupLink />
 

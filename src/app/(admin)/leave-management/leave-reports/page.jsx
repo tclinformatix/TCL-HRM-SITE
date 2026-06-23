@@ -566,7 +566,7 @@ const LeaveReportsPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Reports" />
+                <PageTitle title="Leave Reports" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -584,7 +584,7 @@ const LeaveReportsPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Reports" />
+                <PageTitle title="Leave Reports" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -602,7 +602,7 @@ const LeaveReportsPage = () => {
     return (
         <PageAccessGuard featureName="leave-reports" requiredAction="view">
             <>
-                <PageTitle subName="Leave Management" title="Leave Reports" />
+                <PageTitle title="Leave Reports" />
 
                 {/* Alert */}
                 {alert.show && (

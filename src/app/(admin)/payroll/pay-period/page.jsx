@@ -707,7 +707,7 @@ const PayPeriodManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Pay Period Management" />
+                <PageTitle title="Pay Period Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -729,7 +729,7 @@ const PayPeriodManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Pay Period Management" />
+                <PageTitle title="Pay Period Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -751,7 +751,7 @@ const PayPeriodManagementPage = () => {
     return (
         <PageAccessGuard featureName="pay-period" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Pay Period Management" />
+                <PageTitle title="Pay Period Management" />
 
                 {/* Alert */}
                 {alert.show && (

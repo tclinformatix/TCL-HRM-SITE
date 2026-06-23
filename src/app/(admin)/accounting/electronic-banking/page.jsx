@@ -18,7 +18,7 @@ const ElectronicBankingPage = () => {
   return (
     <PageAccessGuard featureName="electronic-banking" requiredAction="view">
       <>
-        <PageTitle subName="Accounting" title="Electronic Banking" />
+        <PageTitle title="Electronic Banking" />
         <Row>
           <Col xl={12}>
             <Card>

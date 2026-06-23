@@ -614,7 +614,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Salary Structure - Allowances & Deductions" />
+                <PageTitle title="Salary Structure - Allowances & Deductions" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -636,7 +636,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Salary Structure - Allowances & Deductions" />
+                <PageTitle title="Salary Structure - Allowances & Deductions" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -658,7 +658,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
     return (
         <PageAccessGuard featureName="salary-allowance-deduction" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Salary Structure - Allowances & Deductions" />
+                <PageTitle title="Salary Structure - Allowances & Deductions" />
 
                 {/* Alert */}
                 {alert.show && (

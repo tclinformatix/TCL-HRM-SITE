@@ -294,7 +294,7 @@ const LoanManagementPage = () => {
         }
     };
 
-     const handleDownloadIndividualPDF = async (loan) => {
+    const handleDownloadIndividualPDF = async (loan) => {
         try {
             setDownloadingPDF(true);
 
@@ -462,30 +462,30 @@ const LoanManagementPage = () => {
         }
     };
 
-// ==================== EXPORT OPERATIONS ====================
+    // ==================== EXPORT OPERATIONS ====================
     const downloadBulkTemplate = async () => {
         try {
             const response = await downloadBulkTemplateAPI();
-            
+
             if (response.ok) {
                 const blob = await response.blob();
                 const downloadUrl = window.URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = downloadUrl;
-                
+
                 const contentDisposition = response.headers.get('Content-Disposition');
                 let filename = 'Loan_Bulk_Upload_Template.xlsx';
                 if (contentDisposition) {
                     const filenameMatch = contentDisposition.match(/filename="(.+)"/);
                     if (filenameMatch) filename = filenameMatch[1];
                 }
-                
+
                 link.download = filename;
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
                 window.URL.revokeObjectURL(downloadUrl);
-                
+
                 showAlert('Template downloaded successfully', 'success');
             } else {
                 const error = await response.json();
@@ -501,7 +501,7 @@ const LoanManagementPage = () => {
         try {
             setUploadLoading(true);
             const response = await uploadBulkLoansAPI(file);
-            
+
             if (response.ok) {
                 const data = await response.json();
                 setUploadResult(data);
@@ -814,11 +814,11 @@ const LoanManagementPage = () => {
         return () => clearTimeout(timer);
     }, [searchTerm]);
 
-// ==================== LOADING STATES ====================
+    // ==================== LOADING STATES ====================
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Loan Management" />
+                <PageTitle title="Loan Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -838,7 +838,7 @@ const LoanManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Loan Management" />
+                <PageTitle title="Loan Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -857,7 +857,7 @@ const LoanManagementPage = () => {
     return (
         <PageAccessGuard featureName="loan-management" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Loan Management" />
+                <PageTitle title="Loan Management" />
 
                 {/* Alert */}
                 {alert.show && (
@@ -1075,7 +1075,7 @@ const LoanManagementPage = () => {
                                             </AppButton>
                                         )}
                                     </div>
-                                ) :(
+                                ) : (
                                     <>
                                         <div className="table-responsive">
                                             <Table striped hover>

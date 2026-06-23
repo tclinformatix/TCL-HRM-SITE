@@ -515,13 +515,13 @@ const DocumentTemplatesPage = () => {
         // Prepare payload - single vs bulk
         const createPayload = isSingleEmployee
           ? {
-              employee_id: selectedEmployeeIds[0],
-              template: parseInt(selectedTemplate.id),
-            }
+            employee_id: selectedEmployeeIds[0],
+            template: parseInt(selectedTemplate.id),
+          }
           : {
-              employee_ids: selectedEmployeeIds,
-              template: parseInt(selectedTemplate.id),
-            }
+            employee_ids: selectedEmployeeIds,
+            template: parseInt(selectedTemplate.id),
+          }
 
         const createResponse = await fetch(createEndpoint, {
           method: 'POST',
@@ -694,7 +694,7 @@ const DocumentTemplatesPage = () => {
   if (permissionsLoading) {
     return (
       <>
-        <PageTitle subName="Documents" title="Document Templates" />
+        <PageTitle title="Document Templates" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -712,7 +712,7 @@ const DocumentTemplatesPage = () => {
   if (loading) {
     return (
       <>
-        <PageTitle subName="Documents" title="Document Templates" />
+        <PageTitle title="Document Templates" />
         <Row>
           <Col xl={12}>
             <Card>
@@ -730,7 +730,7 @@ const DocumentTemplatesPage = () => {
   return (
     <PageAccessGuard featureName="generate-documents" requiredAction="view">
       <>
-        <PageTitle subName="Documents" title="Document Templates" />
+        <PageTitle title="Document Templates" />
 
         {/* Alert */}
         {alert.show && (
@@ -959,16 +959,15 @@ const DocumentTemplatesPage = () => {
                         filteredEmployees.map((employee) => (
                           <div
                             key={employee.employee_id}
-                            className={`p-3 border-bottom cursor-pointer hover-bg-light ${
-                              selectedEmployeeIds.includes(employee.employee_id) ? 'bg-primary bg-opacity-10' : ''
-                            }`}
+                            className={`p-3 border-bottom cursor-pointer hover-bg-light ${selectedEmployeeIds.includes(employee.employee_id) ? 'bg-primary bg-opacity-10' : ''
+                              }`}
                             onClick={() => handleEmployeeToggle(employee.employee_id)}
                             style={{ cursor: 'pointer' }}>
                             <div className="d-flex align-items-center">
                               <Form.Check
                                 type="checkbox"
                                 checked={selectedEmployeeIds.includes(employee.employee_id)}
-                                onChange={() => {}}
+                                onChange={() => { }}
                                 className="me-3"
                               />
                               {employee.employee_photo ? (

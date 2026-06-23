@@ -86,7 +86,7 @@ const TermsAndConditionsPage = () => {
 
   // Load companies and initial state
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await termsAndConditionsApi.getUtils()
         const rawCompanies = data.companies || []
@@ -233,7 +233,7 @@ const TermsAndConditionsPage = () => {
 
   return (
     <PageAccessGuard featureName="terms-and-conditions" requiredAction="view">
-      <PageTitle subName="Procurement Management" title="Terms & Conditions" />
+      <PageTitle title="Terms & Conditions" />
       <Row>
         <Col xl={12}>
           <TermsAndConditionsFilters

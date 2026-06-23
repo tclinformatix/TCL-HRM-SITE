@@ -32,11 +32,11 @@ const WorkBreakdownPage = () => {
     });
 
     const can = useMemo(() => ({
-        view:           hasPermission('work-breakdown', 'view'),
-        create:         hasPermission('work-breakdown', 'create'),
-        update:         hasPermission('work-breakdown', 'update'),
-        delete:         hasPermission('work-breakdown', 'delete'),
-        auditView:      hasPermission('work-breakdown', 'audit-view'),
+        view: hasPermission('work-breakdown', 'view'),
+        create: hasPermission('work-breakdown', 'create'),
+        update: hasPermission('work-breakdown', 'update'),
+        delete: hasPermission('work-breakdown', 'delete'),
+        auditView: hasPermission('work-breakdown', 'audit-view'),
         auditViewModel: hasPermission('work-breakdown', 'audit-view-model'),
     }), [hasPermission]);
 
@@ -74,11 +74,11 @@ const WorkBreakdownPage = () => {
             const data = await workBreakdownApi.get(companyId, pageNum, size, filters.search, filters.work_type_id);
             setWorkBreakdowns(data.results || []);
             setPagination({
-                currentPage:  data.current_page  ?? 1,
-                totalPage:    data.total_pages   ?? 1,
+                currentPage: data.current_page ?? 1,
+                totalPage: data.total_pages ?? 1,
                 previousPage: data.previous,
-                nextPage:     data.next,
-                totalRecords: data.count         ?? 0,
+                nextPage: data.next,
+                totalRecords: data.count ?? 0,
             });
         } catch (err) {
             showToast(err.message || 'Failed to fetch work breakdowns.', 'danger');
@@ -262,7 +262,7 @@ const WorkBreakdownPage = () => {
     return (
         <PageAccessGuard featureName="work-breakdown" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Work Breakdowns" />
+                <PageTitle title="Work Breakdowns" />
 
                 <Row>
                     <Col xl={12}>

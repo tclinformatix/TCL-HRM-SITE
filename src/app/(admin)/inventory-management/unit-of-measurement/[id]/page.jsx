@@ -126,7 +126,7 @@ const UomDetailsPage = () => {
     router.push(`/inventory-management/unit-of-measurement?company=${defaultCompany}`)
   }, [details?.company, router, searchParams])
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -155,7 +155,7 @@ const UomDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="unit-of-measurement" requiredAction="view">
-      <PageTitle subName="Inventory Management" title={isEditing ? 'Edit UOM' : 'UOM Details'} />
+      <PageTitle title={isEditing ? 'Edit UOM' : 'UOM Details'} />
 
       <DetailsPageHeader
         title={details?.name || 'UOM Details'}

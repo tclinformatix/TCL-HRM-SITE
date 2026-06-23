@@ -36,44 +36,44 @@ const SignatoryEngine = () => {
     );
 
     const uiPermissions = useMemo(() => ({
-        canView:      hasPermission("view"),
-        canCreate:    hasPermission("create"),
-        canUpdate:    hasPermission("update"),
-        canDelete:    hasPermission("delete"),
+        canView: hasPermission("view"),
+        canCreate: hasPermission("create"),
+        canUpdate: hasPermission("update"),
+        canDelete: hasPermission("delete"),
         canAuditView: hasPermission("audit-view"),
         canAuditViewModel: hasPermission("audit-view-model"),
         superUser: isSuperUser,
     }), [hasPermission, isSuperUser]);
 
     // ── Data state ────────────────────────────────────────────────────────────
-    const [engineRecords,  setEngineRecords]  = useState([]);
+    const [engineRecords, setEngineRecords] = useState([]);
     const [selectedEngine, setSelectedEngine] = useState();
-    const [companies,      setCompanies]      = useState([]);
-    const [contents,       setContents]       = useState([]);
-    const [dataLoading,    setDataLoading]    = useState(false);
-    const [initLoading,    setInitLoading]    = useState(true);
+    const [companies, setCompanies] = useState([]);
+    const [contents, setContents] = useState([]);
+    const [dataLoading, setDataLoading] = useState(false);
+    const [initLoading, setInitLoading] = useState(true);
 
     const companyOptions = useOpt(companies, "id", "company_name");
     const contentOptions = useOpt(contents, "id", "display_name");
 
     // Filters & Pagination state (derived from searchParams or default)
-    const [companyFilter,  setCompanyFilter]  = useState(() => searchParams.get('company') || searchParams.get('company_id') || "");
-    const [contentFilter,  setContentFilter]  = useState(() => searchParams.get('content_type') || "");
-    const [currentPage,     setCurrentPage]     = useState(() => Number(searchParams.get('page')) || 1);
-    const [pageSize,        setPageSize]        = useState(() => Number(searchParams.get('page_size')) || 20);
-    const [pagination,     setPagination]     = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+    const [companyFilter, setCompanyFilter] = useState(() => searchParams.get('company') || searchParams.get('company_id') || "");
+    const [contentFilter, setContentFilter] = useState(() => searchParams.get('content_type') || "");
+    const [currentPage, setCurrentPage] = useState(() => Number(searchParams.get('page')) || 1);
+    const [pageSize, setPageSize] = useState(() => Number(searchParams.get('page_size')) || 20);
+    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
 
     // ── Search State with Debouncing ──────────────────────────────────────────
     const [searchText, setSearchText] = useState(() => searchParams.get('search') || "");
-    const [search, setSearch]         = useState(() => searchParams.get('search') || "");
+    const [search, setSearch] = useState(() => searchParams.get('search') || "");
 
     // ── UI state ──────────────────────────────────────────────────────────────
-    const [submitting,              setSubmitting]              = useState(false);
-    const [showModal,               setShowModal]               = useState(false);
-    const [modalMode,               setModalMode]               = useState("create"); // or "edit"
-    const [showDeleteModal,         setShowDeleteModal]         = useState(false);
-    const [showHistoryModal,        setShowHistoryModal]        = useState(false);
-    const [showRecordHistoryModal,  setShowRecordHistoryModal]  = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [showModal, setShowModal] = useState(false);
+    const [modalMode, setModalMode] = useState("create"); // or "edit"
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [showHistoryModal, setShowHistoryModal] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
 
     // ── Search Debounce Logic ─────────────────────────────────────────────────
     useEffect(() => {
@@ -147,7 +147,7 @@ const SignatoryEngine = () => {
                 query.trim() || undefined,
                 cFilter || undefined
             );
-            
+
             setEngineRecords(Array.isArray(res.results) ? res.results : []);
             setPagination({
                 currentPage: res.current_page ?? page,
@@ -164,7 +164,7 @@ const SignatoryEngine = () => {
             params.set('page_size', String(size));
             if (query.trim()) params.set('search', query.trim());
             if (cFilter) params.set('content_type', cFilter);
-            
+
             router.replace(`${pathname}?${params.toString()}`);
         } catch (error) {
             showToast(`Failed to load engine records. ${error.message}`, 'danger');
@@ -182,7 +182,7 @@ const SignatoryEngine = () => {
     }, [companyFilter, currentPage, pageSize, search, contentFilter, initLoading]);
 
     const fetchRecordDetails = async (id, companyId = null) => {
-        try { 
+        try {
             setDataLoading(true);
             const targetCompanyId = companyId || companyFilter;
             const response = await signatoryEngineApi.getData(targetCompanyId, id);
@@ -194,13 +194,13 @@ const SignatoryEngine = () => {
         }
     };
 
-    const fetchHistory = async (id = null)=>{
+    const fetchHistory = async (id = null) => {
         return signatoryEngineApi.getHistory(id);
     }
 
     // ── Table Configuration Hook ──────────────────────────────────────────────
     const handleShowRecordHistoryModal = async (engine = null) => {
-        if(!uiPermissions.canAuditView){
+        if (!uiPermissions.canAuditView) {
             showToast('You do not have permission to view history', 'warning');
             return;
         }
@@ -220,13 +220,13 @@ const SignatoryEngine = () => {
     // ── Handlers ──────────────────────────────────────────────────────────────
 
     const handleSave = async (formData) => {
-        if(!formData) return;
+        if (!formData) return;
         setSubmitting(true);
         try {
-            if(modalMode === "create"){ 
+            if (modalMode === "create") {
                 await signatoryEngineApi.create(formData);
                 showToast("Signatory Engine saved successfully", "success");
-            } else if(modalMode === "edit" && selectedEngine) {
+            } else if (modalMode === "edit" && selectedEngine) {
                 await signatoryEngineApi.update(selectedEngine.id, formData);
                 showToast("Signatory Engine updated successfully", "success");
             }
@@ -250,7 +250,7 @@ const SignatoryEngine = () => {
     }
 
     const handleDelete = async () => {
-        if(!selectedEngine) return;
+        if (!selectedEngine) return;
         setSubmitting(true);
         try {
             await signatoryEngineApi.delete(selectedEngine.id);
@@ -267,15 +267,15 @@ const SignatoryEngine = () => {
 
     // ── Handle Modal View ─────────────────────────────────────────────────────
 
-    const handleShowHistoryModal = ()=>{
-        if(!uiPermissions.canAuditViewModel){
+    const handleShowHistoryModal = () => {
+        if (!uiPermissions.canAuditViewModel) {
             showToast('You do not have permission to view history', 'warning');
             return;
         }
         setShowHistoryModal(true);
     }
 
-    const clearFilters = ()=>{
+    const clearFilters = () => {
         setContentFilter("");
         setCurrentPage(1);
     }
@@ -295,7 +295,7 @@ const SignatoryEngine = () => {
     return (
         <PageAccessGuard featureName="erp-signatory-engine" requiredAction="view">
             <>
-                <PageTitle subName="Signatory" title="Signatory Engine" />
+                <PageTitle title="Signatory Engine" />
 
                 {/* ── Filters Section ───────────────────────────────────── */}
                 <SignatoryEngineFilters
@@ -338,14 +338,14 @@ const SignatoryEngine = () => {
                 />
 
                 {/* Modal View for -> Create, Edit, View */}
-                <SignatoryEngineModal 
-                    show={showModal} 
-                    mode={modalMode} 
-                    record={selectedEngine} 
-                    companies={companies} 
-                    contents={contents} 
-                    onHide={() => { setShowModal(false); setSelectedEngine(null); setModalMode("create"); }} 
-                    onSave={handleSave} 
+                <SignatoryEngineModal
+                    show={showModal}
+                    mode={modalMode}
+                    record={selectedEngine}
+                    companies={companies}
+                    contents={contents}
+                    onHide={() => { setShowModal(false); setSelectedEngine(null); setModalMode("create"); }}
+                    onSave={handleSave}
                     submitting={submitting}
                 />
 
@@ -363,14 +363,14 @@ const SignatoryEngine = () => {
                 {/* History View Modal*/}
                 <HistoryViewModal
                     show={showHistoryModal}
-                    fetchData = {() => fetchHistory()}
+                    fetchData={() => fetchHistory()}
                     onHide={() => setShowHistoryModal(false)}
                 />
-    
+
                 <RecordHistoryModal
                     key={selectedEngine?.id}
                     show={showRecordHistoryModal}
-                    fetchData = {() => fetchHistory(selectedEngine?.id)}
+                    fetchData={() => fetchHistory(selectedEngine?.id)}
                     onHide={() => {
                         setShowRecordHistoryModal(false);
                         setSelectedEngine(null);

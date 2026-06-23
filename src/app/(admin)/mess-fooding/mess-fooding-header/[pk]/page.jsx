@@ -25,13 +25,13 @@ function MessFoodingHeaderDetailsPage() {
   const { pk } = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
-  
+
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
   const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM)
   const [savingEdit, setSavingEdit] = useState(false)
-  
+
   const [companies, setCompanies] = useState([])
   const [messFoodingSetups, setMessFoodingSetups] = useState([])
   const [payPeriods, setPayPeriods] = useState([])
@@ -69,7 +69,7 @@ function MessFoodingHeaderDetailsPage() {
       const data = await messFoodingHeaderApi.getDetail(pk)
       setRecord(data)
       const companyId = data.pay_period_information?.company
-      
+
       setEditForm({
         mess_fooding: data.mess_fooding_information?.pk || '',
         pay_period: data.pay_period_information?.id || '',
@@ -78,10 +78,10 @@ function MessFoodingHeaderDetailsPage() {
       if (companyId) {
         await loadUtils(companyId)
       }
-      
+
       const basicUtils = await messFoodingHeaderApi.getUtils({})
       setCompanies(basicUtils.companies || [])
-      
+
     } catch (err) {
       showToast(err.message || 'Failed to fetch details.', 'danger')
       router.push('/mess-fooding/mess-fooding-header')
@@ -129,7 +129,7 @@ function MessFoodingHeaderDetailsPage() {
   return (
     <PageAccessGuard featureName="mess-fooding-config" requiredAction="view">
       <div className="animate__animated animate__fadeIn">
-        <PageTitle subName="Mess Fooding" title="Header Details" />
+        <PageTitle title="Header Details" />
 
         {/* Header Section */}
         <Row className="mb-3">

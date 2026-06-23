@@ -52,18 +52,18 @@ const JournalManagementPage = () => {
   )
 
   const uiPermissions = useMemo(() => ({
-    canView:           hasPermission('view'),
-    canCreate:         hasPermission('create'),
-    canUpdate:         hasPermission('update'),
-    canDelete:         hasPermission('delete'),
-    canAuditView:      hasPermission('audit-view'),
+    canView: hasPermission('view'),
+    canCreate: hasPermission('create'),
+    canUpdate: hasPermission('update'),
+    canDelete: hasPermission('delete'),
+    canAuditView: hasPermission('audit-view'),
     canAuditViewModel: hasPermission('audit-view-model'),
-    canApprove:        hasPermission('approve'),
-    canReject:         hasPermission('reject'),
-    canOverride:       hasPermission('override'),
-    canExport:         hasPermission('export'),
-    canSubmit:         hasPermission('submit'),
-    canResubmit:       hasPermission('resubmit'),
+    canApprove: hasPermission('approve'),
+    canReject: hasPermission('reject'),
+    canOverride: hasPermission('override'),
+    canExport: hasPermission('export'),
+    canSubmit: hasPermission('submit'),
+    canResubmit: hasPermission('resubmit'),
     isSuperUser,
   }), [hasPermission, isSuperUser])
 
@@ -184,7 +184,7 @@ const JournalManagementPage = () => {
       setStatuses(data.journal_entry_statuses || [])
       const list = data.companies || []
       setCompanies(list)
-      
+
       // URL as source of truth
       const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
       let targetCompanyId = urlCompanyId
@@ -396,7 +396,7 @@ const JournalManagementPage = () => {
   return (
     <PageAccessGuard featureName="voucher-management" requiredAction="view">
       <>
-        <PageTitle subName="Accounting" title="Voucher Management" />
+        <PageTitle title="Voucher Management" />
 
         <Row>
           <Col xl={12}>

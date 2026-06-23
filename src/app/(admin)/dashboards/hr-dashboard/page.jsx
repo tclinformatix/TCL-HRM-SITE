@@ -2923,7 +2923,7 @@ const HRDashboardPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Dashboard" title="HR Dashboard" />
+                <PageTitle title="HR Dashboard" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -2944,7 +2944,7 @@ const HRDashboardPage = () => {
         return (
             <PageAccessGuard featureName="hr-dashboard" requiredAction="view">
                 <>
-                    <PageTitle subName="Dashboard" title="HR Dashboard" />
+                    <PageTitle title="HR Dashboard" />
                     <Row>
                         <Col xl={12}>
                             <Card>
@@ -2968,7 +2968,7 @@ const HRDashboardPage = () => {
         return (
             <PageAccessGuard featureName="hr-dashboard" requiredAction="view">
                 <>
-                    <PageTitle subName="Dashboard" title="HR Dashboard" />
+                    <PageTitle title="HR Dashboard" />
                     <Row>
                         <Col xl={12}>
                             <Card>
@@ -2992,7 +2992,7 @@ const HRDashboardPage = () => {
     return (
         <PageAccessGuard featureName="hr-dashboard" requiredAction="view">
             <>
-                <PageTitle subName="Dashboard" title="HR Dashboard" />
+                <PageTitle title="HR Dashboard" />
 
                 <PendingRequestsCard />
 

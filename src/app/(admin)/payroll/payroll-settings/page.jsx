@@ -591,7 +591,7 @@ const PayrollSettingsManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Settings Management" />
+                <PageTitle title="Payroll Settings Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -613,7 +613,7 @@ const PayrollSettingsManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Settings Management" />
+                <PageTitle title="Payroll Settings Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -635,7 +635,7 @@ const PayrollSettingsManagementPage = () => {
     return (
         <PageAccessGuard featureName="payroll-settings" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Settings Management" />
+                <PageTitle title="Payroll Settings Management" />
 
                 {/* Alert */}
                 {alert.show && (

@@ -126,7 +126,7 @@ const BinLocationDetailsPage = () => {
     router.push(`/inventory-management/bin-location?company=${defaultCompany}`)
   }, [details?.company, router, searchParams])
 
-    if (apiError) {
+  if (apiError) {
     if (apiError.status === 404) {
       return <NotFound />
     }
@@ -155,7 +155,7 @@ const BinLocationDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="bin-location" requiredAction="view">
-      <PageTitle subName="Inventory Management" title={isEditing ? 'Edit Bin Location' : 'Bin Location Details'} />
+      <PageTitle title={isEditing ? 'Edit Bin Location' : 'Bin Location Details'} />
 
       <DetailsPageHeader
         title={details?.name || 'Bin Location Details'}

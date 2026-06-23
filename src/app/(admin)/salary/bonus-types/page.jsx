@@ -472,7 +472,7 @@ const BonusTypePage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Bonus Type Management" />
+                <PageTitle title="Bonus Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -492,7 +492,7 @@ const BonusTypePage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Bonus Type Management" />
+                <PageTitle title="Bonus Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -512,7 +512,7 @@ const BonusTypePage = () => {
     return (
         <PageAccessGuard featureName="bonus-types" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Bonus Type Management" />
+                <PageTitle title="Bonus Type Management" />
 
                 {/* Alert */}
                 {alert.show && (

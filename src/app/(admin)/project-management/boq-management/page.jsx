@@ -1,27 +1,27 @@
 'use client';
 
-import PageTitle        from '@/components/PageTitle';
+import PageTitle from '@/components/PageTitle';
 import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import PageAccessGuard          from '@/components/PageAccessGuard';
-import LoadingComponent         from '@/components/LoadingComponent';
+import PageAccessGuard from '@/components/PageAccessGuard';
+import LoadingComponent from '@/components/LoadingComponent';
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal   from '@/components/modals/HistoryViewModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import BoqModal           from './components/BoqModal';
-import BoqFilters         from './components/BoqFilters';
-import BoqTableSection    from './components/BoqTableSection';
+import BoqModal from './components/BoqModal';
+import BoqFilters from './components/BoqFilters';
+import BoqTableSection from './components/BoqTableSection';
 import { useBoqTableConfig } from './hooks/useBoqTableConfig';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { useModal }           from '@/hooks/useModalView';
-import { boqApi }             from './utils/boqApi';
+import { useModal } from '@/hooks/useModalView';
+import { boqApi } from './utils/boqApi';
 import { useSearchParams, useRouter } from 'next/navigation';
-import useUrlFilter           from '@/hooks/useUrlFilter';
-import { toPositiveInt }      from '@/utils/query';
+import useUrlFilter from '@/hooks/useUrlFilter';
+import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
-import { showToast }          from '@/utils/toast';
+import { showToast } from '@/utils/toast';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const toOpt = (arr, valFn, labelFn) => arr.map(i => ({ value: valFn(i), label: labelFn(i) }));
@@ -44,10 +44,10 @@ const BoqManagementPage = () => {
         usePagePermissions('boq-management', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
 
     const can = useMemo(() => ({
-        create:         hasPermission('create'),
-        update:         hasPermission('update'),
-        delete:         hasPermission('delete'),
-        auditView:      hasPermission('audit-view'),
+        create: hasPermission('create'),
+        update: hasPermission('update'),
+        delete: hasPermission('delete'),
+        auditView: hasPermission('audit-view'),
         auditViewModel: hasPermission('audit-view-model'),
     }), [hasPermission]);
 
@@ -58,32 +58,32 @@ const BoqManagementPage = () => {
 
     // ── Utils data ────────────────────────────────────────────────────────────
     const [companies, setCompanies] = useState([]);
-    const [statuses,  setStatuses]  = useState([]);
-    const [projects,  setProjects]  = useState([]);
+    const [statuses, setStatuses] = useState([]);
+    const [projects, setProjects] = useState([]);
 
     // ── Search State ──────────────────────────────────────────────────────────
     const [searchText, setSearchText] = useState(searchTextFromUrl);
 
     // ── Table ─────────────────────────────────────────────────────────────────
-    const [boqHeaders,   setBoqHeaders]   = useState([]);
-    const [pagination,   setPagination]   = useState(EMPTY_PAGINATION);
+    const [boqHeaders, setBoqHeaders] = useState([]);
+    const [pagination, setPagination] = useState(EMPTY_PAGINATION);
     const [tableLoading, setTableLoading] = useState(false);
 
     // ── Loading flags ─────────────────────────────────────────────────────────
-    const [initLoading,  setInitLoading]  = useState(true);
+    const [initLoading, setInitLoading] = useState(true);
     const [utilsLoading, setUtilsLoading] = useState(false);
 
     // ── Modals ────────────────────────────────────────────────────────────────
-    const [selected,    setSelected]    = useState(null);
-    const [modalMode,   setModalMode]   = useState('create');
-    const [modalError,  setModalError]  = useState('');
+    const [selected, setSelected] = useState(null);
+    const [modalMode, setModalMode] = useState('create');
+    const [modalError, setModalError] = useState('');
     const [deleteError, setDeleteError] = useState('');
-    const [deleting,    setDeleting]    = useState(false);
-    const [submitting,  setSubmitting]  = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
 
-    const boqModal      = useModal();
-    const deleteModal   = useModal();
-    const historyModal  = useModal();
+    const boqModal = useModal();
+    const deleteModal = useModal();
+    const historyModal = useModal();
     const recordHistory = useModal();
 
     // ── Tab title ─────────────────────────────────────────────────────────────
@@ -104,18 +104,18 @@ const BoqManagementPage = () => {
             const data = await boqApi.get({
                 companyId,
                 projectCode: f.projectCode || undefined,
-                status:      f.status      || undefined,
-                search:      f.search      || undefined,
-                page:        pageNum,
-                pageSize:    size,
+                status: f.status || undefined,
+                search: f.search || undefined,
+                page: pageNum,
+                pageSize: size,
             });
             setBoqHeaders(data.results || []);
             setPagination({
-                currentPage:  data.current_page ?? 1,
-                totalPage:    data.total_pages  ?? 1,
+                currentPage: data.current_page ?? 1,
+                totalPage: data.total_pages ?? 1,
                 previousPage: data.previous,
-                nextPage:     data.next,
-                totalRecords: data.count        ?? 0,
+                nextPage: data.next,
+                totalRecords: data.count ?? 0,
             });
         } catch (err) {
             showAlert(err.message || 'Failed to fetch BOQ headers.', 'danger');
@@ -269,9 +269,9 @@ const BoqManagementPage = () => {
     }, [patchUrl]);
 
     // ── Options ───────────────────────────────────────────────────────────────
-    const companyOptions     = useMemo(() => toOpt(companies,    c => c.id,           c => c.company_name),      [companies]);
-    const projectOptions     = useMemo(() => toOpt(projects,     p => p.project_code, p => p.project_name),      [projects]);
-    const statusOptions      = useMemo(() => statuses.map(s => ({
+    const companyOptions = useMemo(() => toOpt(companies, c => c.id, c => c.company_name), [companies]);
+    const projectOptions = useMemo(() => toOpt(projects, p => p.project_code, p => p.project_name), [projects]);
+    const statusOptions = useMemo(() => statuses.map(s => ({
         value: s,
         label: s.charAt(0).toUpperCase() + s.slice(1),
     })), [statuses]);
@@ -295,7 +295,7 @@ const BoqManagementPage = () => {
     return (
         <PageAccessGuard featureName="boq-management" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Bill Of Quotation (BOQ) Management" />
+                <PageTitle title="Bill Of Quotation (BOQ) Management" />
 
                 <Row>
                     <Col xl={12}>

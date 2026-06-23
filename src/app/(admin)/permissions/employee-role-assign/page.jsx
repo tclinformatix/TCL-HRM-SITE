@@ -61,9 +61,9 @@ const UserRoleAssignmentPage = () => {
         }
     });
 
-    const companyOptions = useMemo(() => 
-        companies.map(c => ({ value: String(c.id), label: c.name })), 
-    [companies]);
+    const companyOptions = useMemo(() =>
+        companies.map(c => ({ value: String(c.id), label: c.name })),
+        [companies]);
 
     // Cache refs for API data
     const departmentsCache = useRef(null);
@@ -1268,7 +1268,7 @@ const UserRoleAssignmentPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Role Management" title="User Role Assignment" />
+                <PageTitle title="User Role Assignment" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1291,7 +1291,7 @@ const UserRoleAssignmentPage = () => {
     if (loadingStates.initial) {
         return (
             <>
-                <PageTitle subName="Role Management" title="User Role Assignment" />
+                <PageTitle title="User Role Assignment" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1320,7 +1320,7 @@ const UserRoleAssignmentPage = () => {
     return (
         <PageAccessGuard featureName="employee-role-assign" requiredAction="view">
             <>
-                <PageTitle subName="Role Management" title="Employee Role Assignment" />
+                <PageTitle title="Employee Role Assignment" />
 
                 {/* Alert */}
                 {alert.show && (

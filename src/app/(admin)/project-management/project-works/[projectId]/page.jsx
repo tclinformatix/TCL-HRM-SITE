@@ -3,21 +3,21 @@
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Alert, Col, Row } from 'react-bootstrap';
-import IconifyIcon      from '@/components/wrappers/IconifyIcon';
-import PageTitle        from '@/components/PageTitle';
-import PageAccessGuard  from '@/components/PageAccessGuard';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import PageTitle from '@/components/PageTitle';
+import PageAccessGuard from '@/components/PageAccessGuard';
 import LoadingComponent from '@/components/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { projectApi }         from '../../project/utils/projectApi';
-import { showToast }          from '@/utils/toast';
+import { projectApi } from '../../project/utils/projectApi';
+import { showToast } from '@/utils/toast';
 
 import ProjectInfoSection from './components/ProjectInfoSection';
-import WorksSection       from './components/WorksSection';
-import StatisticsSection  from './components/StatisticsSection';
+import WorksSection from './components/WorksSection';
+import StatisticsSection from './components/StatisticsSection';
 
 const ProjectWorksPage = () => {
     const { projectId } = useParams();
-    const router        = useRouter();
+    const router = useRouter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, hasPermission, isSuperUser } =
@@ -26,10 +26,10 @@ const ProjectWorksPage = () => {
         ]);
 
     const uiPermissions = useMemo(() => ({
-        canCreate:         hasPermission('create'),
-        canUpdate:         hasPermission('update'),
-        canDelete:         hasPermission('delete'),
-        canAuditView:      hasPermission('audit-view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canAuditView: hasPermission('audit-view'),
         canAuditViewModel: hasPermission('audit-view-model'),
     }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -37,14 +37,14 @@ const ProjectWorksPage = () => {
         usePagePermissions('project', ['view', 'update']);
 
     const canProject = useMemo(() => ({
-        view:   projectHasPermission('view'),
+        view: projectHasPermission('view'),
         update: projectHasPermission('update'),
     }), [projectHasPermission, projectIsSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Data ──────────────────────────────────────────────────────────────────
-    const [data,    setData]    = useState(null);
+    const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [error,   setError]   = useState('');
+    const [error, setError] = useState('');
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const showAlert = useCallback((message, type) => {
@@ -79,9 +79,9 @@ const ProjectWorksPage = () => {
 
     // ── Derived ───────────────────────────────────────────────────────────────
     const breakdown = data?.statistics?.status_breakdown ?? {};
-    const total     = data?.statistics?.total_works      ?? 0;
-    const done      = (breakdown.completed ?? 0) + (breakdown.closed ?? 0);
-    const progress  = total > 0 ? Math.round((done / total) * 100) : 0;
+    const total = data?.statistics?.total_works ?? 0;
+    const done = (breakdown.completed ?? 0) + (breakdown.closed ?? 0);
+    const progress = total > 0 ? Math.round((done / total) * 100) : 0;
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permissionsLoading || projectPermissionsLoading) {
@@ -92,7 +92,7 @@ const ProjectWorksPage = () => {
     return (
         <PageAccessGuard featureName="project-works" requiredAction="view">
             <>
-                <PageTitle subName="Project Management" title="Project Details" />
+                <PageTitle title="Project Details" />
 
                 {error && (
                     <Row><Col xl={12}>

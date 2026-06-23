@@ -18,7 +18,7 @@ const PaymentManagementPage = () => {
     // Permission gating disabled for development — re-enable for production:
     // <PageAccessGuard featureName="payment-management" requiredAction="view">
     <>
-      <PageTitle subName="Accounting" title="Payments (AP)" />
+      <PageTitle title="Payments (AP)" />
 
       <Row>
         <Col xl={12}>

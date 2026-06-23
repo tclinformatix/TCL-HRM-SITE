@@ -630,7 +630,7 @@ const LoanRepaymentPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Loan Management" title="Loan Repayment Management" />
+                <PageTitle title="Loan Repayment Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -650,7 +650,7 @@ const LoanRepaymentPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Loan Management" title="Loan Repayment Management" />
+                <PageTitle title="Loan Repayment Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -670,7 +670,7 @@ const LoanRepaymentPage = () => {
     return (
         <PageAccessGuard featureName="loan-repayments" requiredAction="view">
             <>
-                <PageTitle subName="Loan Management" title="Loan Repayment Management" />
+                <PageTitle title="Loan Repayment Management" />
 
                 {/* Alert */}
                 {alert.show && (

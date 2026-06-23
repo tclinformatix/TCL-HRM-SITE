@@ -1501,7 +1501,7 @@ const EmployeeHierarchyManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Employee Management" title="Employee Hierarchy Management" />
+                <PageTitle title="Employee Hierarchy Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1524,7 +1524,7 @@ const EmployeeHierarchyManagementPage = () => {
     if (loadingStates.initial) {
         return (
             <>
-                <PageTitle subName="Employee Management" title="Employee Hierarchy Management" />
+                <PageTitle title="Employee Hierarchy Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1560,7 +1560,7 @@ const EmployeeHierarchyManagementPage = () => {
     return (
         <PageAccessGuard featureName="employee-hierarchy" requiredAction="view">
             <>
-                <PageTitle subName="Employee Management" title="Employee Hierarchy Management" />
+                <PageTitle title="Employee Hierarchy Management" />
 
                 {/* Alert */}
                 {alert.show && (

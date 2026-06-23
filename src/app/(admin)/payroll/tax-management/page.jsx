@@ -703,7 +703,7 @@ const TaxManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Tax Management" />
+                <PageTitle title="Tax Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -723,7 +723,7 @@ const TaxManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Tax Management" />
+                <PageTitle title="Tax Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -743,7 +743,7 @@ const TaxManagementPage = () => {
     return (
         <PageAccessGuard featureName="tax-management" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Tax Management" />
+                <PageTitle title="Tax Management" />
 
                 {/* Alert */}
                 {alert.show && (

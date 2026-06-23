@@ -151,14 +151,14 @@ const RequisitionDetailsPage = () => {
 
   const loadDetails = useCallback(async () => {
     if (!id) return
-    ;(async () => {
-      setLoadingDetail(true)
-      try {
-        await Promise.all([fetchRequisition(), fetchLineItems()])
-      } finally {
-        setLoadingDetail(false)
-      }
-    })()
+      ; (async () => {
+        setLoadingDetail(true)
+        try {
+          await Promise.all([fetchRequisition(), fetchLineItems()])
+        } finally {
+          setLoadingDetail(false)
+        }
+      })()
   }, [id, fetchRequisition, fetchLineItems])
 
   // ── Initial load ───────────────────────────────────────────────────────
@@ -168,17 +168,17 @@ const RequisitionDetailsPage = () => {
 
   useEffect(() => {
     let active = true
-    ;(async () => {
-      try {
-        const data = await detailsApi.getLineHeaderTypes()
-        const headerTypeMap = data?.header_type || {}
-        if (active) {
-          setHeaderTypeOptions(Object.entries(headerTypeMap).map(([value, label]) => ({ value, label })))
+      ; (async () => {
+        try {
+          const data = await detailsApi.getLineHeaderTypes()
+          const headerTypeMap = data?.header_type || {}
+          if (active) {
+            setHeaderTypeOptions(Object.entries(headerTypeMap).map(([value, label]) => ({ value, label })))
+          }
+        } catch (err) {
+          showToast(err.message || 'Failed to load header types.', 'danger')
         }
-      } catch (err) {
-        showToast(err.message || 'Failed to load header types.', 'danger')
-      }
-    })()
+      })()
     return () => {
       active = false
     }
@@ -496,7 +496,7 @@ const RequisitionDetailsPage = () => {
   return (
     <PageAccessGuard featureName="requisition" requiredAction="view">
       <>
-        <PageTitle subName="Requisition Management" title="Requisition Details" />
+        <PageTitle title="Requisition Details" />
 
         {requisition && (
           <>

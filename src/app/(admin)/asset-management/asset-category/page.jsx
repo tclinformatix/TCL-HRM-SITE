@@ -223,7 +223,7 @@ const AssetCategoryPage = () => {
 
   // ── Bootstrap: load companies, auto-select first ──────────────────────────
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await assetCategoryApi.getUtils(null)
         const list = data.companies || []
@@ -232,7 +232,7 @@ const AssetCategoryPage = () => {
           // URL as source of truth
           const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
           let targetCompanyId = urlCompanyId
-          
+
           if (!targetCompanyId || !list.some((c) => String(c.id) === String(targetCompanyId))) {
             targetCompanyId = list[0].id.toString()
           }
@@ -445,7 +445,7 @@ const AssetCategoryPage = () => {
     router,
     can,
     setSelected,
-    setDeleteError: () => {},
+    setDeleteError: () => { },
     deleteModal,
     recordHistory,
   })
@@ -460,112 +460,112 @@ const AssetCategoryPage = () => {
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <PageAccessGuard featureName="asset-category" requiredAction="view">
-        <PageTitle subName="Asset Management" title="Asset Categories" />
+      <PageTitle title="Asset Categories" />
 
 
-        <Row>
-          <Col xl={12}>
-            {/* ── Filters ─────────────────────────────────────── */}
-            <AssetCategoryFilters
-              companyOptions={companyOptions}
-              company={company}
-              onCompanyChange={handleCompanyChange}
-              canCreate={can.create}
-              canAuditViewModel={can.auditViewModel}
-              onCreateCategory={() => openModal('create')}
-              onOpenHistory={historyModal.show}
-            />
+      <Row>
+        <Col xl={12}>
+          {/* ── Filters ─────────────────────────────────────── */}
+          <AssetCategoryFilters
+            companyOptions={companyOptions}
+            company={company}
+            onCompanyChange={handleCompanyChange}
+            canCreate={can.create}
+            canAuditViewModel={can.auditViewModel}
+            onCreateCategory={() => openModal('create')}
+            onOpenHistory={historyModal.show}
+          />
 
-            {/* ── Table ───────────────────────────────────────── */}
-            <AssetCategoryTableSection
-              data={displayCategories}
-              columns={columns}
-              actions={actions}
-              pagination={pagination}
-              tableLoading={tableLoading}
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              onClearSearch={() => setSearchText('')}
-              pageSize={pageSize}
-              onPageSizeChange={handlePageSizeChange}
-              onPageChange={(page) => fetchCategories(company, page, pageSizeRef.current, activeBackendSearch.current)}
-              company={company}
-              onRowClick={(row) => router.push(`/asset-management/asset-category/${row.id}?company=${company}`)}
-              rowClassName={() => 'entity-list-row'}
-            />
-          </Col>
-        </Row>
+          {/* ── Table ───────────────────────────────────────── */}
+          <AssetCategoryTableSection
+            data={displayCategories}
+            columns={columns}
+            actions={actions}
+            pagination={pagination}
+            tableLoading={tableLoading}
+            searchText={searchText}
+            onSearchChange={setSearchText}
+            onClearSearch={() => setSearchText('')}
+            pageSize={pageSize}
+            onPageSizeChange={handlePageSizeChange}
+            onPageChange={(page) => fetchCategories(company, page, pageSizeRef.current, activeBackendSearch.current)}
+            company={company}
+            onRowClick={(row) => router.push(`/asset-management/asset-category/${row.id}?company=${company}`)}
+            rowClassName={() => 'entity-list-row'}
+          />
+        </Col>
+      </Row>
 
-        {/* ── Modals ──────────────────────────────────────────── */}
-        <AssetCategoryModal
-          show={categoryModal.open}
-          mode={modalMode}
-          item={selected}
-          onHide={() => {
-            categoryModal.hide()
-            setSelected(null)
-          }}
-          onSave={handleSave}
-          submitting={submitting}
-          depreciationMethods={depreciationMethods}
-          conventionChoices={conventionChoices}
-          company={company}
-        />
+      {/* ── Modals ──────────────────────────────────────────── */}
+      <AssetCategoryModal
+        show={categoryModal.open}
+        mode={modalMode}
+        item={selected}
+        onHide={() => {
+          categoryModal.hide()
+          setSelected(null)
+        }}
+        onSave={handleSave}
+        submitting={submitting}
+        depreciationMethods={depreciationMethods}
+        conventionChoices={conventionChoices}
+        company={company}
+      />
 
-        <AssetCategoryFieldRequirementsModal
-          show={fieldRequirementsModal.open}
-          category={requirementsCategory}
-          onHide={() => {
-            fieldRequirementsModal.hide()
-            setRequirementsCategory(null)
-          }}
-          onAddRequirement={handleAddFieldRequirement}
-          onUpdateRequirement={handleUpdateFieldRequirement}
-          onDeleteRequirement={handleDeleteFieldRequirement}
-          onGetRequirementHistory={handleGetFieldRequirementHistory}
-          fields={requirementsFields}
-          requirements={requirementsList}
-          requirementLevels={requirementLevels}
-          loading={requirementsLoading}
-          can={fieldReqCan}
-        />
+      <AssetCategoryFieldRequirementsModal
+        show={fieldRequirementsModal.open}
+        category={requirementsCategory}
+        onHide={() => {
+          fieldRequirementsModal.hide()
+          setRequirementsCategory(null)
+        }}
+        onAddRequirement={handleAddFieldRequirement}
+        onUpdateRequirement={handleUpdateFieldRequirement}
+        onDeleteRequirement={handleDeleteFieldRequirement}
+        onGetRequirementHistory={handleGetFieldRequirementHistory}
+        fields={requirementsFields}
+        requirements={requirementsList}
+        requirementLevels={requirementLevels}
+        loading={requirementsLoading}
+        can={fieldReqCan}
+      />
 
-        <AssetCategoryFieldPermissionsModal
-          show={fieldPermissionsModal.open}
-          category={requirementsCategory}
-          onHide={() => {
-            fieldPermissionsModal.hide()
-            setRequirementsCategory(null)
-          }}
-          fields={requirementsFields}
-          permissions={[]}
-        />
+      <AssetCategoryFieldPermissionsModal
+        show={fieldPermissionsModal.open}
+        category={requirementsCategory}
+        onHide={() => {
+          fieldPermissionsModal.hide()
+          setRequirementsCategory(null)
+        }}
+        fields={requirementsFields}
+        permissions={[]}
+      />
 
-        <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={() => {
-            deleteModal.hide()
-            setSelected(null)
-          }}
-          onConfirm={handleDeleteConfirm}
-          title="Delete Asset Category"
-          message="Are you sure you want to delete this asset category?"
-          itemName={selected?.name}
-          submitting={deleting}
-        />
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={() => {
+          deleteModal.hide()
+          setSelected(null)
+        }}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Asset Category"
+        message="Are you sure you want to delete this asset category?"
+        itemName={selected?.name}
+        submitting={deleting}
+      />
 
-        <HistoryViewModal show={historyModal.open} fetchData={assetCategoryApi.getHistory} onHide={historyModal.hide} />
+      <HistoryViewModal show={historyModal.open} fetchData={assetCategoryApi.getHistory} onHide={historyModal.hide} />
 
-        <RecordHistoryModal
-          show={recordHistory.open}
-          fetchData={() => assetCategoryApi.getHistory(selected?.id)}
-          onHide={() => {
-            recordHistory.hide()
-            setSelected(null)
-          }}
-          modelName="Asset Category"
-        />
-      </PageAccessGuard>
+      <RecordHistoryModal
+        show={recordHistory.open}
+        fetchData={() => assetCategoryApi.getHistory(selected?.id)}
+        onHide={() => {
+          recordHistory.hide()
+          setSelected(null)
+        }}
+        modelName="Asset Category"
+      />
+    </PageAccessGuard>
   )
 }
 

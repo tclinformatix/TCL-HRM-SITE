@@ -563,7 +563,7 @@ const HolidayManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Holiday Management" title="Holiday Management" />
+                <PageTitle title="Holiday Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -585,7 +585,7 @@ const HolidayManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Holiday Management" title="Holiday Management" />
+                <PageTitle title="Holiday Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -607,7 +607,7 @@ const HolidayManagementPage = () => {
     return (
         <PageAccessGuard featureName="holiday" requiredAction="view">
             <>
-                <PageTitle subName="Holiday Management" title="Holiday Management" />
+                <PageTitle title="Holiday Management" />
 
                 {/* Alert */}
                 {alert.show && (

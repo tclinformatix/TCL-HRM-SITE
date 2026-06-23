@@ -136,7 +136,7 @@ const RfqDetailsPage = () => {
     setEditDeadline(record.deadline || '')
     setEditItemRequiredDeliveryDate(record.item_required_delivery_date || '')
     setEditTermsAndConditionsId(record.terms_and_conditions_id ? String(record.terms_and_conditions_id) : '')
-    
+
     const initialSuppliers = Array.isArray(record.selected_suppliers_info)
       ? record.selected_suppliers_info.map((s) => String(s.id))
       : []
@@ -322,7 +322,7 @@ const RfqDetailsPage = () => {
   const getStatusBadge = (statusValue) => {
     const text = record?.status_display || statusValue || '—'
     let bgVariant = 'secondary'
-    
+
     if (statusValue === 'PUBLISHED') bgVariant = 'success'
     else if (statusValue === 'CANCELLED') bgVariant = 'danger'
     else if (statusValue === 'DRAFT') bgVariant = 'secondary'
@@ -375,7 +375,7 @@ const RfqDetailsPage = () => {
     <PageAccessGuard featureName="request-for-quotation" requiredAction="view">
       <>
         {/* Title area */}
-        <PageTitle subName="Procurement" title="RFQ Details" />
+        <PageTitle title="RFQ Details" />
 
         {/* Toolbar Header Row */}
         <Row className="mb-3">

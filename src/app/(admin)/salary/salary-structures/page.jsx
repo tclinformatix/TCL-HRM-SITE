@@ -1105,7 +1105,7 @@ const SalaryStructureManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Salary Structure Management" />
+                <PageTitle title="Salary Structure Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1125,7 +1125,7 @@ const SalaryStructureManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Salary Structure Management" />
+                <PageTitle title="Salary Structure Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1145,7 +1145,7 @@ const SalaryStructureManagementPage = () => {
     return (
         <PageAccessGuard featureName="salary-structures" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Salary Structure Management" />
+                <PageTitle title="Salary Structure Management" />
 
                 {/* Alert */}
                 {alert.show && (

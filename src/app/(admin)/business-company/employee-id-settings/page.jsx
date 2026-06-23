@@ -626,7 +626,7 @@ const EmployeeIDSettingsManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Employee ID Settings Management" />
+                <PageTitle title="Employee ID Settings Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -648,7 +648,7 @@ const EmployeeIDSettingsManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Company Management" title="Employee ID Settings Management" />
+                <PageTitle title="Employee ID Settings Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -670,7 +670,7 @@ const EmployeeIDSettingsManagementPage = () => {
     return (
         <PageAccessGuard featureName="employee-id-settings" requiredAction="view">
             <>
-                <PageTitle subName="Company Management" title="Employee ID Settings Management" />
+                <PageTitle title="Employee ID Settings Management" />
 
                 {/* Alert */}
                 {alert.show && (

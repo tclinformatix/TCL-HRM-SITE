@@ -299,7 +299,7 @@ const AssetFuelLogDetailsPage = () => {
   return (
     <PageAccessGuard featureName="asset-fuel-log" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Fuel Log Details" />
+        <PageTitle title="Fuel Log Details" />
 
         <Row className="mb-3">
           <Col xl={12}>

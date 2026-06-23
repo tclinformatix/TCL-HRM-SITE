@@ -499,7 +499,7 @@ const PayrollRecordManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Record Management" />
+                <PageTitle title="Payroll Record Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -519,7 +519,7 @@ const PayrollRecordManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Record Management" />
+                <PageTitle title="Payroll Record Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -537,7 +537,7 @@ const PayrollRecordManagementPage = () => {
     return (
         <PageAccessGuard featureName="payroll-record-management" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Payroll Record Management" />
+                <PageTitle title="Payroll Record Management" />
 
                 {/* Alert */}
                 {alert.show && (

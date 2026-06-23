@@ -119,7 +119,7 @@ const ComparativeStatementsPage = () => {
 
   // Initial load
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await comparativeStatementApi.getUtils()
         const companyList = data.companies || []
@@ -259,7 +259,7 @@ const ComparativeStatementsPage = () => {
   return (
     <PageAccessGuard featureName="comparative-statement" requiredAction="view">
       <>
-        <PageTitle subName="Procurement" title="Comparative Statement" />
+        <PageTitle title="Comparative Statement" />
 
         <Row>
           <Col xl={12}>

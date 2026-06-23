@@ -830,7 +830,7 @@ const EmployeeAllowancePage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Employee Allowance Management" />
+                <PageTitle title="Employee Allowance Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -850,7 +850,7 @@ const EmployeeAllowancePage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Employee Allowance Management" />
+                <PageTitle title="Employee Allowance Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -870,7 +870,7 @@ const EmployeeAllowancePage = () => {
     return (
         <PageAccessGuard featureName="employee-allowances" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Employee Allowance Management" />
+                <PageTitle title="Employee Allowance Management" />
 
                 {/* Alert */}
                 {alert.show && (

@@ -70,7 +70,7 @@ const PurchaseOrdersPage = () => {
   const [tableLoading, setTableLoading] = useState(false)
   const [initLoading, setInitLoading] = useState(true)
   const [searchText, setSearchText] = useState(searchTextFromUrl)
-  
+
   const [selectedRecord, setSelectedRecord] = useState(null)
 
   const recordHistory = useModal()
@@ -180,7 +180,7 @@ const PurchaseOrdersPage = () => {
 
   // Initial load
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await purchaseOrderApi.getUtils()
         const companyList = data.companies || []
@@ -323,7 +323,7 @@ const PurchaseOrdersPage = () => {
   return (
     <PageAccessGuard featureName="purchase-order" requiredAction="view">
       <>
-        <PageTitle subName="Procurement" title="Purchase Orders" />
+        <PageTitle title="Purchase Orders" />
 
         <Row>
           <Col xl={12}>

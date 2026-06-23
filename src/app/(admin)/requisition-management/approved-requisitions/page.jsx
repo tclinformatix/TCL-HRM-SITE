@@ -184,7 +184,7 @@ const ApprovedRequisitionsPage = () => {
 
   // ── Bootstrap Initial Load ────────────────────────────────────────────────
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const utilsData = await approvedRequisitionApi.getManagementUtils()
         setManagementUtils(utilsData)
@@ -406,7 +406,7 @@ const ApprovedRequisitionsPage = () => {
   return (
     <PageAccessGuard featureName="approved-requisitions" requiredAction="view">
       <>
-        <PageTitle subName="Requisition Management" title="Approved Requisitions" />
+        <PageTitle title="Approved Requisitions" />
 
         <Row>
           <Col xl={12}>

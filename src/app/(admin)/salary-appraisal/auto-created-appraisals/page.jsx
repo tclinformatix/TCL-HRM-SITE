@@ -560,7 +560,7 @@ const CompanySalaryAppraisalPage = () => {
     if (permissionsLoading || loading) {
         return (
             <>
-                <PageTitle subName="Salary Appraisal" title="Auto-Created Appraisals" />
+                <PageTitle title="Auto-Created Appraisals" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -578,7 +578,7 @@ const CompanySalaryAppraisalPage = () => {
     return (
         <PageAccessGuard featureName="auto-created-appraisals" requiredAction="view">
             <>
-                <PageTitle subName="Salary Appraisal" title="Auto Created Appraisals" />
+                <PageTitle title="Auto Created Appraisals" />
 
                 {/* Alert */}
                 {alert.show && (

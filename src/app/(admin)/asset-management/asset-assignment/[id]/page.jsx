@@ -90,11 +90,11 @@ const AssetAssignmentDetailsPage = () => {
   const companyOptions = useOpt(
     companyId
       ? [
-          {
-            id: companyId,
-            company_name: detail?.company_name || `Company #${companyId}`,
-          },
-        ]
+        {
+          id: companyId,
+          company_name: detail?.company_name || `Company #${companyId}`,
+        },
+      ]
       : [],
     'id',
     'company_name',
@@ -223,7 +223,7 @@ const AssetAssignmentDetailsPage = () => {
   return (
     <PageAccessGuard featureName="asset-assignment" requiredAction="view">
       <>
-        <PageTitle subName="Asset Management" title="Asset Assignment Details" />
+        <PageTitle title="Asset Assignment Details" />
 
         <Row className="mb-3">
           <Col xl={12}>
@@ -279,8 +279,8 @@ const AssetAssignmentDetailsPage = () => {
               </CardHeader>
               <CardBody>
                 {editMode ? (
-                   <>
-                     <Row className="g-3">
+                  <>
+                    <Row className="g-3">
                       <Col md={6}>
                         <UniversalSearchableDropdown
                           label="Asset"

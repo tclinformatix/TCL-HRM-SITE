@@ -215,7 +215,7 @@ const TermsAndConditionsDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="terms-and-conditions" requiredAction="view">
-      <PageTitle subName="Procurement Management" title={isEditing ? 'Edit Terms & Conditions' : 'Terms & Conditions Details'} />
+      <PageTitle title={isEditing ? 'Edit Terms & Conditions' : 'Terms & Conditions Details'} />
 
       <Row className="mb-3">
         <Col xl={12}>

@@ -29,10 +29,10 @@ function MessFoodingPage() {
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
 
-  
+
   const [companies, setCompanies] = useState([])
   const [locations, setLocations] = useState([])
-  
+
   const [company, setCompany] = useState('')
   const [location, setLocation] = useState('')
   const [initLoading, setInitLoading] = useState(true)
@@ -131,7 +131,7 @@ function MessFoodingPage() {
   }, [])
 
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const data = await messFoodingApi.getUtils(null)
         const companyList = data.companies || []
@@ -147,7 +147,7 @@ function MessFoodingPage() {
 
           setCompany(targetCompanyId)
           setLocation(searchParams.get('location') || '')
-          
+
           await loadUtils(targetCompanyId)
 
           setSearchText(searchParams.get('search') || '')
@@ -253,7 +253,7 @@ function MessFoodingPage() {
   return (
     <PageAccessGuard featureName="mess-fooding-config" requiredAction="view">
       <>
-        <PageTitle subName="Mess Fooding" title="Mess Fooding Config" />
+        <PageTitle title="Mess Fooding Config" />
 
         <Row>
           <Col xl={12}>
@@ -307,11 +307,11 @@ function MessFoodingPage() {
               emptyAction={
                 can.create
                   ? {
-                      label: 'Create Mess Fooding',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: handleCreateRecord,
-                    }
+                    label: 'Create Mess Fooding',
+                    icon: 'solar:add-circle-broken',
+                    variant: 'primary',
+                    onClick: handleCreateRecord,
+                  }
                   : null
               }
             />
