@@ -12,19 +12,22 @@ const getItemVersionData = (item, versionId) => {
     return (item.versions || []).find(v => String(v.version_id) === String(versionId));
 };
 
-const renderTrendIcon = (trend) => {
-    if (!trend) return null;
-    if (trend === 'up') {
-        return <IconifyIcon icon="solar:arrow-right-up-bold" className="text-success fs-14" title="Increased" />;
-    }
-    if (trend === 'down') {
-        return <IconifyIcon icon="solar:arrow-right-down-bold" className="text-danger fs-14" title="Decreased" />;
-    }
-    if (trend === 'same') {
-        return <IconifyIcon icon="solar:minus-bold" className="text-muted fs-12" title="No change" />;
-    }
-    return null;
+const getVersionStatusTag = (status) => {
+    if (!status) return null;
+    let className = 'version-tag-superseded';
+    const s = status.toLowerCase();
+    if (s.includes('submit')) className = 'version-tag-submitted';
+    if (s.includes('approve')) className = 'version-tag-approved';
+    if (s.includes('draft')) className = 'version-tag-draft';
+    
+    return (
+        <span className={`version-tag ${className} ms-2`}>
+            {status}
+        </span>
+    );
 };
+
+
 
 const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) => {
     const [data, setData] = useState(null);
@@ -481,35 +484,131 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
             </Row>
 
             {/* Versioned Comparison Table */}
-            <Card className="border-0 shadow-sm mt-4 bg-white">
-                <CardHeader className="py-3 border-bottom bg-transparent">
+            <Card className="analytics-table-card mt-4 border-0">
+                <style>{`
+                    .analytics-table-card {
+                        border-radius: 12px;
+                        overflow: hidden;
+                        border: 1px solid rgba(226, 232, 240, 0.8) !important;
+                        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+                        background: #ffffff;
+                    }
+                    .analytics-table {
+                        border-collapse: separate !important;
+                        border-spacing: 0 !important;
+                        width: 100%;
+                        margin-bottom: 0;
+                    }
+                    .analytics-table th {
+                        background: #f8fafc !important;
+                        color: #475569 !important;
+                        font-weight: 600 !important;
+                        font-size: 11px !important;
+                        text-transform: uppercase !important;
+                        letter-spacing: 0.05em !important;
+                        border-bottom: 2px solid #e2e8f0 !important;
+                        border-right: 1px solid #e2e8f0 !important;
+                        padding: 12px 16px !important;
+                    }
+                    .analytics-table th:last-child {
+                        border-right: none !important;
+                    }
+                    .analytics-table td {
+                        padding: 14px 16px !important;
+                        border-bottom: 1px solid #f1f5f9 !important;
+                        border-right: 1px solid #f1f5f9 !important;
+                        color: #334155 !important;
+                        font-size: 13px !important;
+                        transition: all 0.2s ease !important;
+                    }
+                    .analytics-table td:last-child {
+                        border-right: none !important;
+                    }
+                    .analytics-table tr:hover td {
+                        background-color: #f8fafc !important;
+                    }
+                    .analytics-type-cell {
+                        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+                        font-weight: 700 !important;
+                        color: #475569 !important;
+                        letter-spacing: 0.02em !important;
+                        text-align: center !important;
+                        border-right: 2px solid #cbd5e1 !important;
+                    }
+                    .analytics-version-header {
+                        background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
+                        border-bottom: 1px solid #e2e8f0 !important;
+                    }
+                    .analytics-qty-cost-header {
+                        background: #f8fafc !important;
+                        font-size: 10px !important;
+                        color: #64748b !important;
+                        font-weight: 600 !important;
+                    }
+                    .analytics-trend-badge {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 2px 6px;
+                        border-radius: 4px;
+                        font-size: 10px;
+                        font-weight: 600;
+                        gap: 2px;
+                    }
+                    .analytics-trend-up {
+                        background-color: #d1fae5;
+                        color: #065f46;
+                    }
+                    .analytics-trend-down {
+                        background-color: #fee2e2;
+                        color: #991b1b;
+                    }
+                    .version-tag {
+                        display: inline-block;
+                        padding: 2px 8px;
+                        border-radius: 20px;
+                        font-size: 9px;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                        letter-spacing: 0.03em;
+                    }
+                    .version-tag-superseded {
+                        background-color: #e2e8f0;
+                        color: #475569;
+                    }
+                    .version-tag-submitted {
+                        background-color: #dbeafe;
+                        color: #1e40af;
+                    }
+                    .version-tag-approved {
+                        background-color: #d1fae5;
+                        color: #065f46;
+                    }
+                    .version-tag-draft {
+                        background-color: #fef3c7;
+                        color: #92400e;
+                    }
+                `}</style>
+                <CardHeader className="py-3 border-bottom bg-transparent d-flex align-items-center justify-content-between">
                     <h5 className="mb-0 fw-bold d-flex align-items-center gap-2 text-dark fs-15">
                         <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-18" />
                         Item-wise Version Comparison
                     </h5>
                 </CardHeader>
-                <CardBody className="p-3">
+                <CardBody className="p-0">
                     <div className="table-responsive">
-                        <Table hover bordered striped className="align-middle mb-0 fs-12">
-                            <thead className="table-light">
+                        <Table hover className="analytics-table align-middle mb-0">
+                            <thead>
                                 <tr>
-                                    <th rowSpan="2" className="align-middle fw-bold text-dark">Item Type</th>
-                                    <th rowSpan="2" className="align-middle fw-bold text-dark">Item Name</th>
+                                    <th className="align-middle text-center" style={{ width: '150px' }}>Item Type</th>
+                                    <th className="align-middle">Item Name</th>
                                     {versions.map(v => (
-                                        <th key={v.id} colSpan="2" className="text-center fw-bold text-dark fs-12">
-                                            {v.label || `V${v.version_no}`}
-                                            <span className="badge bg-soft-secondary text-secondary ms-1 fw-normal text-capitalize fs-9">
-                                                {v.version_status}
-                                            </span>
+                                        <th key={v.id} className="text-center analytics-version-header py-2" style={{ minWidth: '130px' }}>
+                                            <div className="d-flex flex-column align-items-center gap-1 justify-content-center">
+                                                <span className="fw-bold text-primary fs-12">{v.label || `V${v.version_no}`}</span>
+                                                {getVersionStatusTag(v.version_status)}
+                                            </div>
                                         </th>
-                                    ))}
-                                </tr>
-                                <tr>
-                                    {versions.map(v => (
-                                        <React.Fragment key={v.id}>
-                                            <th className="text-end fw-semibold text-muted py-1 fs-11">Qty</th>
-                                            <th className="text-end fw-semibold text-muted py-1 fs-11">Cost</th>
-                                        </React.Fragment>
                                     ))}
                                 </tr>
                             </thead>
@@ -517,43 +616,59 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                 {flatRows.map((row, idx) => (
                                     <tr key={`${row.typeLabel}-${row.item.item_id}-${idx}`}>
                                         {row.isFirstOfType && (
-                                            <td rowSpan={row.typeRowCount} className="fw-semibold align-middle bg-light text-dark text-capitalize" style={{ width: '150px' }}>
-                                                {row.typeLabel}
+                                            <td rowSpan={row.typeRowCount} className="analytics-type-cell align-middle text-capitalize">
+                                                <div className="d-flex flex-column align-items-center gap-1">
+                                                    <IconifyIcon icon="solar:folder-with-files-broken" className="fs-18 text-secondary" />
+                                                    <span className="fs-11 fw-bold text-secondary">{row.typeLabel}</span>
+                                                </div>
                                             </td>
                                         )}
-                                        <td className="fw-medium text-dark">{row.item.item_name}</td>
+                                        <td className="fw-semibold text-slate-700">{row.item.item_name}</td>
                                         {versions.map(v => {
                                             const verData = getItemVersionData(row.item, v.id);
+                                            if (!verData) {
+                                                return (
+                                                    <td key={v.id} className="text-end text-muted font-monospace py-2">
+                                                        —
+                                                    </td>
+                                                );
+                                            }
+
+                                            const formattedQty = Number(verData.total_planned_quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+                                            const formattedCost = Number(verData.total_planned_cost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+                                            const isQtyUp = verData.quantity_trend === 'up';
+                                            const isQtyDown = verData.quantity_trend === 'down';
+                                            const qtyColorClass = isQtyUp ? 'text-success fw-bold' : isQtyDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
+
+                                            const isCostUp = verData.cost_trend === 'up';
+                                            const isCostDown = verData.cost_trend === 'down';
+                                            const costColorClass = isCostUp ? 'text-success fw-bold' : isCostDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
+
                                             return (
-                                                <React.Fragment key={v.id}>
-                                                    <td className="text-end font-monospace">
-                                                        {verData ? (
-                                                            <div className="d-flex align-items-center justify-content-end gap-1">
-                                                                <span>
-                                                                    {Number(verData.total_planned_quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
-                                                                </span>
-                                                                {renderTrendIcon(verData.quantity_trend)}
-                                                            </div>
-                                                        ) : '—'}
-                                                    </td>
-                                                    <td className="text-end font-monospace">
-                                                        {verData ? (
-                                                            <div className="d-flex align-items-center justify-content-end gap-1">
-                                                                <span>
-                                                                    {Number(verData.total_planned_cost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
-                                                                </span>
-                                                                {renderTrendIcon(verData.cost_trend)}
-                                                            </div>
-                                                        ) : '—'}
-                                                    </td>
-                                                </React.Fragment>
+                                                <td key={v.id} className="py-2">
+                                                    <div className="d-flex flex-column gap-1 font-monospace fs-12 text-end">
+                                                        <div>
+                                                            <span className="text-muted fw-normal">qty- </span>
+                                                            <span className={qtyColorClass}>{formattedQty}</span>
+                                                            {isQtyUp && <span className="text-success fw-bold ms-1">↑</span>}
+                                                            {isQtyDown && <span className="text-danger fw-bold ms-1">↓</span>}
+                                                        </div>
+                                                        <div>
+                                                            <span className="text-muted fw-normal">Cost- </span>
+                                                            <span className={costColorClass}>{formattedCost}</span>
+                                                            {isCostUp && <span className="text-success fw-bold ms-1">↑</span>}
+                                                            {isCostDown && <span className="text-danger fw-bold ms-1">↓</span>}
+                                                        </div>
+                                                    </div>
+                                                </td>
                                             );
                                         })}
                                     </tr>
                                 ))}
                                 {flatRows.length === 0 && (
                                     <tr>
-                                        <td colSpan={2 + versions.length * 2} className="text-center text-muted py-3">
+                                        <td colSpan={2 + versions.length} className="text-center text-muted py-4 fs-13">
                                             No item comparison data available.
                                         </td>
                                     </tr>
