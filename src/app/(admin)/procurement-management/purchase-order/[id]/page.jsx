@@ -485,12 +485,15 @@ const PurchaseOrderDetailsPage = () => {
                           <IconifyIcon icon="solar:document-bold-duotone" className="me-1" />
                           Status History
                         </Button>
-                        <ModelHistoryButton
-                          show={can.auditView}
+                        <Button
+                          variant="soft-secondary"
                           size="sm"
                           className="d-inline-flex align-items-center text-nowrap"
                           onClick={historyModal.show}
-                        />
+                        >
+                          <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                          History
+                        </Button>
                       </>
                     )}
                   </>

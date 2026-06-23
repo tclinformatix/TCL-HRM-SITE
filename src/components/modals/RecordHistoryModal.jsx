@@ -153,8 +153,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
 
   // Robustly determine records list - handles both direct array and { history: [] } object
   const records = useMemo(() => {
-    // console.log(JSON.stringify(historyData))
-    // if (Array.isArray(historyData)) return historyData;
+    if (Array.isArray(historyData)) return historyData
     if (Array.isArray(historyData?.history)) return historyData.history
     return []
   }, [historyData])
