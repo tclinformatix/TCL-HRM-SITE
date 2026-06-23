@@ -75,7 +75,7 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
             <IconifyIcon icon={item.icon} />
           </span>
         )}
-        {renderNavText(item.label, item.key)}
+        {renderNavText(item.label, item.key, item)}
         {!item.badge ? (
           <IconifyIcon icon="bx:chevron-down" className="menu-arrow ms-auto" />
         ) : (
@@ -135,7 +135,7 @@ const MenuItemLink = ({ item, className }) => {
             <IconifyIcon icon={item.icon} />
           </span>
         )}
-        {renderNavText(item.label, item.key)}
+        {renderNavText(item.label, item.key, item)}
         {item.badge && <span className={`badge badge-pill text-end bg-${item.badge.variant}`}>{item.badge.text}</span>}
       </a>
     )
@@ -155,7 +155,7 @@ const MenuItemLink = ({ item, className }) => {
           <IconifyIcon icon={item.icon} />
         </span>
       )}
-      {renderNavText(item.label, item.key)}
+      {renderNavText(item.label, item.key, item)}
       {item.badge && <span className={`badge badge-pill text-end bg-${item.badge.variant}`}>{item.badge.text}</span>}
     </Link>
   )

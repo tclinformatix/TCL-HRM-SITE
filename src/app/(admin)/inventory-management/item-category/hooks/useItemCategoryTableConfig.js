@@ -17,7 +17,7 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
       },
        {
         key: 'code',
-        label: 'Code',
+        label: 'Category Code',
         width: 120,
         render: (value, record) => (
           <div className="text-wrap fw-semibold font-monospace text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
@@ -25,16 +25,16 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
           </div>
         ),
       },
-      {
-        key: 'parent_name',
-        label: 'Parent Category',
-        width: 120,
-        render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
-            {value || '—'}
-          </div>
-        ),
-      },
+      // {
+      //   key: 'parent_name',
+      //   label: 'Parent Category',
+      //   width: 120,
+      //   render: (value) => (
+      //     <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
+      //       {value || '—'}
+      //     </div>
+      //   ),
+      // },
       {
         key: 'valuation_method_display',
         label: 'Valuation Method',
@@ -86,17 +86,17 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
           </Badge>
         ),
       },
-      {
-        key: 'children_count',
-        label: 'Children Count',
-        align: 'center',
-        width: 90,
-        render: (value) => (
-          <Badge bg="light" className="text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
-            {value ?? 0}
-          </Badge>
-        ),
-      },
+      // {
+      //   key: 'children_count',
+      //   label: 'Children Count',
+      //   align: 'center',
+      //   width: 90,
+      //   render: (value) => (
+      //     <Badge bg="light" className="text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
+      //       {value ?? 0}
+      //     </Badge>
+      //   ),
+      // },
       {
         key: 'is_active',
         label: 'Status',

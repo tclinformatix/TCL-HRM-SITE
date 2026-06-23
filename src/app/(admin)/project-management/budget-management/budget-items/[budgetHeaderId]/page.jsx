@@ -2,7 +2,7 @@
 
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
 import IconifyIcon         from '@/components/wrappers/IconifyIcon';
 import PageTitle           from '@/components/PageTitle';
@@ -12,6 +12,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import { projectApi } from '../../../project/utils/projectApi';
 import { boqBudgetingApi } from '../../utils/budgetApi';
 import { showToast } from '@/utils/toast';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 
 import BudgetInfoSection       from './components/BudgetInfoSection';
 import BudgetSummarySection    from './components/BudgetSummarySection';
@@ -51,7 +52,12 @@ const BudgetItemsPage = () => {
     const [loading, setLoading] = useState(true);
     const [resolvedCompanyId, setResolvedCompanyId] = useState(companyId);
     const [boqHeaderLineEstimatedCost, setBoqHeaderLineEstimatedCost] = useState(0);
-    const [grandTotal, setGrandTotal] = useState({ total_cost: 0, total_quantity: 0 });
+    const [grandTotal, setGrandTotal] = useState({
+        total_cost: 0,
+        total_quantity: 0,
+        grand_total_before_vat_addition: 0,
+        grand_total_after_vat_addition: 0
+    });
 
     const remainingAmount = useMemo(() => {
         return boqHeaderLineEstimatedCost - grandTotal.total_cost;
@@ -65,7 +71,7 @@ const BudgetItemsPage = () => {
     }, [companyId]);
 
     const [submitting, setSubmitting] = useState(false);
-    const [error,   setError]   = useState('');
+    const [showReviseModal, setShowReviseModal] = useState(false);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const showAlert = useCallback((message, type) => {
@@ -81,8 +87,7 @@ const BudgetItemsPage = () => {
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
     const fetchData = useCallback(async () => {
-        if (!budgetHeaderId) return;
-        setLoading(true); setError('');
+        setLoading(true);
         try {
             const headerData = await boqBudgetingApi.getById(budgetHeaderId);
             setData(headerData);
@@ -113,11 +118,11 @@ const BudgetItemsPage = () => {
                 setResolvedCompanyId(compId);
             }
         } catch (err) {
-            setError(err.message || 'Failed to load budgeting header data.');
+            showAlert(err.message || 'Failed to load budgeting header data.', 'danger');
         } finally {
             setLoading(false);
         }
-    }, [budgetHeaderId, companyId, searchParams, router]);
+    }, [budgetHeaderId, companyId, searchParams, router, showAlert]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -125,12 +130,18 @@ const BudgetItemsPage = () => {
         if (!budgetHeaderId) return;
         setSubmitting(true);
         try {
+            let msg = '';
             if (action === 'submit') {
                 await boqBudgetingApi.submitForApproval(budgetHeaderId);
+                msg = 'Budget submitted successfully.';
             } else if (action === 'resubmit') {
                 await boqBudgetingApi.resubmit(budgetHeaderId);
+                msg = 'Budget resubmitted successfully.';
+            } else if (action === 'revise') {
+                await boqBudgetingApi.resubmitAfterApproved(budgetHeaderId);
+                msg = 'Budget revised successfully.';
             }
-            showAlert(`Budget ${action}ted successfully.`, 'success');
+            showAlert(msg, 'success');
             fetchData();
         } catch (err) {
             showAlert(err.message || `Failed to ${action} budget.`, 'danger');
@@ -151,13 +162,7 @@ const BudgetItemsPage = () => {
             <>
                 <PageTitle subName="Budgeting" title="Budget Items" />
 
-                {error && (
-                    <Row><Col xl={12}>
-                        <Alert variant="danger">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error}
-                        </Alert>
-                    </Col></Row>
-                )}
+
 
                 {loading && (
                     <LoadingComponent subName="Budgeting" title="Budget Items" message="Loading…" />
@@ -185,8 +190,14 @@ const BudgetItemsPage = () => {
                                 </AppButton>
                                 <h5 className="mb-0 fw-bold">Budget: {data.title}</h5>
                             </div>
-                            {(data.can_submit || data.can_resubmit) && (
+                            {(data.can_submit || data.can_resubmit || data.can_resubmit_after_approved) && (
                                 <div className="d-flex align-items-center gap-2">
+                                    {data.can_resubmit_after_approved && uiPermissions.canSubmit && (
+                                        <AppButton variant="warning" size="sm" disabled={submitting} onClick={() => setShowReviseModal(true)}>
+                                            <IconifyIcon icon="solar:pen-new-square-broken" className="" />
+                                            {submitting ? 'Revising...' : 'Revise'}
+                                        </AppButton>
+                                    )}
                                     {data.can_submit && uiPermissions.canSubmit && (
                                         <AppButton variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
                                             <IconifyIcon icon="solar:check-circle-broken" className="" />
@@ -252,6 +263,21 @@ const BudgetItemsPage = () => {
                                 )}
                             </Col>
                         </Row>
+
+                        <ActionConfirmModal
+                            show={showReviseModal}
+                            onHide={() => setShowReviseModal(false)}
+                            onConfirm={async () => {
+                                await handleWorkflowAction('revise');
+                                setShowReviseModal(false);
+                            }}
+                            actionName="Revise"
+                            variant="warning"
+                            icon="solar:pen-new-square-broken"
+                            message="Are you sure you want to revise this budget? This will create a new draft version from the approved budget."
+                            itemName={data?.title}
+                            submitting={submitting}
+                        />
                     </>
                 )}
             </>

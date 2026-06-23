@@ -5,16 +5,6 @@ export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) =>
   const columns = useMemo(
     () => [
       {
-        key: 'code',
-        label: 'Code',
-        width: 120,
-        render: (value, record) => (
-          <div className="text-wrap fw-semibold font-monospace text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
-            {record.code || '—'}
-          </div>
-        ),
-      },
-      {
         key: 'name',
         label: 'Warehouse Name',
         underlineOnHover: true,
@@ -26,8 +16,18 @@ export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) =>
         ),
       },
       {
+        key: 'code',
+        label: 'Warehouse Code',
+        width: 120,
+        render: (value, record) => (
+          <div className="text-wrap fw-semibold font-monospace text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+            {record.code || '—'}
+          </div>
+        ),
+      },
+      {
         key: 'warehouse_type_display',
-        label: 'Type',
+        label: 'Warehouse Type',
         width: 140,
         render: (value) => (
           <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>

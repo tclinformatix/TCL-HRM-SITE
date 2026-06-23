@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import { Badge, Form } from 'react-bootstrap'
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 
 export const useItemTableConfig = ({
   can,
@@ -12,6 +14,9 @@ export const useItemTableConfig = ({
   isAllSelected = false,
   onSelectAll = () => {},
 }) => {
+  const searchParams = useSearchParams()
+  const company = searchParams.get('company') || ''
+
   const columns = useMemo(
     () => [
       {
@@ -53,14 +58,33 @@ export const useItemTableConfig = ({
       },
       {
         key: 'category_name',
-        label: 'Category / Sub-category',
-        width: 220,
-        render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            <div className="fw-semibold text-dark">{value || '—'}</div>
-            <div className="text-muted fs-13">{record.sub_category_name || '—'}</div>
-          </div>
-        ),
+        label: 'Sub-category',
+        width: 180,
+        render: (value, record) => {
+          const subCatId = record.sub_category || record.sub_category_id
+          const subCatName = record.sub_category_name || '—'
+          if (subCatId) {
+            const queryParams = new URLSearchParams()
+            if (company) queryParams.set('company', company)
+            queryParams.set('from', 'item')
+            return (
+              <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+                <Link
+                  href={`/inventory-management/item-sub-category/${subCatId}?${queryParams.toString()}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="fw-semibold fs-13  text-decoration-none link-hover-underline"
+                >
+                  {subCatName}
+                </Link>
+              </div>
+            )
+          }
+          return (
+            <div className="text-wrap text-muted fs-13" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+              {subCatName}
+            </div>
+          )
+        },
       },
       {
         key: 'base_uom_name',
@@ -115,7 +139,7 @@ export const useItemTableConfig = ({
         ),
       },
     ],
-    [selectedIds, isAllSelected, onSelectAll, onSelectRow],
+    [selectedIds, isAllSelected, onSelectAll, onSelectRow, company],
   )
 
   const actions = useMemo(

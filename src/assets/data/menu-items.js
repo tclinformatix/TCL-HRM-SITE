@@ -870,6 +870,13 @@ export const MENU_ITEMS = [
     icon: 'ri:file-list-3-line',
     children: [
       {
+        key: 'procurement-accounting-config',
+        label: 'Procurement Accounting Config',
+        url: '/procurement-management/procurement-accounting-config',
+        parentKey: 'procurement-management',
+        forceTwoLines: false,
+      },
+      {
         key: 'terms-and-conditions',
         label: 'Terms & Conditions',
         url: '/procurement-management/terms-and-conditions',

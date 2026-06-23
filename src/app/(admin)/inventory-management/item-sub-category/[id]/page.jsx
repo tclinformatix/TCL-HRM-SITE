@@ -111,7 +111,12 @@ const ItemSubCategoryDetailsPage = () => {
 
   const handleBack = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
-    router.push(`/inventory-management/item-sub-category?company=${defaultCompany}`)
+    const from = searchParams.get('from')
+    if (from === 'item') {
+      router.push(`/inventory-management/item?company=${defaultCompany}`)
+    } else {
+      router.push(`/inventory-management/item-sub-category?company=${defaultCompany}`)
+    }
   }
 
   const handleFormChange = (key, value) => {

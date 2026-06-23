@@ -33,7 +33,7 @@ export default function NotFound() {
               
               {/* Description */}
               <p className="text-muted fs-14 mb-4 mx-auto" style={{ maxWidth: '420px' }}>
-                We couldn't find the page you were looking for. The link might be broken, or the resource may have been permanently deleted from our system.
+                We couldn&apos;t find the page you were looking for. The link might be broken, or the resource may have been permanently deleted from our system.
               </p>
 
               {/* Action Buttons */}

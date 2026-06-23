@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Card, CardBody, CardHeader, Col, Collapse, Row, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Collapse, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
 import IconifyIcon        from '@/components/wrappers/IconifyIcon';
 import { useModal }       from '@/hooks/useModalView';
+import TableView          from '@/components/TableView';
 import { boqBudgetingApi } from '../../../utils/budgetApi';
+import { useBudgetVersionTableConfig } from '../../../hooks/useBudgetVersionTableConfig';
 
 import BudgetingModal     from '../../../components/BudgetingModal';
 import formatDateText     from '@/utils/formatDateText';
@@ -32,6 +34,7 @@ const Field = ({ label, children }) => (
 
 const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
     const editModal = useModal();
+    const { columns } = useBudgetVersionTableConfig();
 
     const [modalError, setModalError] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -89,6 +92,13 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
                         <Field label="Status">
                             <Badge bg={statusCfg.bg}>{statusCfg.label}</Badge>
                         </Field>
+                        <Field label="VAT (%)">
+                            {data?.vat !== undefined && data?.vat !== null ? (
+                                <span className="font-monospace">
+                                    {Number(data.vat).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}%
+                                </span>
+                            ) : '—'}
+                        </Field>
                         <Field label="Project">{data?.boq_header_project_name}</Field>
                         <Field label="Project Code">
                             {data?.boq_header_project_code && (
@@ -137,43 +147,12 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
 
                             <Collapse in={versionsOpen}>
                                 <div className="mt-2">
-                                    <Table size="sm" bordered hover responsive className="mb-0">
-                                        <thead className="table-light">
-                                            <tr>
-                                                <th>Version No.</th>
-                                                <th>Title</th>
-                                                <th>Description</th>
-                                                <th>Created By</th>
-                                                <th>Created At</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {data.boq_budget_versions.map(v => (
-                                                <tr key={v.id}>
-                                                    <td>
-                                                        <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                                                            {v.version_no}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>{v.budget_header_title ?? '—'}</td>
-                                                    <td className="text-muted fst-italic">
-                                                        {v.description ?? '—'}
-                                                    </td>
-                                                    <td>
-                                                        {v.created_by?.employee_full_name
-                                                            ? <>
-                                                                {v.created_by.employee_full_name}
-                                                                {v.created_by.employee_id && (
-                                                                    <span className="text-muted"> ({v.created_by.employee_id})</span>
-                                                                )}
-                                                              </>
-                                                            : '—'}
-                                                    </td>
-                                                    <td>{formatDateText(v.created_at)}</td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </Table>
+                                    <TableView
+                                        data={data.boq_budget_versions}
+                                        columns={columns}
+                                        showSerial={false}
+                                        bordered
+                                    />
                                 </div>
                             </Collapse>
                         </div>

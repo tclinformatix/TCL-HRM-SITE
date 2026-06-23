@@ -4,8 +4,8 @@ import { Alert, Card, CardBody, CardHeader, Col, Row, Badge } from 'react-bootst
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const Field = ({ label, children }) => (
-    <Col lg={3} md={3} sm={6} xs={12}>
-        <div className="mb-3 mb-md-0">
+    <Col lg md={4} sm={6} xs={12}>
+        <div className="mb-3 mb-lg-0">
             <small className="d-block mb-1 text-uppercase text-muted"
                 style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>
                 {label}
@@ -29,19 +29,27 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                 </div>
             </CardHeader>
             <CardBody className="py-3 pt-0">
-                <Row className="align-items-center">
+                <Row className="align-items-center g-3">
                     <Field label="Total BOQ Estimated Cost">
                         {estimatedCost !== undefined && estimatedCost !== null ? (
                             <span className="text-dark font-monospace">
-                                {Number(estimatedCost).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                {Number(estimatedCost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                             </span>
                         ) : '—'}
                     </Field>
 
-                    <Field label="Allocated Budget (Grand Total)">
-                        {grandTotal?.total_cost !== undefined && grandTotal?.total_cost !== null ? (
+                    <Field label="Grand Total (Before VAT)">
+                        {grandTotal?.grand_total_before_vat_addition !== undefined && grandTotal?.grand_total_before_vat_addition !== null ? (
                             <span className="text-primary font-monospace">
-                                {Number(grandTotal.total_cost).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                {Number(grandTotal.grand_total_before_vat_addition).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                            </span>
+                        ) : '—'}
+                    </Field>
+
+                    <Field label="Grand Total (After VAT)">
+                        {grandTotal?.grand_total_after_vat_addition !== undefined && grandTotal?.grand_total_after_vat_addition !== null ? (
+                            <span className="text-primary font-monospace">
+                                {Number(grandTotal.grand_total_after_vat_addition).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                             </span>
                         ) : '—'}
                     </Field>
@@ -54,12 +62,12 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                         ) : '—'}
                     </Field>
 
-                    <Field label="Remaining Balance">
+                    <Field label="Remaining Budget">
                         <span className={`font-monospace ${isNegative ? 'text-danger fw-bold' : 'text-success fw-bold'}`}>
                             {remainingAmount !== undefined && remainingAmount !== null ? (
                                 <>
                                     {isNegative ? '-' : ''}
-                                    {Number(Math.abs(remainingAmount)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    {Number(Math.abs(remainingAmount)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                                 </>
                             ) : '—'}
                         </span>

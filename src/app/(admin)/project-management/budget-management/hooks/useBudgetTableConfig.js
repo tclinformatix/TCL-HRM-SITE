@@ -47,6 +47,19 @@ export const useBudgetTableConfig = ({
             render: (v) => <span className="text-info text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 120 }}>{v || '—'}</span>,
         },
         {
+            key: 'vat',
+            label: 'VAT (%)',
+            render: val => (
+                <div style={{ maxWidth: 100 }}>
+                    {val !== undefined && val !== null ? (
+                        <span className="font-monospace">
+                            {Number(val).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}%
+                        </span>
+                    ) : '0.000%'}
+                </div>
+            ),
+        },
+        {
             key: 'status_display',
             label: 'Status',
             render: (val) => {

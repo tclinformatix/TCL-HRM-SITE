@@ -19,7 +19,7 @@ const BudgetingModal = ({
     error,
     preselectedCompany = '',
 }) => {
-    const [formData,      setFormData]      = useState({ project: '', boqHeader: '', boqItem: '', title: '' });
+    const [formData,      setFormData]      = useState({ project: '', boqHeader: '', boqItem: '', title: '', vat: '' });
     const [projects,      setProjects]      = useState([]);
     const [boqHeaders,    setBoqHeaders]    = useState([]);
     const [boqItems,      setBoqItems]      = useState([]);
@@ -32,7 +32,7 @@ const BudgetingModal = ({
         if (!show) return;
 
         if (mode === 'create') {
-            setFormData({ project: '', boqHeader: '', boqItem: '', title: '' });
+            setFormData({ project: '', boqHeader: '', boqItem: '', title: '', vat: '' });
             setBoqHeaders([]);
             setBoqItems([]);
             if (preselectedCompany) loadProjects(preselectedCompany);
@@ -42,6 +42,7 @@ const BudgetingModal = ({
                 boqHeader: item.boq_header_pk           || '',
                 boqItem:   '',
                 title:     item.title                   || '',
+                vat:       item.vat !== undefined && item.vat !== null ? String(item.vat) : '',
             });
             setBoqHeaders([]);
             setBoqItems([]);
@@ -113,13 +114,17 @@ const BudgetingModal = ({
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        const payload = {
+            title: formData.title.trim(),
+            vat:   formData.vat !== '' ? Number(formData.vat) : 0,
+        };
         if (mode === 'create') {
             onSave({
                 boq_header_line: String(formData.boqItem),
-                title:           formData.title.trim(),
+                ...payload
             });
         } else {
-            onSave({ title: formData.title.trim() });
+            onSave(payload);
         }
     };
 
@@ -262,7 +267,7 @@ const BudgetingModal = ({
                         )}
 
                         {/* Title */}
-                        <Col md={isEdit ? 12 : 6}>
+                        <Col md={6}>
                             <Form.Group>
                                 <Form.Label>Title <span className="text-danger">*</span></Form.Label>
                                 <Form.Control
@@ -270,6 +275,22 @@ const BudgetingModal = ({
                                     onChange={e => set('title', e.target.value)}
                                     placeholder="e.g. Phase 1 Budget"
                                     required
+                                />
+                            </Form.Group>
+                        </Col>
+
+                        {/* VAT (%) */}
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label>VAT (%)</Form.Label>
+                                <Form.Control
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    step="any"
+                                    value={formData.vat}
+                                    onChange={e => set('vat', e.target.value)}
+                                    placeholder="e.g. 15"
                                 />
                             </Form.Group>
                         </Col>
