@@ -115,7 +115,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
         const unitSymbol = row.unit_symbol || ''
         return (
           <span className="fw-semibold text-dark">
-            {qty} {unitSymbol && <span className="text-muted small fw-normal">({unitSymbol})</span>}
+            {Number(qty).toFixed(3)} {unitSymbol && <span className="text-muted small fw-normal">({unitSymbol})</span>}
           </span>
         )
       }
@@ -168,7 +168,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
             />
           )
         }
-        return <span className="text-muted">{Number(row.value_added_tax_percentage ?? 0).toFixed(1)}%</span>
+        return <span className="text-muted">{Number(row.value_added_tax_percentage ?? 0).toFixed(3)}%</span>
       }
     },
     {
@@ -210,7 +210,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
             />
           )
         }
-        return <span className="text-muted">{Number(row.advance_income_tax_percentage ?? 0).toFixed(1)}%</span>
+        return <span className="text-muted">{Number(row.advance_income_tax_percentage ?? 0).toFixed(3)}%</span>
       }
     },
     {
@@ -455,7 +455,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           const unitSymbol = row.unit_symbol || ''
           return (
             <span>
-              {row.ordered_quantity} {unitSymbol && <span>({unitSymbol})</span>}
+              {Number(row.ordered_quantity ?? 0).toFixed(3)} {unitSymbol && <span>({unitSymbol})</span>}
             </span>
           )
         }
@@ -506,7 +506,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
               />
             )
           }
-          return <span>{Number(row.value_added_tax_percentage ?? 0).toFixed(1)}%</span>
+          return <span>{Number(row.value_added_tax_percentage ?? 0).toFixed(3)}%</span>
         }
       },
       {
@@ -530,7 +530,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
               />
             )
           }
-          return <span>{Number(row.advance_income_tax_percentage ?? 0).toFixed(1)}%</span>
+          return <span>{Number(row.advance_income_tax_percentage ?? 0).toFixed(3)}%</span>
         }
       },
       {

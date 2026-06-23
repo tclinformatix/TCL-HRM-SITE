@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
+import { ceilTo3Decimals } from '@/utils/numberFormatter'
 
 export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) => {
   const lineItemModal = useModal()
@@ -76,8 +77,8 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
   const handleStartEditLineItem = useCallback((item) => {
     setLineItemModalMode('edit')
     setSelectedLineItemId(item.id)
-    setLineItemIdVal(item.item || '')
-    setLineUnitIdVal(item.order_unit || '')
+    setLineItemIdVal(item.item_id || (typeof item.item === 'object' ? item.item?.id : item.item) || '')
+    setLineUnitIdVal(item.order_unit_id || (typeof item.order_unit === 'object' ? item.order_unit?.id : item.order_unit) || '')
     setLineQty(item.ordered_quantity || '')
     setLineUnitPrice(item.unit_price || '')
     setLineDesc(item.description || '')
@@ -90,7 +91,7 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
   }, [lineItemModal])
 
   const handleSaveLineItem = useCallback(async (e) => {
-    e.preventDefault()
+    if (e && e.preventDefault) e.preventDefault()
     setSubmitting(true)
     setActionError('')
     try {
@@ -98,13 +99,13 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
         purchase_order_id: id,
         item_id: lineItemIdVal,
         order_unit_id: lineUnitIdVal,
-        ordered_quantity: Number(lineQty),
-        unit_price: Number(lineUnitPrice),
+        ordered_quantity: ceilTo3Decimals(lineQty),
+        unit_price: ceilTo3Decimals(lineUnitPrice),
         description: lineDesc || null,
-        value_added_tax_percentage: Number(lineVatPercent || 0),
-        advance_income_tax_percentage: Number(lineAitPercent || 0),
-        discount_amount: Number(lineDiscount || 0),
-        discount: Number(lineDiscount || 0),
+        value_added_tax_percentage: ceilTo3Decimals(lineVatPercent || 0),
+        advance_income_tax_percentage: ceilTo3Decimals(lineAitPercent || 0),
+        discount_amount: ceilTo3Decimals(lineDiscount || 0),
+        discount: ceilTo3Decimals(lineDiscount || 0),
       }
 
       if (lineItemModalMode === 'add') {
