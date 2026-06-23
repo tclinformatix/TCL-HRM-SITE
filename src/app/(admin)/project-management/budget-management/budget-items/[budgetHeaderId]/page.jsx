@@ -12,6 +12,7 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import { projectApi } from '../../../project/utils/projectApi';
 import { boqBudgetingApi } from '../../utils/budgetApi';
 import { showToast } from '@/utils/toast';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 
 import BudgetInfoSection       from './components/BudgetInfoSection';
 import BudgetSummarySection    from './components/BudgetSummarySection';
@@ -70,6 +71,7 @@ const BudgetItemsPage = () => {
     }, [companyId]);
 
     const [submitting, setSubmitting] = useState(false);
+    const [showReviseModal, setShowReviseModal] = useState(false);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const showAlert = useCallback((message, type) => {
@@ -191,7 +193,7 @@ const BudgetItemsPage = () => {
                             {(data.can_submit || data.can_resubmit || data.can_resubmit_after_approved) && (
                                 <div className="d-flex align-items-center gap-2">
                                     {data.can_resubmit_after_approved && uiPermissions.canSubmit && (
-                                        <AppButton variant="warning" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('revise')}>
+                                        <AppButton variant="warning" size="sm" disabled={submitting} onClick={() => setShowReviseModal(true)}>
                                             <IconifyIcon icon="solar:pen-new-square-broken" className="" />
                                             {submitting ? 'Revising...' : 'Revise'}
                                         </AppButton>
@@ -261,6 +263,21 @@ const BudgetItemsPage = () => {
                                 )}
                             </Col>
                         </Row>
+
+                        <ActionConfirmModal
+                            show={showReviseModal}
+                            onHide={() => setShowReviseModal(false)}
+                            onConfirm={async () => {
+                                await handleWorkflowAction('revise');
+                                setShowReviseModal(false);
+                            }}
+                            actionName="Revise"
+                            variant="warning"
+                            icon="solar:pen-new-square-broken"
+                            message="Are you sure you want to revise this budget? This will create a new draft version from the approved budget."
+                            itemName={data?.title}
+                            submitting={submitting}
+                        />
                     </>
                 )}
             </>

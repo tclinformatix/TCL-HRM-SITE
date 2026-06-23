@@ -50,14 +50,14 @@ const handleApiError = async (response) => {
 
 export const procurementAccountingConfigApi = {
   getCompanies: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/bin-location/utils/`, {
+    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/utils/`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
   },
 
   getCompanyUtils: async (companyId) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/bin-location/utils/?company_id=${companyId}`, {
+    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/utils/?company_id=${companyId}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
