@@ -148,10 +148,11 @@ const CreatePurchaseOrderModal = ({
     setLoadingOptions(true)
     setError('')
     try {
-      const data = await purchaseOrderApi.getUtils({
-        company_id: companyId,
-        po_creation_type: mode,
-      })
+      const data = await purchaseOrderApi.getUtils(
+        mode === 'from_raised_po'
+          ? { company_id: companyId }
+          : { company_id: companyId, po_creation_type: mode }
+      )
 
       // Map suppliers
       const rawSuppliers = data?.suppliers || []
@@ -206,8 +207,18 @@ const CreatePurchaseOrderModal = ({
         }))
       )
 
-      // Clear raised_for_po options initially, to be searched dynamically
-      setRaisedForPoOptions([])
+      // Clear raised_for_po options initially, to be searched dynamically unless from_raised_po
+      if (mode === 'from_raised_po') {
+        const rawRaisedForPos = data?.raised_for_po || []
+        setRaisedForPoOptions(
+          rawRaisedForPos.map((r) => ({
+            value: String(r.id),
+            label: r.po_no || r.purchase_order_no || r.requisition_no || r.requisition_number || '—',
+          }))
+        )
+      } else {
+        setRaisedForPoOptions([])
+      }
 
       // Map terms and conditions
       setTermsAndConditionsList(data?.terms_and_conditions || [])
@@ -689,15 +700,19 @@ const CreatePurchaseOrderModal = ({
                       onChange={(e) => handleRaisedForPoChange(e.target.value)}
                       placeholder={
                         creationType === 'from_raised_po'
-                          ? 'Type search term to load Purchase Orders...'
+                          ? 'Select Purchase Order...'
                           : 'Type search term to load Requisitions...'
                       }
                       emptyPlaceholder={
                         creationType === 'from_raised_po'
-                          ? 'Type search term to load Purchase Orders...'
+                          ? 'Select Purchase Order...'
                           : 'Type search term to load Requisitions...'
                       }
-                      onSearchChange={handleRequisitionSearchDebounced}
+                      onSearchChange={
+                        creationType === 'from_requisition'
+                          ? handleRequisitionSearchDebounced
+                          : undefined
+                      }
                       showIcon={false}
                       required
                       disabled={submitting || loadingOptions}
