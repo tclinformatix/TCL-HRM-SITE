@@ -89,6 +89,13 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
                         <Field label="Status">
                             <Badge bg={statusCfg.bg}>{statusCfg.label}</Badge>
                         </Field>
+                        <Field label="VAT (%)">
+                            {data?.vat !== undefined && data?.vat !== null ? (
+                                <span className="font-monospace">
+                                    {Number(data.vat).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}%
+                                </span>
+                            ) : '—'}
+                        </Field>
                         <Field label="Project">{data?.boq_header_project_name}</Field>
                         <Field label="Project Code">
                             {data?.boq_header_project_code && (

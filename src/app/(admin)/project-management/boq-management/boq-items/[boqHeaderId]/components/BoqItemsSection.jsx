@@ -77,6 +77,7 @@ const BoqItemsSection = ({
     // ── Create Budgeting Header (from BOQ item row) ───────────────────────────
     const [budgetTarget,       setBudgetTarget]       = useState(null);  // row that triggered create
     const [budgetCreateTitle,  setBudgetCreateTitle]  = useState('');
+    const [budgetCreateVat,    setBudgetCreateVat]    = useState('');
     const [budgetCreateError,  setBudgetCreateError]  = useState('');
     const [budgetCreating,     setBudgetCreating]     = useState(false);
     const budgetCreateModal = useModal();
@@ -84,6 +85,7 @@ const BoqItemsSection = ({
     const openBudgetCreateModal = (row) => {
         setBudgetTarget(row);
         setBudgetCreateTitle('');
+        setBudgetCreateVat('');
         setBudgetCreateError('');
         budgetCreateModal.show();
     };
@@ -92,6 +94,7 @@ const BoqItemsSection = ({
         budgetCreateModal.hide();
         setBudgetTarget(null);
         setBudgetCreateTitle('');
+        setBudgetCreateVat('');
         setBudgetCreateError('');
     };
 
@@ -102,6 +105,7 @@ const BoqItemsSection = ({
             const created = await boqBudgetingApi.create({
                 boq_header_line: String(budgetTarget.id),
                 title:           budgetCreateTitle.trim(),
+                vat:             budgetCreateVat !== '' ? Number(budgetCreateVat) : 0,
             });
             showAlert('Budgeting header created successfully.', 'success');
             closeBudgetCreateModal();
@@ -352,6 +356,18 @@ const BoqItemsSection = ({
                                 placeholder="e.g. Phase 1 Budget"
                                 required
                                 autoFocus
+                            />
+                        </Form.Group>
+                        <Form.Group className="mt-3">
+                            <Form.Label>VAT (%)</Form.Label>
+                            <Form.Control
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="any"
+                                value={budgetCreateVat}
+                                onChange={e => setBudgetCreateVat(e.target.value)}
+                                placeholder="e.g. 15"
                             />
                         </Form.Group>
                     </Modal.Body>
