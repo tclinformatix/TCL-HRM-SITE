@@ -51,7 +51,12 @@ const BudgetItemsPage = () => {
     const [loading, setLoading] = useState(true);
     const [resolvedCompanyId, setResolvedCompanyId] = useState(companyId);
     const [boqHeaderLineEstimatedCost, setBoqHeaderLineEstimatedCost] = useState(0);
-    const [grandTotal, setGrandTotal] = useState({ total_cost: 0, total_quantity: 0 });
+    const [grandTotal, setGrandTotal] = useState({
+        total_cost: 0,
+        total_quantity: 0,
+        grand_total_before_vat_addition: 0,
+        grand_total_after_vat_addition: 0
+    });
 
     const remainingAmount = useMemo(() => {
         return boqHeaderLineEstimatedCost - grandTotal.total_cost;

@@ -337,7 +337,11 @@ const BudgetItemsAllPage = () => {
             }
 
             setSections(sectionData);
-            setGrandTotal(results.grand_total || null);
+            setGrandTotal(results.grand_total ? {
+                ...results.grand_total,
+                grand_total_before_vat_addition: results.grand_total_before_vat_addition || 0,
+                grand_total_after_vat_addition: results.grand_total_after_vat_addition || 0,
+            } : null);
             setPageTotal(results.page_total   || null);
             allItemsRef.current = Object.values(sectionData).flatMap(t => t.categories.flatMap(c => c.data));
 
@@ -687,8 +691,12 @@ const BudgetItemsAllPage = () => {
                                             <strong className="text-dark">{formatQuantity(grandTotal.total_quantity)}</strong>
                                         </span>
                                         <span className="text-muted" style={{ fontSize: '0.92rem' }}>
-                                            Cost:{' '}
-                                            <strong className="text-primary">{formatCost(grandTotal.total_cost)}</strong>
+                                            Before VAT:{' '}
+                                            <strong className="text-primary">{formatCost(grandTotal.grand_total_before_vat_addition)}</strong>
+                                        </span>
+                                        <span className="text-muted" style={{ fontSize: '0.92rem' }}>
+                                            After VAT:{' '}
+                                            <strong className="text-primary">{formatCost(grandTotal.grand_total_after_vat_addition)}</strong>
                                         </span>
                                     </div>
                                 </CardBody>
