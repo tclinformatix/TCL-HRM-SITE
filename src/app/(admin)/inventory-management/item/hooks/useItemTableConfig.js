@@ -45,11 +45,11 @@ export const useItemTableConfig = ({
       },
       {
         key: 'name',
-        label: 'Item Name',
+        label: 'Name',
         underlineOnHover: true,
-        width: 250,
+        width: 220,
         render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '220px' }}>
+          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             <div className="fw-semibold text-dark">{value || '—'}</div>
             {record.brand && <span className="text-muted fs-12 me-2">Brand: {record.brand}</span>}
             {record.manufacturer && <span className="text-muted fs-12">Mfg: {record.manufacturer}</span>}
@@ -58,37 +58,33 @@ export const useItemTableConfig = ({
       },
       {
         key: 'category_name',
-        label: 'Sub-category',
+        label: 'Category/Sub-category',
         width: 180,
         render: (value, record) => {
+          const catName = record.category?.name || record.category_name || '—'
           const subCatId = record.sub_category || record.sub_category_id
           const subCatName = record.sub_category_name || '—'
-          if (subCatId) {
-            const queryParams = new URLSearchParams()
-            if (company) queryParams.set('company', company)
-            queryParams.set('from', 'item')
-            return (
-              <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+          return (
+            <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+              <span className="fw-semibold text-dark d-block fs-13">{catName}</span>
+              {subCatId ? (
                 <Link
-                  href={`/inventory-management/item-sub-category/${subCatId}?${queryParams.toString()}`}
+                  href={`/inventory-management/item-sub-category/${subCatId}?company=${company}&from=item`}
                   onClick={(e) => e.stopPropagation()}
-                  className="fw-semibold fs-13  text-decoration-none link-hover-underline"
+                  className="text-muted fs-12 text-decoration-none link-hover-underline"
                 >
                   {subCatName}
                 </Link>
-              </div>
-            )
-          }
-          return (
-            <div className="text-wrap text-muted fs-13" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
-              {subCatName}
+              ) : (
+                <span className="text-muted fs-12">{subCatName}</span>
+              )}
             </div>
           )
         },
       },
       {
         key: 'base_uom_name',
-        label: 'Base UOM',
+        label: 'Base UoM',
         width: 120,
         render: (value, record) => (
           <div className="text-wrap text-dark" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
@@ -98,11 +94,10 @@ export const useItemTableConfig = ({
       },
       {
         key: 'flags',
-        label: 'Type Flags',
-        width: 200,
-        align: 'center',
+        label: 'Type',
+        width: 60,
         render: (value, record) => (
-          <div className="d-flex flex-wrap gap-1 align-items-center justify-content-center" style={{ minWidth: '150px' }}>
+          <div className="d-flex flex-wrap gap-1 align-items-center" style={{ minWidth: '60px' }}>
             {record.is_stock_item && (
               <Badge bg="soft-primary" className="text-primary font-monospace">
                 Stock
@@ -128,8 +123,55 @@ export const useItemTableConfig = ({
         ),
       },
       {
+        key: 'min_stock_level',
+        label: 'Min / Reorder',
+        align: 'right',
+        width: 140,
+        render: (_, record) => {
+          const minVal = record.min_stock_level ?? 0
+          const reorderVal = record.reorder_qty ?? 0
+          return (
+            <div className="text-end font-monospace fs-12">
+              <span className="text-dark d-block">
+                Min: {Number(minVal).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+              </span>
+              <span className="text-muted d-block small">
+                Reorder: {Number(reorderVal).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+              </span>
+            </div>
+          )
+        },
+      },
+      {
+        key: 'tracking',
+        label: 'Batch/Serial',
+        width: 130,
+        render: (_, record) => {
+          const badges = []
+          if (record.is_batch_tracked) {
+            badges.push(
+              <Badge key="batch" bg="soft-info" className="text-info font-monospace">
+                Batch
+              </Badge>
+            )
+          }
+          if (record.is_serial_tracked) {
+            badges.push(
+              <Badge key="serial" bg="soft-primary" className="text-primary font-monospace">
+                Serial
+              </Badge>
+            )
+          }
+          return (
+            <div className="d-flex flex-wrap gap-1 align-items-center" style={{ minWidth: '100px' }}>
+              {badges.length > 0 ? badges : <span className="text-muted fs-12">—</span>}
+            </div>
+          )
+        },
+      },
+      {
         key: 'is_active',
-        label: 'Status',
+        label: 'Active',
         width: 100,
         render: (value) => (
           <Badge bg={value ? 'soft-success' : 'soft-danger'} className={value ? 'text-success' : 'text-danger'}>
