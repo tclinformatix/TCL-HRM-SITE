@@ -16,7 +16,7 @@ export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory
       },
       {
         key: 'code',
-        label: 'Code',
+        label: 'Sub Category Code',
         width: 150,
         copyable: true,
         render: (value, record) => (
@@ -35,16 +35,16 @@ export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory
           </div>
         ),
       },
-      {
-        key: 'company_name',
-        label: 'Company',
-        width: 200,
-        render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-            {value || '—'}
-          </div>
-        ),
-      },
+      // {
+      //   key: 'company_name',
+      //   label: 'Company',
+      //   width: 200,
+      //   render: (value) => (
+      //     <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+      //       {value || '—'}
+      //     </div>
+      //   ),
+      // },
     ],
     [],
   )

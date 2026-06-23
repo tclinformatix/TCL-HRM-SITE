@@ -32,7 +32,7 @@ export const useUomConversionTableConfig = ({ can, onView, onDelete, onHistory }
       },
       {
         key: 'conversion_type_display',
-        label: 'Type',
+        label: 'Conversion Type',
         width: 140,
         render: (value) => (
           <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
