@@ -64,7 +64,7 @@ export const procurementAccountingConfigApi = {
   },
 
   getConfig: async (companyId) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/get-config/?company=${companyId}`, {
+    const response = await fetch(`${API_BASE_URL}/api/procurement/procurement-accounting-config/get-config/?company_id=${companyId}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
