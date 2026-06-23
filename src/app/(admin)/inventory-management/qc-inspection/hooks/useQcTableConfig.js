@@ -83,7 +83,6 @@ export const useQcTableConfig = ({ can, onView, onHistory }) => {
       {
         key: 'status',
         label: 'Status',
-        align: 'center',
         width: 130,
         render: (value, record) => {
           let bgVariant = 'secondary'

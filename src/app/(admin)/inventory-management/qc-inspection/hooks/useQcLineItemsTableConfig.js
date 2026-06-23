@@ -171,7 +171,6 @@ export const useQcLineItemsTableConfig = ({
       {
         key: 'disposition',
         label: 'Disposition / Adj.',
-        align: 'center',
         width: 130,
         render: (_, record) => {
           if (isEditing) {
@@ -215,7 +214,7 @@ export const useQcLineItemsTableConfig = ({
             )
           }
           return (
-            <div className="text-center font-monospace fs-12">
+            <div className="text-start font-monospace fs-12">
               {badge}
               <span className="text-muted d-block small" style={{ fontSize: '10px' }}>
                 Adj: {Number(record.price_adjustment || 0).toFixed(3)}
