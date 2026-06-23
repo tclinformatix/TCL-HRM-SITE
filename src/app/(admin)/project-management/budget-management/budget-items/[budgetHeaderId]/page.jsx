@@ -248,6 +248,7 @@ const BudgetItemsPage = () => {
 
                                 {showAnalysis && uiPermissions.canAnalysis && (
                                     <BudgetAnalysisSection
+                                        budgetHeaderId={budgetHeaderId}
                                         estimatedCost={boqHeaderLineEstimatedCost}
                                         grandTotal={grandTotal}
                                         remainingAmount={remainingAmount}

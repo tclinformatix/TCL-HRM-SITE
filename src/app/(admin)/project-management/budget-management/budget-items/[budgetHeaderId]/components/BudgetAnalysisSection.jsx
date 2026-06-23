@@ -1,18 +1,69 @@
 'use client';
 
-import { Card, CardBody, CardHeader, Col, Row, ProgressBar } from 'react-bootstrap';
+import React, { useState, useEffect } from 'react';
+import { Card, CardBody, CardHeader, Col, Row, ProgressBar, Alert, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import dynamic from 'next/dynamic';
+import { boqBudgetingApi } from '../../../utils/budgetApi';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
-const BudgetAnalysisSection = ({ estimatedCost, grandTotal, remainingAmount }) => {
-    const allocatedBeforeVat = grandTotal?.grand_total_before_vat_addition || 0;
-    const allocatedAfterVat = grandTotal?.grand_total_after_vat_addition || 0;
+const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) => {
+    const [data, setData] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    useEffect(() => {
+        const fetchAnalysis = async () => {
+            try {
+                setLoading(true);
+                setError(null);
+                const response = await boqBudgetingApi.getAnalysis(budgetHeaderId);
+                setData(response);
+            } catch (err) {
+                console.error('Error fetching budget analysis:', err);
+                setError(err.message || 'Failed to load analysis data.');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        if (budgetHeaderId) {
+            fetchAnalysis();
+        }
+    }, [budgetHeaderId]);
+
+    if (loading) {
+        return (
+            <Card className="mb-4 border-0 shadow-sm">
+                <CardBody className="d-flex flex-column align-items-center justify-content-center py-5">
+                    <Spinner animation="border" variant="primary" className="mb-3" />
+                    <span className="text-muted fw-medium">Loading analysis data...</span>
+                </CardBody>
+            </Card>
+        );
+    }
+
+    if (error) {
+        return (
+            <Alert variant="danger" className="mb-4 d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 text-danger" />
+                <div>{error}</div>
+            </Alert>
+        );
+    }
+
+    const versions = data?.versions || [];
+    const itemTypes = data?.item_types || [];
+    const grandTotals = data?.grand_totals || [];
+
+    // Latest version calculations
+    const latestGrandTotal = grandTotals.length > 0 ? grandTotals[grandTotals.length - 1] : null;
+    const latestPlannedCost = latestGrandTotal ? Number(latestGrandTotal.total_planned_cost) : 0;
     
     // Utilization calculations
-    const utilizationRate = estimatedCost > 0 ? (allocatedBeforeVat / estimatedCost) * 100 : 0;
-    const isOverBudget = remainingAmount < 0;
+    const utilizationRate = estimatedCost > 0 ? (latestPlannedCost / estimatedCost) * 100 : 0;
+    const isOverBudget = latestPlannedCost > estimatedCost;
 
     // Get progress bar color based on utilization rate
     const getProgressBarVariant = (rate) => {
@@ -22,14 +73,24 @@ const BudgetAnalysisSection = ({ estimatedCost, grandTotal, remainingAmount }) =
     };
 
     // Chart 1: Donut Chart - Budget Distribution by Categories
+    const categoryLabels = itemTypes.map(t => t.item_type_label || t.item_type);
+    const categorySeries = itemTypes.map(t => {
+        let typeSum = 0;
+        (t.items || []).forEach(item => {
+            const itemLatestVer = item.versions && item.versions.length > 0 ? item.versions[item.versions.length - 1] : null;
+            typeSum += itemLatestVer ? Number(itemLatestVer.total_planned_cost) : 0;
+        });
+        return typeSum;
+    });
+
     const categoryChartOptions = {
         chart: {
             type: 'donut',
             fontFamily: 'inherit',
             toolbar: { show: false }
         },
-        labels: ['Raw Materials', 'Sub-Contracting & Services', 'Equipment & Tools', 'Consumables & Miscellaneous'],
-        colors: ['#0d6efd', '#20c997', '#ffc107', '#fd7e14'],
+        labels: categoryLabels.length > 0 ? categoryLabels : ['No Data'],
+        colors: ['#0d6efd', '#20c997', '#ffc107', '#fd7e14', '#17a2b8', '#6610f2'],
         dataLabels: {
             enabled: true,
             formatter: (val) => `${val.toFixed(1)}%`
@@ -58,7 +119,7 @@ const BudgetAnalysisSection = ({ estimatedCost, grandTotal, remainingAmount }) =
                         label: 'Total Cost',
                         fontSize: '12px',
                         fontWeight: 500,
-                        formatter: () => Number(allocatedBeforeVat).toLocaleString(undefined, { maximumFractionDigits: 0 })
+                        formatter: () => Number(latestPlannedCost).toLocaleString(undefined, { maximumFractionDigits: 0 })
                     }
                 }
             }
@@ -77,15 +138,23 @@ const BudgetAnalysisSection = ({ estimatedCost, grandTotal, remainingAmount }) =
         }
     };
 
-    // Calculate dummy absolute allocations for category breakdown
-    const categorySeries = [
-        allocatedBeforeVat * 0.45,  // Raw Materials (45%)
-        allocatedBeforeVat * 0.30,  // Services (30%)
-        allocatedBeforeVat * 0.15,  // Equipment (15%)
-        allocatedBeforeVat * 0.10   // Consumables (10%)
-    ];
-
     // Chart 2: Bar Chart - Top Budget Drivers (Items)
+    const allItems = [];
+    itemTypes.forEach(t => {
+        (t.items || []).forEach(item => {
+            const itemLatestVer = item.versions && item.versions.length > 0 ? item.versions[item.versions.length - 1] : null;
+            allItems.push({
+                name: item.item_name,
+                cost: itemLatestVer ? Number(itemLatestVer.total_planned_cost) : 0
+            });
+        });
+    });
+    // Sort descending by cost and take top 5
+    allItems.sort((a, b) => b.cost - a.cost);
+    const topDrivers = allItems.slice(0, 5);
+    const driverCategories = topDrivers.map(d => d.name);
+    const driverData = topDrivers.map(d => d.cost);
+
     const driversChartOptions = {
         chart: {
             type: 'bar',
@@ -109,13 +178,7 @@ const BudgetAnalysisSection = ({ estimatedCost, grandTotal, remainingAmount }) =
             offsetX: 8
         },
         xaxis: {
-            categories: [
-                'Deformed Steel Bar 72.5 grade',
-                'Ready-Mix Concrete C30/37',
-                'Tower Crane Equipment Rental',
-                'Portland Cement (Bulk)',
-                'Excavation Services'
-            ],
+            categories: driverCategories.length > 0 ? driverCategories : ['No Data'],
             labels: {
                 show: true,
                 style: { fontFamily: 'monospace', fontSize: '10px' },
@@ -139,30 +202,34 @@ const BudgetAnalysisSection = ({ estimatedCost, grandTotal, remainingAmount }) =
         }
     };
 
-    // Dummy values representing the top cost items, scaled to match the allocated budget
     const driversSeries = [{
         name: 'Allocated Cost',
-        data: [
-            allocatedBeforeVat * 0.22,
-            allocatedBeforeVat * 0.15,
-            allocatedBeforeVat * 0.11,
-            allocatedBeforeVat * 0.08,
-            allocatedBeforeVat * 0.06
-        ]
+        data: driverData.length > 0 ? driverData : [0]
     }];
 
-    // Chart 3: Area Chart - Monthly Cost Cash Flow Trend
+    // Chart 3: Bar Chart - Version-to-Version Planned Cost and Quantity Comparison
+    const versionLabels = versions.map(v => v.label || `V${v.version_no}`);
+    const costTrendData = grandTotals.map(gt => Number(gt.total_planned_cost));
+    const qtyTrendData = grandTotals.map(gt => Number(gt.total_planned_quantity));
+
     const trendChartOptions = {
         chart: {
-            type: 'area',
+            type: 'bar',
             fontFamily: 'inherit',
             toolbar: { show: false }
         },
+        plotOptions: {
+            bar: {
+                horizontal: false,
+                columnWidth: '55%',
+                borderRadius: 4
+            },
+        },
         dataLabels: { enabled: false },
-        stroke: { curve: 'smooth', width: 2 },
+        stroke: { show: true, width: 2, colors: ['transparent'] },
         colors: ['#0d6efd', '#20c997'],
         xaxis: {
-            categories: ['Month 1', 'Month 2', 'Month 3', 'Month 4', 'Month 5', 'Month 6'],
+            categories: versionLabels.length > 0 ? versionLabels : ['No Data'],
             labels: { style: { fontSize: '10px', fontWeight: 500 } }
         },
         yaxis: {
@@ -189,33 +256,22 @@ const BudgetAnalysisSection = ({ estimatedCost, grandTotal, remainingAmount }) =
 
     const trendSeries = [
         {
-            name: 'Material Expenses',
-            data: [
-                allocatedBeforeVat * 0.08,
-                allocatedBeforeVat * 0.15,
-                allocatedBeforeVat * 0.12,
-                allocatedBeforeVat * 0.20,
-                allocatedBeforeVat * 0.18,
-                allocatedBeforeVat * 0.25
-            ]
+            name: 'Planned Cost',
+            data: costTrendData.length > 0 ? costTrendData : [0]
         },
         {
-            name: 'Service Allocations',
-            data: [
-                allocatedBeforeVat * 0.04,
-                allocatedBeforeVat * 0.07,
-                allocatedBeforeVat * 0.09,
-                allocatedBeforeVat * 0.12,
-                allocatedBeforeVat * 0.10,
-                allocatedBeforeVat * 0.14
-            ]
+            name: 'Planned Quantity',
+            data: qtyTrendData.length > 0 ? qtyTrendData : [0]
         }
     ];
 
-    // Dummy KPIs
+    // VAT and KPI calculations
+    const allocatedBeforeVat = grandTotal?.grand_total_before_vat_addition || latestPlannedCost;
+    const allocatedAfterVat = grandTotal?.grand_total_after_vat_addition || allocatedBeforeVat;
     const vatLoad = allocatedAfterVat - allocatedBeforeVat;
     const vatPercentage = allocatedBeforeVat > 0 ? (vatLoad / allocatedBeforeVat) * 100 : 0;
-    const averageLineItemCost = allocatedBeforeVat > 0 ? (allocatedBeforeVat / 18) : 0; // Dummy 18 items average
+    
+    const averageLineItemCost = allItems.length > 0 ? (latestPlannedCost / allItems.length) : 0;
     const efficiencyIndex = Math.max(50, Math.min(100, Math.round(100 - (utilizationRate > 100 ? (utilizationRate - 100) * 1.5 : (100 - utilizationRate) * 0.5))));
 
     return (
@@ -311,7 +367,7 @@ const BudgetAnalysisSection = ({ estimatedCost, grandTotal, remainingAmount }) =
                             Budget Capacity Utilization Limit
                         </span>
                         <span className="font-monospace fw-bold fs-14">
-                            {Number(allocatedBeforeVat).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                            {Number(latestPlannedCost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                             {' '} / {' '}
                             {Number(estimatedCost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                             {' '} ({utilizationRate.toFixed(1)}%)
@@ -379,14 +435,14 @@ const BudgetAnalysisSection = ({ estimatedCost, grandTotal, remainingAmount }) =
                         <CardHeader className="py-2 border-bottom bg-transparent">
                             <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:graph-up-broken" className="text-success" />
-                                Estimated Cash Flow Schedule
+                                Version Trend Analysis
                             </span>
                         </CardHeader>
                         <CardBody className="p-3">
                             <ReactApexChart
                                 options={trendChartOptions}
                                 series={trendSeries}
-                                type="area"
+                                type="bar"
                                 height={260}
                             />
                         </CardBody>

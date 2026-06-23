@@ -168,6 +168,17 @@ export const budgetApi = {
         );
         return handleApiError(response);
     },
+
+    /**
+     * Fetch budgeting header analysis.
+     */
+    getAnalysis: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/analysis/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
 };
 
 export const budgetLineApi = {
