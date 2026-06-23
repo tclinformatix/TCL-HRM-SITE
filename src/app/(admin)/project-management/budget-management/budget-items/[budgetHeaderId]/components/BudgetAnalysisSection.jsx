@@ -588,6 +588,9 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                         background-color: #fef3c7;
                         color: #92400e;
                     }
+                    .cost-row td {
+                        border-bottom: 2px solid #e2e8f0 !important;
+                    }
                 `}</style>
                 <CardHeader className="py-3 border-bottom bg-transparent d-flex align-items-center justify-content-between">
                     <h5 className="mb-0 fw-bold d-flex align-items-center gap-2 text-dark fs-15">
@@ -602,6 +605,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                 <tr>
                                     <th className="align-middle text-center" style={{ width: '150px' }}>Item Type</th>
                                     <th className="align-middle">Item Name</th>
+                                    <th className="align-middle text-center" style={{ width: '80px' }}>Metric</th>
                                     {versions.map(v => (
                                         <th key={v.id} className="text-center analytics-version-header py-2" style={{ minWidth: '130px' }}>
                                             <div className="d-flex flex-column align-items-center gap-1 justify-content-center">
@@ -614,57 +618,71 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                             </thead>
                             <tbody>
                                 {flatRows.map((row, idx) => (
-                                    <tr key={`${row.typeLabel}-${row.item.item_id}-${idx}`}>
-                                        {row.isFirstOfType && (
-                                            <td rowSpan={row.typeRowCount} className="analytics-type-cell align-middle text-capitalize">
-                                                <div className="d-flex flex-column align-items-center gap-1">
-                                                    <IconifyIcon icon="solar:folder-with-files-broken" className="fs-18 text-secondary" />
-                                                    <span className="fs-11 fw-bold text-secondary">{row.typeLabel}</span>
-                                                </div>
-                                            </td>
-                                        )}
-                                        <td className="fw-semibold text-slate-700">{row.item.item_name}</td>
-                                        {versions.map(v => {
-                                            const verData = getItemVersionData(row.item, v.id);
-                                            if (!verData) {
-                                                return (
-                                                    <td key={v.id} className="text-end text-muted font-monospace py-2">
-                                                        —
-                                                    </td>
-                                                );
-                                            }
-
-                                            const formattedQty = Number(verData.total_planned_quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-                                            const formattedCost = Number(verData.total_planned_cost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-
-                                            const isQtyUp = verData.quantity_trend === 'up';
-                                            const isQtyDown = verData.quantity_trend === 'down';
-                                            const qtyColorClass = isQtyUp ? 'text-success fw-bold' : isQtyDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
-
-                                            const isCostUp = verData.cost_trend === 'up';
-                                            const isCostDown = verData.cost_trend === 'down';
-                                            const costColorClass = isCostUp ? 'text-success fw-bold' : isCostDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
-
-                                            return (
-                                                <td key={v.id} className="py-2">
-                                                    <div className="d-flex flex-column gap-1 font-monospace fs-12 text-end">
-                                                        <div>
-                                                            <span className="text-muted fw-normal">qty- </span>
-                                                            <span className={qtyColorClass}>{formattedQty}</span>
-                                                            {isQtyUp && <span className="text-success fw-bold ms-1">↑</span>}
-                                                            {isQtyDown && <span className="text-danger fw-bold ms-1">↓</span>}
-                                                        </div>
-                                                        <div>
-                                                            <span className="text-muted fw-normal">Cost- </span>
-                                                            <span className={costColorClass}>{formattedCost}</span>
-                                                            {isCostUp && <span className="text-success fw-bold ms-1">↑</span>}
-                                                            {isCostDown && <span className="text-danger fw-bold ms-1">↓</span>}
-                                                        </div>
+                                    <React.Fragment key={`${row.typeLabel}-${row.item.item_id}-${idx}`}>
+                                        {/* Qty Row */}
+                                        <tr>
+                                            {row.isFirstOfType && (
+                                                <td rowSpan={row.typeRowCount * 2} className="analytics-type-cell align-middle text-capitalize">
+                                                    <div className="d-flex flex-column align-items-center gap-1">
+                                                        <IconifyIcon icon="solar:folder-with-files-broken" className="fs-18 text-secondary" />
+                                                        <span className="fs-11 fw-bold text-secondary">{row.typeLabel}</span>
                                                     </div>
                                                 </td>
-                                            );
-                                        })}
-                                    </tr>
+                                            )}
+                                            <td rowSpan={2} className="fw-semibold text-slate-700 align-middle">{row.item.item_name}</td>
+                                            <td className="text-muted fw-bold text-center py-2">Qty</td>
+                                            {versions.map(v => {
+                                                const verData = getItemVersionData(row.item, v.id);
+                                                if (!verData) {
+                                                    return (
+                                                        <td key={v.id} className="text-end text-muted font-monospace py-2">
+                                                            —
+                                                        </td>
+                                                    );
+                                                }
+
+                                                const formattedQty = Number(verData.total_planned_quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+                                                const isQtyUp = verData.quantity_trend === 'up';
+                                                const isQtyDown = verData.quantity_trend === 'down';
+                                                const qtyColorClass = isQtyUp ? 'text-success fw-bold' : isQtyDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
+
+                                                return (
+                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12">
+                                                        <span className={qtyColorClass}>{formattedQty}</span>
+                                                        {isQtyUp && <span className="text-success fw-bold ms-1">↑</span>}
+                                                        {isQtyDown && <span className="text-danger fw-bold ms-1">↓</span>}
+                                                    </td>
+                                                );
+                                            })}
+                                        </tr>
+                                        {/* Cost Row */}
+                                        <tr className="cost-row">
+                                            <td className="text-muted fw-bold text-center py-2">Cost</td>
+                                            {versions.map(v => {
+                                                const verData = getItemVersionData(row.item, v.id);
+                                                if (!verData) {
+                                                    return (
+                                                        <td key={v.id} className="text-end text-muted font-monospace py-2">
+                                                            —
+                                                        </td>
+                                                    );
+                                                }
+
+                                                const formattedCost = Number(verData.total_planned_cost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+                                                const isCostUp = verData.cost_trend === 'up';
+                                                const isCostDown = verData.cost_trend === 'down';
+                                                const costColorClass = isCostUp ? 'text-success fw-bold' : isCostDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
+
+                                                return (
+                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12">
+                                                        <span className={costColorClass}>{formattedCost}</span>
+                                                        {isCostUp && <span className="text-success fw-bold ms-1">↑</span>}
+                                                        {isCostDown && <span className="text-danger fw-bold ms-1">↓</span>}
+                                                    </td>
+                                                );
+                                            })}
+                                        </tr>
+                                    </React.Fragment>
                                 ))}
                                 {flatRows.length === 0 && (
                                     <tr>
