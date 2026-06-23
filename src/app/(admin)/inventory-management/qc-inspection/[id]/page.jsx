@@ -80,6 +80,7 @@ const QcDetailsPage = () => {
       // Initialize line items editable data
       setLineItemsData(
         (data?.line_items || []).map((line) => ({
+          ...line,
           line_id: line.id,
           item_name: line.item_name,
           item_sku: line.item_sku,
@@ -123,6 +124,7 @@ const QcDetailsPage = () => {
     if (details) {
       setLineItemsData(
         (details.line_items || []).map((line) => ({
+          ...line,
           line_id: line.id,
           item_name: line.item_name,
           item_sku: line.item_sku,

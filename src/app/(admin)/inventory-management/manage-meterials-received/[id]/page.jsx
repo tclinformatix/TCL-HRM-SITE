@@ -443,11 +443,22 @@ const GrnDetailsPage = () => {
               <DetailsField label="Transport Cost Currency" value={displayCurrency} />
               <DetailsField label="Exchange Rate" value={details?.transport_cost_exchange_rate} fontMonospace />
               <DetailsField label="Total Transport Cost" value={details?.total_transport_cost} fontMonospace />
+              <DetailsField label="Total Transport Cost (Base)" fontMonospace>
+                {details?.total_transport_cost_base ? Number(details.total_transport_cost_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
+              </DetailsField>
               <DetailsField label="Total Load/Unload Cost" value={details?.total_load_unload_cost} fontMonospace />
+              <DetailsField label="Total Load/Unload Cost (Base)" fontMonospace>
+                {details?.total_load_unload_cost_base ? Number(details.total_load_unload_cost_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
+              </DetailsField>
               <DetailsField label="GRN Value (Base)" fontMonospace>
                 <span className="text-primary fw-semibold fs-13">
-                  {details?.grn_value_base ? Number(details.grn_value_base).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '—'}
+                  {details?.grn_value_base ? Number(details.grn_value_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
                 </span>
+              </DetailsField>
+              <DetailsField label="Landed Cost Summary" fontMonospace>
+                {details?.landed_cost_summary != null && !isNaN(Number(details.landed_cost_summary))
+                  ? Number(details.landed_cost_summary).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+                  : details?.landed_cost_summary || '—'}
               </DetailsField>
               <DetailsField label="Payable Status" value={details?.payable_status} />
               <DetailsField label="Payable Total" value={details?.payable_total} fontMonospace />

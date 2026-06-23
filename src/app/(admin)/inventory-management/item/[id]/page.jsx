@@ -19,6 +19,7 @@ import { itemApi } from '../utils/itemApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import SupplierLinkModal from '../modals/SupplierLinkModal'
+import { useItemSupplierTableConfig } from '../hooks/useItemSupplierTableConfig'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
 
@@ -409,85 +410,13 @@ const ItemDetailsPage = () => {
   const supplierOptions = useOpt(supplierOptionsList, 'id', (s) => s.supplier_name || s.name || '')
 
   // Table Configuration for Linked Suppliers
-  const supplierColumns = useMemo(
-    () => [
-      {
-        key: 'is_preferred',
-        label: 'Preferred',
-        width: 80,
-        align: 'center',
-        render: (value, record) => (
-          <div
-            onClick={(e) => {
-              e.stopPropagation()
-              handleTogglePreferredSupplier(record)
-            }}
-            style={{ cursor: can.update ? 'pointer' : 'default' }}>
-            <IconifyIcon icon={value ? 'solar:star-bold' : 'solar:star-broken'} className={`fs-18 ${value ? 'text-warning' : 'text-muted'}`} />
-          </div>
-        ),
-      },
-      {
-        key: 'supplier_name',
-        label: 'Supplier Name',
-        width: 250,
-        render: (value) => <div className="fw-semibold text-dark fs-13">{value || '—'}</div>,
-      },
-      {
-        key: 'supplier_sku',
-        label: 'Supplier SKU',
-        width: 150,
-        render: (value) => <span className="font-monospace text-muted fs-12">{value || '—'}</span>,
-      },
-      {
-        key: 'last_purchase_price',
-        label: 'Last Purchase Price',
-        width: 150,
-        align: 'end',
-        render: (value) => <span className="font-monospace text-dark fs-12">{value ? Number(value).toFixed(2) : '—'}</span>,
-      },
-      {
-        key: 'lead_time_days',
-        label: 'Lead Time (Days)',
-        width: 120,
-        align: 'center',
-        render: (value) => (
-          <Badge bg="light" className="text-dark border-light-subtle rounded-pill font-monospace">
-            {value != null ? value : '—'}
-          </Badge>
-        ),
-      },
-    ],
-    [can.update],
-  )
-
-  const supplierActions = useMemo(
-    () => [
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: () => can.update,
-        onClick: (record) => {
-          setSelectedSupplierLink(record)
-          supplierModal.show()
-        },
-      },
-      {
-        key: 'delete',
-        label: 'Remove Link',
-        icon: 'solar:close-circle-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
-        onClick: (record) => {
-          setSelectedSupplierLink(record)
-          deleteSupplierConfirm.show()
-        },
-      },
-    ],
-    [can.update, can.delete],
-  )
+  const { supplierColumns, supplierActions } = useItemSupplierTableConfig({
+    can,
+    handleTogglePreferredSupplier,
+    setSelectedSupplierLink,
+    supplierModal,
+    deleteSupplierConfirm,
+  })
 
   if (apiError) {
     if (apiError.status === 404) {
@@ -960,25 +889,39 @@ const ItemDetailsPage = () => {
         <DetailsField label="SKU" value={details?.sku} fontMonospace />
         <DetailsField label="Item Name" value={details?.name} />
         <DetailsField
-          label="Category"
-          value={details?.category?.name ? `${details.category.name} (${details.category.code})` : '—'}
+          label="Category Path"
+          value={
+            details?.category?.name && details?.sub_category_detail?.name
+              ? `${details.category.name} > ${details.sub_category_detail.name}`
+              : details?.category?.name || details?.sub_category_detail?.name || '—'
+          }
         />
-        <DetailsField label="Sub-category" value={details?.sub_category_detail?.name} />
-        <DetailsField label="Company" value={details?.company_name} />
         <DetailsField
-          label="Base UOM"
+          label="Base UoM"
           value={details?.base_uom_detail?.name ? `${details.base_uom_detail.name} ${details.base_uom_detail.symbol ? `(${details.base_uom_detail.symbol})` : ''}` : '—'}
           fontMonospace
         />
         <DetailsField
-          label="Purchase UOM"
+          label="Purchase UoM"
           value={details?.purchase_uom_detail?.name ? `${details.purchase_uom_detail.name} ${details.purchase_uom_detail.symbol ? `(${details.purchase_uom_detail.symbol})` : ''}` : '—'}
           fontMonospace
         />
         <DetailsField
-          label="Sale UOM"
+          label="Sale UoM"
           value={details?.sale_uom_detail?.name ? `${details.sale_uom_detail.name} ${details.sale_uom_detail.symbol ? `(${details.sale_uom_detail.symbol})` : ''}` : '—'}
           fontMonospace
+        />
+        <DetailsField
+          label="Inherited Inventory Account"
+          value={details?.category?.inventory_account_name || '—'}
+        />
+        <DetailsField
+          label="Inherited COGS Account"
+          value={details?.category?.cogs_account_name || '—'}
+        />
+        <DetailsField
+          label="Inherited Adjustment Account"
+          value={details?.category?.adjustment_account_name || '—'}
         />
         <DetailsField label="Barcode" value={details?.barcode} fontMonospace />
         <DetailsField label="Brand" value={details?.brand} />

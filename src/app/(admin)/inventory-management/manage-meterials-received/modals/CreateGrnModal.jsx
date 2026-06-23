@@ -124,8 +124,8 @@ const CreateGrnModal = ({
       .map((l) => ({
         po_line_item_id: String(l.po_line_item_id),
         received_quantity: String(Number(l.received_quantity || 0).toFixed(3)),
-        transport_cost: String(Number(l.transport_cost || 0).toFixed(2)),
-        load_unload_cost: String(Number(l.load_unload_cost || 0).toFixed(2)),
+        transport_cost: String(Number(l.transport_cost || 0).toFixed(3)),
+        load_unload_cost: String(Number(l.load_unload_cost || 0).toFixed(3)),
         remarks: l.remarks.trim() || null,
       }))
 
@@ -318,7 +318,7 @@ const CreateGrnModal = ({
                               disabled={line.remaining_quantity <= 0}
                             />
                           </td>
-                          <td className="px-2 py-1.5">
+                           <td className="px-2 py-1.5">
                             <Form.Control
                               type="number"
                               size="sm"
@@ -326,7 +326,7 @@ const CreateGrnModal = ({
                               value={line.transport_cost}
                               onChange={(e) => handleLineChange(idx, 'transport_cost', e.target.value)}
                               min={0}
-                              step="0.01"
+                              step="0.001"
                             />
                           </td>
                           <td className="px-2 py-1.5">
@@ -337,7 +337,7 @@ const CreateGrnModal = ({
                               value={line.load_unload_cost}
                               onChange={(e) => handleLineChange(idx, 'load_unload_cost', e.target.value)}
                               min={0}
-                              step="0.01"
+                              step="0.001"
                             />
                           </td>
                           <td className="px-2 py-1.5">

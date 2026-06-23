@@ -34,131 +34,148 @@ export const useQcLineItemsTableConfig = ({
   const columns = useMemo(
     () => [
       {
-        key: 'item_name',
-        label: 'Item Description',
-        width: 180,
-        render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
-            <span className="fw-semibold text-dark d-block">{record.item_name || '—'}</span>
-            <small className="text-muted font-monospace">{record.item_sku || '—'}</small>
+        key: 'qc_line',
+        label: 'Line (QC/GRN)',
+        align: 'center',
+        underlineOnHover: true,
+        width: 80,
+        render: (_, record) => (
+          <div className="text-nowrap font-monospace text-center fs-12">
+            <span className="text-dark d-block">QC: {record.qc_line ?? record.line_no ?? '—'}</span>
+            <small className="text-muted d-block">GRN: {record.grn_line_no ?? record.grn_line ?? '—'}</small>
           </div>
         ),
       },
       {
-        key: 'received_quantity',
-        label: 'Received Qty',
-        align: 'right',
-        width: 100,
-        render: (value, record) => (
-          <span className="font-monospace text-muted fw-semibold">
-            {Number(record.received_quantity || 0).toFixed(3)}
-          </span>
+        key: 'item_name',
+        label: 'Item',
+        width: 160,
+        render: (_, record) => (
+          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+            <span className="fw-semibold text-dark d-block">{record.item_name || '—'}</span>
+            <span className="fs-11 text-muted d-block">
+              SKU: <span className="font-monospace text-secondary fw-semibold">{record.item_sku || '—'}</span>
+            </span>
+          </div>
         ),
       },
       {
+        key: 'quantity',
+        label: 'Qty / Cost',
+        align: 'right',
+        width: 100,
+        render: (_, record) => {
+          const qty = record.quantity ?? record.received_quantity ?? 0
+          const cost = record.unit_cost ?? record.unit_price ?? 0
+          return (
+            <div className="text-end font-monospace fs-12">
+              <span className="text-dark fw-semibold d-block">
+                {Number(qty).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+              </span>
+              <span className="text-muted d-block small">
+                Cost: {Number(cost).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+              </span>
+            </div>
+          )
+        },
+      },
+      {
+        key: 'line_total',
+        label: 'Amounts',
+        align: 'right',
+        width: 110,
+        render: (_, record) => {
+          const qty = Number(record.quantity ?? record.received_quantity ?? 0)
+          const cost = Number(record.unit_cost ?? record.unit_price ?? 0)
+          const gross = record.gross_amount != null ? Number(record.gross_amount) : (qty * cost)
+          const tax = Number(record.tax_amount ?? 0)
+          const total = record.line_total != null ? Number(record.line_total) : (gross + tax)
+          return (
+            <div className="text-end font-monospace fs-12">
+              <span className="fw-semibold text-dark d-block">
+                Total: {Number(total).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+              </span>
+              <span className="text-muted d-block small" style={{ fontSize: '10px' }}>
+                G: {Number(gross).toFixed(2)} | T: {Number(tax).toFixed(2)}
+              </span>
+            </div>
+          )
+        },
+      },
+      {
         key: 'inspected_quantity',
-        label: 'Inspected Qty',
+        label: 'Inspected (Acc/Rej)',
         align: 'right',
         width: 120,
-        render: (value, record) => {
+        render: (_, record) => {
           if (isEditing) {
+            const maxVal = Number(record.quantity ?? record.received_quantity ?? 0)
             return (
-              <div style={{ minWidth: '100px' }}>
+              <div className="d-flex flex-column gap-1" style={{ minWidth: '100px' }}>
                 <Form.Control
                   type="number"
                   step="0.001"
                   min="0"
-                  max={Number(record.received_quantity || 0)}
+                  max={maxVal}
                   size="sm"
-                  className="font-monospace text-end"
+                  className="font-monospace text-end px-1"
+                  style={{ height: '24px', fontSize: '11px' }}
                   value={record.inspected_quantity}
                   onChange={(e) => handleCellChange(record.line_id, 'inspected_quantity', e.target.value)}
                   disabled={submitting}
-                  placeholder="0.000"
+                  placeholder="Insp"
                   required
                 />
+                <div className="d-flex gap-1">
+                  <Form.Control
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    max={Number(record.inspected_quantity || 0)}
+                    size="sm"
+                    className="font-monospace text-end px-1 w-50"
+                    style={{ height: '24px', fontSize: '11px' }}
+                    value={record.accepted_quantity}
+                    onChange={(e) => handleCellChange(record.line_id, 'accepted_quantity', e.target.value)}
+                    disabled={submitting}
+                    placeholder="Acc"
+                    required
+                  />
+                  <Form.Control
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    size="sm"
+                    className="font-monospace text-end px-1 w-50"
+                    style={{ height: '24px', fontSize: '11px' }}
+                    value={record.rejected_quantity}
+                    onChange={(e) => handleCellChange(record.line_id, 'rejected_quantity', e.target.value)}
+                    disabled={submitting}
+                    placeholder="Rej"
+                    required
+                  />
+                </div>
               </div>
             )
           }
           return (
-            <span className="font-monospace text-dark">
-              {Number(record.inspected_quantity || 0).toFixed(3)}
-            </span>
-          )
-        },
-      },
-      {
-        key: 'accepted_quantity',
-        label: 'Accepted Qty',
-        align: 'right',
-        width: 120,
-        render: (value, record) => {
-          if (isEditing) {
-            return (
-              <div style={{ minWidth: '100px' }}>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  max={Number(record.inspected_quantity || 0)}
-                  size="sm"
-                  className="font-monospace text-end"
-                  value={record.accepted_quantity}
-                  onChange={(e) => handleCellChange(record.line_id, 'accepted_quantity', e.target.value)}
-                  disabled={submitting}
-                  placeholder="0.000"
-                  required
-                />
-              </div>
-            )
-          }
-          return (
-            <span className="font-monospace text-success fw-semibold">
-              {Number(record.accepted_quantity || 0).toFixed(3)}
-            </span>
-          )
-        },
-      },
-      {
-        key: 'rejected_quantity',
-        label: 'Rejected Qty',
-        align: 'right',
-        width: 120,
-        render: (value, record) => {
-          if (isEditing) {
-            return (
-              <div style={{ minWidth: '100px' }}>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  size="sm"
-                  className="font-monospace text-end"
-                  value={record.rejected_quantity}
-                  onChange={(e) => handleCellChange(record.line_id, 'rejected_quantity', e.target.value)}
-                  disabled={submitting}
-                  placeholder="0.000"
-                  required
-                />
-              </div>
-            )
-          }
-          return (
-            <span className="font-monospace text-danger fw-semibold">
-              {Number(record.rejected_quantity || 0).toFixed(3)}
-            </span>
+            <div className="text-end font-monospace fs-12">
+              <span className="text-dark d-block">Insp: {Number(record.inspected_quantity || 0).toFixed(3)}</span>
+              <span className="text-success small fw-semibold">Acc: {Number(record.accepted_quantity || 0).toFixed(3)}</span>
+              <span className="text-muted mx-1">/</span>
+              <span className="text-danger small fw-semibold">Rej: {Number(record.rejected_quantity || 0).toFixed(3)}</span>
+            </div>
           )
         },
       },
       {
         key: 'disposition',
-        label: 'Disposition',
-        align: 'center',
-        width: 180,
-        render: (value, record) => {
+        label: 'Disposition / Adj.',
+        width: 130,
+        render: (_, record) => {
           if (isEditing) {
             return (
-              <div style={{ minWidth: '160px' }}>
+              <div className="d-flex flex-column gap-1" style={{ minWidth: '110px' }}>
                 <UniversalSearchableDropdown
                   options={dispositionOptions}
                   value={record.disposition}
@@ -166,94 +183,71 @@ export const useQcLineItemsTableConfig = ({
                   placeholder="Select"
                   showIcon={false}
                   disabled={submitting}
+                  compact
+                />
+                <Form.Control
+                  type="number"
+                  step="0.001"
+                  size="sm"
+                  className="font-monospace text-end px-1"
+                  style={{ height: '24px', fontSize: '11px' }}
+                  value={record.price_adjustment}
+                  onChange={(e) => handleCellChange(record.line_id, 'price_adjustment', e.target.value)}
+                  disabled={submitting}
+                  placeholder="Price Adj"
                 />
               </div>
             )
           }
           const dispVal = record.disposition_display || record.disposition
-          if (!dispVal) return <span className="text-muted">—</span>
-
-          let bg = 'secondary'
-          const upper = dispVal.toUpperCase()
-          if (upper.includes('ACCEPT')) bg = 'success'
-          else if (upper.includes('REJECT')) bg = 'danger'
-          else if (upper.includes('REWORK')) bg = 'warning'
-
-          return (
-            <Badge bg={bg} className="fw-semibold">
-              {dispVal}
-            </Badge>
-          )
-        },
-      },
-      {
-        key: 'price_adjustment',
-        label: 'Price Adj.',
-        align: 'right',
-        width: 110,
-        render: (value, record) => {
-          if (isEditing) {
-            return (
-              <div style={{ minWidth: '90px' }}>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  size="sm"
-                  className="font-monospace text-end"
-                  value={record.price_adjustment}
-                  onChange={(e) => handleCellChange(record.line_id, 'price_adjustment', e.target.value)}
-                  disabled={submitting}
-                  placeholder="0.000"
-                />
-              </div>
+          let badge = null
+          if (dispVal) {
+            let bg = 'secondary'
+            const upper = dispVal.toUpperCase()
+            if (upper.includes('ACCEPT')) bg = 'success'
+            else if (upper.includes('REJECT')) bg = 'danger'
+            else if (upper.includes('REWORK')) bg = 'warning'
+            badge = (
+              <Badge bg={bg} className="fw-semibold mb-0.5" style={{ fontSize: '10px', padding: '2px 6px' }}>
+                {dispVal}
+              </Badge>
             )
           }
           return (
-            <span className="font-monospace text-muted">
-              {Number(record.price_adjustment || 0).toFixed(3)}
-            </span>
-          )
-        },
-      },
-      {
-        key: 'defect_reason',
-        label: 'Defect Reason',
-        width: 180,
-        render: (value, record) => {
-          if (isEditing) {
-            return (
-              <div style={{ minWidth: '150px' }}>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  size="sm"
-                  value={record.defect_reason || ''}
-                  onChange={(e) => handleCellChange(record.line_id, 'defect_reason', e.target.value)}
-                  disabled={submitting}
-                  placeholder="Reason"
-                />
-              </div>
-            )
-          }
-          return (
-            <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
-              {record.defect_reason || '—'}
+            <div className="text-start font-monospace fs-12">
+              {badge}
+              <span className="text-muted d-block small" style={{ fontSize: '10px' }}>
+                Adj: {Number(record.price_adjustment || 0).toFixed(3)}
+              </span>
             </div>
           )
         },
       },
       {
-        key: 'remarks',
-        label: 'Remarks',
-        width: 180,
-        render: (value, record) => {
+        key: 'defect_reason',
+        label: 'Defect Reason / Remarks',
+        width: 120,
+        render: (_, record) => {
           if (isEditing) {
             return (
-              <div style={{ minWidth: '150px' }}>
+              <div className="d-flex flex-column gap-1" style={{ minWidth: '100px' }}>
                 <Form.Control
                   as="textarea"
-                  rows={2}
+                  rows={1}
                   size="sm"
+                  className="px-1 py-0.5"
+                  style={{ fontSize: '11px' }}
+                  value={record.defect_reason || ''}
+                  onChange={(e) => handleCellChange(record.line_id, 'defect_reason', e.target.value)}
+                  disabled={submitting}
+                  placeholder="Reason"
+                />
+                <Form.Control
+                  as="textarea"
+                  rows={1}
+                  size="sm"
+                  className="px-1 py-0.5"
+                  style={{ fontSize: '11px' }}
                   value={record.remarks || ''}
                   onChange={(e) => handleCellChange(record.line_id, 'remarks', e.target.value)}
                   disabled={submitting}
@@ -263,8 +257,18 @@ export const useQcLineItemsTableConfig = ({
             )
           }
           return (
-            <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
-              {record.remarks || '—'}
+            <div className="text-wrap text-muted fs-11" style={{ whiteSpace: 'normal', minWidth: '100px', maxWidth: '180px' }}>
+              {record.defect_reason && (
+                <div className="text-truncate" title={record.defect_reason}>
+                  <strong>Reason:</strong> {record.defect_reason}
+                </div>
+              )}
+              {record.remarks && (
+                <div className="text-truncate" title={record.remarks}>
+                  <strong>Remarks:</strong> {record.remarks}
+                </div>
+              )}
+              {!record.defect_reason && !record.remarks && '—'}
             </div>
           )
         },

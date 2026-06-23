@@ -46,7 +46,6 @@ export const useBinLocationTableConfig = ({ can, onView, onDelete, onHistory }) 
       {
         key: 'is_active',
         label: 'Status',
-        align: 'center',
         width: 80,
         render: (value) => (
           <Badge bg={value ? 'success' : 'secondary'} className="fw-semibold">

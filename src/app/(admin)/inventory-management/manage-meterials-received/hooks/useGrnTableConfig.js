@@ -6,38 +6,41 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
     () => [
       {
         key: 'grn_no',
-        label: 'GRN Number',
+        label: 'GRN No',
         underlineOnHover: true,
-        width: 180,
-        render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            <div className="fw-semibold text-dark font-monospace">{value || '—'}</div>
-            {record.is_reversed && (
-              <Badge bg="danger" className="fs-10 px-1 py-0.5 mt-1">
-                Reversed
-              </Badge>
-            )}
+        width: 140,
+        render: (value) => (
+          <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+            {value || '—'}
           </div>
         ),
       },
       {
         key: 'po_no',
-        label: 'Purchase Order',
-        width: 180,
-        render: (value, record) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            <span className="fw-semibold text-dark d-block font-monospace">{value || '—'}</span>
-            <span className="fs-12">{record.supplier_name || '—'}</span>
+        label: 'PO No',
+        width: 140,
+        render: (value) => (
+          <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+            {value || '—'}
+          </div>
+        ),
+      },
+      {
+        key: 'supplier_name',
+        label: 'Supplier',
+        width: 150,
+        render: (value) => (
+          <div className="text-wrap text-dark fw-semibold fs-12" style={{ whiteSpace: 'normal' }}>
+            {value || '—'}
           </div>
         ),
       },
       {
         key: 'warehouse_name',
         label: 'Warehouse',
-        align: 'center',
-        width: 160,
+        width: 120,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
             {value || '—'}
           </div>
         ),
@@ -45,9 +48,9 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
       {
         key: 'challan_no',
         label: 'Challan',
-        width: 150,
+        width: 90,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '90px' }}>
             {value || '—'}
           </div>
         ),
@@ -55,35 +58,54 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
       {
         key: 'receive_date',
         label: 'Receive Date',
-        width: 130,
+        width: 100,
         render: (value) => (
-          <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '130px' }}>
+          <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
             {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
           </div>
         ),
       },
       {
         key: 'grn_value_base',
-        label: 'GRN Value',
+        label: 'Value',
         align: 'right',
-        width: 140,
+        width: 110,
         render: (value) => {
           if (value == null || isNaN(Number(value))) return '—'
           return (
             <span className="fw-semibold text-dark font-monospace">
               {Number(value).toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
+                minimumFractionDigits: 3,
+                maximumFractionDigits: 3,
               })}
             </span>
           )
         },
       },
       {
+        key: 'is_reversed',
+        label: 'Reversed?',
+        align: 'center',
+        width: 90,
+        render: (value) => (
+          <Badge bg={value ? 'danger' : 'secondary'} className="fw-semibold">
+            {value ? 'Yes' : 'No'}
+          </Badge>
+        ),
+      },
+      {
+        key: 'line_count',
+        label: 'Line Count',
+        align: 'center',
+        width: 90,
+        render: (value) => (
+          <span className="font-monospace text-muted">{value ?? 0}</span>
+        ),
+      },
+      {
         key: 'status',
         label: 'Status',
-        align: 'center',
-        width: 130,
+        width: 140,
         render: (value) => {
           let bgVariant = 'secondary'
           let labelText = value || '—'

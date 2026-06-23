@@ -55,8 +55,8 @@ export const GrnLineItemsSection = ({
     try {
       const payload = {
         received_quantity: String(qty.toFixed(3)),
-        transport_cost: String(Number(lineFormData.transport_cost || 0).toFixed(2)),
-        load_unload_cost: String(Number(lineFormData.load_unload_cost || 0).toFixed(2)),
+        transport_cost: String(Number(lineFormData.transport_cost || 0).toFixed(3)),
+        load_unload_cost: String(Number(lineFormData.load_unload_cost || 0).toFixed(3)),
         remarks: lineFormData.remarks ? lineFormData.remarks.trim() : null,
       }
 

@@ -24,16 +24,16 @@ export const useUomTableConfig = ({ can, onView, onDelete, onHistory }) => {
           </div>
         ),
       },
-      {
-        key: 'company_name',
-        label: 'Company',
-        width: 200,
-        render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-            {value || '—'}
-          </div>
-        ),
-      },
+      // {
+      //   key: 'company_name',
+      //   label: 'Company',
+      //   width: 200,
+      //   render: (value) => (
+      //     <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+      //       {value || '—'}
+      //     </div>
+      //   ),
+      // },
     ],
     [],
   )
