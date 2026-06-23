@@ -8,9 +8,9 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
         key: 'grn_no',
         label: 'GRN Number',
         underlineOnHover: true,
-        width: 180,
+        width: 130,
         render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '130px' }}>
             <div className="fw-semibold text-dark font-monospace">{value || '—'}</div>
             {record.is_reversed && (
               <Badge bg="danger" className="fs-10 px-1 py-0.5 mt-1">
@@ -23,9 +23,9 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
       {
         key: 'po_no',
         label: 'Purchase Order',
-        width: 180,
+        width: 130,
         render: (value, record) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '130px' }}>
             <span className="fw-semibold text-dark d-block font-monospace">{value || '—'}</span>
             <span className="fs-12">{record.supplier_name || '—'}</span>
           </div>
@@ -35,9 +35,9 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
         key: 'warehouse_name',
         label: 'Warehouse',
         align: 'center',
-        width: 160,
+        width: 90,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '90px' }}>
             {value || '—'}
           </div>
         ),
@@ -45,9 +45,9 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
       {
         key: 'challan_no',
         label: 'Challan',
-        width: 150,
+        width: 90,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '90px' }}>
             {value || '—'}
           </div>
         ),
@@ -55,25 +55,59 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
       {
         key: 'receive_date',
         label: 'Receive Date',
-        width: 130,
+        width: 95,
         render: (value) => (
-          <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '130px' }}>
+          <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '95px' }}>
             {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
           </div>
         ),
       },
       {
-        key: 'grn_value_base',
-        label: 'GRN Value',
+        key: 'total_transport_cost_base',
+        label: 'Transport (Base)',
         align: 'right',
-        width: 140,
+        width: 110,
+        render: (value) => {
+          if (value == null || isNaN(Number(value))) return '—'
+          return (
+            <span className="text-muted font-monospace">
+              {Number(value).toLocaleString('en-US', {
+                minimumFractionDigits: 3,
+                maximumFractionDigits: 3,
+              })}
+            </span>
+          )
+        },
+      },
+      {
+        key: 'total_load_unload_cost_base',
+        label: 'Load/Unload (Base)',
+        align: 'right',
+        width: 110,
+        render: (value) => {
+          if (value == null || isNaN(Number(value))) return '—'
+          return (
+            <span className="text-muted font-monospace">
+              {Number(value).toLocaleString('en-US', {
+                minimumFractionDigits: 3,
+                maximumFractionDigits: 3,
+              })}
+            </span>
+          )
+        },
+      },
+      {
+        key: 'grn_value_base',
+        label: 'GRN Value (Base)',
+        align: 'right',
+        width: 110,
         render: (value) => {
           if (value == null || isNaN(Number(value))) return '—'
           return (
             <span className="fw-semibold text-dark font-monospace">
               {Number(value).toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
+                minimumFractionDigits: 3,
+                maximumFractionDigits: 3,
               })}
             </span>
           )
@@ -83,7 +117,7 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
         key: 'status',
         label: 'Status',
         align: 'center',
-        width: 130,
+        width: 100,
         render: (value) => {
           let bgVariant = 'secondary'
           let labelText = value || '—'
