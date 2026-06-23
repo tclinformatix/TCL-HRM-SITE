@@ -2,7 +2,9 @@
 
 import { Card, CardBody, CardHeader, Col, Row, ProgressBar } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import ReactApexChart from 'react-apexcharts';
+import dynamic from 'next/dynamic';
+
+const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
 const BudgetAnalysisSection = ({ estimatedCost, grandTotal, remainingAmount }) => {
     const allocatedBeforeVat = grandTotal?.grand_total_before_vat_addition || 0;

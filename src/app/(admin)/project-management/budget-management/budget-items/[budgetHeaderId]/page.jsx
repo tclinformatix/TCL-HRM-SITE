@@ -196,16 +196,6 @@ const BudgetItemsPage = () => {
                                 <h5 className="mb-0 fw-bold">Budget: {data.title}</h5>
                             </div>
                             <div className="d-flex align-items-center gap-2">
-                                {uiPermissions.canAnalysis && (
-                                    <AppButton
-                                        variant={showAnalysis ? "primary" : "outline-primary"}
-                                        size="sm"
-                                        onClick={() => setShowAnalysis(prev => !prev)}
-                                    >
-                                        <IconifyIcon icon={showAnalysis ? "solar:graph-bold" : "solar:graph-broken"} className="" />
-                                        {showAnalysis ? 'Hide Analysis' : 'Analyze Budget'}
-                                    </AppButton>
-                                )}
                                 {(data.can_submit || data.can_resubmit || data.can_resubmit_after_approved) && (
                                     <div className="d-flex align-items-center gap-2">
                                         {data.can_resubmit_after_approved && uiPermissions.canSubmit && (
@@ -243,11 +233,18 @@ const BudgetItemsPage = () => {
                                     }}
                                 />
 
-                                <BudgetSummarySection
-                                    estimatedCost={boqHeaderLineEstimatedCost}
-                                    grandTotal={grandTotal}
-                                    remainingAmount={remainingAmount}
-                                />
+                                <div className="d-flex justify-content-end mb-2">
+                                    {uiPermissions.canAnalysis && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-link p-0 d-inline-flex align-items-center gap-1 text-decoration-none fs-13 fw-semibold text-secondary shadow-none border-0"
+                                            onClick={() => setShowAnalysis(prev => !prev)}
+                                        >
+                                            <IconifyIcon icon={showAnalysis ? "solar:eye-closed-broken" : "solar:eye-broken"} className="fs-16" />
+                                            {showAnalysis ? 'Hide Analytics' : 'Show Analytics'}
+                                        </button>
+                                    )}
+                                </div>
 
                                 {showAnalysis && uiPermissions.canAnalysis && (
                                     <BudgetAnalysisSection
@@ -256,6 +253,12 @@ const BudgetItemsPage = () => {
                                         remainingAmount={remainingAmount}
                                     />
                                 )}
+
+                                <BudgetSummarySection
+                                    estimatedCost={boqHeaderLineEstimatedCost}
+                                    grandTotal={grandTotal}
+                                    remainingAmount={remainingAmount}
+                                />
 
                                 <BudgetItemsSection
                                     budgetHeaderId={budgetHeaderId}
