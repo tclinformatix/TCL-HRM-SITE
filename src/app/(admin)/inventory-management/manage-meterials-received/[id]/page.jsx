@@ -455,6 +455,11 @@ const GrnDetailsPage = () => {
                   {details?.grn_value_base ? Number(details.grn_value_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
                 </span>
               </DetailsField>
+              <DetailsField label="Landed Cost Summary" fontMonospace>
+                {details?.landed_cost_summary != null && !isNaN(Number(details.landed_cost_summary))
+                  ? Number(details.landed_cost_summary).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+                  : details?.landed_cost_summary || '—'}
+              </DetailsField>
               <DetailsField label="Payable Status" value={details?.payable_status} />
               <DetailsField label="Payable Total" value={details?.payable_total} fontMonospace />
               <DetailsField label="Received By" value={details?.received_by_name} />
