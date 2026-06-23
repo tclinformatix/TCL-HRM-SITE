@@ -80,7 +80,7 @@ export const useItemSupplierTableConfig = ({
       },
       {
         key: 'delete',
-        label: 'Remove Link',
+        label: 'Remove Supplier',
         icon: 'solar:trash-bin-trash-broken',
         variant: 'soft-danger',
         visible: () => can.delete,
