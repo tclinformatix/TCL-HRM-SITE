@@ -64,12 +64,15 @@ export const useItemTableConfig = ({
           const subCatId = record.sub_category || record.sub_category_id
           const subCatName = record.sub_category_name || '—'
           if (subCatId) {
+            const queryParams = new URLSearchParams()
+            if (company) queryParams.set('company', company)
+            queryParams.set('from', 'item')
             return (
               <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
                 <Link
-                  href={`/inventory-management/item-sub-category/${subCatId}${company ? `?company=${company}` : ''}`}
+                  href={`/inventory-management/item-sub-category/${subCatId}?${queryParams.toString()}`}
                   onClick={(e) => e.stopPropagation()}
-                  className="fw-semibold fs-13"
+                  className="fw-semibold fs-13  text-decoration-none link-hover-underline"
                 >
                   {subCatName}
                 </Link>
