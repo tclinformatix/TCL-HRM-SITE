@@ -226,11 +226,11 @@ export const useQcLineItemsTableConfig = ({
       {
         key: 'defect_reason',
         label: 'Defect Reason / Remarks',
-        width: 140,
+        width: 120,
         render: (_, record) => {
           if (isEditing) {
             return (
-              <div className="d-flex flex-column gap-1" style={{ minWidth: '120px' }}>
+              <div className="d-flex flex-column gap-1" style={{ minWidth: '100px' }}>
                 <Form.Control
                   as="textarea"
                   rows={1}
@@ -257,7 +257,7 @@ export const useQcLineItemsTableConfig = ({
             )
           }
           return (
-            <div className="text-wrap text-muted fs-11" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
+            <div className="text-wrap text-muted fs-11" style={{ whiteSpace: 'normal', minWidth: '100px', maxWidth: '180px' }}>
               {record.defect_reason && (
                 <div className="text-truncate" title={record.defect_reason}>
                   <strong>Reason:</strong> {record.defect_reason}
