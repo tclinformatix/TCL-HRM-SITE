@@ -2,7 +2,7 @@
 
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
 import IconifyIcon         from '@/components/wrappers/IconifyIcon';
 import PageTitle           from '@/components/PageTitle';
@@ -70,7 +70,6 @@ const BudgetItemsPage = () => {
     }, [companyId]);
 
     const [submitting, setSubmitting] = useState(false);
-    const [error,   setError]   = useState('');
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const showAlert = useCallback((message, type) => {
@@ -86,8 +85,7 @@ const BudgetItemsPage = () => {
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
     const fetchData = useCallback(async () => {
-        if (!budgetHeaderId) return;
-        setLoading(true); setError('');
+        setLoading(true);
         try {
             const headerData = await boqBudgetingApi.getById(budgetHeaderId);
             setData(headerData);
@@ -118,11 +116,11 @@ const BudgetItemsPage = () => {
                 setResolvedCompanyId(compId);
             }
         } catch (err) {
-            setError(err.message || 'Failed to load budgeting header data.');
+            showAlert(err.message || 'Failed to load budgeting header data.', 'danger');
         } finally {
             setLoading(false);
         }
-    }, [budgetHeaderId, companyId, searchParams, router]);
+    }, [budgetHeaderId, companyId, searchParams, router, showAlert]);
 
     useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -162,13 +160,7 @@ const BudgetItemsPage = () => {
             <>
                 <PageTitle subName="Budgeting" title="Budget Items" />
 
-                {error && (
-                    <Row><Col xl={12}>
-                        <Alert variant="danger">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error}
-                        </Alert>
-                    </Col></Row>
-                )}
+
 
                 {loading && (
                     <LoadingComponent subName="Budgeting" title="Budget Items" message="Loading…" />
