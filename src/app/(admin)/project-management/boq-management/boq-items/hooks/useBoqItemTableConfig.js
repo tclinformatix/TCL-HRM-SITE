@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
 import { truncateText } from '@/utils/text';
-import { formatCeil3Decimals }   from '@/utils/numberFormatter';
+import { formatCeil3Decimals } from '@/utils/numberFormatter';
+import CopyButton from '@/components/CopyButton'
 
 const formatQuantity = (value) => formatCeil3Decimals(value);
 const formatAmount = (value) => formatCeil3Decimals(value);
@@ -17,16 +17,37 @@ export const useBoqItemTableConfig = ({
 }) => {
     const columns = useMemo(() => [
         {
+            key: 'code',
+            label: 'Item Code',
+            width: 280,
+            copyable: true,
+            render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-13" style={{ minWidth: 120 }}>{v || '—'}</span>,
+        },
+        {
+            key: 'item_name',
+            label: 'Item Name',
+            underlineOnHover: true,
+            width: 180,
+            render: (val) => (
+                val !== undefined && val !== null
+                    ? <span className='text-wrap d-block' style={{ minWidth: 120 }}>
+                        {val}
+                    </span>
+                    : '—'
+            ),
+        },
+        {
             key: 'boq_header_title',
             label: 'BOQ Header',
+            width: 180,
             underlineOnHover: true,
             render: (val, row) => {
                 const headerCode = row.boq_header_code;
                 const headerPk = row.boq_header_pk ?? row.boq_header;
                 return (
-                    <div style={{ maxWidth: 150, whiteSpace: 'normal' }}>
+                    <div style={{ minWidth: 100, whiteSpace: 'normal' }}>
                         {headerCode && (
-                            <div 
+                            <div
                                 className="text-primary fw-semibold cursor-pointer"
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -36,7 +57,7 @@ export const useBoqItemTableConfig = ({
                                 {headerCode}
                             </div>
                         )}
-                        <small className="text-muted d-block">{truncateText(val, 20)}</small>
+                        <span className="text-muted d-block">{val}</span>
                     </div>
                 );
             }
@@ -44,15 +65,15 @@ export const useBoqItemTableConfig = ({
         {
             key: 'work_breakdown_name',
             label: 'Work Breakdown',
-            underlineOnHover: true,
             render: (val, row) => (
-                <div style={{ maxWidth: 280, whiteSpace: 'normal' }}>
+                <div style={{ minWidth: 130, maxWidth: 280, whiteSpace: 'normal' }}>
+                    <span className="fw-medium cursor-pointer">{val}</span>
                     {row.work_breakdown_code && (
-                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-12 font-monospace me-1">
-                            {row.work_breakdown_code}
-                        </Badge>
+                        <div className="d-flex align-items-center gap-1 mt-1">
+                            <span className="font-monospace fs-13 text-secondary">{row.work_breakdown_code}</span>
+                            <CopyButton text={String(row.work_breakdown_code)} label='Work Breakdown Code' />
+                        </div>
                     )}
-                    <span className="fw-medium text-dark cursor-pointer">{val}</span>
                 </div>
             ),
         },
@@ -68,17 +89,18 @@ export const useBoqItemTableConfig = ({
         {
             key: 'description',
             label: 'Description',
+            width: 250,
             render: val => (
-                <div 
-                    style={{ 
-                        maxWidth: 220, 
-                        whiteSpace: 'normal', 
-                        display: '-webkit-box', 
-                        WebkitLineClamp: 2, 
-                        WebkitBoxOrient: 'vertical', 
-                        overflow: 'hidden', 
-                        textOverflow: 'ellipsis' 
-                    }} 
+                <div
+                    style={{
+                        minWidth: 120,
+                        whiteSpace: 'normal',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 4,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                    }}
                     title={val}
                 >
                     {val ?? '—'}
@@ -88,17 +110,18 @@ export const useBoqItemTableConfig = ({
         {
             key: 'reference_to_client_BOQ',
             label: 'Reference',
+            width: 200,
             render: val => (
-                <div 
-                    style={{ 
-                        maxWidth: 150, 
-                        whiteSpace: 'normal', 
-                        display: '-webkit-box', 
-                        WebkitLineClamp: 2, 
-                        WebkitBoxOrient: 'vertical', 
-                        overflow: 'hidden', 
-                        textOverflow: 'ellipsis' 
-                    }} 
+                <div
+                    style={{
+                        minWidth: 120,
+                        whiteSpace: 'normal',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 3,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                    }}
                     title={val}
                 >
                     {val ?? '—'}

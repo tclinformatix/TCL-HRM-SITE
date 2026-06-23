@@ -3,9 +3,9 @@ import { Badge } from 'react-bootstrap';
 import { truncateText } from '@/utils/text';
 
 const STATUS_BADGE = {
-    draft:    { bg: 'secondary', label: 'Draft'    },
-    pending:  { bg: 'warning',   label: 'Pending'  },
-    approved: { bg: 'success',   label: 'Approved' },
+    draft: { bg: 'secondary', label: 'Draft' },
+    pending: { bg: 'warning', label: 'Pending' },
+    approved: { bg: 'success', label: 'Approved' },
 };
 
 export const useBoqTableConfig = ({
@@ -21,21 +21,22 @@ export const useBoqTableConfig = ({
         () => [
             {
                 key: 'code',
-                label: 'Code',
-                render: (val) => (
-                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fs-14 fw-normal font-monospace">
-                        {val ?? '—'}
-                    </Badge>
-                ),
+                label: 'BOQ Code',
+                width: 220,
+                copyable: true,
+                render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 120 }}>{v || '—'}</span>,
             },
             {
                 key: 'title',
                 label: 'Title',
+                width: 500,
                 underlineOnHover: true,
                 render: (val) => (
-                    <span className="fw-medium text-dark">
-                        {truncateText(val, 35)}
-                    </span>
+                    val !== undefined && val !== null
+                        ? <span className='text-black text-wrap d-block' style={{ minWidth: 180 }}>
+                            {val}
+                        </span>
+                        : '—'
                 ),
             },
             {

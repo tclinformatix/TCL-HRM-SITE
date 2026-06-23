@@ -10,11 +10,11 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import useOpt from '@/hooks/useOpt';
 
 const EMPTY_FORM = {
-    boq_item:         '',
-    boq_item_type:    '',
+    boq_item: '',
+    boq_item_type: '',
     planned_quantity: '',
-    unit:             '',
-    planned_rate:     '',
+    unit: '',
+    planned_rate: '',
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -42,41 +42,41 @@ const BudgetItemAllModal = ({
     const [formData, setFormData] = useState(EMPTY_FORM);
 
     // ── Cascading item selectors ─────────────────────────────────────────────
-    const [selectedCategory,    setSelectedCategory]    = useState('');
+    const [selectedCategory, setSelectedCategory] = useState('');
     const [selectedSubCategory, setSelectedSubCategory] = useState('');
-    const [subCategories,       setSubCategories]       = useState([]);
-    const [modalItems,          setModalItems]          = useState([]);
-    const [subCatLoading,       setSubCatLoading]       = useState(false);
-    const [itemsLoading,        setItemsLoading]        = useState(false);
+    const [subCategories, setSubCategories] = useState([]);
+    const [modalItems, setModalItems] = useState([]);
+    const [subCatLoading, setSubCatLoading] = useState(false);
+    const [itemsLoading, setItemsLoading] = useState(false);
 
     // ── Cascading context selectors (Project → BOQ Header → BOQ Item → Budget Header → Version)
-    const [selectedProjectCode,   setSelectedProjectCode]   = useState('');
-    const [selectedBoqHeaderPk,   setSelectedBoqHeaderPk]   = useState('');
-    const [selectedBoqItemPk,     setSelectedBoqItemPk]     = useState('');
+    const [selectedProjectCode, setSelectedProjectCode] = useState('');
+    const [selectedBoqHeaderPk, setSelectedBoqHeaderPk] = useState('');
+    const [selectedBoqItemPk, setSelectedBoqItemPk] = useState('');
     const [selectedBudgetHeaderPk, setSelectedBudgetHeaderPk] = useState('');
-    const [selectedVersionPk,     setSelectedVersionPk]     = useState('');
+    const [selectedVersionPk, setSelectedVersionPk] = useState('');
 
-    const [projects,        setProjects]        = useState([]);
-    const [boqHeaders,      setBoqHeaders]      = useState([]);
-    const [boqItems,        setBoqItems]        = useState([]);
-    const [budgetHeaders,   setBudgetHeaders]   = useState([]);
-    const [versions,        setVersions]        = useState([]);
+    const [projects, setProjects] = useState([]);
+    const [boqHeaders, setBoqHeaders] = useState([]);
+    const [boqItems, setBoqItems] = useState([]);
+    const [budgetHeaders, setBudgetHeaders] = useState([]);
+    const [versions, setVersions] = useState([]);
 
-    const [projLoading,   setProjLoading]   = useState(false);
-    const [boqHLoading,   setBoqHLoading]   = useState(false);
-    const [boqILoading,   setBoqILoading]   = useState(false);
-    const [budgHLoading,  setBudgHLoading]  = useState(false);
-    const [verLoading,    setVerLoading]    = useState(false);
+    const [projLoading, setProjLoading] = useState(false);
+    const [boqHLoading, setBoqHLoading] = useState(false);
+    const [boqILoading, setBoqILoading] = useState(false);
+    const [budgHLoading, setBudgHLoading] = useState(false);
+    const [verLoading, setVerLoading] = useState(false);
 
     // ── Derived: planned cost ────────────────────────────────────────────────
     const plannedCost = useMemo(() => {
-        const qty  = parseFloat(formData.planned_quantity) || 0;
-        const rate = parseFloat(formData.planned_rate)     || 0;
-        return qty * rate;
+        const qty = parseFloat(formData.planned_quantity) || 0;
+        const rate = parseFloat(formData.planned_rate) || 0;
+        return (qty * rate).toFixed(3);
     }, [formData.planned_quantity, formData.planned_rate]);
-    const plannedCostText = formatNumber(plannedCost, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const plannedCostText = formatNumber(plannedCost, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
-    const isEdit    = mode === 'edit';
+    const isEdit = mode === 'edit';
     const isBlocked = isEdit && canUpdateCheck && canUpdateCheck.can_update === false;
 
     // ── Load projects when modal opens (create) or on companyId change ───────
@@ -119,8 +119,8 @@ const BudgetItemAllModal = ({
         boqBudgetingLineApi
             .getUtils({
                 companyId,
-                projectCode:        selectedProjectCode,
-                boqHeaderPk:        selectedBoqHeaderPk,
+                projectCode: selectedProjectCode,
+                boqHeaderPk: selectedBoqHeaderPk,
                 boqHeaderLineItemPk: selectedBoqItemPk,
             })
             .then(data => setBudgetHeaders(data.boq_budgeting_headers || []))
@@ -135,9 +135,9 @@ const BudgetItemAllModal = ({
         boqBudgetingLineApi
             .getUtils({
                 companyId,
-                projectCode:          selectedProjectCode,
-                boqHeaderPk:          selectedBoqHeaderPk,
-                boqHeaderLineItemPk:  selectedBoqItemPk,
+                projectCode: selectedProjectCode,
+                boqHeaderPk: selectedBoqHeaderPk,
+                boqHeaderLineItemPk: selectedBoqItemPk,
                 boqBudgetingHeaderPk: selectedBudgetHeaderPk,
             })
             .then(data => {
@@ -183,26 +183,26 @@ const BudgetItemAllModal = ({
 
         if (mode === 'create') {
             setFormData(EMPTY_FORM);
-            setSelectedCategory('');    setSelectedSubCategory('');
-            setSubCategories([]);       setModalItems([]);
+            setSelectedCategory(''); setSelectedSubCategory('');
+            setSubCategories([]); setModalItems([]);
 
             // Pre-populate context from page filter state
-            setSelectedProjectCode(initialProjectCode  || '');
-            setSelectedBoqHeaderPk(initialBoqHeaderPk  || '');
-            setSelectedBoqItemPk(initialBoqItemPk      || '');
+            setSelectedProjectCode(initialProjectCode || '');
+            setSelectedBoqHeaderPk(initialBoqHeaderPk || '');
+            setSelectedBoqItemPk(initialBoqItemPk || '');
             setSelectedBudgetHeaderPk(initialBudgetHeaderPk || '');
-            setSelectedVersionPk(initialVersionPk      || '');
+            setSelectedVersionPk(initialVersionPk || '');
 
         } else if (mode === 'edit' && item) {
             setFormData({
-                boq_item:         item.boq_item?.id         ?? '',
-                boq_item_type:    item.boq_item_type        ?? '',
-                planned_quantity: item.planned_quantity      ?? '',
-                unit:             item.unit?.id              ?? '',
-                planned_rate:     item.planned_rate          ?? '',
+                boq_item: item.boq_item?.id ?? '',
+                boq_item_type: item.boq_item_type ?? '',
+                planned_quantity: item.planned_quantity ?? '',
+                unit: item.unit?.id ?? '',
+                planned_rate: item.planned_rate ?? '',
             });
 
-            const categoryId    = item.boq_item?.category?.id;
+            const categoryId = item.boq_item?.category?.id;
             const subCategoryId = item.boq_item?.sub_category_detail?.id;
 
             if (categoryId) setSelectedCategory(categoryId);
@@ -212,7 +212,7 @@ const BudgetItemAllModal = ({
                     try {
                         const data = await boqBudgetingLineApi.getUtils({
                             companyId,
-                            itemCategoryPk:    categoryId,
+                            itemCategoryPk: categoryId,
                             itemSubcategoryPk: subCategoryId,
                         });
                         setSubCategories(data.item_sub_category || []);
@@ -240,27 +240,27 @@ const BudgetItemAllModal = ({
     const handleProjectChange = (code) => {
         setSelectedProjectCode(code);
         setSelectedBoqHeaderPk(''); setBoqHeaders([]);
-        setSelectedBoqItemPk('');   setBoqItems([]);
+        setSelectedBoqItemPk(''); setBoqItems([]);
         setSelectedBudgetHeaderPk(''); setBudgetHeaders([]);
-        setSelectedVersionPk('');   setVersions([]);
+        setSelectedVersionPk(''); setVersions([]);
     };
 
     const handleBoqHeaderChange = (pk) => {
         setSelectedBoqHeaderPk(pk);
-        setSelectedBoqItemPk('');   setBoqItems([]);
+        setSelectedBoqItemPk(''); setBoqItems([]);
         setSelectedBudgetHeaderPk(''); setBudgetHeaders([]);
-        setSelectedVersionPk('');   setVersions([]);
+        setSelectedVersionPk(''); setVersions([]);
     };
 
     const handleBoqItemChange = (pk) => {
         setSelectedBoqItemPk(pk);
         setSelectedBudgetHeaderPk(''); setBudgetHeaders([]);
-        setSelectedVersionPk('');   setVersions([]);
+        setSelectedVersionPk(''); setVersions([]);
     };
 
     const handleBudgetHeaderChange = (pk) => {
         setSelectedBudgetHeaderPk(pk);
-        setSelectedVersionPk('');   setVersions([]);
+        setSelectedVersionPk(''); setVersions([]);
     };
 
     const handleCategoryChange = (categoryId) => {
@@ -279,37 +279,37 @@ const BudgetItemAllModal = ({
         e.preventDefault();
         onSave(
             {
-                boq_item:         formData.boq_item,
-                boq_item_type:    formData.boq_item_type,
+                boq_item: formData.boq_item,
+                boq_item_type: formData.boq_item_type,
                 planned_quantity: Number(formData.planned_quantity),
-                unit:             formData.unit,
-                planned_rate:     Number(formData.planned_rate),
-                planned_cost:     Number(plannedCost),
+                unit: formData.unit,
+                planned_rate: Number(formData.planned_rate),
+                planned_cost: Number(plannedCost),
             },
             {
                 budgetHeaderPk: selectedBudgetHeaderPk,
-                versionPk:      selectedVersionPk,
+                versionPk: selectedVersionPk,
             }
         );
     };
 
     const TITLE = {
         create: { icon: 'solar:add-circle-broken', label: 'Add Budget Item' },
-        edit:   { icon: 'solar:pen-2-broken',       label: 'Edit Budget Item' },
+        edit: { icon: 'solar:pen-2-broken', label: 'Edit Budget Item' },
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
-    const projectOptions      = useOpt(projects, 'project_code', p => `${p.project_name} (${p.project_code})`);
-    const boqHeaderOptions    = useOpt(boqHeaders, 'boq_header_pk', h => `${h.boq_header_code}${h.title ? ` — ${h.title}` : ''}`);
-    const boqItemOptions      = useOpt(boqItems, 'boq_header_line_item_pk', 'boq_header_line_item_code');
+    const projectOptions = useOpt(projects, 'project_code', p => `${p.project_name} (${p.project_code})`);
+    const boqHeaderOptions = useOpt(boqHeaders, 'boq_header_pk', h => `${h.boq_header_code}${h.title ? ` — ${h.title}` : ''}`);
+    const boqItemOptions = useOpt(boqItems, 'boq_header_line_item_pk', 'boq_header_line_item_code');
     const budgetHeaderOptions = useOpt(budgetHeaders, 'boq_budgeting_header_pk', 'title');
-    const versionOptions      = useOpt(versions, 'boq_budget_version_pk', v => `Version ${v.version_no}`);
+    const versionOptions = useOpt(versions, 'boq_budget_version_pk', v => `Version ${v.version_no}`);
 
-    const categoryOptions    = useOpt(itemCategories, 'id', c => `${c.name} (${c.code})`);
+    const categoryOptions = useOpt(itemCategories, 'id', c => `${c.name} (${c.code})`);
     const subCategoryOptions = useOpt(subCategories, 'id', 'name');
-    const itemOptions        = useOpt(modalItems, 'id', i => `${i.name} (${i.sku})`);
-    const itemTypeOptions    = useOpt(itemTypes);
-    const unitOptions        = useOpt(units, 'id', u => `${u.name} (${u.symbol})`);
+    const itemOptions = useOpt(modalItems, 'id', i => `${i.name} (${i.sku})`);
+    const itemTypeOptions = useOpt(itemTypes);
+    const unitOptions = useOpt(units, 'id', u => `${u.name} (${u.symbol})`);
 
     // ─────────────────────────────────────────────────────────────────────────
     return (

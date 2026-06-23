@@ -74,14 +74,13 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
           </div>
           {approver.comments && (
             <div
-              className={`small mt-1 p-1 px-2 rounded-2 ${
-                empStatus === 'Rejected'
-                  ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 fw-medium'
-                  : 'text-muted bg-light border'
-              }`}
+              className={`small mt-1 p-1 px-2 rounded-2 ${empStatus === 'Rejected'
+                ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 fw-medium'
+                : 'text-muted bg-light border'
+                }`}
               style={{ fontSize: 11, width: 'fit-content' }}>
-              <IconifyIcon icon={empStatus === 'Rejected' ? 'solar:info-circle-broken' : 'solar:notes-broken'} className="" width={12} />
-              {approver.comments}
+              <IconifyIcon icon={empStatus === 'Rejected' ? 'solar:info-circle-broken' : 'solar:notes-broken'} className="me-2" width={12} />
+              {`Comment: ${approver.comments}`}
             </div>
           )}
         </div>

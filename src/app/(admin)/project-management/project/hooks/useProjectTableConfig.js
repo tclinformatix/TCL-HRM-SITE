@@ -16,12 +16,10 @@ export const useProjectTableConfig = ({
         () => [
             {
                 key: 'project_code',
-                label: 'Code',
-                render: (val) => (
-                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-                        {val ?? '—'}
-                    </Badge>
-                ),
+                label: 'Project Code',
+                width: 220,
+                copyable: true,
+                render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-13" style={{ minWidth: 120 }}>{v || '—'}</span>,
             },
             {
                 key: 'project_name',
@@ -41,6 +39,7 @@ export const useProjectTableConfig = ({
             {
                 key: 'project_type_name',
                 label: 'Type',
+                width: 130,
                 render: (val) => truncateText(val, 20),
             },
             {
@@ -51,7 +50,14 @@ export const useProjectTableConfig = ({
             {
                 key: 'manager_name',
                 label: 'Manager',
-                render: (val) => truncateText(val, 20),
+                width: 230,
+                render: (val) => (
+                    val !== undefined && val !== null
+                        ? <span className='text-wrap d-block' style={{ minWidth: 180 }}>
+                            {val}
+                        </span>
+                        : '—'
+                ),
             },
             {
                 key: 'project_value',

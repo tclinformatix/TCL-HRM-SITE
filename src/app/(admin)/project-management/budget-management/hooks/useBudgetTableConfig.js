@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
 
 const STATUS_BADGE = {
-    draft:     { bg: 'secondary', label: 'Draft'     },
-    submitted: { bg: 'warning',   label: 'Submitted' },
-    approved:  { bg: 'success',   label: 'Approved'  },
-    rejected:  { bg: 'danger',    label: 'Rejected'  },
-    deleted:   { bg: 'dark',      label: 'Deleted'   },
+    draft: { bg: 'secondary', label: 'Draft' },
+    submitted: { bg: 'warning', label: 'Submitted' },
+    approved: { bg: 'success', label: 'Approved' },
+    rejected: { bg: 'danger', label: 'Rejected' },
+    deleted: { bg: 'dark', label: 'Deleted' },
 };
 
 export const useBudgetTableConfig = ({
@@ -23,8 +23,8 @@ export const useBudgetTableConfig = ({
             label: 'Title',
             underlineOnHover: true,
             render: (val, row) => (
-                <div style={{ maxWidth: 300, whiteSpace: 'normal' }}>
-                    <div 
+                <div style={{ minWidth: 150, maxWidth: 300, whiteSpace: 'normal' }}>
+                    <div
                         className="fw-semibold text-dark"
                     >
                         {val || '—'}
@@ -35,20 +35,16 @@ export const useBudgetTableConfig = ({
         {
             key: 'boq_header_project_code',
             label: 'Project Code',
-            render: val => (
-                <div style={{ maxWidth: 150 }}>
-                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-13 font-monospace">{val ?? '—'}</Badge>
-                </div>
-            ),
+            width: 250,
+            copyable: true,
+            render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 100 }}>{v || '—'}</span>,
         },
         {
             key: 'boq_header_code',
             label: 'BOQ Header Code',
-            render: val => (
-                <div style={{ maxWidth: 180 }}>
-                    <Badge bg="info" className="bg-opacity-10 text-info fw-normal fs-13 font-monospace">{val ?? '—'}</Badge>
-                </div>
-            ),
+            width: 250,
+            copyable: true,
+            render: (v) => <span className="text-info text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 120 }}>{v || '—'}</span>,
         },
         {
             key: 'status_display',

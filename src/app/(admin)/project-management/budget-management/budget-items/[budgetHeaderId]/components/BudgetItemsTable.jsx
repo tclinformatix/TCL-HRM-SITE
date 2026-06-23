@@ -6,7 +6,7 @@ import { Badge, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatNumber } from '@/utils/numberFormatter'
 
-const formatQty  = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+const formatQty = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 
 const formatUom = (name, symbol) => {
@@ -15,14 +15,14 @@ const formatUom = (name, symbol) => {
 }
 
 const thStyle = {
-  fontWeight:      600,
-  fontSize:        '0.78rem',
-  letterSpacing:   '0.05em',
-  color:           '#8a929d',
+  fontWeight: 600,
+  fontSize: '0.78rem',
+  letterSpacing: '0.05em',
+  color: '#8a929d',
   backgroundColor: 'var(--bs-light-bg-subtle)',
-  paddingTop:      '0.6rem',
-  paddingBottom:   '0.6rem',
-  whiteSpace:      'nowrap',
+  paddingTop: '0.6rem',
+  paddingBottom: '0.6rem',
+  whiteSpace: 'nowrap',
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -88,8 +88,8 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
 // Shared table class
 const TABLE_CLASS = 'table table-bordered align-middle mb-0'
 
-const NAME_CELL   = { minWidth: 100, whiteSpace: 'normal', wordBreak: 'break-word' }
-const SUBCAT_CELL = { minWidth: 100, whiteSpace: 'normal', wordBreak: 'break-word' }
+const NAME_CELL = { minWidth: 100, whiteSpace: 'normal', wordBreak: 'break-word' }
+const SUBCAT_CELL = { minWidth: 120, maxWidth: '180', whiteSpace: 'normal',  }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BudgetItemsTable
@@ -132,12 +132,12 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                   const bi = item.boq_item ?? {}
                   return (
                     <tr key={item.id ?? rowIndex} style={{ verticalAlign: 'middle' }}>
-                       <td className="text-muted text-center">{rowIndex}</td>
-                      <td>
+                      <td className="text-muted text-center">{rowIndex}</td>
+                      <td style={{ minWidth: 80, maxWidth: 150, whiteSpace: 'normal' }}>
                         {bi.sku ? (
-                          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+                          <span className="text-secondary fw-normal fs-14 font-monospace">
                             {bi.sku}
-                          </Badge>
+                          </span>
                         ) : ('—')}
                       </td>
                       <td style={NAME_CELL}>
@@ -145,9 +145,9 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                       </td>
                       <td style={SUBCAT_CELL}>{bi.sub_category_name ?? '—'}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatQty(item.planned_quantity)}</td>
-                      <td>{formatUom(bi.base_uom_name,     bi.base_uom_symbol)}</td>
+                      <td>{formatUom(bi.base_uom_name, bi.base_uom_symbol)}</td>
                       <td>{formatUom(bi.purchase_uom_name, bi.purchase_uom_symbol)}</td>
-                      <td>{formatUom(bi.sale_uom_name,     bi.sale_uom_symbol)}</td>
+                      <td>{formatUom(bi.sale_uom_name, bi.sale_uom_symbol)}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatCost(item.planned_rate)}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatCost(item.planned_cost)}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatQty(item.consumption)}</td>

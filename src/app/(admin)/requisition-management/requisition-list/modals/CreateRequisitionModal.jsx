@@ -107,7 +107,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
         setEmployees(
           emps.map((e) => ({
             value: e.employee_id,
-            label: e.employee_full_name + (e.employee_designation_title ? ` — ${e.employee_designation_title}` : ''),
+            label: e.employee_full_name + (e.employee_designation_title ? ` (${e.employee_id})` : ''),
           })),
         )
         setCostCenters(

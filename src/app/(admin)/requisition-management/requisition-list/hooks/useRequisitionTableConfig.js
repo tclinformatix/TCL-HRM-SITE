@@ -27,10 +27,23 @@ export const useRequisitionTableConfig = ({ can, onSubmit, onDelete, onHistory, 
       {
         key: 'description',
         label: 'Description',
-        render: (v) => (
-          <small className="text-muted text-truncate d-inline-block" style={{ maxWidth: 220 }}>
-            {v || '—'}
-          </small>
+        width: 300,
+        render: val => (
+          <div
+            style={{
+              minWidth: 150,
+              whiteSpace: 'normal',
+              display: '-webkit-box',
+              WebkitLineClamp: 6,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              fontSize: 13,
+            }}
+            title={val}
+          >
+            {val ?? '—'}
+          </div>
         ),
       },
       {
