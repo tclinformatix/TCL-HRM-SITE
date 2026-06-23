@@ -1,12 +1,30 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardBody, CardHeader, Col, Row, ProgressBar, Alert, Spinner } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, Col, Row, ProgressBar, Alert, Spinner, Table } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import dynamic from 'next/dynamic';
 import { boqBudgetingApi } from '../../../utils/budgetApi';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
+
+const getItemVersionData = (item, versionId) => {
+    return (item.versions || []).find(v => String(v.version_id) === String(versionId));
+};
+
+const renderTrendIcon = (trend) => {
+    if (!trend) return null;
+    if (trend === 'up') {
+        return <IconifyIcon icon="solar:arrow-right-up-bold" className="text-success fs-14" title="Increased" />;
+    }
+    if (trend === 'down') {
+        return <IconifyIcon icon="solar:arrow-right-down-bold" className="text-danger fs-14" title="Decreased" />;
+    }
+    if (trend === 'same') {
+        return <IconifyIcon icon="solar:minus-bold" className="text-muted fs-12" title="No change" />;
+    }
+    return null;
+};
 
 const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) => {
     const [data, setData] = useState(null);
@@ -273,6 +291,18 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
     
     const averageLineItemCost = allItems.length > 0 ? (latestPlannedCost / allItems.length) : 0;
     const efficiencyIndex = Math.max(50, Math.min(100, Math.round(100 - (utilizationRate > 100 ? (utilizationRate - 100) * 1.5 : (100 - utilizationRate) * 0.5))));
+    const flatRows = [];
+    itemTypes.forEach((typeGroup) => {
+        const items = typeGroup.items || [];
+        items.forEach((item, index) => {
+            flatRows.push({
+                typeLabel: typeGroup.item_type_label || typeGroup.item_type,
+                isFirstOfType: index === 0,
+                typeRowCount: items.length,
+                item: item
+            });
+        });
+    });
 
     return (
         <div className="mb-4">
@@ -449,6 +479,90 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                     </Card>
                 </Col>
             </Row>
+
+            {/* Versioned Comparison Table */}
+            <Card className="border-0 shadow-sm mt-4 bg-white">
+                <CardHeader className="py-3 border-bottom bg-transparent">
+                    <h5 className="mb-0 fw-bold d-flex align-items-center gap-2 text-dark fs-15">
+                        <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-18" />
+                        Item-wise Version Comparison
+                    </h5>
+                </CardHeader>
+                <CardBody className="p-3">
+                    <div className="table-responsive">
+                        <Table hover bordered striped className="align-middle mb-0 fs-12">
+                            <thead className="table-light">
+                                <tr>
+                                    <th rowSpan="2" className="align-middle fw-bold text-dark">Item Type</th>
+                                    <th rowSpan="2" className="align-middle fw-bold text-dark">Item Name</th>
+                                    {versions.map(v => (
+                                        <th key={v.id} colSpan="2" className="text-center fw-bold text-dark fs-12">
+                                            {v.label || `V${v.version_no}`}
+                                            <span className="badge bg-soft-secondary text-secondary ms-1 fw-normal text-capitalize fs-9">
+                                                {v.version_status}
+                                            </span>
+                                        </th>
+                                    ))}
+                                </tr>
+                                <tr>
+                                    {versions.map(v => (
+                                        <React.Fragment key={v.id}>
+                                            <th className="text-end fw-semibold text-muted py-1 fs-11">Qty</th>
+                                            <th className="text-end fw-semibold text-muted py-1 fs-11">Cost</th>
+                                        </React.Fragment>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {flatRows.map((row, idx) => (
+                                    <tr key={`${row.typeLabel}-${row.item.item_id}-${idx}`}>
+                                        {row.isFirstOfType && (
+                                            <td rowSpan={row.typeRowCount} className="fw-semibold align-middle bg-light text-dark text-capitalize" style={{ width: '150px' }}>
+                                                {row.typeLabel}
+                                            </td>
+                                        )}
+                                        <td className="fw-medium text-dark">{row.item.item_name}</td>
+                                        {versions.map(v => {
+                                            const verData = getItemVersionData(row.item, v.id);
+                                            return (
+                                                <React.Fragment key={v.id}>
+                                                    <td className="text-end font-monospace">
+                                                        {verData ? (
+                                                            <div className="d-flex align-items-center justify-content-end gap-1">
+                                                                <span>
+                                                                    {Number(verData.total_planned_quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                                                                </span>
+                                                                {renderTrendIcon(verData.quantity_trend)}
+                                                            </div>
+                                                        ) : '—'}
+                                                    </td>
+                                                    <td className="text-end font-monospace">
+                                                        {verData ? (
+                                                            <div className="d-flex align-items-center justify-content-end gap-1">
+                                                                <span>
+                                                                    {Number(verData.total_planned_cost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                                                                </span>
+                                                                {renderTrendIcon(verData.cost_trend)}
+                                                            </div>
+                                                        ) : '—'}
+                                                    </td>
+                                                </React.Fragment>
+                                            );
+                                        })}
+                                    </tr>
+                                ))}
+                                {flatRows.length === 0 && (
+                                    <tr>
+                                        <td colSpan={2 + versions.length * 2} className="text-center text-muted py-3">
+                                            No item comparison data available.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </Table>
+                    </div>
+                </CardBody>
+            </Card>
         </div>
     );
 };
