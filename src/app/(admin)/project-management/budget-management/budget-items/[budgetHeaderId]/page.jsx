@@ -130,12 +130,18 @@ const BudgetItemsPage = () => {
         if (!budgetHeaderId) return;
         setSubmitting(true);
         try {
+            let msg = '';
             if (action === 'submit') {
                 await boqBudgetingApi.submitForApproval(budgetHeaderId);
+                msg = 'Budget submitted successfully.';
             } else if (action === 'resubmit') {
                 await boqBudgetingApi.resubmit(budgetHeaderId);
+                msg = 'Budget resubmitted successfully.';
+            } else if (action === 'revise') {
+                await boqBudgetingApi.resubmitAfterApproved(budgetHeaderId);
+                msg = 'Budget revised successfully.';
             }
-            showAlert(`Budget ${action}ted successfully.`, 'success');
+            showAlert(msg, 'success');
             fetchData();
         } catch (err) {
             showAlert(err.message || `Failed to ${action} budget.`, 'danger');
@@ -190,8 +196,14 @@ const BudgetItemsPage = () => {
                                 </AppButton>
                                 <h5 className="mb-0 fw-bold">Budget: {data.title}</h5>
                             </div>
-                            {(data.can_submit || data.can_resubmit) && (
+                            {(data.can_submit || data.can_resubmit || data.can_resubmit_after_approved) && (
                                 <div className="d-flex align-items-center gap-2">
+                                    {data.can_resubmit_after_approved && uiPermissions.canSubmit && (
+                                        <AppButton variant="warning" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('revise')}>
+                                            <IconifyIcon icon="solar:pen-new-square-broken" className="" />
+                                            {submitting ? 'Revising...' : 'Revise'}
+                                        </AppButton>
+                                    )}
                                     {data.can_submit && uiPermissions.canSubmit && (
                                         <AppButton variant="success" size="sm" disabled={submitting} onClick={() => handleWorkflowAction('submit')}>
                                             <IconifyIcon icon="solar:check-circle-broken" className="" />

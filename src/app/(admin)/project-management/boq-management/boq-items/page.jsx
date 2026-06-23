@@ -147,14 +147,14 @@ const BoqItemsAllPage = () => {
         e.preventDefault();
         setBudgetCreating(true); setBudgetCreateError('');
         try {
-            await boqBudgetingApi.create({
+            const created = await boqBudgetingApi.create({
                 boq_header_line: String(budgetTarget.id),
                 title:           budgetCreateTitle.trim(),
                 vat:             budgetCreateVat !== '' ? Number(budgetCreateVat) : 0,
             });
             showAlert('Budgeting header created successfully.', 'success');
             closeBudgetCreateModal();
-            fetchItems(pagination.currentPage, pageSize, urlSearch);
+            router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${selectedCompanyId}&from=boq-items`);
         } catch (err) {
             setBudgetCreateError(err.message || 'Failed to create budgeting header.');
         } finally {

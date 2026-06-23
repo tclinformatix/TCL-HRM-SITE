@@ -271,20 +271,22 @@ const BudgetingPage = () => {
         setSubmitting(true); setModalError('');
         try {
             if (modalMode === 'create') {
-                await boqBudgetingApi.create(data);
+                const created = await boqBudgetingApi.create(data);
                 showAlert('Budgeting header created successfully.', 'success');
+                budgetingModal.hide(); setSelected(null);
+                router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${selectedCompanyId}`);
             } else {
                 await boqBudgetingApi.update(selected.id, data);
                 showAlert('Budgeting header updated successfully.', 'success');
+                budgetingModal.hide(); setSelected(null);
+                fetchHeaders(selectedCompanyId, selectedProjectCode, selectedStatus, currentPage, pageSize, urlSearch);
             }
-            budgetingModal.hide(); setSelected(null);
-            fetchHeaders(selectedCompanyId, selectedProjectCode, selectedStatus, currentPage, pageSize, urlSearch);
         } catch (err) {
             setModalError(err.message || 'Failed to save budgeting header.');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selected, selectedCompanyId, selectedProjectCode, selectedStatus, currentPage, pageSize, urlSearch, budgetingModal, fetchHeaders, showAlert]);
+    }, [modalMode, selected, selectedCompanyId, selectedProjectCode, selectedStatus, currentPage, pageSize, urlSearch, budgetingModal, fetchHeaders, showAlert, router]);
 
     const openEditModal = (item) => {
         setModalMode('edit'); setSelected(item); setModalError(''); budgetingModal.show();

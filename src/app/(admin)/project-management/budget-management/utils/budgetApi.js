@@ -157,6 +157,17 @@ export const budgetApi = {
         );
         return handleApiError(response);
     },
+
+    /**
+     * Create a new draft version from a fully approved budget for revision.
+     */
+    resubmitAfterApproved: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/resubmit-after-approved/`,
+            { method: 'POST', headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
 };
 
 export const budgetLineApi = {
