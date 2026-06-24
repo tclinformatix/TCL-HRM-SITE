@@ -5,6 +5,30 @@ import dynamic from 'next/dynamic';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
+const useThemeMode = () => {
+    const [theme, setTheme] = React.useState('light');
+
+    React.useEffect(() => {
+        if (typeof window === 'undefined') return;
+
+        const getTheme = () => document.documentElement.getAttribute('data-bs-theme') || 'light';
+        setTheme(getTheme());
+
+        const observer = new MutationObserver(() => {
+            setTheme(getTheme());
+        });
+
+        observer.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-bs-theme']
+        });
+
+        return () => observer.disconnect();
+    }, []);
+
+    return theme;
+};
+
 const ComposedAnalysisChart = ({
     chartId: chartIdProp,
     title,
@@ -13,6 +37,15 @@ const ComposedAnalysisChart = ({
     lineColor = '#f97316',
     yAxisTitle = ''
 }) => {
+    const theme = useThemeMode();
+    const isDark = theme === 'dark';
+
+    const bgColor = isDark ? '#1a1f2c' : '#ffffff';
+    const borderColor = isDark ? '#2d3748' : '#e2e8f0';
+    const textColor = isDark ? '#ffffff' : '#1e293b';
+    const labelColor = isDark ? '#94a3b8' : '#64748b';
+    const gridColor = isDark ? '#334155' : '#f1f5f9';
+
     // Generate stable unique chartId if not provided
     const chartId = React.useMemo(() => {
         return chartIdProp || `chart-${Math.random().toString(36).substr(2, 9)}`;
@@ -42,10 +75,10 @@ const ComposedAnalysisChart = ({
             toolbar: {
                 show: false
             },
-            background: '#1a1f2c',
+            background: bgColor,
         },
         theme: {
-            mode: 'dark'
+            mode: isDark ? 'dark' : 'light'
         },
         stroke: {
             width: [0, 3],
@@ -68,14 +101,14 @@ const ComposedAnalysisChart = ({
             }
         },
         grid: {
-            borderColor: '#334155',
+            borderColor: gridColor,
             strokeDashArray: 4
         },
         xaxis: {
             categories: categories,
             labels: {
                 style: {
-                    colors: '#94a3b8',
+                    colors: labelColor,
                     fontFamily: 'Inter, sans-serif'
                 }
             },
@@ -90,20 +123,20 @@ const ComposedAnalysisChart = ({
             title: {
                 text: yAxisTitle,
                 style: {
-                    color: '#94a3b8',
+                    color: labelColor,
                     fontFamily: 'Inter, sans-serif'
                 }
             },
             labels: {
                 style: {
-                    colors: '#94a3b8',
+                    colors: labelColor,
                     fontFamily: 'Inter, sans-serif'
                 },
                 formatter: (val) => Number(val).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
             }
         },
         tooltip: {
-            theme: 'dark',
+            theme: isDark ? 'dark' : 'light',
             shared: true,
             intersect: false,
             y: {
@@ -114,14 +147,14 @@ const ComposedAnalysisChart = ({
             show: true,
             position: 'bottom',
             labels: {
-                colors: '#94a3b8'
+                colors: labelColor
             }
         }
     };
 
     return (
-        <div className="p-3 rounded-3" style={{ background: '#1a1f2c', border: '1px solid #2d3748' }}>
-            <h6 className="text-white fw-bold mb-3 font-monospace fs-13">{title}</h6>
+        <div className="p-3 rounded-3" style={{ background: bgColor, border: `1px solid ${borderColor}` }}>
+            <h6 className="fw-bold mb-3 font-monospace fs-13" style={{ color: textColor }}>{title}</h6>
             <ReactApexChart
                 options={options}
                 series={series}
