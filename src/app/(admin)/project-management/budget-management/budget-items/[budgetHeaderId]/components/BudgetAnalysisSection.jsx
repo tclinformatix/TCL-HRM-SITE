@@ -435,28 +435,10 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                         <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-18" />
                         Item-wise Version Comparison
                     </h5>
-                    <AppButton
-                        variant="outline-primary"
-                        onClick={handleExportPDF}
-                        disabled={exporting}
-                        className="btn-sm d-inline-flex align-items-center gap-1 fw-semibold py-1"
-                    >
-                        {exporting ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-1" style={{ width: '12px', height: '12px' }} />
-                                Exporting...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:document-text-broken" className="fs-14" />
-                                Export Report (PDF)
-                            </>
-                        )}
-                    </AppButton>
                 </CardHeader>
                 <div className="px-3 py-2 border-bottom bg-light-subtle">
                     <Row className="g-2 align-items-center">
-                        <Col xs={12} sm={4} md={3}>
+                        <Col xs={12} md={3}>
                             <UniversalSearchableDropdown
                                 className="w-100"
                                 options={data?.filters?.available_item_types || []}
@@ -467,7 +449,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                 compact
                             />
                         </Col>
-                        <Col xs={12} sm={4} md={4}>
+                        <Col xs={12} md={4}>
                             <UniversalSearchableDropdown
                                 className="w-100"
                                 options={itemOptions}
@@ -478,20 +460,39 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                 compact
                             />
                         </Col>
-                        <Col xs={12} sm={4} md={3}>
-                            <button
-                                type="button"
-                                className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 w-100 justify-content-center"
+                        <Col xs={12} md={5} className="d-flex align-items-center justify-content-end gap-2">
+                            <AppButton
+                                variant="outline-secondary"
                                 onClick={() => {
                                     setSelectedItemType('');
                                     setSelectedItemName('');
                                 }}
                                 style={{ height: 38 }}
                                 disabled={!selectedItemType && !selectedItemName}
+                                className="d-inline-flex align-items-center gap-1 btn-sm fw-semibold"
                             >
                                 <IconifyIcon icon="solar:restart-broken" className="fs-16" />
                                 Reset Filters
-                            </button>
+                            </AppButton>
+                            <AppButton
+                                variant="primary"
+                                onClick={handleExportPDF}
+                                disabled={exporting}
+                                className="d-inline-flex align-items-center gap-1 btn-sm fw-semibold"
+                                style={{ height: 38 }}
+                            >
+                                {exporting ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-1" style={{ width: '12px', height: '12px' }} />
+                                        Exporting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
+                                        Export Report (PDF)
+                                    </>
+                                )}
+                            </AppButton>
                         </Col>
                     </Row>
                 </div>
