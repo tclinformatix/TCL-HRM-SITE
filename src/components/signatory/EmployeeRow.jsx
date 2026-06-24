@@ -20,7 +20,7 @@ const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => (
     disabled={disabled}
     onClick={onClick}
     style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-    <IconifyIcon icon={icon} />
+    <IconifyIcon icon={icon} style={{ marginTop: '2px' }} />
     {label}
   </Button>
 )
