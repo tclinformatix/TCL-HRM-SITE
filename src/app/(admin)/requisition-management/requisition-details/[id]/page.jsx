@@ -515,6 +515,8 @@ const RequisitionDetailsPage = () => {
               onBack={() => {
                 if (from === 'approved') {
                   router.push('/requisition-management/approved-requisitions')
+                } else if (from === 'material-issue' && searchParams.get('issueId')) {
+                  router.push(`/inventory-management/material-issue/${searchParams.get('issueId')}?company=${searchParams.get('company') || ''}`)
                 } else {
                   router.push('/requisition-management/requisition-list')
                 }

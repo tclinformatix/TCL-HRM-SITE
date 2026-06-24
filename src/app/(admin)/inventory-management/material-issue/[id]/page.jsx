@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form, Badge, Spinner, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
@@ -520,14 +521,32 @@ const MaterialIssueDetailsPage = () => {
                 value={details?.project ? `${details.project} - ${details.project_name || ''}` : '—'}
               />
               <DetailsField label="Cost Center" value={details?.cost_center_name} />
-              <DetailsField label="Requisition" value={details?.requisition} fontMonospace />
+              <DetailsField label="Requisition">
+                {details?.requisition ? (
+                  <Link
+                    href={`/requisition-management/requisition-details/${details.requisition}?from=material-issue&issueId=${details.id}&company=${details.company || ''}`}
+                    className="text-primary fw-semibold font-monospace"
+                  >
+                    {details.requisition_no || details.requisition}
+                  </Link>
+                ) : (
+                  '—'
+                )}
+              </DetailsField>
               <DetailsField label="Issue Date" value={details?.issue_date ? new Date(details.issue_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
               <DetailsField label="Issued By" value={details?.issued_by} />
               <DetailsField label="Total Consumed Value" value={details?.issue_value_base} fontMonospace />
               {details?.approved_by && <DetailsField label="Approved By" value={details.approved_by} />}
               {details?.approved_at && <DetailsField label="Approved At" value={new Date(details.approved_at).toLocaleDateString('en-GB')} fontMonospace />}
               {details?.journal_entry && (
-                <DetailsField label="Journal Entry" value={details.journal_entry} fontMonospace />
+                <DetailsField label="Journal Entry">
+                  <Link
+                    href={`/accounting/voucher-details/${details.journal_entry}`}
+                    className="text-primary fw-semibold font-monospace"
+                  >
+                    {details.journal_entry}
+                  </Link>
+                </DetailsField>
               )}
               <DetailsField label="Purpose" xl={6} lg={6} sm={12}>
                 <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details?.purpose || '—'}</span>
