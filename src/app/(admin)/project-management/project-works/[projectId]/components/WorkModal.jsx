@@ -1,19 +1,9 @@
-import { useState, useEffect } from 'react';
-import { Modal, Form, Alert, Row, Col, Badge } from 'react-bootstrap'
+import { useState, useEffect, useCallback } from 'react';
+import { Modal, Form, Alert, Row, Col, Badge, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-
-// ─── Status options (reused from WorksSection) ────────────────────────────────
-const STATUS_OPTIONS = [
-    { value: 'pending',     label: 'Pending'     },
-    { value: 'planned',     label: 'Planned'     },
-    { value: 'in_progress', label: 'In Progress' },
-    { value: 'paused',      label: 'Paused'      },
-    { value: 'delayed',     label: 'Delayed'     },
-    { value: 'cancelled',   label: 'Cancelled'   },
-    { value: 'completed',   label: 'Completed'   },
-    { value: 'closed',      label: 'Closed'      },
-];
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import { projectWorkApi } from '../../utils/projectWorkApi';
 
 const getTodayString = () => {
     const today = new Date();
@@ -23,35 +13,85 @@ const getTodayString = () => {
     return `${yyyy}-${mm}-${dd}`;
 };
 
+const EMPTY_UTILS = { statusOptions: [], companies: [], projects: [], projectWorks: [] };
+
 // ─────────────────────────────────────────────────────────────────────────────
 const WorkModal = ({
     show,
     mode,               // 'create' | 'edit'
     work,               // row object (edit only)
-    projectCode,        // e.g. "SAM-494" — passed from parent
-    projectName,        // display only — shown in disabled field
+    projectCode,        // if provided, project is fixed; if omitted, show project dropdown
+    projectName,        // display only — shown in disabled field when projectCode is fixed
+    companyId,          // always provided by parent; never shown as a UI selector
     onHide,
     onSave,
     submitting,
     error,
 }) => {
 
-    const [formData, setFormData] = useState({ project_work_name: '', status: 'pending', expected_delivery_date: '' });
+    const isProjectFixed = Boolean(projectCode);
+
+    const [formData, setFormData] = useState({
+        project_work_name: '',
+        status: 'pending',
+        expected_delivery_date: '',
+        parent_work: '',
+        project_code: projectCode || '',
+    });
+
+    const [utils, setUtils] = useState(EMPTY_UTILS);
+    const [utilsLoading, setUtilsLoading] = useState(false);
+
+    // Effective project selection — prefer fixed prop, fall back to form state
+    const effectiveProjectCode = projectCode || formData.project_code;
+
+    // ── Fetch utils ───────────────────────────────────────────────────────────
+    const fetchUtils = useCallback(async (cId, pCode) => {
+        setUtilsLoading(true);
+        try {
+            const data = await projectWorkApi.getUtils({
+                companyId: cId || undefined,
+                projectCode: pCode || undefined,
+            });
+            setUtils({
+                statusOptions: data.project_work_status
+                    ? Object.entries(data.project_work_status).map(([value, label]) => ({ value, label }))
+                    : [],
+                companies: data.companies || [],
+                projects: data.projects || [],
+                projectWorks: data.project_works || [],
+            });
+        } catch {
+            // silently fail — dropdowns stay empty
+        } finally {
+            setUtilsLoading(false);
+        }
+    }, []);
 
     // ── Seed form on open ─────────────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
 
         if (mode === 'create') {
-            setFormData({ project_work_name: '', status: 'pending', expected_delivery_date: '' });
+            setFormData({
+                project_work_name: '',
+                status: 'pending',
+                expected_delivery_date: '',
+                parent_work: '',
+                project_code: projectCode || '',
+            });
         } else if (mode === 'edit' && work) {
             setFormData({
                 project_work_name: work.project_work_name || '',
-                status:            work.project_work_status || 'pending',
+                status: work.project_work_status || 'pending',
                 expected_delivery_date: work.expected_delivery_date || '',
+                parent_work: work.parent_work || '',
+                project_code: projectCode || work.project_code || '',
             });
         }
-    }, [show, mode, work]);
+
+        fetchUtils(companyId || '', projectCode || work?.project_code || '');
+    }, [show, mode, work]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Scroll to error ───────────────────────────────────────────────────────
     useEffect(() => {
@@ -61,35 +101,46 @@ const WorkModal = ({
     // ── Helpers ───────────────────────────────────────────────────────────────
     const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
 
+    const handleProjectChange = (e) => {
+        const pCode = e.target.value;
+        setFormData(f => ({ ...f, project_code: pCode, parent_work: '' }));
+        setUtils(u => ({ ...u, projectWorks: [] }));
+        if (pCode && companyId) fetchUtils(companyId, pCode);
+    };
+
     const handleSubmit = (e) => {
         e.preventDefault();
+        const parentWork = formData.parent_work || undefined;
         if (mode === 'create') {
-            // POST: { project, project_work_name, expected_delivery_date }
             onSave({
-                payload:       { 
-                    project: projectCode, 
+                payload: {
+                    project: effectiveProjectCode,
                     project_work_name: formData.project_work_name.trim(),
-                    expected_delivery_date: formData.expected_delivery_date || null
+                    expected_delivery_date: formData.expected_delivery_date || null,
+                    ...(parentWork ? { parent_work: parentWork } : {}),
                 }
             });
         } else {
-            // PATCH: { project_work_name, expected_delivery_date, project_work_status }
             onSave({
-                payload:       { 
+                payload: {
                     project_work_name: formData.project_work_name.trim(),
                     expected_delivery_date: formData.expected_delivery_date || null,
-                    project_work_status: formData.status
+                    project_work_status: formData.status,
+                    ...(parentWork ? { parent_work: parentWork } : {}),
                 }
             });
         }
     };
+
     const isEdit = mode === 'edit';
 
     const TITLE = {
-        create: { icon: 'solar:add-circle-broken', label: 'Add Work'  },
-        edit:   { icon: 'solar:pen-2-broken',       label: 'Edit Work' },
+        create: { icon: 'solar:add-circle-broken', label: 'Add Work' },
+        edit: { icon: 'solar:pen-2-broken', label: 'Edit Work' },
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
+
+    const canSubmit = !submitting && formData.project_work_name.trim() && effectiveProjectCode;
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -97,6 +148,7 @@ const WorkModal = ({
             <Modal.Header closeButton>
                 <Modal.Title>
                     <IconifyIcon icon={icon} className="me-2" />{label}
+                    {utilsLoading && <Spinner size="sm" className="ms-2" />}
                 </Modal.Title>
             </Modal.Header>
 
@@ -112,31 +164,37 @@ const WorkModal = ({
 
                     <Row className="g-3">
 
-                        {/* Project (display only) */}
+                        {/* Project — fixed (disabled display) or dropdown */}
                         <Col md={12}>
-                            <Form.Group>
-                                <Form.Label>Project</Form.Label>
-                                <div className="form-control bg-light d-flex align-items-center gap-2" style={{ minHeight: '38.2px', cursor: 'not-allowed' }}>
-                                    {projectCode ? (
-                                        <Badge bg="primary" className="bg-opacity-10 text-primary fw-semibold font-monospace px-2 py-1">
-                                            {projectCode}
-                                        </Badge>
-                                    ) : (
-                                        <span className="text-muted">—</span>
-                                    )}
-                                    {projectCode && projectName && (
-                                        <span className="text-muted">—</span>
-                                    )}
-                                    {projectName && (
-                                        <span className="text-dark fw-medium">
-                                            {projectName}
-                                        </span>
-                                    )}
-                                </div>
-                                <Form.Text className="text-muted">
-                                    Work will be added under this project.
-                                </Form.Text>
-                            </Form.Group>
+                            {isProjectFixed ? (
+                                <Form.Group>
+                                    <Form.Label>Project</Form.Label>
+                                    <div className="form-control bg-light d-flex align-items-center gap-2" style={{ minHeight: '38.2px', cursor: 'not-allowed' }}>
+                                        {projectCode ? (
+                                            <Badge bg="primary" className="bg-opacity-10 text-primary fw-semibold font-monospace px-2 py-1">
+                                                {projectCode}
+                                            </Badge>
+                                        ) : (
+                                            <span className="text-muted">—</span>
+                                        )}
+                                        {projectCode && projectName && <span className="text-muted">—</span>}
+                                        {projectName && <span className="text-dark fw-medium">{projectName}</span>}
+                                    </div>
+                                    <Form.Text className="text-muted">Work will be added under this project.</Form.Text>
+                                </Form.Group>
+                            ) : (
+                                <UniversalSearchableDropdown
+                                    label="Project"
+                                    required
+                                    options={utils.projects.map(p => ({ value: p.project_code, label: `${p.project_name} (${p.project_code})` }))}
+                                    value={formData.project_code}
+                                    onChange={handleProjectChange}
+                                    placeholder="Select project…"
+                                    disabled={utilsLoading || !companyId}
+                                    loading={utilsLoading}
+                                    showIcon={false}
+                                />
+                            )}
                         </Col>
 
                         {/* Work Name */}
@@ -179,14 +237,30 @@ const WorkModal = ({
                                         value={formData.status}
                                         onChange={e => set('status', e.target.value)}
                                         required
+                                        disabled={utilsLoading}
                                     >
-                                        {STATUS_OPTIONS.map(s => (
+                                        {utils.statusOptions.map(s => (
                                             <option key={s.value} value={s.value}>{s.label}</option>
                                         ))}
                                     </Form.Select>
                                 </Form.Group>
                             </Col>
                         )}
+
+                        {/* Parent Work */}
+                        <Col md={12}>
+                            <UniversalSearchableDropdown
+                                label="Parent Work"
+                                options={utils.projectWorks.map(w => ({ value: w.project_work_id, label: `${w.project_work_name} (${w.project_work_id})` }))}
+                                value={formData.parent_work}
+                                onChange={e => set('parent_work', e.target.value)}
+                                placeholder="None (optional)"
+                                disabled={utilsLoading || !effectiveProjectCode}
+                                loading={utilsLoading}
+                                showIcon={false}
+                                emptyPlaceholder={!effectiveProjectCode ? 'Select a project first' : 'No works found'}
+                            />
+                        </Col>
 
                     </Row>
 
@@ -207,7 +281,7 @@ const WorkModal = ({
                     </AppButton>
                     <AppButton
                         variant="primary" type="submit"
-                        disabled={submitting || !formData.project_work_name.trim()}
+                        disabled={!canSubmit}
                     >
                         {submitting
                             ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>

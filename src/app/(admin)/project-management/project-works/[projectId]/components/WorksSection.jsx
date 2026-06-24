@@ -4,46 +4,47 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Badge, Card, CardBody, CardHeader, InputGroup, Col, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
-import useUrlFilter    from '@/hooks/useUrlFilter';
+import useUrlFilter from '@/hooks/useUrlFilter';
 import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
-import IconifyIcon         from '@/components/wrappers/IconifyIcon';
-import TableView           from '@/components/TableView';
-import PaginationBar       from '@/components/PaginationBar';
-import RecordHistoryModal  from '@/components/modals/RecordHistoryModal';
-import HistoryViewModal    from '@/components/modals/HistoryViewModal';
-import ModelHistoryButton  from '@/components/ModelHistoryButton';
-import DeleteConfirmModal  from '@/components/modals/DeleteConfirmModal';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import TableView from '@/components/TableView';
+import PaginationBar from '@/components/PaginationBar';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import ModelHistoryButton from '@/components/ModelHistoryButton';
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
-import WorkModal           from './WorkModal';
-import BoqModal            from '@/app/(admin)/project-management/boq-management/components/BoqModal';
-import { useModal }        from '@/hooks/useModalView';
+import WorkModal from './WorkModal';
+import BoqModal from '@/app/(admin)/project-management/boq-management/components/BoqModal';
+import { useModal } from '@/hooks/useModalView';
+import { usePagePermissions } from '@/hooks/usePermissions';
 import { projectWorkApi } from '../../utils/projectWorkApi';
 import { boqApi } from '../../../boq-management/utils/boqApi';
-import formatDateText      from '@/utils/formatDateText';
+import formatDateText from '@/utils/formatDateText';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const WORK_STATUS = {
-    pending:     { bg: 'warning',   label: 'Pending'     },
-    planned:     { bg: 'info',      label: 'Planned'     },
-    in_progress: { bg: 'primary',   label: 'In Progress' },
-    paused:      { bg: 'secondary', label: 'Paused'      },
-    delayed:     { bg: 'danger',    label: 'Delayed'     },
-    cancelled:   { bg: 'dark',      label: 'Cancelled'   },
-    completed:   { bg: 'success',   label: 'Completed'   },
-    closed:      { bg: 'success',   label: 'Closed'      },
+    pending: { bg: 'warning', label: 'Pending' },
+    planned: { bg: 'info', label: 'Planned' },
+    in_progress: { bg: 'primary', label: 'In Progress' },
+    paused: { bg: 'secondary', label: 'Paused' },
+    delayed: { bg: 'danger', label: 'Delayed' },
+    cancelled: { bg: 'dark', label: 'Cancelled' },
+    completed: { bg: 'success', label: 'Completed' },
+    closed: { bg: 'success', label: 'Closed' },
 };
 
-const STATUS_OPTIONS = [
-    { value: '',            label: 'All Statuses' },
-    { value: 'pending',     label: 'Pending'      },
-    { value: 'planned',     label: 'Planned'      },
-    { value: 'in_progress', label: 'In Progress'  },
-    { value: 'paused',      label: 'Paused'       },
-    { value: 'delayed',     label: 'Delayed'      },
-    { value: 'cancelled',   label: 'Cancelled'    },
-    { value: 'completed',   label: 'Completed'    },
-    { value: 'closed',      label: 'Closed'       },
+const FALLBACK_STATUS_OPTIONS = [
+    { value: '', label: 'All Statuses' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'planned', label: 'Planned' },
+    { value: 'in_progress', label: 'In Progress' },
+    { value: 'paused', label: 'Paused' },
+    { value: 'delayed', label: 'Delayed' },
+    { value: 'cancelled', label: 'Cancelled' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'closed', label: 'Closed' },
 ];
 
 
@@ -59,13 +60,17 @@ const WorksSection = ({
     const router = useRouter();
     const searchParams = useSearchParams();
 
+    // ── BOQ permissions ───────────────────────────────────────────────────────
+    const { hasPermission: hasBoqItemsPerm } = usePagePermissions('boq-items', ['view']);
+    const { hasPermission: hasBoqMgmtPerm } = usePagePermissions('boq-management', ['create']);
+
     // ── URL synchronized filters ──────────────────────────────────────────────
-    const  patchUrl  = useUrlFilter();
+    const patchUrl = useUrlFilter();
 
     const urlStatus = searchParams.get('status') || '';
     const urlSearch = searchParams.get('search') || '';
-    const page      = toPositiveInt(searchParams.get('page'), 1);
-    const pageSize  = toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE);
+    const page = toPositiveInt(searchParams.get('page'), 1);
+    const pageSize = toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE);
 
     // ── Search State (Local mirror for debouncing) ────────────────────────────
     const [searchText, setSearchText] = useState(urlSearch);
@@ -83,9 +88,24 @@ const WorksSection = ({
         return () => clearTimeout(handler);
     }, [searchText, patchUrl, urlSearch]);
 
+    // ── Status options (fetched from utils API) ───────────────────────────────
+    const [statusOptions, setStatusOptions] = useState(FALLBACK_STATUS_OPTIONS);
+
+    useEffect(() => {
+        if (!companyId) return;
+        projectWorkApi.getUtils({ companyId }).then(data => {
+            if (data.project_work_status) {
+                setStatusOptions([
+                    { value: '', label: 'All Statuses' },
+                    ...Object.entries(data.project_work_status).map(([value, label]) => ({ value, label })),
+                ]);
+            }
+        }).catch(() => {});
+    }, [companyId]);
+
     // ── Table data ────────────────────────────────────────────────────────────
-    const [works,        setWorks]        = useState([]);
-    const [pagination,   setPagination]   = useState(EMPTY_PAGINATION);
+    const [works, setWorks] = useState([]);
+    const [pagination, setPagination] = useState(EMPTY_PAGINATION);
     const [tableLoading, setTableLoading] = useState(false);
 
     const activeFilterCount = [urlStatus, urlSearch].filter(Boolean).length;
@@ -96,25 +116,25 @@ const WorksSection = ({
 
     // ── Work modal state ──────────────────────────────────────────────────────
     const [selectedWork, setSelectedWork] = useState(null);
-    const [modalMode,    setModalMode]    = useState('create');   // 'create' | 'edit'
-    const [modalError,   setModalError]   = useState('');
-    const [submitting,   setSubmitting]   = useState(false);
+    const [modalMode, setModalMode] = useState('create');   // 'create' | 'edit'
+    const [modalError, setModalError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
 
     // ── Delete modal state ────────────────────────────────────────────────────
     const [deleteError, setDeleteError] = useState('');
-    const [deleting,    setDeleting]    = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
     // ── Modal instances ───────────────────────────────────────────────────────
-    const workModal     = useModal();
-    const deleteModal   = useModal();
-    const historyModal  = useModal();   // model-level history
+    const workModal = useModal();
+    const deleteModal = useModal();
+    const historyModal = useModal();   // model-level history
     const recordHistory = useModal();   // single-record history
     const boqCreateModal = useModal();
 
     // ── BOQ create modal state ────────────────────────────────────────────────
-    const [boqCreateWork,  setBoqCreateWork]  = useState(null);
-    const [boqModalError,  setBoqModalError]  = useState('');
-    const [boqSubmitting,  setBoqSubmitting]  = useState(false);
+    const [boqCreateWork, setBoqCreateWork] = useState(null);
+    const [boqModalError, setBoqModalError] = useState('');
+    const [boqSubmitting, setBoqSubmitting] = useState(false);
 
     // ── Helpers: open modals cleanly ──────────────────────────────────────────
     const openCreateModal = () => {
@@ -174,11 +194,11 @@ const WorksSection = ({
             });
             setWorks(data.results || []);
             setPagination({
-                currentPage:  data.current_page ?? 1,
-                totalPage:    data.total_pages  ?? 1,
+                currentPage: data.current_page ?? 1,
+                totalPage: data.total_pages ?? 1,
                 previousPage: data.previous,
-                nextPage:     data.next,
-                totalRecords: data.count        ?? 0,
+                nextPage: data.next,
+                totalRecords: data.count ?? 0,
             });
         } catch (err) {
             showAlert(err.message || 'Failed to fetch works.', 'danger');
@@ -209,7 +229,7 @@ const WorksSection = ({
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selectedWork, urlStatus, urlSearch, page, pageSize, fetchWorks, showAlert]); 
+    }, [modalMode, selectedWork, urlStatus, urlSearch, page, pageSize, fetchWorks, showAlert]);
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDeleteConfirm = useCallback(async () => {
@@ -259,10 +279,11 @@ const WorksSection = ({
         {
             key: 'project_work_id', label: 'Work ID',
             underlineOnHover: true,
+            copyable: true,
             render: val => (
-                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">
+                <span style={{ minWidth: 100 }} className="bg-opacity-10 text-secondary text-wrap d-block fw-normal font-monospace">
                     {val ?? '—'}
-                </Badge>
+                </span>
             ),
         },
         {
@@ -276,13 +297,24 @@ const WorksSection = ({
             )
         },
         {
+            key: 'parent_work_name',
+            label: 'Parent Work Name',
+            render: val => (
+                <span>
+                    {val ?? '—'}
+                </span>
+            )
+        },
+        { key: 'expected_delivery_date', label: 'Expected Delivery', render: formatDateText },
+        { key: 'created_at', label: 'Created', render: formatDateText },
+        {
             key: 'project_work_status', label: 'Status',
             render: val => {
                 const s = WORK_STATUS[val] ?? { bg: 'secondary', label: val ?? '—' };
                 return (
-                    <Badge 
-                        bg={s.bg} 
-                        className="bg-opacity-10 fw-normal" 
+                    <Badge
+                        bg={s.bg}
+                        className="bg-opacity-10 fw-normal"
                         style={{ color: `var(--bs-${s.bg})`, cursor: 'pointer' }}
                         onClick={(e) => {
                             e.stopPropagation();
@@ -295,16 +327,14 @@ const WorksSection = ({
                 );
             },
         },
-        { key: 'expected_delivery_date', label: 'Expected Delivery', render: formatDateText },
-        { key: 'created_at',             label: 'Created',           render: formatDateText },
     ], [patchUrl]);
 
     // ── Table row actions ─────────────────────────────────────────────────────
     const actions = useMemo(() => [
-        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate,      onClick: openEditModal    },
+        { key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-warning', visible: uiPermissions.canUpdate, onClick: openEditModal },
         {
             key: 'boq-item-view', label: 'BOQ Items', icon: 'solar:document-text-broken', variant: 'soft-info',
-            visible: true,
+            visible: hasBoqItemsPerm('view'),
             visibleWhen: row => row.boq_header_pk != null,
             onClick: row => router.push(
                 `/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${companyId}`
@@ -312,13 +342,13 @@ const WorksSection = ({
         },
         {
             key: 'boq-item-create', label: 'Create BOQ', icon: 'solar:add-square-broken', variant: 'soft-success',
-            visible: true,
+            visible: hasBoqMgmtPerm('create'),
             visibleWhen: row => row.boq_header_pk == null,
             onClick: row => { setBoqCreateWork(row); setBoqModalError(''); boqCreateModal.show(); },
         },
-        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete,      onClick: openDeleteModal  },
-        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView,   onClick: openRecordHistory }
-    ], [uiPermissions, companyId, router, boqCreateModal]); // eslint-disable-line react-hooks/exhaustive-deps
+        { key: 'delete', label: 'Delete', icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger', visible: uiPermissions.canDelete, onClick: openDeleteModal },
+        { key: 'history', label: 'View History', icon: 'solar:history-broken', variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: openRecordHistory }
+    ], [uiPermissions, companyId, router, boqCreateModal, hasBoqItemsPerm, hasBoqMgmtPerm]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -361,7 +391,7 @@ const WorksSection = ({
                         <Col xs="auto">
                             <UniversalSearchableDropdown
                                 label="Status"
-                                options={STATUS_OPTIONS}
+                                options={statusOptions}
                                 value={urlStatus}
                                 onChange={e => patchUrl({ status: e.target.value || '', page: '1' })}
                                 placeholder="All statuses"
@@ -461,6 +491,7 @@ const WorksSection = ({
                 work={selectedWork}
                 projectCode={projectCode}
                 projectName={projectName}
+                companyId={companyId}
                 onHide={closeWorkModal}
                 onSave={handleSaveWork}
                 submitting={submitting}
@@ -500,9 +531,9 @@ const WorksSection = ({
                 submitting={boqSubmitting}
                 error={boqModalError}
                 prefilledWork={boqCreateWork ? {
-                    project_code:      boqCreateWork.project_code,
-                    project_name:      boqCreateWork.project_name,
-                    project_work_id:   boqCreateWork.project_work_id,
+                    project_code: boqCreateWork.project_code,
+                    project_name: boqCreateWork.project_name,
+                    project_work_id: boqCreateWork.project_work_id,
                     project_work_name: boqCreateWork.project_work_name,
                 } : null}
             />
