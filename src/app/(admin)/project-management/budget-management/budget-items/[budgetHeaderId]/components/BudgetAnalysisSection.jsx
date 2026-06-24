@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import dynamic from 'next/dynamic';
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import { boqBudgetingApi } from '../../../utils/budgetApi';
+import ComposedAnalysisChart from './ComposedAnalysisChart';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 import ItemAnalysisModal from './ItemAnalysisModal';
@@ -91,6 +92,29 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
         return unique;
     }, [data?.filters?.available_items, selectedItemType]);
 
+    const versions = data?.versions || [];
+    const grandTotals = data?.grand_totals || [];
+
+    const grandTotalQtyData = useMemo(() => {
+        return versions.map(v => {
+            const gtData = grandTotals.find(gt => String(gt.version_id) === String(v.id));
+            return {
+                label: v.label || `V${v.version_no}`,
+                value: gtData ? parseFloat(gtData.total_planned_quantity) : 0
+            };
+        });
+    }, [versions, grandTotals]);
+
+    const grandTotalCostData = useMemo(() => {
+        return versions.map(v => {
+            const gtData = grandTotals.find(gt => String(gt.version_id) === String(v.id));
+            return {
+                label: v.label || `V${v.version_no}`,
+                value: gtData ? parseFloat(gtData.total_planned_cost) : 0
+            };
+        });
+    }, [versions, grandTotals]);
+
     const handleItemTypeChange = (e) => {
         const val = e.target.value;
         setSelectedItemType(val);
@@ -117,9 +141,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
         );
     }
 
-    const versions = data?.versions || [];
     const itemTypes = data?.item_types || [];
-    const grandTotals = data?.grand_totals || [];
 
     // Latest version calculations
     const latestGrandTotal = grandTotals.length > 0 ? grandTotals[grandTotals.length - 1] : null;
@@ -271,63 +293,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
         data: driverData.length > 0 ? driverData : [0]
     }];
 
-    // Chart 3: Bar Chart - Version-to-Version Planned Cost and Quantity Comparison
-    const versionLabels = versions.map(v => v.label || `V${v.version_no}`);
-    const costTrendData = grandTotals.map(gt => Number(gt.total_planned_cost));
-    const qtyTrendData = grandTotals.map(gt => Number(gt.total_planned_quantity));
-
-    const trendChartOptions = {
-        chart: {
-            type: 'bar',
-            fontFamily: 'inherit',
-            toolbar: { show: false }
-        },
-        plotOptions: {
-            bar: {
-                horizontal: false,
-                columnWidth: '55%',
-                borderRadius: 4
-            },
-        },
-        dataLabels: { enabled: false },
-        stroke: { show: true, width: 2, colors: ['transparent'] },
-        colors: ['#0d6efd', '#20c997'],
-        xaxis: {
-            categories: versionLabels.length > 0 ? versionLabels : ['No Data'],
-            labels: { style: { fontSize: '10px', fontWeight: 500 } }
-        },
-        yaxis: {
-            labels: {
-                style: { fontFamily: 'monospace', fontSize: '10px' },
-                formatter: (val) => Number(val).toLocaleString(undefined, { maximumFractionDigits: 0 })
-            }
-        },
-        grid: {
-            borderColor: '#f1f1f1',
-            strokeDashArray: 3
-        },
-        tooltip: {
-            y: {
-                formatter: (val) => `${Number(val).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`
-            }
-        },
-        legend: {
-            position: 'top',
-            horizontalAlign: 'right',
-            fontSize: '12px'
-        }
-    };
-
-    const trendSeries = [
-        {
-            name: 'Planned Cost',
-            data: costTrendData.length > 0 ? costTrendData : [0]
-        },
-        {
-            name: 'Planned Quantity',
-            data: qtyTrendData.length > 0 ? qtyTrendData : [0]
-        }
-    ];
+    // Grand Total data mapped at top of component to respect Rules of Hooks
 
     // VAT and KPI calculations
     const allocatedBeforeVat = grandTotal?.grand_total_before_vat_addition || latestPlannedCost;
@@ -466,7 +432,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
 
             {/* Charts Section */}
             <Row className="g-3">
-                <Col xl={4} md={6}>
+                <Col lg={6}>
                     <Card className="border-0 shadow-sm h-100 bg-white">
                         <CardHeader className="py-2 border-bottom bg-transparent">
                             <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
@@ -494,7 +460,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                     </Card>
                 </Col>
 
-                <Col xl={4} md={6}>
+                <Col lg={6}>
                     <Card className="border-0 shadow-sm h-100 bg-white">
                         <CardHeader className="py-2 border-bottom bg-transparent">
                             <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
@@ -519,31 +485,28 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                         </CardBody>
                     </Card>
                 </Col>
+            </Row>
 
-                <Col xl={4} md={12}>
-                    <Card className="border-0 shadow-sm h-100 bg-white">
-                        <CardHeader className="py-2 border-bottom bg-transparent">
-                            <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:graph-up-broken" className="text-success" />
-                                Version Trend Analysis
-                            </span>
-                        </CardHeader>
-                        <CardBody className="p-3">
-                            {costTrendData.length > 0 && (costTrendData.some(c => c > 0) || qtyTrendData.some(q => q > 0)) ? (
-                                <ReactApexChart
-                                    options={trendChartOptions}
-                                    series={trendSeries}
-                                    type="bar"
-                                    height={260}
-                                />
-                            ) : (
-                                <div className="d-flex flex-column align-items-center justify-content-center py-5 text-muted" style={{ height: 260 }}>
-                                    <IconifyIcon icon="solar:graph-up-broken" className="fs-40 mb-2 opacity-50" />
-                                    <span className="fs-12 fw-medium">No trend data available</span>
-                                </div>
-                            )}
-                        </CardBody>
-                    </Card>
+            <Row className="g-3 mt-1">
+                <Col lg={6}>
+                    <ComposedAnalysisChart
+                        chartId="grand-total-qty-chart"
+                        title="Grand Total Quantity Trend"
+                        data={grandTotalQtyData}
+                        barColor="#4f46e5"
+                        lineColor="#fbbf24"
+                        yAxisTitle="Total Quantity"
+                    />
+                </Col>
+                <Col lg={6}>
+                    <ComposedAnalysisChart
+                        chartId="grand-total-cost-chart"
+                        title="Grand Total Cost Trend"
+                        data={grandTotalCostData}
+                        barColor="#2563eb"
+                        lineColor="#fb923c"
+                        yAxisTitle="Total Cost"
+                    />
                 </Col>
             </Row>
 
