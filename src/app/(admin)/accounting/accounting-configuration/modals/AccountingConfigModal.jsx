@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Modal, Form, Row, Col, Spinner, Alert, Accordion } from 'react-bootstrap';
 import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import { currencyApi, accountingUtilityApi } from '../utils/accountingConfigApi';
 
 const AccountingConfigModal = ({
@@ -168,6 +169,43 @@ const AccountingConfigModal = ({
     const isReadOnly = mode === 'view';
     const modalTitle = mode === 'create' ? 'Create Accounting Configuration' : mode === 'edit' ? 'Edit Configuration' : 'Configuration Details';
 
+    const entityTypeOptions = (entityTypes || []).map(([value, label]) => ({
+        value,
+        label,
+    }));
+
+    const currencyOptions = (currencies || []).map(currency => ({
+        value: currency.id,
+        label: `${currency.code} - ${currency.name}`,
+    }));
+
+    const codeFormatOptions = [
+        { value: 'HIERARCHICAL', label: 'Hierarchical (1000, 1100, 1110)' },
+        { value: 'SEQUENTIAL', label: 'Sequential (1000, 1001, 1002)' },
+    ];
+
+    const spacingStrategyOptions = [
+        { value: 'SMALL', label: 'Small Spacing (10)' },
+        { value: 'MEDIUM', label: 'Medium Spacing (100)' },
+        { value: 'LARGE', label: 'Large Spacing (1000)' },
+        { value: 'INTELLIGENT', label: 'Intelligent (Auto-adjust)' },
+    ];
+
+    const startMonthOptions = [
+        { value: 1, label: 'January' },
+        { value: 2, label: 'February' },
+        { value: 3, label: 'March' },
+        { value: 4, label: 'April' },
+        { value: 5, label: 'May' },
+        { value: 6, label: 'June' },
+        { value: 7, label: 'July' },
+        { value: 8, label: 'August' },
+        { value: 9, label: 'September' },
+        { value: 10, label: 'October' },
+        { value: 11, label: 'November' },
+        { value: 12, label: 'December' },
+    ];
+
     return (
         <Modal show={show} onHide={onHide} size="xl" centered scrollable>
             <Modal.Header closeButton>
@@ -231,23 +269,22 @@ const AccountingConfigModal = ({
                                         <Row>
                                             <Col md={6}>
                                                 <Form.Group className="mb-3">
-                                                    <Form.Label>Entity Type <span className="text-danger">*</span></Form.Label>
-                                                    <Form.Select
+                                                    <UniversalSearchableDropdown
+                                                        label="Entity Type"
+                                                        required
+                                                        options={entityTypeOptions}
                                                         value={formData.coa_entity_type}
                                                         onChange={(e) => handleChange('coa_entity_type', e.target.value)}
+                                                        placeholder="Select Entity Type"
+                                                        showIcon={false}
                                                         isInvalid={!!validationErrors.coa_entity_type}
                                                         disabled={isReadOnly}
-                                                    >
-                                                        <option value="">Select Entity Type</option>
-                                                        {entityTypes.map(([value, label]) => (
-                                                            <option key={value} value={value}>
-                                                                {label}
-                                                            </option>
-                                                        ))}
-                                                    </Form.Select>
-                                                    <Form.Control.Feedback type="invalid">
-                                                        {validationErrors.coa_entity_type}
-                                                    </Form.Control.Feedback>
+                                                    />
+                                                    {validationErrors.coa_entity_type && (
+                                                        <div className="text-danger small mt-1">
+                                                            {validationErrors.coa_entity_type}
+                                                        </div>
+                                                    )}
                                                 </Form.Group>
                                             </Col>
 
@@ -287,31 +324,29 @@ const AccountingConfigModal = ({
                                 <Row>
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label>Code Format</Form.Label>
-                                            <Form.Select
+                                            <UniversalSearchableDropdown
+                                                label="Code Format"
+                                                options={codeFormatOptions}
                                                 value={formData.code_format}
                                                 onChange={(e) => handleChange('code_format', e.target.value)}
+                                                placeholder="Select Code Format"
+                                                showIcon={false}
                                                 disabled={isReadOnly}
-                                            >
-                                                <option value="HIERARCHICAL">Hierarchical (1000, 1100, 1110)</option>
-                                                <option value="SEQUENTIAL">Sequential (1000, 1001, 1002)</option>
-                                            </Form.Select>
+                                            />
                                         </Form.Group>
                                     </Col>
 
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label>Spacing Strategy</Form.Label>
-                                            <Form.Select
+                                            <UniversalSearchableDropdown
+                                                label="Spacing Strategy"
+                                                options={spacingStrategyOptions}
                                                 value={formData.spacing_strategy}
                                                 onChange={(e) => handleChange('spacing_strategy', e.target.value)}
+                                                placeholder="Select Spacing Strategy"
+                                                showIcon={false}
                                                 disabled={isReadOnly}
-                                            >
-                                                <option value="SMALL">Small Spacing (10)</option>
-                                                <option value="MEDIUM">Medium Spacing (100)</option>
-                                                <option value="LARGE">Large Spacing (1000)</option>
-                                                <option value="INTELLIGENT">Intelligent (Auto-adjust)</option>
-                                            </Form.Select>
+                                            />
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -386,29 +421,21 @@ const AccountingConfigModal = ({
                                 <Row>
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label>Fiscal Year Start Month</Form.Label>
-                                            <Form.Select
+                                            <UniversalSearchableDropdown
+                                                label="Fiscal Year Start Month"
+                                                options={startMonthOptions}
                                                 value={formData.fiscal_year_start_month}
                                                 onChange={(e) => handleChange('fiscal_year_start_month', parseInt(e.target.value))}
+                                                placeholder="Select Month"
+                                                showIcon={false}
                                                 isInvalid={!!validationErrors.fiscal_year_start_month}
                                                 disabled={isReadOnly}
-                                            >
-                                                <option value="1">January</option>
-                                                <option value="2">February</option>
-                                                <option value="3">March</option>
-                                                <option value="4">April</option>
-                                                <option value="5">May</option>
-                                                <option value="6">June</option>
-                                                <option value="7">July</option>
-                                                <option value="8">August</option>
-                                                <option value="9">September</option>
-                                                <option value="10">October</option>
-                                                <option value="11">November</option>
-                                                <option value="12">December</option>
-                                            </Form.Select>
-                                            <Form.Control.Feedback type="invalid">
-                                                {validationErrors.fiscal_year_start_month}
-                                            </Form.Control.Feedback>
+                                            />
+                                            {validationErrors.fiscal_year_start_month && (
+                                                <div className="text-danger small mt-1">
+                                                    {validationErrors.fiscal_year_start_month}
+                                                </div>
+                                            )}
                                         </Form.Group>
                                     </Col>
 
@@ -443,19 +470,15 @@ const AccountingConfigModal = ({
                                 <Row>
                                     <Col md={12}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label>Base Currency</Form.Label>
-                                            <Form.Select
+                                            <UniversalSearchableDropdown
+                                                label="Base Currency"
+                                                options={currencyOptions}
                                                 value={formData.currency}
                                                 onChange={(e) => handleChange('currency', e.target.value)}
+                                                placeholder="Select Currency"
+                                                showIcon={false}
                                                 disabled={isReadOnly}
-                                            >
-                                                <option value="">Select Currency</option>
-                                                {currencies.map(currency => (
-                                                    <option key={currency.id} value={currency.id}>
-                                                        {currency.code} - {currency.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
+                                            />
                                         </Form.Group>
                                     </Col>
                                 </Row>
