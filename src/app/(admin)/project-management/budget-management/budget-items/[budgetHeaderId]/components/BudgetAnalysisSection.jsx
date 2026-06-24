@@ -41,6 +41,27 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
     const [selectedItemType, setSelectedItemType] = useState('');
     const [selectedItemName, setSelectedItemName] = useState('');
 
+    const [exporting, setExporting] = useState(false);
+
+    const handleExportPDF = async () => {
+        try {
+            setExporting(true);
+            const blob = await boqBudgetingApi.exportPDF(budgetHeaderId);
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Budget_Version_Breakdown_${budgetHeaderId}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        } catch (err) {
+            console.error('Error exporting PDF:', err);
+        } finally {
+            setExporting(false);
+        }
+    };
+
     useEffect(() => {
         const fetchAnalysis = async () => {
             try {
@@ -414,6 +435,24 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                         <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-18" />
                         Item-wise Version Comparison
                     </h5>
+                    <AppButton
+                        variant="outline-primary"
+                        onClick={handleExportPDF}
+                        disabled={exporting}
+                        className="btn-sm d-inline-flex align-items-center gap-1 fw-semibold py-1"
+                    >
+                        {exporting ? (
+                            <>
+                                <Spinner animation="border" size="sm" className="me-1" style={{ width: '12px', height: '12px' }} />
+                                Exporting...
+                            </>
+                        ) : (
+                            <>
+                                <IconifyIcon icon="solar:document-text-broken" className="fs-14" />
+                                Export Report (PDF)
+                            </>
+                        )}
+                    </AppButton>
                 </CardHeader>
                 <div className="px-3 py-2 border-bottom bg-light-subtle">
                     <Row className="g-2 align-items-center">
