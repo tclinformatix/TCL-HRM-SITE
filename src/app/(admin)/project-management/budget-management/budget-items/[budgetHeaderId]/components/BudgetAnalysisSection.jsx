@@ -8,6 +8,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import { boqBudgetingApi } from '../../../utils/budgetApi';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
+import ItemAnalysisModal from './ItemAnalysisModal';
 
 const getItemVersionData = (item, versionId) => {
     return (item.versions || []).find(v => String(v.version_id) === String(versionId));
@@ -34,6 +35,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [selectedChartItem, setSelectedChartItem] = useState(null);
 
     // Filters State
     const [selectedItemType, setSelectedItemType] = useState('');
@@ -716,6 +718,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                             </div>
                                         </th>
                                     ))}
+                                    <th className="align-middle text-center" style={{ width: '100px' }}>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -756,6 +759,16 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                                     </td>
                                                 );
                                             })}
+                                            <td rowSpan={2} className="text-center align-middle">
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 fs-11 py-1 px-2 fw-semibold"
+                                                    onClick={() => setSelectedChartItem(row.item.item_name)}
+                                                >
+                                                    <IconifyIcon icon="solar:chart-square-broken" className="fs-14" />
+                                                    View
+                                                </button>
+                                            </td>
                                         </tr>
                                         {/* Cost Row */}
                                         <tr className="cost-row">
@@ -818,6 +831,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                                     </td>
                                                 );
                                             })}
+                                            <td rowSpan={2} className="bg-light" style={{ borderLeft: '1px solid #cbd5e1' }} />
                                         </tr>
                                         {/* Grand Total Cost Row */}
                                         <tr className="table-light fw-bold" style={{ borderBottom: '2px solid #cbd5e1' }}>
@@ -848,7 +862,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                 )}
                                 {flatRows.length === 0 && (
                                     <tr>
-                                        <td colSpan={3 + versions.length} className="text-center text-muted py-4 fs-13">
+                                        <td colSpan={4 + versions.length} className="text-center text-muted py-4 fs-13">
                                             No item comparison data available.
                                         </td>
                                     </tr>
@@ -858,6 +872,13 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                     </div>
                 </CardBody>
             </Card>
+
+            <ItemAnalysisModal
+                show={!!selectedChartItem}
+                onHide={() => setSelectedChartItem(null)}
+                itemName={selectedChartItem}
+                budgetHeaderId={budgetHeaderId}
+            />
         </div>
     );
 };
