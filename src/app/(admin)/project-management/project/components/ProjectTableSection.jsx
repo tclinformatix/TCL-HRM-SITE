@@ -16,12 +16,12 @@ const ProjectTableSection = ({
     tableLoading = false,
     activeFilterCount = 0,
     pageSize = 10,
-    onPageSizeChange = () => {},
-    onPageChange = () => {},
-    onRowClick = () => {},
+    onPageSizeChange = () => { },
+    onPageChange = () => { },
+    onRowClick = () => { },
     searchText = '',
-    onSearchChange = () => {},
-    onClearSearch = () => {},
+    onSearchChange = () => { },
+    onClearSearch = () => { },
 }) => {
     return (
         <Card className="border-0 shadow-sm animate__animated animate__fadeIn">
@@ -72,9 +72,9 @@ const ProjectTableSection = ({
                     actions={actions}
                     loading={tableLoading}
                     emptyText={
-                        !company          ? 'Select a company to load projects.'         :
-                        activeFilterCount ? 'No projects match the selected filters.'    :
-                                           'No projects found. Create the first one.'
+                        !company ? 'Select a company to load projects.' :
+                            activeFilterCount ? 'No projects match the selected filters.' :
+                                'No projects found. Create the first one.'
                     }
                     srStartsFrom={(pagination.currentPage - 1) * pageSize}
                     onRowClick={onRowClick}

@@ -24,6 +24,24 @@ const handleApiError = async (response) => {
 
 export const projectWorkApi = {
     /**
+     * Fetch utils (status options, companies, projects, project works).
+     * @param {Object} [params]
+     * @param {string} [params.companyId]   - Filters projects by company; required for projects list
+     * @param {string} [params.projectCode] - Filters project_works; requires companyId
+     */
+    getUtils: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        if (params.companyId)   queryParams.append('company_id',   params.companyId);
+        if (params.projectCode) queryParams.append('project_code', params.projectCode);
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/project-works/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+
+    /**
      * Fetch all project works with optional filters.
      * @param {Object} params
      * @param {string}  params.companyId   - (Required) Company UUID
