@@ -504,7 +504,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                                     <td key={v.id} className="text-center py-2 font-monospace fs-12 align-middle position-relative">
                                                         <span className="text-dark fw-semibold">{formattedQty}</span>
                                                         {(isQtyUp || isQtyDown) && (
-                                                            <span className="position-absolute end-0 top-50 translate-middle-y pe-2 d-inline-flex align-items-center justify-content-center" style={{ width: '16px', height: '16px' }}>
+                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '16px', height: '16px' }}>
                                                                 {isQtyUp && <span className="fw-bold text-dark fs-16">+</span>}
                                                                 {isQtyDown && <span className="fw-bold text-dark fs-16">-</span>}
                                                             </span>
@@ -544,7 +544,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                                     <td key={v.id} className="text-center py-2 font-monospace fs-12 align-middle position-relative">
                                                         <span className="text-dark fw-semibold">{formattedCost}</span>
                                                         {(isCostUp || isCostDown) && (
-                                                            <span className="position-absolute end-0 top-50 translate-middle-y pe-2 d-inline-flex align-items-center justify-content-center" style={{ width: '16px', height: '16px' }}>
+                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '16px', height: '16px' }}>
                                                                 {isCostUp && <span className="fw-bold text-dark fs-16">+</span>}
                                                                 {isCostDown && <span className="fw-bold text-dark fs-16">-</span>}
                                                             </span>
@@ -576,7 +576,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                                     <td key={v.id} className="text-center py-2 font-monospace fs-12 align-middle position-relative">
                                                         <span className="text-dark fw-bold">{formattedQty}</span>
                                                         {(isQtyUp || isQtyDown) && (
-                                                            <span className="position-absolute end-0 top-50 translate-middle-y pe-2 d-inline-flex align-items-center justify-content-center" style={{ width: '16px', height: '16px' }}>
+                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '16px', height: '16px' }}>
                                                                 {isQtyUp && <span className="fw-bold text-dark fs-16">+</span>}
                                                                 {isQtyDown && <span className="fw-bold text-dark fs-16">-</span>}
                                                             </span>
@@ -602,7 +602,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                                     <td key={v.id} className="text-center py-2 font-monospace fs-12 align-middle position-relative">
                                                         <span className="text-dark fw-bold">{formattedCost}</span>
                                                         {(isCostUp || isCostDown) && (
-                                                            <span className="position-absolute end-0 top-50 translate-middle-y pe-2 d-inline-flex align-items-center justify-content-center" style={{ width: '16px', height: '16px' }}>
+                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '16px', height: '16px' }}>
                                                                 {isCostUp && <span className="fw-bold text-dark fs-16">+</span>}
                                                                 {isCostDown && <span className="fw-bold text-dark fs-16">-</span>}
                                                             </span>
