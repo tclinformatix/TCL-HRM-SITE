@@ -40,10 +40,10 @@ const AccountingConfigModal = ({
         const fetchData = async () => {
             try {
                 const [currenciesData, utilsData] = await Promise.all([
-                    currencyApi.getAll(companyId),
+                    currencyApi.getAll(companyId, 100, 1),
                     accountingUtilityApi.getUtils(companyId)
                 ]);
-                setCurrencies(currenciesData);
+                setCurrencies(currenciesData?.results || []);
                 setEntityTypes(utilsData.entity_types || []); // Add this
             } catch (error) {
                 console.error('Failed to fetch data:', error);
