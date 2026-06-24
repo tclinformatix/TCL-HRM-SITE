@@ -129,7 +129,7 @@ const MaterialIssueFilters = ({
 
         {/* Date From */}
         <Col xs={12} sm={6} md={3} className="d-flex">
-          <Form.Group className="w-100">
+          <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label className="fs-12 text-muted mb-1">Date From</Form.Label>
             <Form.Control
               type="date"
@@ -139,12 +139,12 @@ const MaterialIssueFilters = ({
               onChange={(e) => onFilterChange('date_from', e.target.value)}
               disabled={!company}
             />
-          </Form.Group>
+          </div>
         </Col>
 
         {/* Date To */}
         <Col xs={12} sm={6} md={3} className="d-flex">
-          <Form.Group className="w-100">
+          <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label className="fs-12 text-muted mb-1">Date To</Form.Label>
             <Form.Control
               type="date"
@@ -154,7 +154,7 @@ const MaterialIssueFilters = ({
               onChange={(e) => onFilterChange('date_to', e.target.value)}
               disabled={!company}
             />
-          </Form.Group>
+          </div>
         </Col>
       </Row>
 
