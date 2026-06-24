@@ -42,7 +42,7 @@ const DebitNoteTable = ({
           <TableSearch
             value={searchText}
             onChange={setSearchText}
-            placeholder="Search by debit note, QC, supplier..."
+            placeholder="search by debit note no, reason type, status..."
             disabled={!company}
             width={320}
           />
