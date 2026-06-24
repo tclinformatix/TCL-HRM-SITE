@@ -172,11 +172,13 @@ export const budgetApi = {
     /**
      * Fetch budgeting header analysis.
      */
-    getAnalysis: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/analysis/`,
-            { headers: getHeaders() }
-        );
+    getAnalysis: async (id, params = {}) => {
+        const queryParams = new URLSearchParams();
+        if (params.item_type) queryParams.append('item_type', params.item_type);
+        if (params.item_name) queryParams.append('item_name', params.item_name);
+
+        const url = `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/analysis/${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
+        const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
 };

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Card, CardBody, CardHeader, Col, Row, ProgressBar, Alert, Spinner, Table } from 'react-bootstrap';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Card, CardBody, CardHeader, Col, Row, ProgressBar, Alert, Spinner, Table, Badge } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import dynamic from 'next/dynamic';
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
 import { boqBudgetingApi } from '../../../utils/budgetApi';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
@@ -34,12 +35,19 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
+    // Filters State
+    const [selectedItemType, setSelectedItemType] = useState('');
+    const [selectedItemName, setSelectedItemName] = useState('');
+
     useEffect(() => {
         const fetchAnalysis = async () => {
             try {
                 setLoading(true);
                 setError(null);
-                const response = await boqBudgetingApi.getAnalysis(budgetHeaderId);
+                const response = await boqBudgetingApi.getAnalysis(budgetHeaderId, {
+                    item_type: selectedItemType,
+                    item_name: selectedItemName
+                });
                 setData(response);
             } catch (err) {
                 console.error('Error fetching budget analysis:', err);
@@ -52,7 +60,40 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
         if (budgetHeaderId) {
             fetchAnalysis();
         }
-    }, [budgetHeaderId]);
+    }, [budgetHeaderId, selectedItemType, selectedItemName]);
+
+    const activeFilterCount = useMemo(() => {
+        let count = 0;
+        if (selectedItemType) count++;
+        if (selectedItemName) count++;
+        return count;
+    }, [selectedItemType, selectedItemName]);
+
+    const itemOptions = useMemo(() => {
+        const items = data?.filters?.available_items || [];
+        const filtered = selectedItemType
+            ? items.filter(item => item.item_type === selectedItemType)
+            : items;
+        
+        const unique = [];
+        const seen = new Set();
+        filtered.forEach(item => {
+            if (!seen.has(item.item_name)) {
+                seen.add(item.item_name);
+                unique.push({
+                    value: item.item_name,
+                    label: item.item_name
+                });
+            }
+        });
+        return unique;
+    }, [data?.filters?.available_items, selectedItemType]);
+
+    const handleItemTypeChange = (e) => {
+        const val = e.target.value;
+        setSelectedItemType(val);
+        setSelectedItemName(''); // Reset item name since type changed
+    };
 
     if (loading) {
         return (
@@ -433,12 +474,19 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                         </CardHeader>
                         <CardBody className="d-flex align-items-center justify-content-center p-3">
                             <div className="w-100">
-                                <ReactApexChart
-                                    options={categoryChartOptions}
-                                    series={categorySeries}
-                                    type="donut"
-                                    height={270}
-                                />
+                                {categorySeries.length > 0 && categorySeries.some(s => s > 0) ? (
+                                    <ReactApexChart
+                                        options={categoryChartOptions}
+                                        series={categorySeries}
+                                        type="donut"
+                                        height={270}
+                                    />
+                                ) : (
+                                    <div className="d-flex flex-column align-items-center justify-content-center py-5 text-muted">
+                                        <IconifyIcon icon="solar:pie-chart-broken" className="fs-40 mb-2 opacity-50" />
+                                        <span className="fs-12 fw-medium">No distribution data available</span>
+                                    </div>
+                                )}
                             </div>
                         </CardBody>
                     </Card>
@@ -453,12 +501,19 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                             </span>
                         </CardHeader>
                         <CardBody className="p-3">
-                            <ReactApexChart
-                                options={driversChartOptions}
-                                series={driversSeries}
-                                type="bar"
-                                height={260}
-                            />
+                            {driverData.length > 0 && driverData.some(d => d > 0) ? (
+                                <ReactApexChart
+                                    options={driversChartOptions}
+                                    series={driversSeries}
+                                    type="bar"
+                                    height={260}
+                                />
+                            ) : (
+                                <div className="d-flex flex-column align-items-center justify-content-center py-5 text-muted" style={{ height: 260 }}>
+                                    <IconifyIcon icon="solar:sort-by-time-broken" className="fs-40 mb-2 opacity-50" />
+                                    <span className="fs-12 fw-medium">No cost driver data available</span>
+                                </div>
+                            )}
                         </CardBody>
                     </Card>
                 </Col>
@@ -472,12 +527,19 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                             </span>
                         </CardHeader>
                         <CardBody className="p-3">
-                            <ReactApexChart
-                                options={trendChartOptions}
-                                series={trendSeries}
-                                type="bar"
-                                height={260}
-                            />
+                            {costTrendData.length > 0 && (costTrendData.some(c => c > 0) || qtyTrendData.some(q => q > 0)) ? (
+                                <ReactApexChart
+                                    options={trendChartOptions}
+                                    series={trendSeries}
+                                    type="bar"
+                                    height={260}
+                                />
+                            ) : (
+                                <div className="d-flex flex-column align-items-center justify-content-center py-5 text-muted" style={{ height: 260 }}>
+                                    <IconifyIcon icon="solar:graph-up-broken" className="fs-40 mb-2 opacity-50" />
+                                    <span className="fs-12 fw-medium">No trend data available</span>
+                                </div>
+                            )}
                         </CardBody>
                     </Card>
                 </Col>
@@ -598,6 +660,47 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                         Item-wise Version Comparison
                     </h5>
                 </CardHeader>
+                <div className="px-3 py-2 border-bottom bg-light-subtle">
+                    <Row className="g-2 align-items-center">
+                        <Col xs={12} sm={4} md={3}>
+                            <UniversalSearchableDropdown
+                                className="w-100"
+                                options={data?.filters?.available_item_types || []}
+                                value={selectedItemType}
+                                onChange={handleItemTypeChange}
+                                placeholder="Filter by Type"
+                                showIcon={false}
+                                compact
+                            />
+                        </Col>
+                        <Col xs={12} sm={4} md={4}>
+                            <UniversalSearchableDropdown
+                                className="w-100"
+                                options={itemOptions}
+                                value={selectedItemName}
+                                onChange={(e) => setSelectedItemName(e.target.value)}
+                                placeholder="Filter by Item"
+                                showIcon={false}
+                                compact
+                            />
+                        </Col>
+                        {(selectedItemType || selectedItemName) && (
+                            <Col xs={12} sm={4} md={3}>
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1 border-0 bg-transparent text-danger p-0"
+                                    onClick={() => {
+                                        setSelectedItemType('');
+                                        setSelectedItemName('');
+                                    }}
+                                >
+                                    <IconifyIcon icon="solar:restart-broken" className="fs-14" />
+                                    Clear Filters
+                                </button>
+                            </Col>
+                        )}
+                    </Row>
+                </div>
                 <CardBody className="p-0">
                     <div className="table-responsive">
                         <Table hover className="analytics-table align-middle mb-0">
@@ -686,7 +789,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                 ))}
                                 {flatRows.length === 0 && (
                                     <tr>
-                                        <td colSpan={2 + versions.length} className="text-center text-muted py-4 fs-13">
+                                        <td colSpan={3 + versions.length} className="text-center text-muted py-4 fs-13">
                                             No item comparison data available.
                                         </td>
                                     </tr>
