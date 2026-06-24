@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import { Col, Row, Card, CardHeader, CardBody, Badge } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -11,14 +11,13 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import FilterContainer from '@/components/FilterContainer'
 import TableSearch from '@/components/TableSearch'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import { useModal } from '@/hooks/useModalView'
 import { toPositiveInt } from '@/utils/query'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
 import { debitNoteApi } from '../utils/debitNoteApi'
-import DebitNoteDetailModal from '../modals/DebitNoteDetailModal'
 
 const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAlert }) => {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const patchUrl = useUrlFilter()
 
   const company = companyId
@@ -39,11 +38,7 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
   const [dataList, setDataList] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [loading, setLoading] = useState(false)
-  const [detailLoading, setDetailLoading] = useState(false)
   const [searchText, setSearchText] = useState(searchTextFromUrl)
-  const [selected, setSelected] = useState(null)
-  
-  const detailModal = useModal()
 
   // Sync Search state with URL with debounce
   useEffect(() => {
@@ -133,19 +128,10 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
     patchUrl({}, ['status', 'grn', 'supplier', 'reason_type', 'search', 'page'])
   }, [patchUrl])
 
-  const handleRowClick = useCallback(async (row) => {
+  const handleRowClick = useCallback((row) => {
     if (!row || !row.id) return
-    setDetailLoading(true)
-    try {
-      const detail = await debitNoteApi.getDetails(row.id)
-      setSelected(detail?.data || detail)
-      detailModal.show()
-    } catch (err) {
-      if (showAlert) showAlert(err.message || 'Failed to fetch debit note details.', 'danger')
-    } finally {
-      setDetailLoading(false)
-    }
-  }, [detailModal, showAlert])
+    router.push(`/inventory-management/debit-note/${row.id}?company_id=${company}`)
+  }, [router, company])
 
   const formatAmount = useCallback((val) => {
     const num = Number(val || 0)
@@ -400,7 +386,7 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
         <CardHeader className="py-2 border-bottom">
           <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
             <small className="text-muted">
-              {company && !loading && !detailLoading && (
+              {company && !loading && (
                 <>
                   Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
                   <span className="fw-semibold text-dark">{pagination.totalPage}</span> -{' '}
@@ -425,13 +411,13 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
             data={dataList}
             columns={columns}
             actions={actions}
-            loading={loading || detailLoading}
+            loading={loading}
             emptyText={company ? 'No debit notes found matching filters.' : 'Select a company to load debit notes.'}
             onRowClick={handleRowClick}
             rowClassName="entity-list-row cursor-pointer"
           />
 
-          {company && !loading && !detailLoading && dataList.length > 0 && (
+          {company && !loading && dataList.length > 0 && (
             <div className="p-3 border-top">
               <PaginationBar
                 info={{
@@ -449,12 +435,6 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
           )}
         </CardBody>
       </Card>
-
-      <DebitNoteDetailModal
-        show={detailModal.open}
-        onHide={detailModal.hide}
-        debitNote={selected}
-      />
     </div>
   )
 }

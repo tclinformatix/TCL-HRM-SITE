@@ -35,9 +35,7 @@ const QcInspectionPage = () => {
       },
       debitNote: {
         ...getPermissions('debit-note'),
-        // Since debit-note is a mock dummy tab right now, we default view access to true
-        // so that the tab is visible and usable in development.
-        canView: true,
+        canView: hasPermission('debit-note', 'view'),
       },
     }
   }, [hasPermission, isSuperUser])
