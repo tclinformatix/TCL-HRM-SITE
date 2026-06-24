@@ -787,6 +787,57 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                         </tr>
                                     </React.Fragment>
                                 ))}
+                                {flatRows.length > 0 && (
+                                    <>
+                                        {/* Grand Total Qty Row */}
+                                        <tr className="table-light fw-bold" style={{ borderTop: '2px solid #cbd5e1' }}>
+                                            <td colSpan={2} rowSpan={2} className="text-start fw-bold text-dark ps-3 py-2 align-middle bg-light" style={{ borderRight: '1px solid #e2e8f0' }}>
+                                                Grand Total
+                                            </td>
+                                            <td className="text-muted fw-bold text-center py-2 fs-11">Qty</td>
+                                            {versions.map(v => {
+                                                const gtData = grandTotals.find(gt => String(gt.version_id) === String(v.id));
+                                                if (!gtData) {
+                                                    return <td key={v.id} className="text-end text-muted font-monospace py-2 fs-12">—</td>;
+                                                }
+                                                const formattedQty = Number(gtData.total_planned_quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+                                                const isQtyUp = gtData.quantity_trend === 'up';
+                                                const isQtyDown = gtData.quantity_trend === 'down';
+                                                const qtyColorClass = isQtyUp ? 'text-success fw-bold' : isQtyDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
+
+                                                return (
+                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12">
+                                                        <span className={qtyColorClass}>{formattedQty}</span>
+                                                        {isQtyUp && <span className="text-success fw-bold ms-1">↑</span>}
+                                                        {isQtyDown && <span className="text-danger fw-bold ms-1">↓</span>}
+                                                    </td>
+                                                );
+                                            })}
+                                        </tr>
+                                        {/* Grand Total Cost Row */}
+                                        <tr className="table-light fw-bold" style={{ borderBottom: '2px solid #cbd5e1' }}>
+                                            <td className="text-muted fw-bold text-center py-2 fs-11">Cost</td>
+                                            {versions.map(v => {
+                                                const gtData = grandTotals.find(gt => String(gt.version_id) === String(v.id));
+                                                if (!gtData) {
+                                                    return <td key={v.id} className="text-end text-muted font-monospace py-2 fs-12">—</td>;
+                                                }
+                                                const formattedCost = Number(gtData.total_planned_cost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+                                                const isCostUp = gtData.cost_trend === 'up';
+                                                const isCostDown = gtData.cost_trend === 'down';
+                                                const costColorClass = isCostUp ? 'text-success fw-bold' : isCostDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
+
+                                                return (
+                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12">
+                                                        <span className={costColorClass}>{formattedCost}</span>
+                                                        {isCostUp && <span className="text-success fw-bold ms-1">↑</span>}
+                                                        {isCostDown && <span className="text-danger fw-bold ms-1">↓</span>}
+                                                    </td>
+                                                );
+                                            })}
+                                        </tr>
+                                    </>
+                                )}
                                 {flatRows.length === 0 && (
                                     <tr>
                                         <td colSpan={3 + versions.length} className="text-center text-muted py-4 fs-13">
