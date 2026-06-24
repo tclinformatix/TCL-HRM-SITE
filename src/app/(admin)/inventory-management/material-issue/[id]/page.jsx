@@ -428,17 +428,6 @@ const MaterialIssueDetailsPage = () => {
                   <Row className="g-3">
                     <Col xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
-                        label="Warehouse"
-                        required
-                        options={warehouseOptions}
-                        value={formData.warehouse_id}
-                        onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
-                        placeholder="Select Warehouse"
-                        showIcon={false}
-                      />
-                    </Col>
-                    <Col xl={4} lg={6} sm={12}>
-                      <UniversalSearchableDropdown
                         label="Project"
                         options={projectOptions}
                         value={formData.project_code}
@@ -449,12 +438,25 @@ const MaterialIssueDetailsPage = () => {
                     </Col>
                     <Col xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
+                        label="Warehouse"
+                        required
+                        options={warehouseOptions}
+                        value={formData.warehouse_id}
+                        onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
+                        placeholder="Select Warehouse"
+                        showIcon={false}
+                        disabled={!formData.project_code}
+                      />
+                    </Col>
+                    <Col xl={4} lg={6} sm={12}>
+                      <UniversalSearchableDropdown
                         label="Cost Center"
                         options={costCenterOptions}
                         value={formData.cost_center_id}
                         onChange={(e) => handleFormChange('cost_center_id', e.target.value)}
                         placeholder="Select Cost Center"
                         showIcon={false}
+                        disabled={!formData.project_code}
                       />
                     </Col>
                     <Col xl={4} lg={6} sm={12}>
@@ -465,6 +467,7 @@ const MaterialIssueDetailsPage = () => {
                         onChange={(e) => handleRequisitionChange(e.target.value)}
                         placeholder="Select Requisition"
                         showIcon={false}
+                        disabled={!formData.project_code}
                       />
                     </Col>
                     <Col xl={4} lg={6} sm={12}>

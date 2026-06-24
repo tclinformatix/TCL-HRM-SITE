@@ -449,17 +449,6 @@ const MaterialIssuePage = () => {
             <Row className="gy-3">
               <Col xs={12}>
                 <UniversalSearchableDropdown
-                  options={warehouseOptions}
-                  value={formWarehouse}
-                  onChange={(e) => setFormWarehouse(e.target.value)}
-                  label="Warehouse"
-                  placeholder="Select Warehouse"
-                  showIcon={false}
-                  required
-                />
-              </Col>
-              <Col xs={12}>
-                <UniversalSearchableDropdown
                   options={projectOptions}
                   value={formProject}
                   onChange={(e) => setFormProject(e.target.value)}
@@ -470,12 +459,25 @@ const MaterialIssuePage = () => {
               </Col>
               <Col xs={12}>
                 <UniversalSearchableDropdown
+                  options={warehouseOptions}
+                  value={formWarehouse}
+                  onChange={(e) => setFormWarehouse(e.target.value)}
+                  label="Warehouse"
+                  placeholder="Select Warehouse"
+                  showIcon={false}
+                  required
+                  disabled={!formProject}
+                />
+              </Col>
+              <Col xs={12}>
+                <UniversalSearchableDropdown
                   options={costCenterOptions}
                   value={formCostCenter}
                   onChange={(e) => setFormCostCenter(e.target.value)}
                   label="Cost Center"
                   placeholder="Select Cost Center"
                   showIcon={false}
+                  disabled={!formProject}
                 />
               </Col>
               <Col xs={12}>
@@ -486,6 +488,7 @@ const MaterialIssuePage = () => {
                   label="Requisition (Optional Seed)"
                   placeholder="Select Requisition"
                   showIcon={false}
+                  disabled={!formProject}
                 />
               </Col>
               <Col xs={12}>
