@@ -6,12 +6,18 @@ import dynamic from 'next/dynamic';
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
 const ComposedAnalysisChart = ({
+    chartId: chartIdProp,
     title,
     data = [], // [{ label: 'V1', value: 120 }, { label: 'V2', value: 1670 }]
     barColor = '#3b82f6',
     lineColor = '#f97316',
     yAxisTitle = ''
 }) => {
+    // Generate stable unique chartId if not provided
+    const chartId = React.useMemo(() => {
+        return chartIdProp || `chart-${Math.random().toString(36).substr(2, 9)}`;
+    }, [chartIdProp]);
+
     const categories = data.map(item => item.label);
     const values = data.map(item => item.value);
 
@@ -30,6 +36,7 @@ const ComposedAnalysisChart = ({
 
     const options = {
         chart: {
+            id: chartId,
             height: 350,
             type: 'line',
             toolbar: {

@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Modal, Button, Spinner, Row, Col, Alert } from 'react-bootstrap';
+import { Modal, Spinner, Row, Col, Alert } from 'react-bootstrap';
 import { boqBudgetingApi } from '../../../utils/budgetApi';
+import AppButton from '@/components/AppButton';
 import ComposedAnalysisChart from './ComposedAnalysisChart';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
     const [data, setData] = useState(null);
@@ -67,6 +69,34 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
         return { qtyData, costData };
     }, [data, itemName]);
 
+    const handleDownloadAll = async () => {
+        try {
+            const ApexCharts = (await import('apexcharts')).default;
+            
+            // Download Qty Chart
+            const qtyRes = await ApexCharts.exec('qty-comparison-chart', 'dataURI');
+            if (qtyRes && qtyRes.imgURI) {
+                const link = document.createElement('a');
+                link.href = qtyRes.imgURI;
+                link.download = `${itemName.replace(/\s+/g, '_')}_Quantity_Comparison.png`;
+                link.click();
+            }
+
+            // Safe timeout to avoid browser blocking multiple downloads
+            setTimeout(async () => {
+                const costRes = await ApexCharts.exec('cost-comparison-chart', 'dataURI');
+                if (costRes && costRes.imgURI) {
+                    const link = document.createElement('a');
+                    link.href = costRes.imgURI;
+                    link.download = `${itemName.replace(/\s+/g, '_')}_Cost_Comparison.png`;
+                    link.click();
+                }
+            }, 300);
+        } catch (err) {
+            console.error('Error exporting charts:', err);
+        }
+    };
+
     return (
         <Modal
             show={show}
@@ -95,6 +125,7 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
                     <Row className="g-3">
                         <Col lg={6}>
                             <ComposedAnalysisChart
+                                chartId="qty-comparison-chart"
                                 title="Quantity Comparison"
                                 data={chartData.qtyData}
                                 barColor="#4f46e5"
@@ -104,6 +135,7 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
                         </Col>
                         <Col lg={6}>
                             <ComposedAnalysisChart
+                                chartId="cost-comparison-chart"
                                 title="Cost Comparison"
                                 data={chartData.costData}
                                 barColor="#2563eb"
@@ -114,10 +146,18 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
                     </Row>
                 )}
             </Modal.Body>
-            <Modal.Footer className="bg-light py-2">
-                <Button variant="outline-secondary" className="fs-12 px-3 py-1.5" onClick={onHide}>
+            <Modal.Footer className="bg-light py-2 d-flex justify-content-end gap-2">
+                <AppButton
+                    variant="primary"
+                    onClick={handleDownloadAll}
+                    disabled={loading || error || !data}
+                >
+                    <IconifyIcon icon="solar:download-broken" className="fs-14" />
+                    Download Charts (PNG)
+                </AppButton>
+                <AppButton variant="outline-secondary" onClick={onHide}>
                     Close
-                </Button>
+                </AppButton>
             </Modal.Footer>
         </Modal>
     );
