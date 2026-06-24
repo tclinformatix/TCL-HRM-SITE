@@ -16,6 +16,7 @@ import DetailsPageHeader from '@/components/DetailsPageHeader'
 import { showToast } from '@/utils/toast'
 import { QcLineItemsSection } from '../components/QcLineItemsSection'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const QcDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -23,6 +24,9 @@ const QcDetailsPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const qcId = params?.id
+
+  const [showRecordConfirm, setShowRecordConfirm] = useState(false)
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
 
 
@@ -183,6 +187,11 @@ const QcDetailsPage = () => {
       }
     }
 
+    setShowRecordConfirm(true)
+  }
+
+  const handleConfirmRecordResult = async () => {
+    setShowRecordConfirm(false)
     setSubmitting(true)
     try {
       const linesPayload = lineItemsData.map((line) => ({
@@ -215,6 +224,11 @@ const QcDetailsPage = () => {
 
   // Signatory workflows / Submit Approval
   const handleSubmitApproval = async () => {
+    setShowSubmitConfirm(true)
+  }
+
+  const handleConfirmSubmitApproval = async () => {
+    setShowSubmitConfirm(false)
     setSubmitting(true)
     try {
       await qcApi.submitApproval(qcId)
@@ -375,6 +389,26 @@ const QcDetailsPage = () => {
         )}
       </Row>
 
+
+      <ActionConfirmModal
+        show={showRecordConfirm}
+        onHide={() => setShowRecordConfirm(false)}
+        onConfirm={handleConfirmRecordResult}
+        actionName="Record"
+        variant="success"
+        message="Are you sure you want to record these QC Inspection results?"
+        submitting={submitting}
+      />
+
+      <ActionConfirmModal
+        show={showSubmitConfirm}
+        onHide={() => setShowSubmitConfirm(false)}
+        onConfirm={handleConfirmSubmitApproval}
+        actionName="Submit"
+        variant="success"
+        message="Are you sure you want to submit this QC Inspection for approval?"
+        submitting={submitting}
+      />
 
     </PageAccessGuard>
   )

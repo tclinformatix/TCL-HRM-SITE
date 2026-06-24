@@ -17,6 +17,7 @@ import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import DebitNoteLineItemsTable from '../components/DebitNoteLineItemsTable'
 import AppButton from '@/components/AppButton'
 import { Spinner } from 'react-bootstrap'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const DebitNoteDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -25,6 +26,7 @@ const DebitNoteDetailsPage = () => {
   const searchParams = useSearchParams()
   const debitNoteId = params?.id
   const [submitting, setSubmitting] = useState(false)
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     'debit-note': ['view', 'update', 'delete', 'audit-view', 'submit'],
@@ -71,7 +73,12 @@ const DebitNoteDetailsPage = () => {
     router.push(`/inventory-management/qc-inspection?tab=debit-note&company=${defaultCompany}`)
   }
 
-  const handleSubmitApproval = async () => {
+  const handleSubmitApproval = () => {
+    setShowSubmitConfirm(true)
+  }
+
+  const handleConfirmSubmitApproval = async () => {
+    setShowSubmitConfirm(false)
     setSubmitting(true)
     try {
       await debitNoteApi.submitApproval(debitNoteId)
@@ -205,6 +212,16 @@ const DebitNoteDetailsPage = () => {
           </Col>
         )}
       </Row>
+      <ActionConfirmModal
+        show={showSubmitConfirm}
+        onHide={() => setShowSubmitConfirm(false)}
+        onConfirm={handleConfirmSubmitApproval}
+        actionName="Submit"
+        variant="success"
+        message="Are you sure you want to submit this Debit Note for approval?"
+        submitting={submitting}
+      />
+
     </PageAccessGuard>
   )
 }
