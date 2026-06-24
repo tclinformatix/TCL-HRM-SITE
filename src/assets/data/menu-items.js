@@ -986,6 +986,12 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
         hideInMenu: true,
       },
+      {
+        key: 'material-issue',
+        label: 'Material Issue',
+        url: '/inventory-management/material-issue',
+        parentKey: 'inventory-management',
+      },
     ],
   },
   {
