@@ -55,9 +55,9 @@ export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
     {
       key: 'requisition',
       label: 'Requisition',
-      width: 360,
+      width: 200,
       render: (value) => (
-        <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '300px' }}>
+        <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
           {value || '—'}
         </div>
       ),
