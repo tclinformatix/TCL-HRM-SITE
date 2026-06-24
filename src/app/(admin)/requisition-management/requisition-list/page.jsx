@@ -10,7 +10,6 @@ import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useModal } from '@/hooks/useModalView'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useTimedState from '@/hooks/useTimedState'
@@ -57,7 +56,7 @@ const RequisitionListPage = () => {
     loading: permissionsLoading,
     hasPermission,
     isSuperUser,
-  } = usePagePermissions('requisition-list', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'submit'])
+  } = usePagePermissions('requisition-list', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject'])
 
   const { loading: raisePermLoading, hasPermission: hasRaisePermission } = usePagePermissions('raised-requisitions-for-purchase', ['create'])
 
@@ -71,7 +70,6 @@ const RequisitionListPage = () => {
       canAuditViewModel: hasPermission('audit-view-model'),
       canApprove: hasPermission('approve'),
       canReject: hasPermission('reject'),
-      canSubmit: hasPermission('submit'),
       canRaisePo: hasRaisePermission('create'),
       isSuperUser,
     }),
@@ -81,7 +79,6 @@ const RequisitionListPage = () => {
   const deleteModal = useModal()
   const historyModal = useModal()
   const recordHistory = useModal()
-  const submitModal = useModal()
   const createModal = useModal()
   const raiseForPoModal = useModal()
   const [raisingForPo, setRaisingForPo] = useState(false)
@@ -224,7 +221,7 @@ const RequisitionListPage = () => {
       setCreatorOptions(
         employees.map((e) => ({
           value: String(e.employee_id),
-          label: e.employee_full_name,
+          label: `${e.employee_full_name} (${e.employee_id})`,
         })),
       )
     } catch {
@@ -294,31 +291,6 @@ const RequisitionListPage = () => {
     }
   }, [selectedRecord, urlFilters, page, pageSize, searchParams, fetchRequisitions, deleteModal])
 
-  const handleSubmitConfirm = useCallback(async () => {
-    if (!selectedRecord?.id) return
-    setSubmitting(true)
-    setModalError('')
-    try {
-      await requisitionApi.submit(selectedRecord.id)
-      submitModal.hide()
-      setSelectedRecord(null)
-      showToast('Requisition submitted successfully.', 'success')
-      fetchRequisitions({ ...urlFilters, search: searchParams.get('search') || '', page, page_size: pageSize })
-    } catch (err) {
-      setModalError(err.message || 'Failed to submit requisition.')
-    } finally {
-      setSubmitting(false)
-    }
-  }, [selectedRecord, urlFilters, page, pageSize, searchParams, fetchRequisitions, submitModal])
-
-  const handleSubmitClick = useCallback(
-    (row) => {
-      setSelectedRecord(row)
-      submitModal.show()
-    },
-    [submitModal],
-  )
-
   const handleDeleteClick = useCallback(
     (row) => {
       setSelectedRecord(row)
@@ -375,7 +347,6 @@ const RequisitionListPage = () => {
 
   const can = useMemo(
     () => ({
-      submit: uiPermissions.canSubmit,
       delete: uiPermissions.canDelete,
       auditView: uiPermissions.canAuditView,
       raiseForPo: uiPermissions.canRaisePo,
@@ -385,7 +356,6 @@ const RequisitionListPage = () => {
 
   const { columns, actions } = useRequisitionTableConfig({
     can,
-    onSubmit: handleSubmitClick,
     onDelete: handleDeleteClick,
     onHistory: handleHistoryClick,
     onRaiseForPo: handleRaiseForPoClick,
@@ -511,23 +481,6 @@ const RequisitionListPage = () => {
           }}
           onConfirm={handleDeleteConfirm}
         />
-
-        {submitModal.open && (
-          <ActionConfirmModal
-            show={submitModal.open}
-            onHide={() => {
-              submitModal.hide()
-              setSelectedRecord(null)
-              setModalError('')
-            }}
-            onConfirm={handleSubmitConfirm}
-            itemName={selectedRecord?.requisition_no || '—'}
-            message={`Submit requisition "${selectedRecord?.requisition_no || '—'}" for approval?`}
-            variant="success"
-            error={modalError}
-            submitting={submitting}
-          />
-        )}
 
         <HistoryViewModal
           show={historyModal.open}

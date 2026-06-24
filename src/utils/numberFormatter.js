@@ -4,7 +4,7 @@ const getSafeNumber = (value) => {
 }
 
 export const formatNumber = (value, options = {}) => {
-  const { locale = 'en-US', minimumFractionDigits = 2, maximumFractionDigits = 2 } = options
+  const { locale = 'en-US', minimumFractionDigits = 3, maximumFractionDigits = 3 } = options
 
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits,
@@ -12,7 +12,7 @@ export const formatNumber = (value, options = {}) => {
   }).format(getSafeNumber(value))
 }
 
-export const formatAmount = (value) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export const formatAmount = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 
 export const ceilTo3Decimals = (value) => {
   const parsed = Number(value);

@@ -314,7 +314,7 @@ const LineItemsSection = ({
                   </TH>
                 )}
                 <TH style={{ minWidth: 36 }}>#</TH>
-                <TH style={{ minWidth: 110 }}>Type</TH>
+                <TH style={{ minWidth: 110 }}>Requisition Item Type</TH>
                 <TH style={{ minWidth: 140 }}>Project Work</TH>
                 <TH style={{ minWidth: 220 }}>Item</TH>
                 <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>

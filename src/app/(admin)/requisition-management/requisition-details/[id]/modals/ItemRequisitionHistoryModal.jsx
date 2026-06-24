@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import { Alert, Form, Modal } from 'react-bootstrap'
 import { ERP_BASE_URL } from '@/components/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
@@ -82,6 +83,8 @@ const ItemRequisitionHistoryModal = ({
   order_status,
   receive_status,
 }) => {
+  const router = useRouter()
+
   const makeInitialFilters = () => ({
     item_type: itemTypeProp || '',
     project_work: project_work_id || '',
@@ -143,13 +146,20 @@ const ItemRequisitionHistoryModal = ({
         if (cancelled) return
         setItemTypes(utilsData.requisition_item_types || [])
         setProjectWorks(utilsData.project_works || [])
-        setBoqHeaders(utilsData.boq_headers || [])
       })
       .catch(() => { })
       .finally(() => { if (!cancelled) setLoadingBase(false) })
 
+    if (project_work_id) {
+      setLoadingBoqH(true)
+      detailsApi.getBoqHeaders(project_work_id, companyId)
+        .then((d) => { if (!cancelled) setBoqHeaders(d) })
+        .catch(() => { })
+        .finally(() => { if (!cancelled) setLoadingBoqH(false) })
+    }
+
     return () => { cancelled = true }
-  }, [show, companyId, project_code]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, companyId, project_code, project_work_id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Cascade: BOQ headers when project work changes ─────────────────────
   useEffect(() => {
@@ -282,7 +292,7 @@ const ItemRequisitionHistoryModal = ({
   const resolvedItemTypes = itemTypes.length > 0 ? itemTypes : ITEM_TYPE_FALLBACK
 
   const projectWorkOptions = useMemo(
-    () => projectWorks.map((pw) => ({ ...pw, display_label: pw.project_work_name })),
+    () => projectWorks.map((pw) => ({ ...pw, display_label: `${pw.project_work_name} (${pw.project_work_id})` })),
     [projectWorks],
   )
 
@@ -338,6 +348,12 @@ const ItemRequisitionHistoryModal = ({
   // ── Table Configuration Hook ───────────────────────────────────────────
   const { columns } = useItemRequisitionHistoryTableConfig({})
 
+  const handleRowClick = useCallback((row) => {
+    const requisitionId = row.requisition
+    if (!requisitionId) return
+    return router.push(`/requisition-management/requisition-details/${requisitionId}`)
+  }, [router])
+
   // ── Render ─────────────────────────────────────────────────────────────
   return (
     <Modal show={show} onHide={onHide} size="xl" centered>
@@ -377,7 +393,7 @@ const ItemRequisitionHistoryModal = ({
                   value={filters.project_work}
                   onChange={(e) => handleProjectWorkChange(e.target.value)}
                   valueKey="project_work_id"
-                  labelKey="project_work_name"
+                  labelKey="display_label"
                   placeholder={loadingBase ? 'Loading…' : 'All project works'}
                   disabled={loadingBase}
                   showIcon={false}
@@ -527,8 +543,9 @@ const ItemRequisitionHistoryModal = ({
             bordered
             emptyText="No requisitions found for this item."
             srStartsFrom={(pagination.currentPage - 1) * PAGE_SIZE}
+            onRowClick={handleRowClick}
           />
-          <style>{`
+          {/* <style>{`
             .item-req-history-table td,
             .item-req-history-table th {
               white-space: normal !important;
@@ -548,7 +565,7 @@ const ItemRequisitionHistoryModal = ({
             .item-req-history-table th:nth-child(9) {
               white-space: nowrap !important;
             }
-          `}</style>
+          `}</style> */}
         </div>
 
         <div className="mt-2">
