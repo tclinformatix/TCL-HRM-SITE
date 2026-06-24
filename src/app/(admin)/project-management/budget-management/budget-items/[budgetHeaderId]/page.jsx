@@ -16,6 +16,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 
 import BudgetInfoSection from './components/BudgetInfoSection';
 import BudgetSummarySection from './components/BudgetSummarySection';
+import BudgetAnalysisSection from './components/BudgetAnalysisSection';
 import BudgetItemsSection from './components/BudgetItemsSection';
 import SignatoryCard from '@/components/signatory/SignatoryCard';
 
@@ -31,7 +32,7 @@ const BudgetItemsPage = () => {
             'view', 'create', 'update', 'delete',
             'audit-view', 'audit-view-model',
             'approve', 'reject', 'override',
-            'submit', 'resubmit',
+            'submit', 'resubmit', 'analysis', 'export',
         ]);
 
     const uiPermissions = useMemo(() => ({
@@ -45,6 +46,8 @@ const BudgetItemsPage = () => {
         canOverride: hasPermission('override'),
         canSubmit: hasPermission('submit'),
         canResubmit: hasPermission('resubmit'),
+        canAnalysis: hasPermission('analysis'),
+        canExport: hasPermission('export'),
     }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Data ──────────────────────────────────────────────────────────────────
@@ -74,6 +77,7 @@ const BudgetItemsPage = () => {
     const [showReviseModal, setShowReviseModal] = useState(false);
     const [showSubmitModal, setShowSubmitModal] = useState(false);
     const [showResubmitModal, setShowResubmitModal] = useState(false);
+    const [showAnalysis, setShowAnalysis] = useState(false);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const showAlert = useCallback((message, type) => {
@@ -192,28 +196,30 @@ const BudgetItemsPage = () => {
                                 </AppButton>
                                 <h5 className="mb-0 fw-bold">Budget: {data.title}</h5>
                             </div>
-                            {(data.can_submit || data.can_resubmit || data.can_resubmit_after_approved) && (
-                                <div className="d-flex align-items-center gap-2">
-                                    {data.can_resubmit_after_approved && uiPermissions.canSubmit && (
-                                        <AppButton variant="warning" size="sm" disabled={submitting} onClick={() => setShowReviseModal(true)}>
-                                            <IconifyIcon icon="solar:pen-new-square-broken" className="" />
-                                            {submitting ? 'Revising...' : 'Revise'}
-                                        </AppButton>
-                                    )}
-                                    {data.can_submit && uiPermissions.canSubmit && (
-                                        <AppButton variant="success" size="sm" disabled={submitting} onClick={() => setShowSubmitModal(true)}>
-                                            <IconifyIcon icon="solar:check-circle-broken" className="" />
-                                            {submitting ? 'Submitting...' : 'Submit'}
-                                        </AppButton>
-                                    )}
-                                    {data.can_resubmit && uiPermissions.canResubmit && (
-                                        <AppButton variant="primary" size="sm" disabled={submitting} onClick={() => setShowResubmitModal(true)}>
-                                            <IconifyIcon icon="solar:restart-broken" className="" />
-                                            {submitting ? 'Resubmitting...' : 'Resubmit'}
-                                        </AppButton>
-                                    )}
-                                </div>
-                            )}
+                            <div className="d-flex align-items-center gap-2">
+                                {(data.can_submit || data.can_resubmit || data.can_resubmit_after_approved) && (
+                                    <div className="d-flex align-items-center gap-2">
+                                        {data.can_resubmit_after_approved && uiPermissions.canSubmit && (
+                                            <AppButton variant="warning" size="sm" disabled={submitting} onClick={() => setShowReviseModal(true)}>
+                                                <IconifyIcon icon="solar:pen-new-square-broken" className="" />
+                                                {submitting ? 'Revising...' : 'Revise'}
+                                            </AppButton>
+                                        )}
+                                        {data.can_submit && uiPermissions.canSubmit && (
+                                            <AppButton variant="success" size="sm" disabled={submitting} onClick={() => setShowSubmitModal(true)}>
+                                                <IconifyIcon icon="solar:check-circle-broken" className="" />
+                                                {submitting ? 'Submitting...' : 'Submit'}
+                                            </AppButton>
+                                        )}
+                                        {data.can_resubmit && uiPermissions.canResubmit && (
+                                            <AppButton variant="primary" size="sm" disabled={submitting} onClick={() => setShowResubmitModal(true)}>
+                                                <IconifyIcon icon="solar:restart-broken" className="" />
+                                                {submitting ? 'Resubmitting...' : 'Resubmit'}
+                                            </AppButton>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
                         </section>
 
                         <Row>
@@ -227,6 +233,29 @@ const BudgetItemsPage = () => {
                                         showAlert('Budgeting header updated successfully.', 'success');
                                     }}
                                 />
+
+                                <div className="d-flex justify-content-end mb-2">
+                                    {uiPermissions.canAnalysis && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-link p-0 d-inline-flex align-items-center gap-1 text-decoration-none fs-13 fw-semibold text-secondary shadow-none border-0"
+                                            onClick={() => setShowAnalysis(prev => !prev)}
+                                        >
+                                            <IconifyIcon icon={showAnalysis ? "solar:eye-closed-broken" : "solar:eye-broken"} className="fs-16" />
+                                            {showAnalysis ? 'Hide Analytics' : 'Show Analytics'}
+                                        </button>
+                                    )}
+                                </div>
+
+                                {showAnalysis && uiPermissions.canAnalysis && (
+                                    <BudgetAnalysisSection
+                                        budgetHeaderId={budgetHeaderId}
+                                        estimatedCost={boqHeaderLineEstimatedCost}
+                                        grandTotal={grandTotal}
+                                        remainingAmount={remainingAmount}
+                                        canExport={uiPermissions.canExport}
+                                    />
+                                )}
 
                                 <BudgetSummarySection
                                     estimatedCost={boqHeaderLineEstimatedCost}

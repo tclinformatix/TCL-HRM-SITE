@@ -266,11 +266,10 @@ const PurchaseOrderDetailsPage = () => {
         advance_income_tax_percentage: Number(editAitPercentage).toFixed(3),
         discount_amount: Number(editDiscountAmount).toFixed(3),
       }
-      const res = await purchaseOrderApi.update(id, payload)
-      const updated = res?.data || res
-      setRecord(updated)
+      await purchaseOrderApi.update(id, payload)
       setEditMode(false)
       showToast('Purchase Order updated successfully.', 'success')
+      await fetchDetails(false)
     } catch (err) {
       const msg = err.message || 'Failed to update Purchase Order.'
       setActionError(msg)
@@ -294,6 +293,7 @@ const PurchaseOrderDetailsPage = () => {
     editVatPercentage,
     editAitPercentage,
     editDiscountAmount,
+    fetchDetails,
   ])
 
   // Submit action handler
@@ -301,11 +301,10 @@ const PurchaseOrderDetailsPage = () => {
     setActionLoading(true)
     setActionError('')
     try {
-      const res = await purchaseOrderApi.submit(id)
-      const updated = res?.data || res
-      setRecord(updated)
+      await purchaseOrderApi.submit(id)
       submitModal.hide()
       showToast('Purchase Order submitted successfully.', 'success')
+      await fetchDetails(false)
     } catch (err) {
       const msg = err.message || 'Failed to submit Purchase Order.'
       setActionError(msg)
@@ -313,18 +312,17 @@ const PurchaseOrderDetailsPage = () => {
     } finally {
       setActionLoading(false)
     }
-  }, [id, submitModal])
+  }, [id, submitModal, fetchDetails])
 
   // Cancel action handler
   const handleCancelConfirm = useCallback(async () => {
     setActionLoading(true)
     setActionError('')
     try {
-      const res = await purchaseOrderApi.cancel(id)
-      const updated = res?.data || res
-      setRecord(updated)
+      await purchaseOrderApi.cancel(id)
       cancelModal.hide()
       showToast('Purchase Order cancelled successfully.', 'success')
+      await fetchDetails(false)
     } catch (err) {
       const msg = err.message || 'Failed to cancel Purchase Order.'
       setActionError(msg)
@@ -332,7 +330,7 @@ const PurchaseOrderDetailsPage = () => {
     } finally {
       setActionLoading(false)
     }
-  }, [id, cancelModal])
+  }, [id, cancelModal, fetchDetails])
 
   // Helpers
   const formatCurrency = (value) => {
@@ -485,12 +483,15 @@ const PurchaseOrderDetailsPage = () => {
                           <IconifyIcon icon="solar:document-bold-duotone" className="me-1" />
                           Status History
                         </Button>
-                        <ModelHistoryButton
-                          show={can.auditView}
+                        <Button
+                          variant="soft-secondary"
                           size="sm"
                           className="d-inline-flex align-items-center text-nowrap"
                           onClick={historyModal.show}
-                        />
+                        >
+                          <IconifyIcon icon="solar:clipboard-check-broken" className="me-1" />
+                          History
+                        </Button>
                       </>
                     )}
                   </>

@@ -168,6 +168,38 @@ export const budgetApi = {
         );
         return handleApiError(response);
     },
+
+    /**
+     * Fetch budgeting header analysis.
+     */
+    getAnalysis: async (id, params = {}) => {
+        const queryParams = new URLSearchParams();
+        if (params.item_type) queryParams.append('item_type', params.item_type);
+        if (params.item_name) queryParams.append('item_name', params.item_name);
+
+        const url = `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/analysis/${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    /**
+     * Export budget version breakdown analysis as PDF.
+     */
+    exportPDF: async (boqBudgetingHeaderId) => {
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/reports/boq-budgeting-header/version-breakdown/pdf/?boq_budgeting_header_id=${boqBudgetingHeaderId}`,
+            {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            }
+        );
+        if (!response.ok) {
+            throw new Error('Failed to export PDF');
+        }
+        return response.blob();
+    },
 };
 
 export const budgetLineApi = {
