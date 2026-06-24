@@ -73,27 +73,60 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
         try {
             const ApexCharts = (await import('apexcharts')).default;
             
-            // Download Qty Chart
+            // Get both chart data URIs
             const qtyRes = await ApexCharts.exec('qty-comparison-chart', 'dataURI');
-            if (qtyRes && qtyRes.imgURI) {
+            const costRes = await ApexCharts.exec('cost-comparison-chart', 'dataURI');
+            
+            if (qtyRes && qtyRes.imgURI && costRes && costRes.imgURI) {
+                const imgQty = new Image();
+                const imgCost = new Image();
+                
+                const loadPromise = new Promise((resolve, reject) => {
+                    let loaded = 0;
+                    const check = () => {
+                        loaded++;
+                        if (loaded === 2) resolve();
+                    };
+                    imgQty.onload = check;
+                    imgCost.onload = check;
+                    imgQty.onerror = reject;
+                    imgCost.onerror = reject;
+                });
+                
+                imgQty.src = qtyRes.imgURI;
+                imgCost.src = costRes.imgURI;
+                
+                await loadPromise;
+                
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                const gap = 16;
+                const padding = 20;
+                const w = imgQty.naturalWidth || imgQty.width || 600;
+                const h = imgQty.naturalHeight || imgQty.height || 350;
+                
+                canvas.width = w * 2 + gap + padding * 2;
+                canvas.height = h + padding * 2;
+                
+                // Fill background matching the modal Body layout background
+                ctx.fillStyle = '#f3f4f6';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw Qty Chart (left)
+                ctx.drawImage(imgQty, padding, padding, w, h);
+                
+                // Draw Cost Chart (right)
+                ctx.drawImage(imgCost, padding + w + gap, padding, w, h);
+                
+                // Trigger combined download
                 const link = document.createElement('a');
-                link.href = qtyRes.imgURI;
-                link.download = `${itemName.replace(/\s+/g, '_')}_Quantity_Comparison.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.download = `${itemName.replace(/\s+/g, '_')}_Budget_Analysis.png`;
                 link.click();
             }
-
-            // Safe timeout to avoid browser blocking multiple downloads
-            setTimeout(async () => {
-                const costRes = await ApexCharts.exec('cost-comparison-chart', 'dataURI');
-                if (costRes && costRes.imgURI) {
-                    const link = document.createElement('a');
-                    link.href = costRes.imgURI;
-                    link.download = `${itemName.replace(/\s+/g, '_')}_Cost_Comparison.png`;
-                    link.click();
-                }
-            }, 300);
         } catch (err) {
-            console.error('Error exporting charts:', err);
+            console.error('Error exporting combined charts image:', err);
         }
     };
 
@@ -112,6 +145,20 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
                 </Modal.Title>
             </Modal.Header>
             <Modal.Body className="bg-light p-4">
+                <style>{`
+                    .apexcharts-tooltip.apexcharts-theme-dark {
+                        background: #1e293b !important;
+                        border: 1px solid #334155 !important;
+                    }
+                    .apexcharts-tooltip.apexcharts-theme-dark .apexcharts-tooltip-title {
+                        background: #0f172a !important;
+                        border-bottom: 1px solid #334155 !important;
+                        color: #f1f5f9 !important;
+                    }
+                    .apexcharts-tooltip.apexcharts-theme-dark * {
+                        color: #f1f5f9 !important;
+                    }
+                `}</style>
                 {loading ? (
                     <div className="d-flex flex-column align-items-center justify-content-center py-5 gap-2">
                         <Spinner animation="border" variant="primary" />
