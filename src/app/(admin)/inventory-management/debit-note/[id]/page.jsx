@@ -15,6 +15,8 @@ import DetailsPageHeader from '@/components/DetailsPageHeader'
 import { showToast } from '@/utils/toast'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import DebitNoteLineItemsTable from '../components/DebitNoteLineItemsTable'
+import AppButton from '@/components/AppButton'
+import { Spinner } from 'react-bootstrap'
 
 const DebitNoteDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -22,6 +24,7 @@ const DebitNoteDetailsPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const debitNoteId = params?.id
+  const [submitting, setSubmitting] = useState(false)
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     'debit-note': ['view', 'update', 'delete', 'audit-view', 'submit'],
@@ -66,6 +69,19 @@ const DebitNoteDetailsPage = () => {
   const handleBack = () => {
     const defaultCompany = searchParams.get('company_id') || details?.company_id || details?.company || ''
     router.push(`/inventory-management/qc-inspection?tab=debit-note&company=${defaultCompany}`)
+  }
+
+  const handleSubmitApproval = async () => {
+    setSubmitting(true)
+    try {
+      await debitNoteApi.submitApproval(debitNoteId)
+      showToast('Debit Note submitted for approval successfully.', 'success')
+      await loadDetails()
+    } catch (err) {
+      showToast(err.message || 'Failed to submit approval.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const formatAmount = useCallback((val) => {
@@ -114,7 +130,22 @@ const DebitNoteDetailsPage = () => {
         title={details?.debit_note_no || 'Debit Note Details'}
         subTitle={details?.grn_no ? `GRN: ${details.grn_no}` : ''}
         onBack={handleBack}
-        canHistory={false}
+        extraActions={
+          details?.can_submit && can.submit && (
+            <AppButton
+              variant="success"
+              size="sm"
+              className="d-inline-flex align-items-center text-nowrap gap-1"
+              onClick={handleSubmitApproval}
+              disabled={submitting}>
+              {submitting && <Spinner animation="border" size="sm" className="me-1" />}
+              <span>Submit</span>
+            </AppButton>
+          )
+        }
+        canHistory={can.auditView}
+        historyFetchData={() => debitNoteApi.getHistory(debitNoteId)}
+        historyModelName={`Debit Note: ${details?.debit_note_no || ''}`}
       />
 
       <Row className="g-3">

@@ -6,6 +6,7 @@ import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 
 const DebitNoteFilters = ({
   company,
@@ -22,6 +23,8 @@ const DebitNoteFilters = ({
   handleFilterChange,
   handleResetFilters,
   activeFilterCount = 0,
+  canAuditViewModel = false,
+  onOpenHistory = () => {},
 }) => {
   return (
     <FilterContainer activeFilterCount={activeFilterCount}>
@@ -108,6 +111,7 @@ const DebitNoteFilters = ({
             disabled={!company}>
             <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
           </Button>
+          <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
         </Col>
       </Row>
     </FilterContainer>

@@ -11,7 +11,9 @@ const DebitNoteTable = ({
   dataList = [],
   loading = false,
   emptyText = 'No records found.',
-  handleRowClick,
+  can = {},
+  onView,
+  onHistory,
   pagination,
   pageNo,
   pageSize,
@@ -20,7 +22,7 @@ const DebitNoteTable = ({
   setSearchText,
   company,
 }) => {
-  const { columns, actions } = useDebitNoteTableConfig({ handleRowClick })
+  const { columns, actions } = useDebitNoteTableConfig({ can, onView, onHistory })
 
   return (
     <Card className="border mb-2">
@@ -54,7 +56,7 @@ const DebitNoteTable = ({
           actions={actions}
           loading={loading}
           emptyText={emptyText}
-          onRowClick={handleRowClick}
+          onRowClick={onView}
           rowClassName="entity-list-row cursor-pointer"
         />
 

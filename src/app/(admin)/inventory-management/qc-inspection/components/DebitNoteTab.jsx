@@ -3,6 +3,9 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useModal } from '@/hooks/useModalView'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import { toPositiveInt } from '@/utils/query'
@@ -11,7 +14,7 @@ import { debitNoteApi } from '../utils/debitNoteApi'
 import DebitNoteFilters from './DebitNoteFilters'
 import DebitNoteTable from './DebitNoteTable'
 
-const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAlert }) => {
+const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAlert, uiPermissions = {} }) => {
   const searchParams = useSearchParams()
   const router = useRouter()
   const patchUrl = useUrlFilter()
@@ -35,6 +38,18 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [loading, setLoading] = useState(false)
   const [searchText, setSearchText] = useState(searchTextFromUrl)
+
+  const modelHistoryModal = useModal()
+  const recordHistoryModal = useModal()
+  const [selectedDebitNote, setSelectedDebitNote] = useState(null)
+
+  const can = useMemo(
+    () => ({
+      canAuditView: uiPermissions.canAuditView ?? false,
+      canAuditViewModel: uiPermissions.canAuditViewModel ?? false,
+    }),
+    [uiPermissions]
+  )
 
   // Sync Search state with URL with debounce
   useEffect(() => {
@@ -156,6 +171,8 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
         handleFilterChange={handleFilterChange}
         handleResetFilters={handleResetFilters}
         activeFilterCount={activeFilterCount}
+        canAuditViewModel={can.canAuditViewModel}
+        onOpenHistory={modelHistoryModal.show}
       />
 
       {!company && (
@@ -169,7 +186,12 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
         dataList={dataList}
         loading={loading}
         emptyText={company ? 'No debit notes found matching filters.' : 'Select a company to load debit notes.'}
-        handleRowClick={handleRowClick}
+        onView={handleRowClick}
+        onHistory={(row) => {
+          setSelectedDebitNote(row)
+          recordHistoryModal.show()
+        }}
+        can={{ auditView: can.canAuditView }}
         pagination={pagination}
         pageNo={pageNo}
         pageSize={pageSize}
@@ -177,6 +199,23 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
         searchText={searchText}
         setSearchText={setSearchText}
         company={company}
+      />
+
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={debitNoteApi.getModelHistory}
+        modelName="Procurement Debit Note"
+      />
+
+      <RecordHistoryModal
+        show={recordHistoryModal.open}
+        onHide={() => {
+          recordHistoryModal.hide()
+          setSelectedDebitNote(null)
+        }}
+        fetchData={() => debitNoteApi.getHistory(selectedDebitNote?.id)}
+        modelName={`Procurement Debit Note: ${selectedDebitNote?.debit_note_no || ''}`}
       />
     </div>
   )

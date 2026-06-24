@@ -74,4 +74,35 @@ export const debitNoteApi = {
     )
     return handleApiError(response)
   },
+
+  submitApproval: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/debit-note/${id}/submit-approval/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getHistory: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/debit-note/${id}/get-debit-note-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/debit-note/get-debit-note-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
 }

@@ -4,7 +4,7 @@ import { useMemo, useCallback } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
 
-export const useDebitNoteTableConfig = ({ handleRowClick }) => {
+export const useDebitNoteTableConfig = ({ can, onView, onHistory }) => {
   const formatAmount = useCallback((value) => {
     return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   }, [])
@@ -117,9 +117,17 @@ export const useDebitNoteTableConfig = ({ handleRowClick }) => {
       label: 'View',
       icon: 'solar:eye-broken',
       variant: 'soft-info',
-      onClick: handleRowClick,
+      onClick: onView,
+    },
+    {
+      key: 'history',
+      label: 'View History',
+      icon: 'solar:history-broken',
+      variant: 'soft-secondary',
+      visible: () => can.auditView,
+      onClick: onHistory,
     }
-  ], [handleRowClick])
+  ], [can.auditView, onView, onHistory])
 
   return { columns, actions }
 }
