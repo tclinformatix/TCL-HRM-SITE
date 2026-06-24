@@ -684,21 +684,21 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                 compact
                             />
                         </Col>
-                        {(selectedItemType || selectedItemName) && (
-                            <Col xs={12} sm={4} md={3}>
-                                <button
-                                    type="button"
-                                    className="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1 border-0 bg-transparent text-danger p-0"
-                                    onClick={() => {
-                                        setSelectedItemType('');
-                                        setSelectedItemName('');
-                                    }}
-                                >
-                                    <IconifyIcon icon="solar:restart-broken" className="fs-14" />
-                                    Clear Filters
-                                </button>
-                            </Col>
-                        )}
+                        <Col xs={12} sm={4} md={3}>
+                            <button
+                                type="button"
+                                className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 w-100 justify-content-center"
+                                onClick={() => {
+                                    setSelectedItemType('');
+                                    setSelectedItemName('');
+                                }}
+                                style={{ height: 38 }}
+                                disabled={!selectedItemType && !selectedItemName}
+                            >
+                                <IconifyIcon icon="solar:restart-broken" className="fs-16" />
+                                Reset Filters
+                            </button>
+                        </Col>
                     </Row>
                 </div>
                 <CardBody className="p-0">
@@ -747,13 +747,16 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                                 const formattedQty = Number(verData.total_planned_quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
                                                 const isQtyUp = verData.quantity_trend === 'up';
                                                 const isQtyDown = verData.quantity_trend === 'down';
-                                                const qtyColorClass = isQtyUp ? 'text-success fw-bold' : isQtyDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
 
                                                 return (
-                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12">
-                                                        <span className={qtyColorClass}>{formattedQty}</span>
-                                                        {isQtyUp && <span className="text-success fw-bold ms-1">↑</span>}
-                                                        {isQtyDown && <span className="text-danger fw-bold ms-1">↓</span>}
+                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12 align-middle">
+                                                        <div className="d-flex align-items-center justify-content-end gap-1">
+                                                            <span className="text-dark fw-semibold">{formattedQty}</span>
+                                                            <span className="d-inline-flex justify-content-center align-items-center" style={{ width: '16px', height: '16px' }}>
+                                                                {isQtyUp && <span className="fw-bold text-dark fs-13">+</span>}
+                                                                {isQtyDown && <span className="fw-bold text-dark fs-13">-</span>}
+                                                            </span>
+                                                        </div>
                                                     </td>
                                                 );
                                             })}
@@ -774,13 +777,16 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                                 const formattedCost = Number(verData.total_planned_cost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
                                                 const isCostUp = verData.cost_trend === 'up';
                                                 const isCostDown = verData.cost_trend === 'down';
-                                                const costColorClass = isCostUp ? 'text-success fw-bold' : isCostDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
 
                                                 return (
-                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12">
-                                                        <span className={costColorClass}>{formattedCost}</span>
-                                                        {isCostUp && <span className="text-success fw-bold ms-1">↑</span>}
-                                                        {isCostDown && <span className="text-danger fw-bold ms-1">↓</span>}
+                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12 align-middle">
+                                                        <div className="d-flex align-items-center justify-content-end gap-1">
+                                                            <span className="text-dark fw-semibold">{formattedCost}</span>
+                                                            <span className="d-inline-flex justify-content-center align-items-center" style={{ width: '16px', height: '16px' }}>
+                                                                {isCostUp && <span className="fw-bold text-dark fs-13">+</span>}
+                                                                {isCostDown && <span className="fw-bold text-dark fs-13">-</span>}
+                                                            </span>
+                                                        </div>
                                                     </td>
                                                 );
                                             })}
@@ -803,13 +809,16 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                                 const formattedQty = Number(gtData.total_planned_quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
                                                 const isQtyUp = gtData.quantity_trend === 'up';
                                                 const isQtyDown = gtData.quantity_trend === 'down';
-                                                const qtyColorClass = isQtyUp ? 'text-success fw-bold' : isQtyDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
 
                                                 return (
-                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12">
-                                                        <span className={qtyColorClass}>{formattedQty}</span>
-                                                        {isQtyUp && <span className="text-success fw-bold ms-1">↑</span>}
-                                                        {isQtyDown && <span className="text-danger fw-bold ms-1">↓</span>}
+                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12 align-middle">
+                                                        <div className="d-flex align-items-center justify-content-end gap-1">
+                                                            <span className="text-dark fw-bold">{formattedQty}</span>
+                                                            <span className="d-inline-flex justify-content-center align-items-center" style={{ width: '16px', height: '16px' }}>
+                                                                {isQtyUp && <span className="fw-bold text-dark fs-13">+</span>}
+                                                                {isQtyDown && <span className="fw-bold text-dark fs-13">-</span>}
+                                                            </span>
+                                                        </div>
                                                     </td>
                                                 );
                                             })}
@@ -825,13 +834,16 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                                 const formattedCost = Number(gtData.total_planned_cost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
                                                 const isCostUp = gtData.cost_trend === 'up';
                                                 const isCostDown = gtData.cost_trend === 'down';
-                                                const costColorClass = isCostUp ? 'text-success fw-bold' : isCostDown ? 'text-danger fw-bold' : 'text-dark fw-semibold';
 
                                                 return (
-                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12">
-                                                        <span className={costColorClass}>{formattedCost}</span>
-                                                        {isCostUp && <span className="text-success fw-bold ms-1">↑</span>}
-                                                        {isCostDown && <span className="text-danger fw-bold ms-1">↓</span>}
+                                                    <td key={v.id} className="text-end py-2 font-monospace fs-12 align-middle">
+                                                        <div className="d-flex align-items-center justify-content-end gap-1">
+                                                            <span className="text-dark fw-bold">{formattedCost}</span>
+                                                            <span className="d-inline-flex justify-content-center align-items-center" style={{ width: '16px', height: '16px' }}>
+                                                                {isCostUp && <span className="fw-bold text-dark fs-13">+</span>}
+                                                                {isCostDown && <span className="fw-bold text-dark fs-13">-</span>}
+                                                            </span>
+                                                        </div>
                                                     </td>
                                                 );
                                             })}
