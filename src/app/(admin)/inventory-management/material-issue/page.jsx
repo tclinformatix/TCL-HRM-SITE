@@ -151,9 +151,13 @@ const MaterialIssuePage = () => {
       setCostCenters([])
       return
     }
+
+    const activeProject = showCreateModal || showCreateFromReqModal ? formProject : project
+    const activeRequisition = showCreateModal || showCreateFromReqModal ? formRequisition : requisition
+
     ;(async () => {
       try {
-        const utils = await materialIssueApi.getUtils(selectedCompany, project)
+        const utils = await materialIssueApi.getUtils(selectedCompany, activeProject, activeRequisition)
         setProjects(utils?.projects || [])
         setWarehouses(utils?.warehouses || [])
         setRequisitions(utils?.requisitions || [])
@@ -162,7 +166,7 @@ const MaterialIssuePage = () => {
         showToast(err.message || 'Failed to load options', 'danger')
       }
     })()
-  }, [selectedCompany, project])
+  }, [selectedCompany, project, requisition, showCreateModal, showCreateFromReqModal, formProject, formRequisition])
 
   // List fetch
   const fetchList = useCallback(async (companyId, pageNum, size, activeFilters) => {

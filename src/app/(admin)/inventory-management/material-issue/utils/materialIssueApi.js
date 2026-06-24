@@ -29,13 +29,16 @@ const handleApiError = async (response) => {
 }
 
 export const materialIssueApi = {
-  getUtils: async (companyId = '', projectCode = '') => {
+  getUtils: async (companyId = '', projectCode = '', requisitionId = '') => {
     const params = new URLSearchParams()
     if (companyId) {
       params.set('company_id', companyId)
     }
     if (projectCode) {
       params.set('project_code', projectCode)
+    }
+    if (requisitionId) {
+      params.set('requisition_id', requisitionId)
     }
     const query = params.toString()
     const response = await fetch(

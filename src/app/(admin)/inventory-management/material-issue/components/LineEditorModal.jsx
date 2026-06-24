@@ -14,6 +14,7 @@ const LineEditorModal = ({
   onSubmit,
   companyId,
   projectCode,
+  requisitionId = '',
   lineItem = null,
   submitting = false,
 }) => {
@@ -35,16 +36,33 @@ const LineEditorModal = ({
     if (!show || !companyId) return
     ;(async () => {
       try {
-        const utils = await materialIssueApi.getUtils(companyId, projectCode || '')
-        setItems(utils?.items || [])
-        setBins(utils?.bins || [])
-        setBatches(utils?.batches || [])
-        setUoms(utils?.uoms || [])
+        const utils = await materialIssueApi.getUtils(companyId, projectCode || '', requisitionId || '')
+        
+        let fetchedItems = utils?.items || []
+        if (requisitionId && utils?.requisition_lines?.length > 0) {
+          // Map requisition_lines to the shape expected by the dropdown and page
+          fetchedItems = utils.requisition_lines.map(line => ({
+            id: line.item_id,
+            item_name: line.item_name,
+            item_sku: line.item_sku,
+            available_to_promise: utils.items?.find(it => it.id === line.item_id)?.available_to_promise 
+                                  || line.remaining_quantity_on_requisition_date 
+                                  || 0,
+            qty_on_hand: utils.items?.find(it => it.id === line.item_id)?.qty_on_hand || 0,
+            base_uom_symbol: line.unit_symbol || line.unit_name,
+            is_serial_tracked: line.is_serial_tracked || false,
+            serial_required: line.serial_required || false
+          }))
+        }
+        setItems(fetchedItems)
+        setBins(utils?.bin_locations || utils?.bins || [])
+        setBatches(utils?.batch || utils?.batches || [])
+        setUoms(utils?.uom || utils?.uoms || [])
       } catch (err) {
         showToast(err.message || 'Failed to load options for line items.', 'danger')
       }
     })()
-  }, [show, companyId, projectCode])
+  }, [show, companyId, projectCode, requisitionId])
 
   // Reset form when modal opens or lineItem changes
   useEffect(() => {
@@ -128,7 +146,7 @@ const LineEditorModal = ({
       item_id: itemId,
       quantity: qty,
       entered_quantity: qty,
-      entered_uom_id: enteredUomId ? Number(enteredUomId) : undefined,
+      entered_uom_id: enteredUomId ? (isNaN(Number(enteredUomId)) ? enteredUomId : Number(enteredUomId)) : undefined,
       bin_id: binId ? binId : undefined,
       batch_id: batchId ? batchId : undefined,
       serial_numbers: serials,

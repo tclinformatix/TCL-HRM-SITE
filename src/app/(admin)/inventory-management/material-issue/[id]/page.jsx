@@ -78,10 +78,10 @@ const MaterialIssueDetailsPage = () => {
   const [lineToDelete, setLineToDelete] = useState(null)
 
   // Load dynamic dropdowns from utils
-  const loadDropdownOptions = useCallback(async (companyId, projectCode = '') => {
+  const loadDropdownOptions = useCallback(async (companyId, projectCode = '', requisitionId = '') => {
     if (!companyId) return
     try {
-      const utils = await materialIssueApi.getUtils(companyId, projectCode)
+      const utils = await materialIssueApi.getUtils(companyId, projectCode, requisitionId)
       setProjects(utils?.projects || [])
       setWarehouses(utils?.warehouses || [])
       setRequisitions(utils?.requisitions || [])
@@ -117,7 +117,7 @@ const MaterialIssueDetailsPage = () => {
 
       const companyId = data.company || searchParams.get('company')
       if (companyId) {
-        await loadDropdownOptions(companyId, data.project || '')
+        await loadDropdownOptions(companyId, data.project || '', data.requisition || '')
       }
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
@@ -139,7 +139,16 @@ const MaterialIssueDetailsPage = () => {
     setFormData((prev) => ({ ...prev, project_code: projCode, requisition_id: '' }))
     const companyId = details?.company || searchParams.get('company')
     if (companyId) {
-      await loadDropdownOptions(companyId, projCode)
+      await loadDropdownOptions(companyId, projCode, '')
+    }
+  }
+
+  // Watch requisition ID in header form and update dropdown options
+  const handleRequisitionChange = async (reqId) => {
+    setFormData((prev) => ({ ...prev, requisition_id: reqId }))
+    const companyId = details?.company || searchParams.get('company')
+    if (companyId) {
+      await loadDropdownOptions(companyId, formData.project_code || '', reqId)
     }
   }
 
@@ -447,7 +456,7 @@ const MaterialIssueDetailsPage = () => {
                         label="Requisition Seed"
                         options={requisitionOptions}
                         value={formData.requisition_id}
-                        onChange={(e) => handleFormChange('requisition_id', e.target.value)}
+                        onChange={(e) => handleRequisitionChange(e.target.value)}
                         placeholder="Select Requisition"
                         showIcon={false}
                       />
@@ -568,6 +577,7 @@ const MaterialIssueDetailsPage = () => {
         onSubmit={handleLineSubmit}
         companyId={details?.company}
         projectCode={details?.project}
+        requisitionId={details?.requisition}
         lineItem={selectedLine}
         submitting={lineSubmitting}
       />
