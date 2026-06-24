@@ -65,7 +65,7 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
     </tr>
     <tr>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'center', width: 40 }}>#</th>
-      <th rowSpan={2} style={{ ...thStyle, width: 80 }}>SKU</th>
+      <th rowSpan={2} style={{ ...thStyle, minWidth: 150 }}>SKU</th>
       <th rowSpan={2} style={thStyle}>Name</th>
       <th rowSpan={2} style={thStyle}>Sub-category</th>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Quantity</th>
@@ -133,7 +133,7 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                   return (
                     <tr key={item.id ?? rowIndex} style={{ verticalAlign: 'middle' }}>
                       <td className="text-muted text-center">{rowIndex}</td>
-                      <td style={{ minWidth: 80, maxWidth: 150, whiteSpace: 'normal' }}>
+                      <td style={{ minWidth: 150, maxWidth: 220, whiteSpace: 'normal' }}>
                         {bi.sku ? (
                           <span className="text-secondary fw-normal fs-14 font-monospace">
                             {bi.sku}
