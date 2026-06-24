@@ -46,8 +46,15 @@ const JournalDetailsPage = () => {
   }, [])
 
   const handleBack = useCallback(() => {
-    router.replace(`/accounting/voucher-management`)
-  }, [router])
+    const from = searchParams.get('from')
+    const issueId = searchParams.get('issueId')
+    const company = searchParams.get('company') || ''
+    if ((from === 'material-issue' || issueId) && issueId) {
+      router.push(`/inventory-management/material-issue/${issueId}?company=${company}`)
+    } else {
+      router.replace(`/accounting/voucher-management`)
+    }
+  }, [router, searchParams])
 
   // Guard: if permissions are loading
   if (permissionsLoading) {

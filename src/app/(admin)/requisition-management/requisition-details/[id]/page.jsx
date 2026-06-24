@@ -513,10 +513,12 @@ const RequisitionDetailsPage = () => {
               exportingPdf={exportingPdf}
               exportingExcel={exportingExcel}
               onBack={() => {
+                const issueId = searchParams.get('issueId')
+                const company = searchParams.get('company') || ''
                 if (from === 'approved') {
                   router.push('/requisition-management/approved-requisitions')
-                } else if (from === 'material-issue' && searchParams.get('issueId')) {
-                  router.push(`/inventory-management/material-issue/${searchParams.get('issueId')}?company=${searchParams.get('company') || ''}`)
+                } else if ((from === 'material-issue' || issueId) && issueId) {
+                  router.push(`/inventory-management/material-issue/${issueId}?company=${company}`)
                 } else {
                   router.push('/requisition-management/requisition-list')
                 }

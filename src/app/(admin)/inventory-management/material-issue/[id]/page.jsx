@@ -541,7 +541,7 @@ const MaterialIssueDetailsPage = () => {
               {details?.journal_entry && (
                 <DetailsField label="Journal Entry">
                   <Link
-                    href={`/accounting/voucher-details/${details.journal_entry}`}
+                    href={`/accounting/voucher-details/${details.journal_entry}?from=material-issue&issueId=${details.id}&company=${details.company || ''}`}
                     className="text-primary fw-semibold font-monospace"
                   >
                     {details.journal_entry}
