@@ -973,6 +973,13 @@ export const MENU_ITEMS = [
         url: '/inventory-management/qc-inspection',
         parentKey: 'inventory-management',
       },
+      {
+        key: 'debit-note',
+        label: 'Debit Note',
+        url: '/inventory-management/debit-note',
+        parentKey: 'inventory-management',
+        hideInMenu: true,
+      },
     ],
   },
   {
