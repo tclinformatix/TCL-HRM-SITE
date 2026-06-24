@@ -548,7 +548,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                         {(isQtyUp || isQtyDown) && (
                                                             <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '20px', height: '20px' }}>
                                                                 {isQtyUp && <span className="fw-bold text-success fs-20">+</span>}
-                                                                {isQtyDown && <span className="fw-bold text-danger fs-20">-</span>}
+                                                                {isQtyDown && <span className="fw-bold text-danger fs-20">–</span>}
                                                             </span>
                                                         )}
                                                     </td>
@@ -588,7 +588,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                         {(isCostUp || isCostDown) && (
                                                             <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '20px', height: '20px' }}>
                                                                 {isCostUp && <span className="fw-bold text-success fs-20">+</span>}
-                                                                {isCostDown && <span className="fw-bold text-danger fs-20">-</span>}
+                                                                {isCostDown && <span className="fw-bold text-danger fs-20">–</span>}
                                                             </span>
                                                         )}
                                                     </td>
@@ -620,7 +620,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                         {(isQtyUp || isQtyDown) && (
                                                             <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '20px', height: '20px' }}>
                                                                 {isQtyUp && <span className="fw-bold text-success fs-20">+</span>}
-                                                                {isQtyDown && <span className="fw-bold text-danger fs-20">-</span>}
+                                                                {isQtyDown && <span className="fw-bold text-danger fs-20">–</span>}
                                                             </span>
                                                         )}
                                                     </td>
@@ -646,7 +646,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                         {(isCostUp || isCostDown) && (
                                                             <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '20px', height: '20px' }}>
                                                                 {isCostUp && <span className="fw-bold text-success fs-20">+</span>}
-                                                                {isCostDown && <span className="fw-bold text-danger fs-20">-</span>}
+                                                                {isCostDown && <span className="fw-bold text-danger fs-20">–</span>}
                                                             </span>
                                                         )}
                                                     </td>
