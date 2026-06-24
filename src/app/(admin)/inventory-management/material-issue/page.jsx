@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Col, Row, Modal, Form } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import { useSearchParams, useRouter } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -15,11 +15,11 @@ import useOpt from '@/hooks/useOpt'
 import { toPositiveInt } from '@/utils/query'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
 import { showToast } from '@/utils/toast'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 
 import { materialIssueApi } from './utils/materialIssueApi'
 import MaterialIssueFilters from './components/MaterialIssueFilters'
 import MaterialIssueTable from './components/MaterialIssueTable'
+import { CreateFreeFormModal, CreateFromRequisitionModal } from './components/MaterialIssueCreateModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -80,21 +80,11 @@ const MaterialIssuePage = () => {
   // Creation modals
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showCreateFromReqModal, setShowCreateFromReqModal] = useState(false)
-  const [createSubmitting, setCreateSubmitting] = useState(false)
 
   // Row delete states
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [recordToDelete, setRecordToDelete] = useState(null)
   const [deleteSubmitting, setDeleteSubmitting] = useState(false)
-
-  // Creation form states
-  const [formWarehouse, setFormWarehouse] = useState('')
-  const [formProject, setFormProject] = useState('')
-  const [formCostCenter, setFormCostCenter] = useState('')
-  const [formRequisition, setFormRequisition] = useState('')
-  const [formIssueDate, setFormIssueDate] = useState(() => new Date().toISOString().split('T')[0])
-  const [formPurpose, setFormPurpose] = useState('')
-  const [formRemarks, setFormRemarks] = useState('')
 
   // Sync Search state with URL with debounce
   useEffect(() => {
@@ -164,7 +154,7 @@ const MaterialIssuePage = () => {
     })()
   }, [selectedCompany])
 
-  // Fetch sub-options dynamically
+  // Fetch sub-options dynamically for search filters
   useEffect(() => {
     if (!selectedCompany) {
       setWarehouses([])
@@ -173,22 +163,19 @@ const MaterialIssuePage = () => {
       return
     }
 
-    const activeProject = showCreateModal || showCreateFromReqModal ? formProject : project
-    const activeRequisition = showCreateModal || showCreateFromReqModal ? formRequisition : requisition
-
     ;(async () => {
       try {
-        const utils = await materialIssueApi.getUtils(selectedCompany, activeProject, activeRequisition)
+        const utils = await materialIssueApi.getUtils(selectedCompany, project, requisition)
         setWarehouses(utils?.warehouses || [])
         setCostCenters(utils?.cost_centers || [])
-        if (!activeRequisition) {
+        if (!requisition) {
           setRequisitions(utils?.requisitions || [])
         }
       } catch (err) {
         showToast(err.message || 'Failed to load options', 'danger')
       }
     })()
-  }, [selectedCompany, project, requisition, showCreateModal, showCreateFromReqModal, formProject, formRequisition])
+  }, [selectedCompany, project, requisition])
 
   // List fetch
   const fetchList = useCallback(async (companyId, pageNum, size, activeFilters) => {
@@ -262,84 +249,13 @@ const MaterialIssuePage = () => {
   const projectOptions = useOpt(projects, 'project_code', 'project_name')
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
   const requisitionOptions = useOpt(requisitions, 'id', 'requisition_no')
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
 
-  // Open modals & auto-fill from active filters
+  // Open modals
   const handleCreateClick = (type) => {
-    // Preset values from filters where possible
-    setFormWarehouse(warehouse || '')
-    setFormProject(project || '')
-    setFormRequisition(requisition || '')
-    setFormCostCenter('')
-    setFormPurpose('')
-    setFormRemarks('')
-    setFormIssueDate(new Date().toISOString().split('T')[0])
-
     if (type === 'free-form') {
       setShowCreateModal(true)
     } else if (type === 'from-requisition') {
       setShowCreateFromReqModal(true)
-    }
-  }
-
-  // Handle Free-Form Submission
-  const handleFreeFormSubmit = async (e) => {
-    e.preventDefault()
-    if (!formWarehouse) {
-      showToast('Warehouse is required.', 'warning')
-      return
-    }
-
-    setCreateSubmitting(true)
-    try {
-      const payload = {
-        warehouse_id: formWarehouse,
-        project_code: formProject || undefined,
-        cost_center_id: formCostCenter || undefined,
-        requisition_id: formRequisition || undefined,
-        issue_date: formIssueDate,
-        purpose: formPurpose || undefined,
-        remarks: formRemarks || undefined,
-        lines: [],
-      }
-      const res = await materialIssueApi.create(payload)
-      showToast('Material Issue created successfully.', 'success')
-      setShowCreateModal(false)
-      if (res?.data?.id || res?.id) {
-        router.push(`/inventory-management/material-issue/${res?.data?.id || res?.id}?company=${selectedCompany}`)
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to create Material Issue.', 'danger')
-    } finally {
-      setCreateSubmitting(false)
-    }
-  }
-
-  // Handle Seeded Requisition Submission
-  const handleSeededSubmit = async (e) => {
-    e.preventDefault()
-    if (!formRequisition) {
-      showToast('Requisition is required.', 'warning')
-      return
-    }
-
-    setCreateSubmitting(true)
-    try {
-      const payload = {
-        requisition_id: formRequisition,
-        issue_date: formIssueDate,
-        purpose: formPurpose || undefined,
-      }
-      const res = await materialIssueApi.createFromRequisition(payload)
-      showToast('Material Issue seeded from requisition successfully.', 'success')
-      setShowCreateFromReqModal(false)
-      if (res?.data?.id || res?.id) {
-        router.push(`/inventory-management/material-issue/${res?.data?.id || res?.id}?company=${selectedCompany}`)
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to create Material Issue from requisition.', 'danger')
-    } finally {
-      setCreateSubmitting(false)
     }
   }
 
@@ -440,177 +356,18 @@ const MaterialIssuePage = () => {
       />
 
       {/* Create Free-Form Modal */}
-      <Modal show={showCreateModal} onHide={() => !createSubmitting && setShowCreateModal(false)} backdrop="static" centered>
-        <Form onSubmit={handleFreeFormSubmit}>
-          <Modal.Header closeButton={!createSubmitting}>
-            <Modal.Title className="fs-16 fw-semibold">Create Material Issue</Modal.Title>
-          </Modal.Header>
-          <Modal.Body className="py-3">
-            <Row className="gy-3">
-              <Col xs={12}>
-                <UniversalSearchableDropdown
-                  options={projectOptions}
-                  value={formProject}
-                  onChange={(e) => setFormProject(e.target.value)}
-                  label="Project"
-                  placeholder="Select Project"
-                  showIcon={false}
-                />
-              </Col>
-              <Col xs={12}>
-                <UniversalSearchableDropdown
-                  options={warehouseOptions}
-                  value={formWarehouse}
-                  onChange={(e) => setFormWarehouse(e.target.value)}
-                  label="Warehouse"
-                  placeholder="Select Warehouse"
-                  showIcon={false}
-                  required
-                  disabled={!formProject}
-                />
-              </Col>
-              <Col xs={12}>
-                <UniversalSearchableDropdown
-                  options={costCenterOptions}
-                  value={formCostCenter}
-                  onChange={(e) => setFormCostCenter(e.target.value)}
-                  label="Cost Center"
-                  placeholder="Select Cost Center"
-                  showIcon={false}
-                  disabled={!formProject}
-                />
-              </Col>
-              <Col xs={12}>
-                <UniversalSearchableDropdown
-                  options={requisitionOptions}
-                  value={formRequisition}
-                  onChange={(e) => setFormRequisition(e.target.value)}
-                  label="Requisition (Optional Seed)"
-                  placeholder="Select Requisition"
-                  showIcon={false}
-                  disabled={!formProject}
-                />
-              </Col>
-              <Col xs={12}>
-                <Form.Group>
-                  <Form.Label className="fs-12 text-muted mb-1">Issue Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    value={formIssueDate}
-                    onChange={(e) => setFormIssueDate(e.target.value)}
-                    required
-                  />
-                </Form.Group>
-              </Col>
-              <Col xs={12}>
-                <Form.Group>
-                  <Form.Label className="fs-12 text-muted mb-1">Purpose</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={formPurpose}
-                    onChange={(e) => setFormPurpose(e.target.value)}
-                    placeholder="Enter purpose of issue"
-                  />
-                </Form.Group>
-              </Col>
-              <Col xs={12}>
-                <Form.Group>
-                  <Form.Label className="fs-12 text-muted mb-1">Remarks</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={2}
-                    value={formRemarks}
-                    onChange={(e) => setFormRemarks(e.target.value)}
-                    placeholder="Enter comments/remarks"
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-          </Modal.Body>
-          <Modal.Footer className="py-2">
-            <AppButton
-              variant="outline-secondary"
-              size="sm"
-              onClick={() => setShowCreateModal(false)}
-              disabled={createSubmitting}
-            >
-              Cancel
-            </AppButton>
-            <AppButton
-              variant="primary"
-              size="sm"
-              type="submit"
-              disabled={createSubmitting}
-            >
-              {createSubmitting ? 'Creating...' : 'Create'}
-            </AppButton>
-          </Modal.Footer>
-        </Form>
-      </Modal>
+      <CreateFreeFormModal
+        show={showCreateModal}
+        onHide={() => setShowCreateModal(false)}
+        companyId={selectedCompany}
+      />
 
       {/* Create From Requisition Modal */}
-      <Modal show={showCreateFromReqModal} onHide={() => !createSubmitting && setShowCreateFromReqModal(false)} backdrop="static" centered>
-        <Form onSubmit={handleSeededSubmit}>
-          <Modal.Header closeButton={!createSubmitting}>
-            <Modal.Title className="fs-16 fw-semibold">Create From Requisition</Modal.Title>
-          </Modal.Header>
-          <Modal.Body className="py-3">
-            <Row className="gy-3">
-              <Col xs={12}>
-                <UniversalSearchableDropdown
-                  options={requisitionOptions}
-                  value={formRequisition}
-                  onChange={(e) => setFormRequisition(e.target.value)}
-                  label="Requisition"
-                  placeholder="Select Requisition"
-                  showIcon={false}
-                  required
-                />
-              </Col>
-              <Col xs={12}>
-                <Form.Group>
-                  <Form.Label className="fs-12 text-muted mb-1">Issue Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    value={formIssueDate}
-                    onChange={(e) => setFormIssueDate(e.target.value)}
-                    required
-                  />
-                </Form.Group>
-              </Col>
-              <Col xs={12}>
-                <Form.Group>
-                  <Form.Label className="fs-12 text-muted mb-1">Purpose</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={formPurpose}
-                    onChange={(e) => setFormPurpose(e.target.value)}
-                    placeholder="Enter purpose of issue"
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-          </Modal.Body>
-          <Modal.Footer className="py-2">
-            <AppButton
-              variant="outline-secondary"
-              size="sm"
-              onClick={() => setShowCreateFromReqModal(false)}
-              disabled={createSubmitting}
-            >
-              Cancel
-            </AppButton>
-            <AppButton
-              variant="primary"
-              size="sm"
-              type="submit"
-              disabled={createSubmitting}
-            >
-              {createSubmitting ? 'Seeding...' : 'Seed & Create'}
-            </AppButton>
-          </Modal.Footer>
-        </Form>
-      </Modal>
+      <CreateFromRequisitionModal
+        show={showCreateFromReqModal}
+        onHide={() => setShowCreateFromReqModal(false)}
+        companyId={selectedCompany}
+      />
       {/* Delete Confirmation Modal */}
       <ActionConfirmModal
         show={showDeleteConfirm}
