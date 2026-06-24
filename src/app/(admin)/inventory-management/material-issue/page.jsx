@@ -148,10 +148,25 @@ const MaterialIssuePage = () => {
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Fetch sub-options dynamically
+  // Fetch projects list once per company
   useEffect(() => {
     if (!selectedCompany) {
       setProjects([])
+      return
+    }
+    ;(async () => {
+      try {
+        const utils = await materialIssueApi.getUtils(selectedCompany)
+        setProjects(utils?.projects || [])
+      } catch (err) {
+        showToast(err.message || 'Failed to load projects', 'danger')
+      }
+    })()
+  }, [selectedCompany])
+
+  // Fetch sub-options dynamically
+  useEffect(() => {
+    if (!selectedCompany) {
       setWarehouses([])
       setRequisitions([])
       setCostCenters([])
@@ -164,10 +179,11 @@ const MaterialIssuePage = () => {
     ;(async () => {
       try {
         const utils = await materialIssueApi.getUtils(selectedCompany, activeProject, activeRequisition)
-        setProjects(utils?.projects || [])
         setWarehouses(utils?.warehouses || [])
-        setRequisitions(utils?.requisitions || [])
         setCostCenters(utils?.cost_centers || [])
+        if (!activeRequisition) {
+          setRequisitions(utils?.requisitions || [])
+        }
       } catch (err) {
         showToast(err.message || 'Failed to load options', 'danger')
       }

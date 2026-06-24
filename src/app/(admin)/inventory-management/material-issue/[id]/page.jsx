@@ -83,10 +83,11 @@ const MaterialIssueDetailsPage = () => {
     if (!companyId) return
     try {
       const utils = await materialIssueApi.getUtils(companyId, projectCode, requisitionId)
-      setProjects(utils?.projects || [])
       setWarehouses(utils?.warehouses || [])
-      setRequisitions(utils?.requisitions || [])
       setCostCenters(utils?.cost_centers || [])
+      if (!requisitionId) {
+        setRequisitions(utils?.requisitions || [])
+      }
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
         setApiError(err)
@@ -118,6 +119,10 @@ const MaterialIssueDetailsPage = () => {
 
       const companyId = data.company || searchParams.get('company')
       if (companyId) {
+        // Load base projects first
+        const baseUtils = await materialIssueApi.getUtils(companyId)
+        setProjects(baseUtils?.projects || [])
+        // Load other options filtered by project/requisition
         await loadDropdownOptions(companyId, data.project || '', data.requisition || '')
       }
     } catch (err) {
