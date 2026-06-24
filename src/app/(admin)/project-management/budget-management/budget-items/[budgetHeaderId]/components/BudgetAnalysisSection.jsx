@@ -31,7 +31,7 @@ const getVersionStatusTag = (status) => {
 
 
 
-const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) => {
+const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canExport }) => {
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -474,25 +474,27 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                 <IconifyIcon icon="solar:restart-broken" className="fs-16" />
                                 Reset Filters
                             </AppButton>
-                            <AppButton
-                                variant="primary"
-                                onClick={handleExportPDF}
-                                disabled={exporting}
-                                className="d-inline-flex align-items-center gap-1 btn-sm fw-semibold"
-                                style={{ height: 38 }}
-                            >
-                                {exporting ? (
-                                    <>
-                                        <Spinner animation="border" size="sm" className="me-1" style={{ width: '12px', height: '12px' }} />
-                                        Exporting...
-                                    </>
-                                ) : (
-                                    <>
-                                        <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
-                                        Export Report (PDF)
-                                    </>
-                                )}
-                            </AppButton>
+                            {canExport && (
+                                <AppButton
+                                    variant="primary"
+                                    onClick={handleExportPDF}
+                                    disabled={exporting}
+                                    className="d-inline-flex align-items-center gap-1 btn-sm fw-semibold"
+                                    style={{ height: 38 }}
+                                >
+                                    {exporting ? (
+                                        <>
+                                            <Spinner animation="border" size="sm" className="me-1" style={{ width: '12px', height: '12px' }} />
+                                            Exporting...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
+                                            Export Report (PDF)
+                                        </>
+                                    )}
+                                </AppButton>
+                            )}
                         </Col>
                     </Row>
                 </div>

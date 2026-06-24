@@ -32,7 +32,7 @@ const BudgetItemsPage = () => {
             'view', 'create', 'update', 'delete',
             'audit-view', 'audit-view-model',
             'approve', 'reject', 'override',
-            'submit', 'resubmit', 'analysis',
+            'submit', 'resubmit', 'analysis', 'export',
         ]);
 
     const uiPermissions = useMemo(() => ({
@@ -47,6 +47,7 @@ const BudgetItemsPage = () => {
         canSubmit: hasPermission('submit'),
         canResubmit: hasPermission('resubmit'),
         canAnalysis: hasPermission('analysis'),
+        canExport: hasPermission('export'),
     }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Data ──────────────────────────────────────────────────────────────────
@@ -252,6 +253,7 @@ const BudgetItemsPage = () => {
                                         estimatedCost={boqHeaderLineEstimatedCost}
                                         grandTotal={grandTotal}
                                         remainingAmount={remainingAmount}
+                                        canExport={uiPermissions.canExport}
                                     />
                                 )}
 
