@@ -364,6 +364,50 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                     .cost-row td {
                         border-bottom: 2px solid #e2e8f0 !important;
                     }
+
+                    /* Dark Mode Theme Overrides */
+                    [data-bs-theme="dark"] .analytics-table-card {
+                        background-color: #1a1d21 !important;
+                        border-color: #2b3035 !important;
+                    }
+                    [data-bs-theme="dark"] .analytics-table-card .text-dark {
+                        color: #e3e6eb !important;
+                    }
+                    [data-bs-theme="dark"] .analytics-table th {
+                        background-color: #0f1114 !important;
+                        color: #cbd5e1 !important;
+                        border-color: #2b3035 !important;
+                    }
+                    [data-bs-theme="dark"] .analytics-table td {
+                        color: #cbd5e1 !important;
+                        border-color: #2b3035 !important;
+                    }
+                    [data-bs-theme="dark"] .analytics-type-cell {
+                        background: #0f1114 !important;
+                        color: #cbd5e1 !important;
+                        border-right-color: #3b424a !important;
+                    }
+                    [data-bs-theme="dark"] .analytics-version-header {
+                        background: #0f1114 !important;
+                        border-bottom-color: #2b3035 !important;
+                    }
+                    [data-bs-theme="dark"] .analytics-qty-cost-header {
+                        background-color: #0f1114 !important;
+                        color: #94a3b8 !important;
+                    }
+                    [data-bs-theme="dark"] .analytics-table tr:hover td {
+                        background-color: #212529 !important;
+                    }
+                    [data-bs-theme="dark"] .analytics-table .table-light td {
+                        background-color: #0f1114 !important;
+                        color: #cbd5e1 !important;
+                    }
+                    [data-bs-theme="dark"] .analytics-table .text-slate-700 {
+                        color: #cbd5e1 !important;
+                    }
+                    [data-bs-theme="dark"] .cost-row td {
+                        border-bottom-color: #3b424a !important;
+                    }
                 `}</style>
                 <CardHeader className="py-3 border-bottom bg-transparent d-flex align-items-center justify-content-between">
                     <h5 className="mb-0 fw-bold d-flex align-items-center gap-2 text-dark fs-15">
@@ -514,8 +558,8 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                 {flatRows.length > 0 && (
                                     <>
                                         {/* Grand Total Qty Row */}
-                                        <tr className="table-light fw-bold" style={{ borderTop: '2px solid #cbd5e1' }}>
-                                            <td colSpan={2} rowSpan={2} className="text-center fw-bold text-dark py-2 align-middle bg-light" style={{ borderRight: '1px solid #e2e8f0' }}>
+                                        <tr className="table-light fw-bold" style={{ borderTop: '2px solid var(--bs-border-color, #cbd5e1)' }}>
+                                            <td colSpan={2} rowSpan={2} className="text-center fw-bold text-dark py-2 align-middle bg-light" style={{ borderRight: '1px solid var(--bs-border-color, #e2e8f0)' }}>
                                                 Grand Total
                                             </td>
                                             <td className="text-muted fw-bold text-center py-2 fs-11">Qty</td>
@@ -540,10 +584,10 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal }) =>
                                                     </td>
                                                 );
                                             })}
-                                            <td rowSpan={2} className="bg-light" style={{ borderLeft: '1px solid #cbd5e1' }} />
+                                            <td rowSpan={2} className="bg-light" style={{ borderLeft: '1px solid var(--bs-border-color, #cbd5e1)' }} />
                                         </tr>
                                         {/* Grand Total Cost Row */}
-                                        <tr className="table-light fw-bold" style={{ borderBottom: '2px solid #cbd5e1' }}>
+                                        <tr className="table-light fw-bold" style={{ borderBottom: '2px solid var(--bs-border-color, #cbd5e1)' }}>
                                             <td className="text-muted fw-bold text-center py-2 fs-11">Cost</td>
                                             {versions.map(v => {
                                                 const gtData = grandTotals.find(gt => String(gt.version_id) === String(v.id));
