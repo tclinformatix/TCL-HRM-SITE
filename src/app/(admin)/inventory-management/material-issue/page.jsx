@@ -22,6 +22,7 @@ import MaterialIssueFilters from './components/MaterialIssueFilters'
 import MaterialIssueTable from './components/MaterialIssueTable'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const MaterialIssuePage = () => {
   const router = useRouter()
@@ -80,6 +81,11 @@ const MaterialIssuePage = () => {
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showCreateFromReqModal, setShowCreateFromReqModal] = useState(false)
   const [createSubmitting, setCreateSubmitting] = useState(false)
+
+  // Row delete states
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [recordToDelete, setRecordToDelete] = useState(null)
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false)
 
   // Creation form states
   const [formWarehouse, setFormWarehouse] = useState('')
@@ -321,6 +327,22 @@ const MaterialIssuePage = () => {
     }
   }
 
+  const handleConfirmDelete = async () => {
+    if (!recordToDelete) return
+    setDeleteSubmitting(true)
+    try {
+      await materialIssueApi.deleteIssue(recordToDelete.id)
+      showToast('Material Issue deleted successfully.', 'success')
+      setShowDeleteConfirm(false)
+      setRecordToDelete(null)
+      fetchList(selectedCompany, pageNo, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to delete Material Issue.', 'danger')
+    } finally {
+      setDeleteSubmitting(false)
+    }
+  }
+
   if (permissionsLoading || initLoading) {
     return <LoadingComponent subName="Inventory" title="Material Issue" message="Initializing module…" />
   }
@@ -365,7 +387,11 @@ const MaterialIssuePage = () => {
                 setSelectedRecord(row)
                 recordHistoryModal.show()
               }}
-              can={{ auditView: can.auditView }}
+              onDelete={(row) => {
+                setRecordToDelete(row)
+                setShowDeleteConfirm(true)
+              }}
+              can={{ auditView: can.auditView, delete: can.delete }}
               pagination={pagination}
               pageNo={pageNo}
               pageSize={pageSize}
@@ -566,6 +592,19 @@ const MaterialIssuePage = () => {
           </Modal.Footer>
         </Form>
       </Modal>
+      {/* Delete Confirmation Modal */}
+      <ActionConfirmModal
+        show={showDeleteConfirm}
+        onHide={() => {
+          setShowDeleteConfirm(false)
+          setRecordToDelete(null)
+        }}
+        onConfirm={handleConfirmDelete}
+        actionName="Delete"
+        variant="danger"
+        message={`Are you sure you want to permanently delete material issue "${recordToDelete?.issue_no || ''}"?`}
+        submitting={deleteSubmitting}
+      />
     </PageAccessGuard>
   )
 }

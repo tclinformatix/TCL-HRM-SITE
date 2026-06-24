@@ -31,8 +31,8 @@ const MaterialIssueFilters = ({
   }, [filters])
 
   const reversedOptions = [
-    { value: 'true', label: 'Yes' },
-    { value: 'false', label: 'No' },
+    { value: 'true', label: 'Reversed Only' },
+    { value: 'false', label: 'Active (Not Reversed)' },
   ]
 
   return (
@@ -111,6 +111,22 @@ const MaterialIssueFilters = ({
           />
         </Col>
 
+        
+
+        {/* Is Reversed */}
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            options={reversedOptions}
+            value={filters.is_reversed || ''}
+            label="Reversed"
+            onChange={(e) => onFilterChange('is_reversed', e.target.value)}
+            placeholder="Select Reversed"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+
         {/* Date From */}
         <Col xs={12} sm={6} md={3} className="d-flex">
           <Form.Group className="w-100">
@@ -139,20 +155,6 @@ const MaterialIssueFilters = ({
               disabled={!company}
             />
           </Form.Group>
-        </Col>
-
-        {/* Is Reversed */}
-        <Col xs={12} sm={6} md={3} className="d-flex">
-          <UniversalSearchableDropdown
-            className="h-100 w-100 d-flex flex-column"
-            options={reversedOptions}
-            value={filters.is_reversed || ''}
-            label="Reversed"
-            onChange={(e) => onFilterChange('is_reversed', e.target.value)}
-            placeholder="Select Reversed"
-            showIcon={false}
-            disabled={!company}
-          />
         </Col>
       </Row>
 

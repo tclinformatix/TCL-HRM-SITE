@@ -14,6 +14,7 @@ const MaterialIssueTable = ({
   can = {},
   onView,
   onHistory,
+  onDelete,
   pagination,
   pageNo,
   pageSize,
@@ -22,7 +23,7 @@ const MaterialIssueTable = ({
   setSearchText,
   company,
 }) => {
-  const { columns, actions } = useMaterialIssueTable({ can, onView, onHistory })
+  const { columns, actions } = useMaterialIssueTable({ can, onView, onHistory, onDelete })
 
   return (
     <Card className="border mb-2">

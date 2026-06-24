@@ -4,7 +4,7 @@ import { useMemo, useCallback } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
 
-export const useMaterialIssueTable = ({ can, onView, onHistory }) => {
+export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
   const formatAmount = useCallback((value) => {
     return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   }, [])
@@ -55,9 +55,9 @@ export const useMaterialIssueTable = ({ can, onView, onHistory }) => {
     {
       key: 'requisition',
       label: 'Requisition',
-      width: 150,
+      width: 360,
       render: (value) => (
-        <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
+        <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '300px' }}>
           {value || '—'}
         </div>
       ),
@@ -137,6 +137,15 @@ export const useMaterialIssueTable = ({ can, onView, onHistory }) => {
       onClick: onView,
     },
     {
+      key: 'delete',
+      label: 'Delete',
+      icon: 'solar:trash-bin-trash-broken',
+      variant: 'soft-danger',
+      visible: () => can.delete,
+      visibleWhen: (record) => record.status === 'DRAFT',
+      onClick: onDelete,
+    },
+    {
       key: 'history',
       label: 'View History',
       icon: 'solar:history-broken',
@@ -144,7 +153,7 @@ export const useMaterialIssueTable = ({ can, onView, onHistory }) => {
       visible: () => can.auditView,
       onClick: onHistory,
     },
-  ], [can.auditView, onView, onHistory])
+  ], [can.delete, can.auditView, onView, onDelete, onHistory])
 
   return { columns, actions }
 }
