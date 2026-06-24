@@ -527,7 +527,7 @@ const MaterialIssueDetailsPage = () => {
                     href={`/requisition-management/requisition-details/${details.requisition}?from=material-issue&issueId=${details.id}&company=${details.company || ''}`}
                     className="text-primary fw-semibold font-monospace"
                   >
-                    {details.requisition_no || details.requisition}
+                    {details.requisition}
                   </Link>
                 ) : (
                   '—'
