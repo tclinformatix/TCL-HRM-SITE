@@ -42,7 +42,7 @@ const MaterialIssueTable = ({
           <TableSearch
             value={searchText}
             onChange={setSearchText}
-            placeholder="Search by issue no, status, purpose..."
+            placeholder="search by issue no, status..."
             disabled={!company}
             width={320}
           />

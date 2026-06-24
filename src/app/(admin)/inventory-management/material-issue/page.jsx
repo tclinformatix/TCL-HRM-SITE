@@ -394,7 +394,7 @@ const MaterialIssuePage = () => {
       />
 
       {/* Create Free-Form Modal */}
-      <Modal show={showCreateModal} onHide={() => !createSubmitting && setShowCreateModal(false)} backdrop="static">
+      <Modal show={showCreateModal} onHide={() => !createSubmitting && setShowCreateModal(false)} backdrop="static" centered>
         <Form onSubmit={handleFreeFormSubmit}>
           <Modal.Header closeButton={!createSubmitting}>
             <Modal.Title className="fs-16 fw-semibold">Create Material Issue</Modal.Title>
@@ -500,7 +500,7 @@ const MaterialIssuePage = () => {
       </Modal>
 
       {/* Create From Requisition Modal */}
-      <Modal show={showCreateFromReqModal} onHide={() => !createSubmitting && setShowCreateFromReqModal(false)} backdrop="static">
+      <Modal show={showCreateFromReqModal} onHide={() => !createSubmitting && setShowCreateFromReqModal(false)} backdrop="static" centered>
         <Form onSubmit={handleSeededSubmit}>
           <Modal.Header closeButton={!createSubmitting}>
             <Modal.Title className="fs-16 fw-semibold">Create From Requisition</Modal.Title>
