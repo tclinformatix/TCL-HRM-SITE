@@ -41,7 +41,7 @@ const QcInspectionManagement = ({ uiPermissions, showAlert }) => {
   useEffect(() => {
     if (lastTabRef.current !== activeTab) {
       lastTabRef.current = activeTab
-      patchUrl({}, ['status', 'grn', 'date_from', 'date_to', 'search', 'page'])
+      patchUrl({}, ['status', 'grn', 'supplier', 'reason_type', 'date_from', 'date_to', 'search', 'page'])
     }
   }, [activeTab, patchUrl])
 
@@ -95,7 +95,7 @@ const QcInspectionManagement = ({ uiPermissions, showAlert }) => {
 
   const handleCompanyChange = (value) => {
     setSelectedCompany(value)
-    patchUrl({ company: value }, ['page', 'page_size', 'search', 'status', 'grn', 'date_from', 'date_to'])
+    patchUrl({ company: value }, ['page', 'page_size', 'search', 'status', 'grn', 'supplier', 'reason_type', 'date_from', 'date_to'])
   }
 
   if (initLoading) {

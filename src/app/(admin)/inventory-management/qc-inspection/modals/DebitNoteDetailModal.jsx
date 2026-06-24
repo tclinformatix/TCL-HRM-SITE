@@ -44,15 +44,15 @@ const DebitNoteDetailModal = ({ show, onHide, debitNote }) => {
           <Col md={12}>
             <DetailsCard title="Overview" isEditing={false}>
               <DetailsField label="Debit Note No" value={debitNote.debit_note_no} fontMonospace />
-              <DetailsField label="Date" value={debitNote.date} fontMonospace />
+              <DetailsField label="Date" value={debitNote.created_at ? new Date(debitNote.created_at).toLocaleDateString() : (debitNote.date || '—')} fontMonospace />
               <DetailsField label="QC Ref No" value={debitNote.qc_no} fontMonospace />
               <DetailsField label="Supplier" value={debitNote.supplier_name} />
               <DetailsField label="Status">
                 {getStatusBadge(debitNote.status)}
               </DetailsField>
-              <DetailsField label="Original Inv/GRN Amount" value={formatAmount(debitNote.original_amount)} align="right" />
-              <DetailsField label="Total Debit Amount" value={formatAmount(debitNote.debit_amount)} align="right" />
-              <DetailsField label="Reason" xl={12} lg={12} sm={12} value={debitNote.reason} />
+              <DetailsField label="Original Inv/GRN Amount" value={formatAmount(debitNote.original_amount_base || debitNote.original_amount)} align="right" />
+              <DetailsField label="Total Debit Amount" value={formatAmount(debitNote.total_amount_base || debitNote.debit_amount)} align="right" />
+              <DetailsField label="Reason" xl={12} lg={12} sm={12} value={debitNote.reason_type_display || debitNote.reason} />
             </DetailsCard>
           </Col>
 
@@ -76,12 +76,12 @@ const DebitNoteDetailModal = ({ show, onHide, debitNote }) => {
                     <tbody>
                       {items.map((item, idx) => (
                         <tr key={idx}>
-                          <td className="ps-3 text-start font-monospace text-dark fs-12">{item.sku}</td>
-                          <td className="text-start fs-12 text-muted fw-semibold">{item.name}</td>
-                          <td className="text-end font-monospace fs-12 text-dark">{formatAmount(item.qty)}</td>
-                          <td className="text-end font-monospace fs-12 text-dark">{formatAmount(item.price)}</td>
+                          <td className="ps-3 text-start font-monospace text-dark fs-12">{item.sku || item.item_code || item.item_sku || '—'}</td>
+                          <td className="text-start fs-12 text-muted fw-semibold">{item.name || item.item_name || '—'}</td>
+                          <td className="text-end font-monospace fs-12 text-dark">{formatAmount(item.qty || item.quantity || item.returned_qty)}</td>
+                          <td className="text-end font-monospace fs-12 text-dark">{formatAmount(item.price || item.unit_price || item.price_adjustment)}</td>
                           <td className="text-end pe-3 font-monospace fs-12 fw-semibold text-dark">
-                            {formatAmount(item.total)}
+                            {formatAmount(item.total || item.total_amount || item.total_debit)}
                           </td>
                         </tr>
                       ))}
