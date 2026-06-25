@@ -55,10 +55,24 @@ export const useStockTransferTableConfig = ({ can, onView, onHistory, onDelete }
         </div>
       ),
     },
+   
     {
+      key: 'is_reversed',
+      label: 'Reversed',
+      align: 'center',
+      width: 100,
+      render: (value) => (
+        <div className="text-center" style={{ minWidth: '80px' }}>
+          <Badge bg={value ? 'danger' : 'secondary'} className="fw-semibold">
+            {value ? 'Yes' : 'No'}
+          </Badge>
+        </div>
+      ),
+    },
+     {
       key: 'status',
       label: 'Status',
-      align: 'center',
+      // align: 'center',
       width: 120,
       render: (value, record) => {
         let bgVariant = 'secondary'
@@ -82,19 +96,6 @@ export const useStockTransferTableConfig = ({ can, onView, onHistory, onDelete }
           </Badge>
         )
       },
-    },
-    {
-      key: 'is_reversed',
-      label: 'Reversed',
-      align: 'center',
-      width: 100,
-      render: (value) => (
-        <div className="text-center" style={{ minWidth: '80px' }}>
-          <Badge bg={value ? 'danger' : 'secondary'} className="fw-semibold">
-            {value ? 'Yes' : 'No'}
-          </Badge>
-        </div>
-      ),
     },
   ], [formatAmount])
 

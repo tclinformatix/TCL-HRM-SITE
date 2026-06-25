@@ -45,18 +45,20 @@ const LineItemsTable = ({
   const [lineToDelete, setLineToDelete] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
 
-  // Keep local lines state in sync with parent prop
+  // Fetch line items on mount / when transferId changes
   useEffect(() => {
-    setLines(data)
-  }, [data])
+    if (transferId) {
+      refreshLinesOnly()
+    }
+  }, [transferId])
 
   // Helper to fetch details and update local lines state only
   const refreshLinesOnly = async () => {
     if (!transferId) return
     try {
-      const response = await stockTransferApi.getDetails(transferId)
-      const data = response?.data || response
-      setLines(data?.line_items || [])
+      const response = await stockTransferApi.getLines(transferId)
+      const lineData = Array.isArray(response) ? response : (response?.data || response?.line_items || [])
+      setLines(lineData)
     } catch (err) {
       console.error('Failed to refresh line items:', err)
     }

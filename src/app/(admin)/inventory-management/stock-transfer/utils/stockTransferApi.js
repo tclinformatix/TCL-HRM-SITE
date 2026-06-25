@@ -81,6 +81,16 @@ export const stockTransferApi = {
     return handleApiError(response)
   },
 
+  getLines: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/transfer/stock-transfer/${id}/fetch-lines/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
   create: async (data) => {
     const response = await fetch(
       `${API_BASE_URL}/api/inventory-management/transfer/stock-transfer/create/`,
