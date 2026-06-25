@@ -120,7 +120,7 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
             </Col>
             <Col xs={12}>
               <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Adjustment Date</Form.Label>
+                <Form.Label className="fs-12 text-muted mb-1">Adjustment Date <span className="text-danger">*</span></Form.Label>
                 <Form.Control
                   type="date"
                   value={adjustmentDate}
@@ -132,7 +132,7 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
             </Col>
             <Col xs={12}>
               <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Reason</Form.Label>
+                <Form.Label className="fs-12 text-muted mb-1">Reason <span className="text-danger">*</span></Form.Label>
                 <Form.Control
                   type="text"
                   value={reason}
