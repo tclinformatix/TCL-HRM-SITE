@@ -108,27 +108,24 @@ const LineEditorModal = ({
     return items.find((item) => String(item.id) === String(itemId))
   }, [items, itemId])
 
-  // Determine if stock data (ATP/Qty On Hand) is present in the response
+  // Determine if stock data (ATP) is present in the response
   const hasAtpData = useMemo(() => {
     if (!selectedItemData) return false
-    return (
-      selectedItemData.available_to_promise !== undefined ||
-      selectedItemData.qty_on_hand !== undefined
-    )
+    return selectedItemData.available_to_promise !== undefined
   }, [selectedItemData])
 
   // Determine ATP limits
   const atpLimit = useMemo(() => {
     if (!selectedItemData || !hasAtpData) return 999999
-    return Number(selectedItemData.available_to_promise || selectedItemData.qty_on_hand || 0)
+    return Number(selectedItemData.available_to_promise || 0)
   }, [selectedItemData, hasAtpData])
 
   // Map options
   const itemOptions = useOpt(items, 'id', (item) => {
     const itemName = item.name || item.item_name || ''
     const itemSku = item.sku || item.item_sku || ''
-    if (item.available_to_promise !== undefined || item.qty_on_hand !== undefined) {
-      const atp = item.available_to_promise || item.qty_on_hand || 0
+    if (item.available_to_promise !== undefined) {
+      const atp = item.available_to_promise || 0
       return `${itemName} (${itemSku}) - Avail: ${atp}`
     }
     return `${itemName} (${itemSku})`
@@ -200,7 +197,7 @@ const LineEditorModal = ({
                 <div className="bg-light p-2 rounded small text-dark d-flex justify-content-between align-items-center">
                   <span>Available to Promise (ATP):</span>
                   <strong className="font-monospace text-primary">
-                    {selectedItemData.available_to_promise || selectedItemData.qty_on_hand || '0.000'}{' '}
+                    {selectedItemData.available_to_promise || '0.000'}{' '}
                     {selectedItemData.base_uom_symbol || ''}
                   </strong>
                 </div>

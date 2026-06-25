@@ -124,15 +124,12 @@ const LineItemsTable = ({
 
   const editingHasAtpData = useMemo(() => {
     if (!selectedEditingItemData) return false
-    return (
-      selectedEditingItemData.available_to_promise !== undefined ||
-      selectedEditingItemData.qty_on_hand !== undefined
-    )
+    return selectedEditingItemData.available_to_promise !== undefined
   }, [selectedEditingItemData])
 
   const editingAtpLimit = useMemo(() => {
     if (!selectedEditingItemData || !editingHasAtpData) return 999999
-    return Number(selectedEditingItemData.available_to_promise || selectedEditingItemData.qty_on_hand || 0)
+    return Number(selectedEditingItemData.available_to_promise || 0)
   }, [selectedEditingItemData, editingHasAtpData])
 
   // Options mapping
