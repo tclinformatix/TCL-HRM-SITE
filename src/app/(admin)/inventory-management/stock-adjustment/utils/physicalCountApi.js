@@ -100,11 +100,32 @@ export const physicalCountApi = {
     return handleApiError(response)
   },
 
-  generateAdjustment: async (id) => {
+  generateAdjustment: async (id, payload) => {
     const response = await fetch(
       `${API_BASE_URL}/api/inventory-management/adjustment/physical-count/${id}/generate-adjustment/`,
       {
         method: 'POST',
+        headers: getHeaders(),
+        body: payload ? JSON.stringify(payload) : undefined,
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getHistory: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/adjustment/physical-count/${id}/get-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/adjustment/physical-count/get-model-history/`,
+      {
         headers: getHeaders(),
       }
     )

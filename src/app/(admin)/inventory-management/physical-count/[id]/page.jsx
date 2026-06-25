@@ -199,8 +199,10 @@ const PhysicalCountDetailPage = () => {
         isEditing={false}
         canUpdate={false}
         canDelete={false}
-        canHistory={false}
-        showHistory={false}
+        canHistory={can.auditView}
+        showHistory={true}
+        historyFetchData={() => physicalCountApi.getHistory(countId)}
+        historyModelName={`Physical Count: ${details?.count_no || ''}`}
         extraActions={
           <>
             {isDraft && can.update && (

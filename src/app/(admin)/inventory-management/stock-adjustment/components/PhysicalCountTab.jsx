@@ -216,9 +216,22 @@ const PhysicalCountTab = ({ companyId, companyOptions = [], onCompanyChange, uiP
         onSubmitSuccess={handleCreateSuccess}
       />
 
-      {/* History modals placeholders */}
-      {/* (Physical Count model history and audit actions endpoints can be defined or checked if backend provides them) */}
-      {/* For now, we fetch from standard history getters or mock if not available */}
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={physicalCountApi.getModelHistory}
+        modelName="Physical Count"
+      />
+
+      <RecordHistoryModal
+        show={recordHistoryModal.open}
+        onHide={() => {
+          recordHistoryModal.hide()
+          setSelectedPc(null)
+        }}
+        fetchData={() => physicalCountApi.getHistory(selectedPc?.id)}
+        modelName={`Physical Count: ${selectedPc?.count_no || ''}`}
+      />
     </div>
   )
 }

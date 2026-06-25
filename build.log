@@ -688,9 +688,6 @@ Failed to compile.
 
 ./src/app/(admin)/inventory-management/stock-adjustment/components/PhysicalCountTab.jsx
 5:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
-8:8  Warning: 'RecordHistoryModal' is defined but never used.  no-unused-vars
-9:8  Warning: 'HistoryViewModal' is defined but never used.  no-unused-vars
-43:10  Warning: 'selectedPc' is assigned a value but never used.  no-unused-vars
 
 ./src/app/(admin)/inventory-management/stock-transfer/[id]/page.jsx
 24:8  Warning: 'LineEditorModal' is defined but never used.  no-unused-vars
