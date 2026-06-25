@@ -155,5 +155,5 @@ export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
     },
   ], [can.delete, can.auditView, onView, onDelete, onHistory])
 
-  return { columns, actions }
+  return { columns, actions, searchPlaceholder: 'search by issue no, status...' }
 }

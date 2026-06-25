@@ -126,5 +126,5 @@ export const useStockTransferTableConfig = ({ can, onView, onHistory, onDelete }
     },
   ], [can.delete, can.auditView, onView, onDelete, onHistory])
 
-  return { columns, actions }
+  return { columns, actions, searchPlaceholder: 'search by transfer no, status...' }
 }

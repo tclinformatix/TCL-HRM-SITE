@@ -23,7 +23,7 @@ const MaterialIssueTable = ({
   setSearchText,
   company,
 }) => {
-  const { columns, actions } = useMaterialIssueTable({ can, onView, onHistory, onDelete })
+  const { columns, actions, searchPlaceholder } = useMaterialIssueTable({ can, onView, onHistory, onDelete })
 
   return (
     <Card className="border mb-2">
@@ -43,7 +43,7 @@ const MaterialIssueTable = ({
           <TableSearch
             value={searchText}
             onChange={setSearchText}
-            placeholder="search by issue no, status..."
+            placeholder={searchPlaceholder}
             disabled={!company}
             width={320}
           />

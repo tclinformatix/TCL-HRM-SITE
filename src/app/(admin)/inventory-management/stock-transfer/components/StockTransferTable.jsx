@@ -23,7 +23,7 @@ const StockTransferTable = ({
   setSearchText,
   company,
 }) => {
-  const { columns, actions } = useStockTransferTableConfig({ can, onView, onHistory, onDelete })
+  const { columns, actions, searchPlaceholder } = useStockTransferTableConfig({ can, onView, onHistory, onDelete })
 
   return (
     <Card className="border mb-2">
@@ -43,7 +43,7 @@ const StockTransferTable = ({
           <TableSearch
             value={searchText}
             onChange={setSearchText}
-            placeholder="search by transfer no, status..."
+            placeholder={searchPlaceholder}
             disabled={!company}
             width={320}
           />
