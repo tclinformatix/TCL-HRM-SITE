@@ -84,19 +84,6 @@ const StockTransferPage = () => {
   const [recordToDelete, setRecordToDelete] = useState(null)
   const [deleteSubmitting, setDeleteSubmitting] = useState(false)
 
-  const { columns, actions, searchPlaceholder } = useStockTransferTableConfig({
-    can: { auditView: can.auditView, delete: can.delete },
-    onView: handleRowClick,
-    onHistory: (row) => {
-      setSelectedRecord(row)
-      recordHistoryModal.show()
-    },
-    onDelete: (row) => {
-      setRecordToDelete(row)
-      setShowDeleteConfirm(true)
-    },
-  })
-
   // Sync Search state with URL with debounce
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -254,6 +241,19 @@ const StockTransferPage = () => {
       setDeleteSubmitting(false)
     }
   }
+
+  const { columns, actions, searchPlaceholder } = useStockTransferTableConfig({
+    can: { auditView: can.auditView, delete: can.delete },
+    onView: handleRowClick,
+    onHistory: (row) => {
+      setSelectedRecord(row)
+      recordHistoryModal.show()
+    },
+    onDelete: (row) => {
+      setRecordToDelete(row)
+      setShowDeleteConfirm(true)
+    },
+  })
 
   if (apiError) {
     if (apiError.status === 404) {
