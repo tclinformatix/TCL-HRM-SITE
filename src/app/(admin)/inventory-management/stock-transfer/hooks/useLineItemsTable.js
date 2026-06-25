@@ -1,9 +1,29 @@
 'use client'
 
 import { useMemo, useCallback } from 'react'
+import { Form } from 'react-bootstrap'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { formatNumber } from '@/utils/numberFormatter'
 
-export const useLineItemsTable = ({ canUpdate, onEdit, onDelete, isDraft }) => {
+export const useLineItemsTable = ({
+  canUpdate,
+  isDraft,
+  editingLineId,
+  editingData,
+  setEditingData,
+  editingAtpLimit,
+  editingHasAtpData,
+  uomOptions,
+  sourceBinOptions,
+  destinationBinOptions,
+  editingBatchOptions,
+  submittingId,
+  deletingId,
+  handleSaveEdit,
+  handleCancelEdit,
+  handleStartEdit,
+  handleDeleteClick,
+}) => {
   const formatAmount = useCallback((value) => {
     return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   }, [])
@@ -16,64 +36,161 @@ export const useLineItemsTable = ({ canUpdate, onEdit, onDelete, isDraft }) => {
         width: 220,
         render: (_, record) => (
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            <span className="fw-semibold text-dark d-block">{record.item_name}</span>
-            <small className="text-muted font-monospace">{record.item_sku}</small>
+            <span className="fw-semibold text-dark d-block fs-12">{record.item_name}</span>
+            <small className="text-muted font-monospace fs-10">{record.item_sku}</small>
           </div>
         ),
       },
       {
         key: 'quantity',
         label: 'Base Qty',
-        align: 'center',
-        width: 120,
+        align: 'end',
+        width: 110,
         render: (value, record) => (
-          <span className="font-monospace">
-            {formatAmount(value)} <small className="text-muted">{record.base_uom_symbol || ''}</small>
+          <span className="font-monospace text-muted">
+            {formatAmount(value)} <small className="text-muted">{record.base_uom_symbol || record.base_uom_name || ''}</small>
           </span>
         ),
       },
       {
         key: 'entered_quantity',
         label: 'Entered Qty',
-        align: 'center',
+        align: 'end',
         width: 120,
-        render: (value, record) => (
-          <span className="font-monospace">
-            {value ? (
-              <>
-                {formatAmount(value)} <small className="text-muted">{record.entered_uom_symbol || ''}</small>
-              </>
-            ) : (
-              '—'
-            )}
-          </span>
-        ),
+        render: (value, record) => {
+          const isEditing = editingLineId === record.id
+          if (isEditing) {
+            return (
+              <div style={{ minWidth: '110px' }}>
+                <Form.Control
+                  type="number"
+                  size="sm"
+                  step="0.001"
+                  min="0.001"
+                  max={editingAtpLimit}
+                  value={editingData.entered_quantity}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, entered_quantity: e.target.value }))}
+                  className="font-monospace text-end"
+                />
+                {editingHasAtpData && (
+                  <div className="fs-10 text-muted mt-1 text-nowrap text-end">
+                    ATP: {editingAtpLimit.toFixed(3)}
+                  </div>
+                )}
+              </div>
+            )
+          }
+          return (
+            <span className="font-monospace">
+              {formatAmount(value)}
+            </span>
+          )
+        },
       },
       {
-        key: 'source_bin_code',
+        key: 'entered_uom_id',
+        label: 'UoM',
+        align: 'start',
+        width: 110,
+        render: (value, record) => {
+          const isEditing = editingLineId === record.id
+          if (isEditing) {
+            return (
+              <div style={{ minWidth: '100px' }}>
+                <UniversalSearchableDropdown
+                  size="sm"
+                  options={uomOptions}
+                  value={editingData.entered_uom_id}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, entered_uom_id: e.target.value }))}
+                  placeholder="Select UOM"
+                  showIcon={false}
+                />
+              </div>
+            )
+          }
+          return <span>{record.entered_uom_symbol || record.entered_uom_name || '—'}</span>
+        },
+      },
+      {
+        key: 'source_bin_id',
         label: 'Source Bin',
-        width: 120,
-        render: (value) => <span className="fs-12 text-muted font-monospace">{value || '—'}</span>,
+        align: 'start',
+        width: 150,
+        render: (value, record) => {
+          const isEditing = editingLineId === record.id
+          if (isEditing) {
+            return (
+              <div style={{ minWidth: '140px' }}>
+                <UniversalSearchableDropdown
+                  size="sm"
+                  options={sourceBinOptions}
+                  value={editingData.source_bin_id}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, source_bin_id: e.target.value }))}
+                  placeholder="Source Bin"
+                  showIcon={false}
+                />
+              </div>
+            )
+          }
+          return <span className="font-monospace text-muted fs-12">{record.source_bin_code || '—'}</span>
+        },
       },
       {
-        key: 'destination_bin_code',
+        key: 'destination_bin_id',
         label: 'Dest Bin',
-        width: 120,
-        render: (value) => <span className="fs-12 text-muted font-monospace">{value || '—'}</span>,
+        align: 'start',
+        width: 150,
+        render: (value, record) => {
+          const isEditing = editingLineId === record.id
+          if (isEditing) {
+            return (
+              <div style={{ minWidth: '140px' }}>
+                <UniversalSearchableDropdown
+                  size="sm"
+                  options={destinationBinOptions}
+                  value={editingData.destination_bin_id}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, destination_bin_id: e.target.value }))}
+                  placeholder="Dest Bin"
+                  showIcon={false}
+                />
+              </div>
+            )
+          }
+          return <span className="font-monospace text-muted fs-12">{record.destination_bin_code || '—'}</span>
+        },
       },
       {
-        key: 'batch_number',
+        key: 'batch_id',
         label: 'Batch',
+        align: 'start',
         width: 120,
-        render: (value) => <span className="fs-12 text-muted font-monospace">{value || '—'}</span>,
+        render: (value, record) => {
+          const isEditing = editingLineId === record.id
+          if (isEditing) {
+            return (
+              <div style={{ minWidth: '110px' }}>
+                <UniversalSearchableDropdown
+                  size="sm"
+                  options={editingBatchOptions}
+                  value={editingData.batch_id}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, batch_id: e.target.value }))}
+                  placeholder="Batch"
+                  showIcon={false}
+                  disabled={!editingData.item_id}
+                />
+              </div>
+            )
+          }
+          return <span className="font-monospace text-muted fs-12">{record.batch_number || '—'}</span>
+        },
       },
       {
         key: 'unit_cost',
         label: 'Unit Cost',
         align: 'end',
-        width: 120,
+        width: 100,
         render: (value) => (
-          <span className="font-monospace text-dark pe-2">
+          <span className="font-monospace text-muted pe-2">
             {formatAmount(value)}
           </span>
         ),
@@ -82,9 +199,9 @@ export const useLineItemsTable = ({ canUpdate, onEdit, onDelete, isDraft }) => {
         key: 'total_cost',
         label: 'Total Cost',
         align: 'end',
-        width: 130,
+        width: 110,
         render: (value) => (
-          <span className="font-monospace fw-semibold text-dark pe-2">
+          <span className="font-monospace text-muted pe-2">
             {formatAmount(value)}
           </span>
         ),
@@ -92,31 +209,92 @@ export const useLineItemsTable = ({ canUpdate, onEdit, onDelete, isDraft }) => {
       {
         key: 'remarks',
         label: 'Remarks',
+        align: 'start',
         width: 180,
-        render: (value) => <span className="fs-12 text-wrap">{value || '—'}</span>,
+        render: (value, record) => {
+          const isEditing = editingLineId === record.id
+          if (isEditing) {
+            return (
+              <div style={{ minWidth: '160px' }}>
+                <Form.Control
+                  type="text"
+                  size="sm"
+                  value={editingData.remarks}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, remarks: e.target.value }))}
+                />
+              </div>
+            )
+          }
+          return <span className="fs-12 text-wrap">{value || '—'}</span>
+        },
       },
     ]
-  }, [formatAmount])
+  }, [
+    formatAmount,
+    editingLineId,
+    editingAtpLimit,
+    editingData,
+    editingHasAtpData,
+    uomOptions,
+    sourceBinOptions,
+    destinationBinOptions,
+    editingBatchOptions,
+    setEditingData,
+  ])
 
   const actions = useMemo(() => {
-    if (!isDraft || !canUpdate) return []
+    const showActions = isDraft && canUpdate
+    if (!showActions) return []
     return [
       {
-        key: 'edit',
+        key: 'edit-save',
+        label: 'Save',
+        icon: 'solar:check-circle-broken',
+        variant: 'soft-success',
+        visibleWhen: (record) => editingLineId === record.id,
+        loading: (record) => submittingId === record.id,
+        onClick: (record) => handleSaveEdit(record.id),
+      },
+      {
+        key: 'edit-cancel',
+        label: 'Cancel',
+        icon: 'solar:close-circle-broken',
+        variant: 'soft-secondary',
+        visibleWhen: (record) => editingLineId === record.id,
+        disabled: (record) => submittingId === record.id,
+        onClick: handleCancelEdit,
+      },
+      {
+        key: 'edit-start',
         label: 'Edit',
         icon: 'solar:pen-2-broken',
         variant: 'soft-warning',
-        onClick: onEdit,
+        visibleWhen: (record) => editingLineId !== record.id,
+        disabled: (record) => editingLineId !== null && editingLineId !== record.id,
+        onClick: handleStartEdit,
       },
       {
-        key: 'delete',
+        key: 'delete-confirm',
         label: 'Delete',
         icon: 'solar:trash-bin-trash-broken',
         variant: 'soft-danger',
-        onClick: onDelete,
+        visibleWhen: (record) => editingLineId !== record.id,
+        disabled: (record) => (deletingId === record.id) || (editingLineId !== null),
+        loading: (record) => deletingId === record.id,
+        onClick: handleDeleteClick,
       },
     ]
-  }, [isDraft, canUpdate, onEdit, onDelete])
+  }, [
+    isDraft,
+    canUpdate,
+    editingLineId,
+    submittingId,
+    deletingId,
+    handleSaveEdit,
+    handleCancelEdit,
+    handleStartEdit,
+    handleDeleteClick,
+  ])
 
   return { columns, actions }
 }
