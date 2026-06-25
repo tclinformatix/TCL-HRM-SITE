@@ -342,12 +342,13 @@ const LineItemsTable = ({
   return (
     <>
       <Card className="border mb-3">
-        <CardHeader className="py-2 border-bottom">
+        <CardHeader className="py-2 bg-light border-bottom">
           <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
             <div className="d-flex align-items-center gap-2">
-              <h6 className="mb-0 fs-13 fw-semibold text-dark">Line Items</h6>
+              <IconifyIcon icon="solar:box-minimalistic-broken" className="text-primary fs-18" />
+              <h6 className="mb-0 fs-13 fw-bold text-dark">Line Items</h6>
               {!tableLoading && pagination.totalRecords > 0 && (
-                <span className="badge bg-secondary-subtle text-secondary fs-10 fw-normal">
+                <span className="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fs-10 fw-semibold align-middle">
                   {pagination.totalRecords} {pagination.totalRecords === 1 ? 'item' : 'items'}
                 </span>
               )}
@@ -361,9 +362,9 @@ const LineItemsTable = ({
               />
               {isDraft && canUpdate && (
                 <AppButton
-                  variant="soft-primary"
+                  variant="primary"
                   size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
+                  className="d-inline-flex align-items-center text-nowrap gap-1 shadow-sm border-0"
                   onClick={() => setShowLineModal(true)}
                 >
                   <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />

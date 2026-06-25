@@ -4,6 +4,7 @@ import { useMemo, useCallback } from 'react'
 import { Form } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import { formatNumber } from '@/utils/numberFormatter'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 export const useLineItemsTable = ({
   canUpdate,
@@ -46,10 +47,15 @@ export const useLineItemsTable = ({
         key: 'quantity',
         label: 'Base Qty',
         align: 'end',
-        width: 110,
+        width: 125,
         render: (value, record) => (
-          <span className="font-monospace text-muted">
-            {formatAmount(value)} <small className="text-muted">{record.base_uom_symbol || record.base_uom_name || ''}</small>
+          <span className="font-monospace fw-semibold text-dark pe-1">
+            {formatAmount(value)}
+            {/* {record.base_uom_symbol && (
+              <span className="badge bg-light text-secondary ms-1 fs-10 fw-normal">
+                {record.base_uom_symbol}
+              </span>
+            )} */}
           </span>
         ),
       },
@@ -71,7 +77,7 @@ export const useLineItemsTable = ({
                   max={editingAtpLimit}
                   value={editingData.entered_quantity}
                   onChange={(e) => setEditingData((prev) => ({ ...prev, entered_quantity: e.target.value }))}
-                  className="font-monospace text-end"
+                  className="font-monospace text-end border-primary fw-medium"
                 />
                 {editingHasAtpData && (
                   <div className="fs-10 text-muted mt-1 text-nowrap text-end">
@@ -82,7 +88,7 @@ export const useLineItemsTable = ({
             )
           }
           return (
-            <span className="font-monospace">
+            <span className="font-monospace fw-semibold text-dark pe-1">
               {formatAmount(value)}
             </span>
           )
@@ -109,7 +115,11 @@ export const useLineItemsTable = ({
               </div>
             )
           }
-          return <span>{record.entered_uom_symbol || record.entered_uom_name || '—'}</span>
+          return record.entered_uom_symbol ? (
+            <span className="badge bg-secondary-subtle text-secondary fs-11 fw-medium px-2 py-1">
+              {record.entered_uom_symbol}
+            </span>
+          ) : <span>—</span>
         },
       },
       {
@@ -133,7 +143,12 @@ export const useLineItemsTable = ({
               </div>
             )
           }
-          return <span className="font-monospace text-muted fs-12">{record.source_bin_code || '—'}</span>
+          return record.source_bin_code ? (
+            <div className="d-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:map-arrow-left-broken" className="text-muted fs-14" />
+              <span className="font-monospace text-dark fs-12 fw-medium">{record.source_bin_code}</span>
+            </div>
+          ) : <span>—</span>
         },
       },
       {
@@ -157,7 +172,12 @@ export const useLineItemsTable = ({
               </div>
             )
           }
-          return <span className="font-monospace text-muted fs-12">{record.destination_bin_code || '—'}</span>
+          return record.destination_bin_code ? (
+            <div className="d-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:map-arrow-right-broken" className="text-muted fs-14" />
+              <span className="font-monospace text-dark fs-12 fw-medium">{record.destination_bin_code}</span>
+            </div>
+          ) : <span>—</span>
         },
       },
       {
@@ -182,7 +202,11 @@ export const useLineItemsTable = ({
               </div>
             )
           }
-          return <span className="font-monospace text-muted fs-12">{record.batch_number || '—'}</span>
+          return record.batch_number ? (
+            <span className="badge bg-light text-dark font-monospace fs-11 border px-2 py-1">
+              {record.batch_number}
+            </span>
+          ) : <span className="text-muted">—</span>
         },
       },
       {
@@ -191,7 +215,7 @@ export const useLineItemsTable = ({
         align: 'end',
         width: 100,
         render: (value) => (
-          <span className="font-monospace text-muted pe-2">
+          <span className="font-monospace text-dark fw-medium pe-2">
             {formatAmount(value)}
           </span>
         ),
@@ -202,7 +226,7 @@ export const useLineItemsTable = ({
         align: 'end',
         width: 110,
         render: (value) => (
-          <span className="font-monospace text-muted pe-2">
+          <span className="font-monospace fw-bold text-dark pe-2">
             {formatAmount(value)}
           </span>
         ),
@@ -226,7 +250,9 @@ export const useLineItemsTable = ({
               </div>
             )
           }
-          return <span className="fs-12 text-wrap">{value || '—'}</span>
+          return value ? (
+            <span className="fs-12 text-wrap text-secondary">{value}</span>
+          ) : <span className="text-muted">—</span>
         },
       },
     ]
