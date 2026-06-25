@@ -62,7 +62,7 @@ const LineItemsTable = ({
 
   // Fetch base utils: items and uoms
   useEffect(() => {
-    if (!companyId) return
+    if (!companyId || !editingLineId) return
     ;(async () => {
       try {
         const utils = await materialIssueApi.getUtils(companyId, projectCode || '', requisitionId || '')
@@ -87,11 +87,11 @@ const LineItemsTable = ({
         console.error('Failed to fetch items/uoms utils', err)
       }
     })()
-  }, [companyId, projectCode, requisitionId])
+  }, [companyId, projectCode, requisitionId, editingLineId])
 
   // Fetch bins when warehouse changes
   useEffect(() => {
-    if (!companyId || !warehouseId) {
+    if (!companyId || !warehouseId || !editingLineId) {
       setBins([])
       return
     }
@@ -103,7 +103,7 @@ const LineItemsTable = ({
         console.error('Failed to fetch bins utils', err)
       }
     })()
-  }, [companyId, warehouseId])
+  }, [companyId, warehouseId, editingLineId])
 
   // Fetch batches for editing line
   useEffect(() => {

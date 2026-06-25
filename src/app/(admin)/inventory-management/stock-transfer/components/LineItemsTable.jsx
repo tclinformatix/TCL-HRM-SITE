@@ -62,7 +62,7 @@ const LineItemsTable = ({
 
   // Fetch base utils: items and uoms
   useEffect(() => {
-    if (!companyId) return
+    if (!companyId || !editingLineId) return
     ;(async () => {
       try {
         const itemData = await stockTransferApi.getUtils(companyId)
@@ -72,11 +72,11 @@ const LineItemsTable = ({
         console.error('Failed to fetch items/uoms utils', err)
       }
     })()
-  }, [companyId])
+  }, [companyId, editingLineId])
 
   // Fetch source bins
   useEffect(() => {
-    if (!companyId || !sourceWarehouseId) return
+    if (!companyId || !sourceWarehouseId || !editingLineId) return
     ;(async () => {
       try {
         const binData = await stockTransferApi.getUtils(companyId, sourceWarehouseId)
@@ -85,11 +85,11 @@ const LineItemsTable = ({
         console.error('Failed to fetch source bins', err)
       }
     })()
-  }, [companyId, sourceWarehouseId])
+  }, [companyId, sourceWarehouseId, editingLineId])
 
   // Fetch destination bins
   useEffect(() => {
-    if (!companyId || !destinationWarehouseId) return
+    if (!companyId || !destinationWarehouseId || !editingLineId) return
     ;(async () => {
       try {
         const binData = await stockTransferApi.getUtils(companyId, destinationWarehouseId)
@@ -98,7 +98,7 @@ const LineItemsTable = ({
         console.error('Failed to fetch destination bins', err)
       }
     })()
-  }, [companyId, destinationWarehouseId])
+  }, [companyId, destinationWarehouseId, editingLineId])
 
   // Fetch batches for editing line
   useEffect(() => {

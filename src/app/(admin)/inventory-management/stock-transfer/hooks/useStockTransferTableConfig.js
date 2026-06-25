@@ -35,7 +35,7 @@ export const useStockTransferTableConfig = ({ can, onView, onHistory, onDelete }
     },
     {
       key: 'transfer_date',
-      label: 'Date',
+      label: 'Transfer Date',
       align: 'center',
       width: 120,
       render: (value) => (
