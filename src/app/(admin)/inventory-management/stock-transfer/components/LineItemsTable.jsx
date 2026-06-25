@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { Card, CardHeader, CardBody, Form, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -13,6 +13,11 @@ import { stockTransferApi } from '../utils/stockTransferApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import { useLineItemsTable } from '../hooks/useLineItemsTable'
+import { useSearchParams } from 'next/navigation'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import { toPositiveInt } from '@/utils/query'
+import PaginationBar from '@/components/PaginationBar'
+import { EMPTY_PAGINATION } from '@/utils/pagination'
 
 const LineItemsTable = ({
   data = [],
@@ -23,8 +28,18 @@ const LineItemsTable = ({
   destinationWarehouseId = '',
   transferId = '',
 }) => {
-  const [searchText, setSearchText] = useState('')
-  const [lines, setLines] = useState(data)
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+
+  const pageNo = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
+  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 20), [searchParams])
+  const searchTextFromUrl = searchParams.get('search') || ''
+
+  const [searchText, setSearchText] = useState(searchTextFromUrl)
+  const [lines, setLines] = useState([])
+  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
+  const [tableLoading, setTableLoading] = useState(false)
+
   const [items, setItems] = useState([])
   const [sourceBins, setSourceBins] = useState([])
   const [destinationBins, setDestinationBins] = useState([])
@@ -45,24 +60,45 @@ const LineItemsTable = ({
   const [lineToDelete, setLineToDelete] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
 
-  // Fetch line items on mount / when transferId changes
+  // Sync Search state with URL with debounce
   useEffect(() => {
-    if (transferId) {
-      refreshLinesOnly()
-    }
-  }, [transferId])
+    const timeout = setTimeout(() => {
+      if (searchText !== (searchParams.get('search') || '')) {
+        patchUrl({ search: searchText, page: '1' })
+      }
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [searchText, patchUrl, searchParams])
 
   // Helper to fetch details and update local lines state only
-  const refreshLinesOnly = async () => {
+  const refreshLinesOnly = useCallback(async (p = pageNo, sz = pageSize, s = searchTextFromUrl) => {
     if (!transferId) return
+    setTableLoading(true)
     try {
-      const response = await stockTransferApi.getLines(transferId)
-      const lineData = Array.isArray(response) ? response : (response?.data || response?.line_items || [])
+      const response = await stockTransferApi.getLines(transferId, sz, p, s)
+      const lineData = response?.results || []
       setLines(lineData)
+      setPagination({
+        currentPage: response?.current_page || 1,
+        totalPage: response?.total_pages || 1,
+        previousPage: p > 1 ? p - 1 : null,
+        nextPage: p < (response?.total_pages || 1) ? p + 1 : null,
+        totalRecords: response?.count || 0,
+      })
     } catch (err) {
       console.error('Failed to refresh line items:', err)
+      showToast('Failed to load line items.', 'danger')
+    } finally {
+      setTableLoading(false)
     }
-  }
+  }, [transferId, pageNo, pageSize, searchTextFromUrl])
+
+  // Fetch line items when transferId, pageNo, pageSize, or search changes
+  useEffect(() => {
+    if (transferId) {
+      refreshLinesOnly(pageNo, pageSize, searchTextFromUrl)
+    }
+  }, [transferId, pageNo, pageSize, searchTextFromUrl, refreshLinesOnly])
 
   // Fetch base utils: items and uoms
   useEffect(() => {
@@ -245,30 +281,6 @@ const LineItemsTable = ({
     return isNaN(num) ? '—' : num.toFixed(3)
   }
 
-  // Filter line items client-side
-  const filteredData = useMemo(() => {
-    if (!searchText.trim()) return lines
-    const query = searchText.toLowerCase()
-    return lines.filter((item) => {
-      const qtyStr = String(item.quantity || '')
-      const enteredQtyStr = String(item.entered_quantity || '')
-      const costStr = String(item.unit_cost || '')
-      const totalStr = String(item.total_cost || '')
-      return (
-        (item.item_name || '').toLowerCase().includes(query) ||
-        (item.item_sku || '').toLowerCase().includes(query) ||
-        (item.remarks || '').toLowerCase().includes(query) ||
-        (item.source_bin_code || '').toLowerCase().includes(query) ||
-        (item.destination_bin_code || '').toLowerCase().includes(query) ||
-        (item.batch_number || '').toLowerCase().includes(query) ||
-        qtyStr.includes(query) ||
-        enteredQtyStr.includes(query) ||
-        costStr.includes(query) ||
-        totalStr.includes(query)
-      )
-    })
-  }, [lines, searchText])
-
   // Calculate grand totals of the entire dataset
   const totals = useMemo(() => {
     return lines.reduce(
@@ -332,12 +344,19 @@ const LineItemsTable = ({
       <Card className="border mb-3">
         <CardHeader className="py-2 border-bottom">
           <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-            <h6 className="mb-0 fs-13 fw-semibold text-dark">Line Items</h6>
+            <div className="d-flex align-items-center gap-2">
+              <h6 className="mb-0 fs-13 fw-semibold text-dark">Line Items</h6>
+              {!tableLoading && pagination.totalRecords > 0 && (
+                <span className="badge bg-secondary-subtle text-secondary fs-10 fw-normal">
+                  {pagination.totalRecords} {pagination.totalRecords === 1 ? 'item' : 'items'}
+                </span>
+              )}
+            </div>
             <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
               <TableSearch
                 value={searchText}
                 onChange={setSearchText}
-                placeholder="Search items, SKU, qty, bin..."
+                placeholder="search by line no"
                 width={260}
               />
               {isDraft && canUpdate && (
@@ -356,9 +375,10 @@ const LineItemsTable = ({
         </CardHeader>
         <CardBody className="p-0">
           <TableView
-            data={filteredData}
+            data={lines}
             columns={columns}
             actions={actions}
+            loading={tableLoading}
             emptyText={
               lines.length === 0
                 ? 'No line items added yet. Click "Add Item" to add a new line item.'
@@ -367,6 +387,23 @@ const LineItemsTable = ({
             showSerial={true}
             footerCells={footerCells}
           />
+
+          {!tableLoading && lines.length > 0 && (
+            <div className="p-3 border-top">
+              <PaginationBar
+                info={{
+                  currentPage: pagination.currentPage,
+                  totalPage: pagination.totalPage,
+                  previousPage: pageNo > 1 ? pageNo - 1 : null,
+                  nextPage: pageNo < pagination.totalPage ? pageNo + 1 : null,
+                  totalRecords: pagination.totalRecords,
+                }}
+                onPage={(p) => patchUrl({ page: String(p) })}
+                pageSize={pageSize}
+                onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+              />
+            </div>
+          )}
         </CardBody>
       </Card>
 

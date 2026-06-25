@@ -81,9 +81,17 @@ export const stockTransferApi = {
     return handleApiError(response)
   },
 
-  getLines: async (id) => {
+  getLines: async (id, pageSize = 20, page = 1, search = '') => {
+    const params = new URLSearchParams({
+      page_size: String(pageSize),
+      page: String(page),
+    })
+    if (search) {
+      params.set('search', search)
+    }
+    const query = params.toString()
     const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/transfer/stock-transfer/${id}/fetch-lines/`,
+      `${API_BASE_URL}/api/inventory-management/transfer/stock-transfer/${id}/fetch-lines/${query ? `?${query}` : ''}`,
       {
         headers: getHeaders(),
       }
