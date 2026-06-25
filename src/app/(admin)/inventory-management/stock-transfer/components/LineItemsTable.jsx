@@ -327,8 +327,22 @@ const LineItemsTable = ({
                 </tr>
               </thead>
               <tbody>
-                {filteredData.map((line, idx) => {
-                  const isEditing = editingLineId === line.id
+                {filteredData.length === 0 ? (
+                  <tr>
+                    <td colSpan={showActions ? 12 : 11} className="text-center py-4 text-muted">
+                      <div className="d-flex flex-column align-items-center justify-content-center gap-2">
+                        <IconifyIcon icon="solar:box-minimalistic-broken" className="fs-24 text-muted opacity-50" />
+                        <span className="fs-13 fw-medium">
+                          {lines.length === 0
+                            ? 'No line items added yet. Click "Add Item" to add a new line item.'
+                            : 'No line items match your search query.'}
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredData.map((line, idx) => {
+                    const isEditing = editingLineId === line.id
 
                   if (isEditing) {
                     return (
@@ -483,7 +497,7 @@ const LineItemsTable = ({
                       )}
                     </tr>
                   )
-                })}
+                }))}
 
                 {/* Grand Total Row */}
                 {lines.length > 0 && (
