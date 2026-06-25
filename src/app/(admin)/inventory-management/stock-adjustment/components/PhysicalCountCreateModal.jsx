@@ -200,9 +200,9 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
                 <Table className="align-middle mb-0" size="sm" hover>
                   <thead className="bg-light position-sticky top-0 text-muted fs-11 uppercase" style={{ zIndex: 1 }}>
                     <tr>
-                      <th style={{ width: '45%' }} className="ps-3 py-2">Item <span className="text-danger">*</span></th>
-                      <th style={{ width: '20%' }} className="py-2">Counted Qty <span className="text-danger">*</span></th>
-                      <th style={{ width: '25%' }} className="py-2">Remarks</th>
+                      <th style={{ width: '35%' }} className="ps-3 py-2">Item <span className="text-danger">*</span></th>
+                      <th style={{ width: '15%' }} className="py-2">Counted Qty <span className="text-danger">*</span></th>
+                      <th style={{ width: '40%' }} className="py-2">Remarks</th>
                       <th style={{ width: '10%' }} className="text-center py-2">Action</th>
                     </tr>
                   </thead>
