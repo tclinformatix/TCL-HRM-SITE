@@ -62,7 +62,7 @@ const MaterialIssueTable = ({
         />
 
         {company && !loading && dataList.length > 0 && (
-          <div className="p-3 border-top">
+          <div className="py-2 px-3 border-top">
             <PaginationBar
               info={{
                 currentPage: pagination.currentPage,

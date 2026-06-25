@@ -344,7 +344,7 @@ const LineItemsTable = ({
   return (
     <>
       <Card className="border mb-3">
-        <CardHeader className="py-2 bg-light border-bottom">
+        <CardHeader className="py-2 bg-white border-bottom">
           <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
             <div className="d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:box-minimalistic-broken" className="text-primary fs-18" />
@@ -393,7 +393,7 @@ const LineItemsTable = ({
             footerCells={footerCells}
           />
           {lines.length > 0 && !tableLoading && (
-            <div className="p-3 border-top">
+            <div className="py-2 px-3 border-top">
               <PaginationBar
                 info={pagination}
                 onPage={setPage}

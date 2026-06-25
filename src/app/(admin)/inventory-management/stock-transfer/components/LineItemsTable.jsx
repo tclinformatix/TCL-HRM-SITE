@@ -342,16 +342,14 @@ const LineItemsTable = ({
   return (
     <>
       <Card className="border mb-3">
-        <CardHeader className="py-2 bg-light border-bottom">
+        <CardHeader className="py-2 bg-white border-bottom">
           <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
             <div className="d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:box-minimalistic-broken" className="text-primary fs-18" />
               <h6 className="mb-0 fs-13 fw-bold text-dark">Line Items</h6>
-              {!tableLoading && pagination.totalRecords > 0 && (
-                <span className="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fs-10 fw-semibold align-middle">
-                  {pagination.totalRecords} {pagination.totalRecords === 1 ? 'item' : 'items'}
-                </span>
-              )}
+              <span className="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fs-10 fw-semibold align-middle">
+                {pagination.totalRecords ?? 0} {(pagination.totalRecords ?? 0) === 1 ? 'item' : 'items'}
+              </span>
             </div>
             <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
               <TableSearch
@@ -389,8 +387,8 @@ const LineItemsTable = ({
             footerCells={footerCells}
           />
 
-          {!tableLoading && lines.length > 0 && (
-            <div className="p-3 border-top">
+          {lines.length > 0 && (
+            <div className="py-2 px-3 border-top">
               <PaginationBar
                 info={{
                   currentPage: pagination.currentPage,
