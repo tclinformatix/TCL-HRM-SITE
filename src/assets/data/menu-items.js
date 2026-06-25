@@ -992,6 +992,12 @@ export const MENU_ITEMS = [
         url: '/inventory-management/material-issue',
         parentKey: 'inventory-management',
       },
+      {
+        key: 'stock-transfer',
+        label: 'Stock Transfer',
+        url: '/inventory-management/stock-transfer',
+        parentKey: 'inventory-management',
+      },
     ],
   },
   {
