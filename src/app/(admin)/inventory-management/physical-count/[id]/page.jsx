@@ -11,6 +11,7 @@ import ErrorPage from '@/app/error'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
@@ -205,7 +206,7 @@ const PhysicalCountDetailPage = () => {
         historyModelName={`Physical Count: ${details?.count_no || ''}`}
         extraActions={
           <>
-            {isDraft && can.update && (
+            {!isAdjusted && can.update && (
               <AppButton
                 variant="outline-primary"
                 size="sm"
@@ -234,122 +235,95 @@ const PhysicalCountDetailPage = () => {
       />
 
       <Row className="gy-3">
-        {/* Info Column */}
-        <Col xl={4} lg={5}>
-          <Card className="h-100">
-            <CardBody>
-              <h5 className="card-title mb-3 fs-14 fw-semibold text-dark">Information</h5>
-              <div className="table-responsive">
-                <Table className="table-sm table-borderless align-middle mb-0 small">
-                  <tbody>
-                    <tr>
-                      <td className="text-muted py-1.5" style={{ width: '40%' }}>Count Date</td>
-                      <td className="text-dark fw-semibold py-1.5">
-                        {details?.count_date ? new Date(details.count_date).toLocaleDateString('en-GB') : '—'}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="text-muted py-1.5">Status</td>
-                      <td className="py-1.5">{getStatusBadge(details?.status, details?.status_display)}</td>
-                    </tr>
-                    <tr>
-                      <td className="text-muted py-1.5">Counted By</td>
-                      <td className="text-dark py-1.5">{details?.counted_by || '—'}</td>
-                    </tr>
-                    <tr>
-                      <td className="text-muted py-1.5">Remarks</td>
-                      <td className="text-dark py-1.5 text-wrap" style={{ wordBreak: 'break-word' }}>
-                        {details?.remarks || '—'}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="text-muted py-1.5">Created At</td>
-                      <td className="text-dark py-1.5 font-monospace">
-                        {details?.created_at ? new Date(details.created_at).toLocaleString('en-GB') : '—'}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="text-muted py-1.5">Created By</td>
-                      <td className="text-dark py-1.5">{details?.created_by || '—'}</td>
-                    </tr>
-                  </tbody>
-                </Table>
-              </div>
-            </CardBody>
-          </Card>
-        </Col>
+        <Col xs={12}>
+          <div className="d-flex flex-column gap-3">
+            {/* Spec Card */}
+            <DetailsCard title="Overview Specification" isEditing={false}>
+              <DetailsField label="Count Number" value={details?.count_no} fontMonospace />
+              <DetailsField label="Status">
+                {getStatusBadge(details?.status, details?.status_display)}
+              </DetailsField>
+              <DetailsField label="Warehouse" value={details?.warehouse_name} />
+              <DetailsField label="Count Date" value={details?.count_date ? new Date(details.count_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
+              <DetailsField label="Counted By" value={details?.counted_by} />
+              <DetailsField label="Created At" value={details?.created_at ? new Date(details.created_at).toLocaleString('en-GB') : '—'} fontMonospace />
+              <DetailsField label="Created By" value={details?.created_by} />
+              <DetailsField label="Remarks" xl={6} lg={6} sm={12}>
+                <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details?.remarks || '—'}</span>
+              </DetailsField>
+            </DetailsCard>
 
-        {/* Lines Column */}
-        <Col xl={8} lg={7}>
-          <Card className="h-100">
-            <CardBody className="p-0">
-              <div className="p-3 border-bottom d-flex align-items-center justify-content-between">
-                <h5 className="mb-0 fs-14 fw-semibold text-dark">Count Line Items</h5>
-                <Badge bg="light" className="text-muted border">
-                  {details?.line_items?.length || 0} items
-                </Badge>
-              </div>
-              <div className="table-responsive" style={{ maxHeight: '450px' }}>
-                <Table className="align-middle mb-0" hover size="sm">
-                  <thead className="bg-light position-sticky top-0 text-muted fs-11 uppercase" style={{ zIndex: 1 }}>
-                    <tr>
-                      <th className="ps-3 text-center py-2" style={{ width: '80px' }}>Line No</th>
-                      <th className="py-2">Item Details</th>
-                      <th className="text-end py-2" style={{ width: '120px' }}>System Qty</th>
-                      <th className="text-end py-2" style={{ width: '120px' }}>Counted Qty</th>
-                      <th className="text-end py-2" style={{ width: '120px' }}>Variance</th>
-                      <th className="ps-3 py-2">Remarks</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {details?.line_items && details.line_items.length > 0 ? (
-                      details.line_items.map((line) => {
-                        const varianceVal = Number(line.variance || 0)
-                        let varianceClass = 'text-muted'
-                        let varianceSign = ''
-                        if (varianceVal < 0) {
-                          varianceClass = 'text-danger fw-semibold'
-                        } else if (varianceVal > 0) {
-                          varianceClass = 'text-success fw-semibold'
-                          varianceSign = '+'
-                        }
-
-                        return (
-                          <tr key={line.id}>
-                            <td className="text-center font-monospace text-muted ps-3 py-2">{line.line_no}</td>
-                            <td className="py-2">
-                              <div className="fw-semibold text-dark">{line.item_name || '—'}</div>
-                              <small className="text-muted font-monospace">{line.item_sku || '—'}</small>
-                            </td>
-                            <td className="text-end font-monospace py-2">
-                              {line.system_quantity !== null && line.system_quantity !== undefined
-                                ? formatAmount(line.system_quantity)
-                                : '—'}
-                            </td>
-                            <td className="text-end font-monospace py-2">{formatAmount(line.counted_quantity)}</td>
-                            <td className={`text-end font-monospace py-2 ${varianceClass}`}>
-                              {line.variance !== null && line.variance !== undefined
-                                ? `${varianceSign}${formatAmount(line.variance)}`
-                                : '—'}
-                            </td>
-                            <td className="ps-3 text-muted text-wrap py-2 small" style={{ wordBreak: 'break-word' }}>
-                              {line.remarks || '—'}
-                            </td>
-                          </tr>
-                        )
-                      })
-                    ) : (
+            {/* Line Items Card */}
+            <Card>
+              <CardBody className="p-0">
+                <div className="p-3 border-bottom d-flex align-items-center justify-content-between">
+                  <h5 className="mb-0 fs-14 fw-semibold text-dark">Count Line Items</h5>
+                  <Badge bg="light" className="text-dark border-light-subtle rounded-pill font-monospace">
+                    {details?.line_items?.length || 0} items
+                  </Badge>
+                </div>
+                <div className="table-responsive" style={{ maxHeight: '450px' }}>
+                  <Table className="align-middle mb-0" hover size="sm">
+                    <thead className="bg-light position-sticky top-0 text-muted fs-11 uppercase" style={{ zIndex: 1 }}>
                       <tr>
-                        <td colSpan={6} className="text-center py-4 text-muted fs-13">
-                          No line items found.
-                        </td>
+                        <th className="ps-3 text-center py-2" style={{ width: '80px' }}>Line No</th>
+                        <th className="py-2">Item Details</th>
+                        <th className="text-end py-2" style={{ width: '120px' }}>System Qty</th>
+                        <th className="text-end py-2" style={{ width: '120px' }}>Counted Qty</th>
+                        <th className="text-end py-2" style={{ width: '120px' }}>Variance</th>
+                        <th className="ps-3 py-2">Remarks</th>
                       </tr>
-                    )}
-                  </tbody>
-                </Table>
-              </div>
-            </CardBody>
-          </Card>
+                    </thead>
+                    <tbody>
+                      {details?.line_items && details.line_items.length > 0 ? (
+                        details.line_items.map((line) => {
+                          const varianceVal = Number(line.variance || 0)
+                          let varianceClass = 'text-muted'
+                          let varianceSign = ''
+                          if (varianceVal < 0) {
+                            varianceClass = 'text-danger fw-semibold'
+                          } else if (varianceVal > 0) {
+                            varianceClass = 'text-success fw-semibold'
+                            varianceSign = '+'
+                          }
+
+                          return (
+                            <tr key={line.id}>
+                              <td className="text-center font-monospace text-muted ps-3 py-2">{line.line_no}</td>
+                              <td className="py-2">
+                                <div className="fw-semibold text-dark">{line.item_name || '—'}</div>
+                                <small className="text-muted font-monospace">{line.item_sku || '—'}</small>
+                              </td>
+                              <td className="text-end font-monospace py-2">
+                                {line.system_quantity !== null && line.system_quantity !== undefined
+                                  ? formatAmount(line.system_quantity)
+                                  : '—'}
+                              </td>
+                              <td className="text-end font-monospace py-2">{formatAmount(line.counted_quantity)}</td>
+                              <td className={`text-end font-monospace py-2 ${varianceClass}`}>
+                                {line.variance !== null && line.variance !== undefined
+                                  ? `${varianceSign}${formatAmount(line.variance)}`
+                                  : '—'}
+                              </td>
+                              <td className="ps-3 text-muted text-wrap py-2 small" style={{ wordBreak: 'break-word' }}>
+                                {line.remarks || '—'}
+                              </td>
+                            </tr>
+                          )
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={6} className="text-center py-4 text-muted fs-13">
+                            No line items found.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </Table>
+                </div>
+              </CardBody>
+            </Card>
+          </div>
         </Col>
       </Row>
 

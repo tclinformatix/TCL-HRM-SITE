@@ -680,8 +680,8 @@ Failed to compile.
 
 ./src/app/(admin)/inventory-management/physical-count/[id]/page.jsx
 4:63  Warning: 'Spinner' is defined but never used.  no-unused-vars
-39:55  Warning: 'isSuperUser' is assigned a value but never used.  no-unused-vars
-189:9  Warning: 'isAdjusted' is assigned a value but never used.  no-unused-vars
+40:55  Warning: 'isSuperUser' is assigned a value but never used.  no-unused-vars
+188:9  Warning: 'isDraft' is assigned a value but never used.  no-unused-vars
 
 ./src/app/(admin)/inventory-management/qc-inspection/components/QcTab.jsx
 5:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
