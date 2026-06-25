@@ -998,6 +998,12 @@ export const MENU_ITEMS = [
         url: '/inventory-management/stock-transfer',
         parentKey: 'inventory-management',
       },
+      {
+        key: 'stock-adjustment',
+        label: 'Stock Adjustment',
+        url: '/inventory-management/stock-adjustment',
+        parentKey: 'inventory-management',
+      },
     ],
   },
   {
