@@ -17,7 +17,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { warehouseApi } from './utils/warehouseApi'
 import WarehouseFilters from './components/WarehouseFilters'
-import WarehouseTableSection from './components/WarehouseTableSection'
+import SmartTableSection from '@/components/SmartTableSection'
 import { useWarehouseTableConfig } from './hooks/useWarehouseTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
@@ -333,7 +333,7 @@ const WarehousePage = () => {
             onOpenHistory={modelHistoryModal.show}
           />
 
-          <WarehouseTableSection
+          <SmartTableSection
             data={warehouses}
             columns={columns}
             actions={actions}
@@ -347,6 +347,8 @@ const WarehousePage = () => {
             onPageChange={(p) => patchUrl({ page: String(p) })}
             company={company}
             onRowClick={(row) => router.push(`/inventory-management/warehouse-management/${row.id}?company=${company}`)}
+            emptyText="No Warehouse Records Found."
+            selectCompanyText="Select A Company To Load Warehouses."
           />
         </Col>
       </Row>

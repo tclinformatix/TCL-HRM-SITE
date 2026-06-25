@@ -17,7 +17,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { binLocationApi } from './utils/binLocationApi'
 import BinLocationFilters from './components/BinLocationFilters'
-import BinLocationTableSection from './components/BinLocationTableSection'
+import SmartTableSection from '@/components/SmartTableSection'
 import { useBinLocationTableConfig } from './hooks/useBinLocationTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
@@ -304,7 +304,7 @@ const BinLocationPage = () => {
             onOpenHistory={modelHistoryModal.show}
           />
 
-          <BinLocationTableSection
+          <SmartTableSection
             data={binLocations}
             columns={columns}
             actions={actions}
@@ -318,6 +318,8 @@ const BinLocationPage = () => {
             onPageChange={(p) => patchUrl({ page: String(p) })}
             company={company}
             onRowClick={(row) => router.push(`/inventory-management/bin-location/${row.id}?company=${company}`)}
+            emptyText="No Bin Locations Found."
+            selectCompanyText="Select A Company To Load Bin Locations."
           />
         </Col>
       </Row>

@@ -15,7 +15,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { itemApi } from './utils/itemApi'
 import ItemFilters from './components/ItemFilters'
-import ItemTableSection from './components/ItemTableSection'
+import SmartTableSection from '@/components/SmartTableSection'
 import { useItemTableConfig } from './hooks/useItemTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
@@ -523,7 +523,7 @@ const ItemsPage = () => {
             }}
           />
 
-          <ItemTableSection
+          <SmartTableSection
             data={items}
             columns={filteredColumns}
             actions={actions}
@@ -537,6 +537,8 @@ const ItemsPage = () => {
             onPageChange={(p) => patchUrl({ page: String(p) })}
             company={company}
             onRowClick={(row) => router.push(`/inventory-management/item/${row.id}?company=${company}`)}
+            emptyText="No Items Found."
+            selectCompanyText="Select A Company To Load Items."
           />
         </Col>
       </Row>

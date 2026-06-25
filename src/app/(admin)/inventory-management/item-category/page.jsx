@@ -17,7 +17,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { itemCategoryApi } from './utils/itemCategoryApi'
 import ItemCategoryFilters from './components/ItemCategoryFilters'
-import ItemCategoryTableSection from './components/ItemCategoryTableSection'
+import SmartTableSection from '@/components/SmartTableSection'
 import { useItemCategoryTableConfig } from './hooks/useItemCategoryTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
@@ -331,7 +331,7 @@ const ItemCategoryPage = () => {
             onOpenHistory={modelHistoryModal.show}
           />
 
-          <ItemCategoryTableSection
+          <SmartTableSection
             data={categories}
             columns={columns}
             actions={actions}
@@ -345,6 +345,8 @@ const ItemCategoryPage = () => {
             onPageChange={(p) => patchUrl({ page: String(p) })}
             company={company}
             onRowClick={(row) => router.push(`/inventory-management/item-category/${row.id}?company=${company}`)}
+            emptyText="No Item Categories Found."
+            selectCompanyText="Select A Company To Load Item Categories."
           />
         </Col>
       </Row>

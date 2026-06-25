@@ -17,7 +17,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { uomApi } from './utils/uomApi'
 import UomFilters from './components/UomFilters'
-import UomTableSection from './components/UomTableSection'
+import SmartTableSection from '@/components/SmartTableSection'
 import { useUomTableConfig } from './hooks/useUomTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
@@ -266,7 +266,7 @@ const UomPage = () => {
             onOpenHistory={modelHistoryModal.show}
           />
 
-          <UomTableSection
+          <SmartTableSection
             data={uoms}
             columns={columns}
             actions={actions}
@@ -280,6 +280,8 @@ const UomPage = () => {
             onPageChange={(p) => patchUrl({ page: String(p) })}
             company={company}
             onRowClick={(row) => router.push(`/inventory-management/unit-of-measurement/${row.id}?company=${company}`)}
+            emptyText="No Unit of Measurement Records Found."
+            selectCompanyText="Select A Company To Load Unit of Measurement Records."
           />
         </Col>
       </Row>

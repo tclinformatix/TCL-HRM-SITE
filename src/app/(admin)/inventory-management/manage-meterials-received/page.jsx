@@ -17,7 +17,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { grnApi } from './utils/grnApi'
 import GrnFilters from './components/GrnFilters'
-import GrnTableSection from './components/GrnTableSection'
+import SmartTableSection from '@/components/SmartTableSection'
 import { useGrnTableConfig } from './hooks/useGrnTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
@@ -360,7 +360,7 @@ const GrnPage = () => {
             onOpenHistory={modelHistoryModal.show}
           />
 
-          <GrnTableSection
+          <SmartTableSection
             data={grnList}
             columns={columns}
             actions={actions}
@@ -374,6 +374,8 @@ const GrnPage = () => {
             onPageChange={(p) => patchUrl({ page: String(p) })}
             company={company}
             onRowClick={(row) => router.push(`/inventory-management/manage-meterials-received/${row.id}?company=${company}`)}
+            emptyText="No Materials Received Records Found."
+            selectCompanyText="Select A Company To Load Materials Received Records."
           />
         </Col>
       </Row>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
-import ItemTableSection from '../../item/components/ItemTableSection'
+import SmartTableSection from '@/components/SmartTableSection'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
@@ -332,11 +332,16 @@ const ItemSubCategoryDetailsPage = () => {
                 </AppButton>
               )}
             </div>
-            <ItemTableSection
+            <SmartTableSection
               data={paginatedItems}
               columns={itemColumns}
               actions={itemActions}
-              pagination={itemPagination}
+              searchPlaceholder="search by name, sku..."
+              pagination={{
+                currentPage: itemPagination.page,
+                totalPage: itemPagination.totalPages,
+                totalRecords: itemPagination.totalCount,
+              }}
               tableLoading={itemsLoading}
               searchText={itemSearchText}
               onSearchChange={setItemSearchText}
@@ -348,6 +353,8 @@ const ItemSubCategoryDetailsPage = () => {
               onPageChange={setItemPage}
               company={details?.company || searchParams.get('company') || '1'}
               onRowClick={(row) => router.push(`/inventory-management/item/${row.id}?company=${details?.company || searchParams.get('company') || ''}`)}
+              emptyText="No Items Found."
+              selectCompanyText="Select A Company To Load Items."
             />
           </Col>
         </Row>

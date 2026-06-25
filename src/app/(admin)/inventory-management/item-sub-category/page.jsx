@@ -17,7 +17,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { itemSubcategoryApi } from './utils/itemSubcategoryApi'
 import ItemSubCategoryFilters from './components/ItemSubCategoryFilters'
-import ItemSubCategoryTableSection from './components/ItemSubCategoryTableSection'
+import SmartTableSection from '@/components/SmartTableSection'
 import { useItemSubCategoryTableConfig } from './hooks/useItemSubCategoryTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
@@ -309,7 +309,7 @@ const ItemSubCategoryPage = () => {
             onOpenHistory={modelHistoryModal.show}
           />
 
-          <ItemSubCategoryTableSection
+          <SmartTableSection
             data={subcategories}
             columns={columns}
             actions={actions}
@@ -323,6 +323,8 @@ const ItemSubCategoryPage = () => {
             onPageChange={(p) => patchUrl({ page: String(p) })}
             company={company}
             onRowClick={(row) => router.push(`/inventory-management/item-sub-category/${row.id}?company=${company}`)}
+            emptyText="No Item Subcategories Found."
+            selectCompanyText="Select A Company To Load Item Subcategories."
           />
         </Col>
       </Row>

@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import SmartTableSection from '@/components/SmartTableSection'
 import PageAccessGuard from '@/components/PageAccessGuard'
-import ItemSubCategoryTableSection from '../../item-sub-category/components/ItemSubCategoryTableSection'
-import ItemTableSection from '../../item/components/ItemTableSection'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import NotFound from '@/app/not-found'
@@ -506,10 +505,11 @@ const ItemCategoryDetailsPage = () => {
                 </AppButton>
               )}
             </div>
-            <ItemSubCategoryTableSection
+            <SmartTableSection
               data={paginatedSubcategories}
               columns={subCategoryColumns}
               actions={subCategoryActions}
+              searchPlaceholder="search by name..."
               pagination={subPagination}
               tableLoading={subcategoriesLoading}
               searchText={subSearchText}
@@ -522,6 +522,8 @@ const ItemCategoryDetailsPage = () => {
               onPageChange={setSubPage}
               company={details?.company || searchParams.get('company') || '1'}
               onRowClick={(row) => router.push(`/inventory-management/item-sub-category/${row.id}?company=${details?.company || searchParams.get('company') || ''}`)}
+              emptyText="No Item Subcategories Found."
+              selectCompanyText="Select A Company To Load Item Subcategories."
             />
           </Col>
 
@@ -544,10 +546,11 @@ const ItemCategoryDetailsPage = () => {
                 </AppButton>
               )}
             </div>
-            <ItemTableSection
+            <SmartTableSection
               data={paginatedItems}
               columns={itemColumns}
               actions={itemActions}
+              searchPlaceholder="search by name, sku..."
               pagination={itemPagination}
               tableLoading={itemsLoading}
               searchText={itemSearchText}
@@ -560,6 +563,8 @@ const ItemCategoryDetailsPage = () => {
               onPageChange={setItemPage}
               company={details?.company || searchParams.get('company') || '1'}
               onRowClick={(row) => router.push(`/inventory-management/item/${row.id}?company=${details?.company || searchParams.get('company') || ''}`)}
+              emptyText="No Items Found."
+              selectCompanyText="Select A Company To Load Items."
             />
           </Col>
         </Row>

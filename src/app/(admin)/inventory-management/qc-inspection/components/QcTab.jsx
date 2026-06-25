@@ -10,7 +10,7 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { useModal } from '@/hooks/useModalView'
 import { qcApi } from '../utils/qcApi'
 import QcFilters from './QcFilters'
-import QcTableSection from './QcTableSection'
+import SmartTableSection from '@/components/SmartTableSection'
 import { useQcTableConfig } from '../hooks/useQcTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import CreateQcModal from '../modals/CreateQcModal'
@@ -214,14 +214,7 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
         onOpenHistory={modelHistoryModal.show}
       />
 
-      {!company && (
-        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
-          <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
-          <span>Select a company to view and manage its Quality Control Inspections.</span>
-        </div>
-      )}
-
-      <QcTableSection
+      <SmartTableSection
         data={qcList}
         columns={columns}
         actions={actions}
@@ -235,6 +228,8 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={company}
         onRowClick={(row) => router.push(`/inventory-management/qc-inspection/${row.id}?company=${company}`)}
+        emptyText="No Quality Control Inspection Records Found."
+        selectCompanyText="Select A Company To Load Quality Control Inspection Records."
       />
 
       <CreateQcModal
