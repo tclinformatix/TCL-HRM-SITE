@@ -9,6 +9,7 @@ const ItemCategoryTableSection = ({
   data = [],
   columns = [],
   actions = [],
+  searchPlaceholder = 'Search by code, name...',
   pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
   tableLoading = false,
   searchText = '',
@@ -34,7 +35,7 @@ const ItemCategoryTableSection = ({
             )}
           </small>
 
-          <TableSearch value={searchText} onChange={onSearchChange} placeholder="Search by code, name..." disabled={!company} width={320} />
+          <TableSearch value={searchText} onChange={onSearchChange} placeholder={searchPlaceholder} disabled={!company} width={320} />
         </div>
       </CardHeader>
 

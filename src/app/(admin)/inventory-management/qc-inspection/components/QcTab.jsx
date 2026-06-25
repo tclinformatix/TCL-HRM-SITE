@@ -181,7 +181,7 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
     }))
   }, [grns])
 
-  const { columns, actions } = useQcTableConfig({
+  const { columns, actions, searchPlaceholder } = useQcTableConfig({
     can,
     onView: (row) => {
       router.push(`/inventory-management/qc-inspection/${row.id}?company=${company}`)
@@ -225,6 +225,7 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
         data={qcList}
         columns={columns}
         actions={actions}
+        searchPlaceholder={searchPlaceholder}
         pagination={pagination}
         tableLoading={tableLoading}
         searchText={searchText}

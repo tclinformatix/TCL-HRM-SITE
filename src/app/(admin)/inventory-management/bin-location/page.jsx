@@ -240,7 +240,7 @@ const BinLocationPage = () => {
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const warehouseOptions = useOpt(warehouses, 'id', 'name')
 
-  const { columns, actions } = useBinLocationTableConfig({
+  const { columns, actions, searchPlaceholder } = useBinLocationTableConfig({
     can,
     onView: (row) => {
       router.push(`/inventory-management/bin-location/${row.id}?company=${company}`)
@@ -308,6 +308,7 @@ const BinLocationPage = () => {
             data={binLocations}
             columns={columns}
             actions={actions}
+            searchPlaceholder={searchPlaceholder}
             pagination={pagination}
             tableLoading={tableLoading}
             searchText={searchText}

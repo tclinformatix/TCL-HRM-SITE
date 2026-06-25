@@ -265,7 +265,7 @@ const ItemCategoryPage = () => {
   const valuationOptions = useOpt(valuationMethodOptions, 'value', 'label')
   const accountOptionsList = useOpt(accountOptions, 'id', (acc) => `${acc.name} (${acc.code})`)
 
-  const { columns, actions } = useItemCategoryTableConfig({
+  const { columns, actions, searchPlaceholder } = useItemCategoryTableConfig({
     can,
     onView: (row) => {
       router.push(`/inventory-management/item-category/${row.id}?company=${company}`)
@@ -335,6 +335,7 @@ const ItemCategoryPage = () => {
             data={categories}
             columns={columns}
             actions={actions}
+            searchPlaceholder={searchPlaceholder}
             pagination={pagination}
             tableLoading={tableLoading}
             searchText={searchText}

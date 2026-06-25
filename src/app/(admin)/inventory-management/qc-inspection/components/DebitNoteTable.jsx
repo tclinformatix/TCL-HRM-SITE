@@ -22,7 +22,7 @@ const DebitNoteTable = ({
   setSearchText,
   company,
 }) => {
-  const { columns, actions } = useDebitNoteTableConfig({ can, onView, onHistory })
+  const { columns, actions, searchPlaceholder } = useDebitNoteTableConfig({ can, onView, onHistory })
 
   return (
     <Card className="border mb-2">
@@ -42,7 +42,7 @@ const DebitNoteTable = ({
           <TableSearch
             value={searchText}
             onChange={setSearchText}
-            placeholder="search by debit note no, reason type, status..."
+            placeholder={searchPlaceholder}
             disabled={!company}
             width={320}
           />

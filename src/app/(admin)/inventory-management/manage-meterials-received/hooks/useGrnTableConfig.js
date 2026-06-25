@@ -173,5 +173,5 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
     [can.delete, can.auditView, onView, onDelete, onHistory],
   )
 
-  return { columns, actions }
+  return { columns, actions, searchPlaceholder: 'search by grn no, po no...' }
 }

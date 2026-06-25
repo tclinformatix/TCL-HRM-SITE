@@ -265,7 +265,7 @@ const WarehousePage = () => {
 
   const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
 
-  const { columns, actions } = useWarehouseTableConfig({
+  const { columns, actions, searchPlaceholder } = useWarehouseTableConfig({
     can,
     onView: (row) => {
       router.push(`/inventory-management/warehouse-management/${row.id}?company=${company}`)
@@ -337,6 +337,7 @@ const WarehousePage = () => {
             data={warehouses}
             columns={columns}
             actions={actions}
+            searchPlaceholder={searchPlaceholder}
             pagination={pagination}
             tableLoading={tableLoading}
             searchText={searchText}

@@ -9,6 +9,7 @@ const GrnTableSection = ({
   data = [],
   columns = [],
   actions = [],
+  searchPlaceholder = 'Search by grn no, challan no, status...',
   pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
   tableLoading = false,
   searchText = '',
@@ -37,7 +38,7 @@ const GrnTableSection = ({
           <TableSearch
             value={searchText}
             onChange={onSearchChange}
-            placeholder="Search by grn no, challan no, status"
+            placeholder={searchPlaceholder}
             disabled={!company}
             width={320}
           />

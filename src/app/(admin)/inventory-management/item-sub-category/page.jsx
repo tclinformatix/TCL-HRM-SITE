@@ -246,7 +246,7 @@ const ItemSubCategoryPage = () => {
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const categoryOptions = useOpt(categoryOptionsList, 'id', 'name')
 
-  const { columns, actions } = useItemSubCategoryTableConfig({
+  const { columns, actions, searchPlaceholder } = useItemSubCategoryTableConfig({
     can,
     onView: (row) => {
       router.push(`/inventory-management/item-sub-category/${row.id}?company=${company}`)
@@ -313,6 +313,7 @@ const ItemSubCategoryPage = () => {
             data={subcategories}
             columns={columns}
             actions={actions}
+            searchPlaceholder={searchPlaceholder}
             pagination={pagination}
             tableLoading={tableLoading}
             searchText={searchText}

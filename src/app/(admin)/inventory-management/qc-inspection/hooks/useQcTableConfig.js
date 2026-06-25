@@ -129,5 +129,5 @@ export const useQcTableConfig = ({ can, onView, onHistory }) => {
     [can.canAuditView, onView, onHistory]
   )
 
-  return { columns, actions }
+  return { columns, actions, searchPlaceholder: 'search by qc no, grn no...' }
 }

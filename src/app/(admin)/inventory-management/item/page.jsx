@@ -398,7 +398,7 @@ const ItemsPage = () => {
   const taxCodeOptions = useOpt(taxCodeOptionsList, 'id', 'name')
 
   // Table Configuration
-  const { columns, actions } = useItemTableConfig({
+  const { columns, actions, searchPlaceholder } = useItemTableConfig({
     can,
     selectedIds,
     onSelectRow: handleSelectRow,
@@ -527,6 +527,7 @@ const ItemsPage = () => {
             data={items}
             columns={filteredColumns}
             actions={actions}
+            searchPlaceholder={searchPlaceholder}
             pagination={pagination}
             tableLoading={tableLoading}
             searchText={searchText}

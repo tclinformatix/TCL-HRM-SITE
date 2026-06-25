@@ -86,5 +86,5 @@ export const useBinLocationTableConfig = ({ can, onView, onDelete, onHistory }) 
     [can.delete, can.auditView, onView, onDelete, onHistory],
   )
 
-  return { columns, actions }
+  return { columns, actions, searchPlaceholder: 'search by name, code...' }
 }
