@@ -33,6 +33,7 @@ export const useLineItemsTable = ({
       {
         key: 'item_name',
         label: 'Item Details',
+        underlineOnHover: true,
         width: 220,
         render: (_, record) => (
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
