@@ -75,7 +75,7 @@ export const usePhysicalCountTableConfig = ({ can, onView, onHistory, onDelete }
       label: 'Delete',
       icon: 'solar:trash-bin-trash-broken',
       variant: 'soft-danger',
-      visible: () => can.delete,
+      visible: () => can.canDelete || can.delete,
       visibleWhen: (record) => record.status === 'DRAFT',
       onClick: onDelete,
     },
@@ -84,10 +84,10 @@ export const usePhysicalCountTableConfig = ({ can, onView, onHistory, onDelete }
       label: 'View History',
       icon: 'solar:history-broken',
       variant: 'soft-secondary',
-      visible: () => can.auditView,
+      visible: () => can.canAuditView || can.auditView,
       onClick: onHistory,
     },
-  ], [can.delete, can.auditView, onView, onDelete, onHistory])
+  ], [can.canDelete, can.delete, can.canAuditView, can.auditView, onView, onDelete, onHistory])
 
   return { columns, actions, searchPlaceholder: 'Search by count no...' }
 }
