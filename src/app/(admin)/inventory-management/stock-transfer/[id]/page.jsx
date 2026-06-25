@@ -353,6 +353,7 @@ const StockTransferDetailsPage = () => {
                           type="date"
                           value={formData.transfer_date}
                           onChange={(e) => handleFormChange('transfer_date', e.target.value)}
+                          max={new Date().toISOString().split('T')[0]}
                           required
                         />
                       </Form.Group>

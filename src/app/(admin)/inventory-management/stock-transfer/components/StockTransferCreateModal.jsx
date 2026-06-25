@@ -134,7 +134,7 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
                   value={transferDate}
                   onChange={(e) => setTransferDate(e.target.value)}
                   required
-                  // max={new Date().toISOString().split('T')[0]}
+                  max={new Date().toISOString().split('T')[0]}
                 />
               </Form.Group>
             </Col>
