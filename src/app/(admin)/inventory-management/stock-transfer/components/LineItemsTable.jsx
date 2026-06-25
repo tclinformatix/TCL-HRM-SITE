@@ -327,9 +327,9 @@ const LineItemsTable = ({
       },
       {
         colSpan: 1,
-        content: formatCost(totals.total_cost),
+        content: <span className="pe-2">{formatCost(totals.total_cost)}</span>,
         align: 'end',
-        className: 'font-monospace text-success fw-bold pe-2',
+        className: 'font-monospace text-success fw-bold',
       },
       {
         colSpan: 1,
