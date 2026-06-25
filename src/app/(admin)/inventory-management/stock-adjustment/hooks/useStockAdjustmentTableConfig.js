@@ -108,7 +108,7 @@ export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete
       label: 'Delete',
       icon: 'solar:trash-bin-trash-broken',
       variant: 'soft-danger',
-      visible: () => can.delete,
+      visible: () => can.canDelete,
       visibleWhen: (record) => record.status === 'DRAFT',
       onClick: onDelete,
     },
@@ -117,10 +117,10 @@ export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete
       label: 'View History',
       icon: 'solar:history-broken',
       variant: 'soft-secondary',
-      visible: () => can.auditView,
+      visible: () => can.canAuditView,
       onClick: onHistory,
     },
-  ], [can.delete, can.auditView, onView, onDelete, onHistory])
+  ], [can.canDelete, can.canAuditView, onView, onDelete, onHistory])
 
   return { columns, actions, searchPlaceholder: 'search by adjustment no, status...' }
 }

@@ -231,7 +231,8 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
                         </td>
                         <td className="py-2">
                           <Form.Control
-                            type="text"
+                            as="textarea"
+                            rows={1}
                             placeholder="Remarks"
                             value={line.remarks}
                             onChange={(e) => handleLineChange(index, 'remarks', e.target.value)}

@@ -171,7 +171,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   }
 
   const { columns, actions, searchPlaceholder } = useStockAdjustmentTableConfig({
-    can: { auditView: can.auditView, delete: can.delete },
+    can,
     onView: handleRowClick,
     onHistory: (row) => {
       setSelectedRecord(row)
