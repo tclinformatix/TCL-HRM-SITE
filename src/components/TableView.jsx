@@ -232,7 +232,7 @@ const TableView = ({
                 {col.label}
               </th>
             ))}
-            {hasActions && <th style={{ ...thStyle, textAlign: 'end' }}>Actions</th>}
+            {hasActions && <th style={{ ...thStyle, textAlign: 'center' }}>Actions</th>}
           </tr>
         </thead>
         <tbody>{renderBody()}</tbody>
