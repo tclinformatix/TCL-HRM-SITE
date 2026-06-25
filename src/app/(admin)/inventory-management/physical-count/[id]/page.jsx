@@ -41,7 +41,6 @@ const PhysicalCountDetailPage = () => {
   // Permission settings
   const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions({
     'physical-count': ['view', 'create', 'update', 'delete', 'audit-view'],
-    'stock-adjustment': ['create'], // Permission to generate/create stock adjustments
   })
 
   const can = useMemo(() => ({
@@ -50,7 +49,7 @@ const PhysicalCountDetailPage = () => {
     update: hasPermission('physical-count', 'update'),
     delete: hasPermission('physical-count', 'delete'),
     auditView: hasPermission('physical-count', 'audit-view'),
-    canGenerate: hasPermission('stock-adjustment', 'create'),
+    canGenerate: hasPermission('physical-count', 'create'),
   }), [hasPermission])
 
   // Modals state

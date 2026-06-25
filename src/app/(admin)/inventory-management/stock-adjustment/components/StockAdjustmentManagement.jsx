@@ -22,9 +22,9 @@ const StockAdjustmentManagement = ({ uiPermissions, showAlert }) => {
   const [initLoading, setInitLoading] = useState(true)
 
   const firstAuthorizedTab = useMemo(() => {
-    if (uiPermissions.adjustment.canView) return 'adjustment'
     if (uiPermissions.physicalCount.canView) return 'physical-count'
-    return 'adjustment'
+    if (uiPermissions.adjustment.canView) return 'adjustment'
+    return 'physical-count'
   }, [uiPermissions])
 
   const [activeTab, setActiveTab] = useTabState('tab', firstAuthorizedTab)
@@ -105,25 +105,25 @@ const StockAdjustmentManagement = ({ uiPermissions, showAlert }) => {
   }
 
   return (
-    <Tab.Container activeKey={activeTab} onSelect={(k) => handleTabSelect(k || 'adjustment')}>
-      {activeTab !== 'adjustment' && uiPermissions.adjustment.canView && (
+    <Tab.Container activeKey={activeTab} onSelect={(k) => handleTabSelect(k || 'physical-count')}>
+      {activeTab !== 'physical-count' && uiPermissions.physicalCount.canView && (
         <div className="px-3 pt-3">
-          <BackButton onClick={() => handleTabSelect('adjustment')} text="Back to Stock Adjustments" />
+          <BackButton onClick={() => handleTabSelect('physical-count')} text="Back to Physical Counts" />
         </div>
       )}
       <div className="border-bottom px-3 pt-2">
         <Nav variant="tabs" className="border-bottom-0">
-          {uiPermissions.adjustment.canView && (
-            <Nav.Item>
-              <Nav.Link eventKey="adjustment" className="d-inline-flex align-items-center gap-1">
-                <IconifyIcon icon="solar:document-text-broken" /> Stock Adjustment
-              </Nav.Link>
-            </Nav.Item>
-          )}
           {uiPermissions.physicalCount.canView && (
             <Nav.Item>
               <Nav.Link eventKey="physical-count" className="d-inline-flex align-items-center gap-1">
                 <IconifyIcon icon="solar:checklist-broken" /> Physical Count
+              </Nav.Link>
+            </Nav.Item>
+          )}
+          {uiPermissions.adjustment.canView && (
+            <Nav.Item>
+              <Nav.Link eventKey="adjustment" className="d-inline-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:document-text-broken" /> Stock Adjustment
               </Nav.Link>
             </Nav.Item>
           )}
