@@ -29,13 +29,16 @@ const handleApiError = async (response) => {
 }
 
 export const stockTransferApi = {
-  getUtils: async (companyId = '', sourceWarehouseId = '') => {
+  getUtils: async (companyId = '', warehouseId = '', itemId = '') => {
     const params = new URLSearchParams()
     if (companyId) {
       params.set('company_id', companyId)
     }
-    if (sourceWarehouseId) {
-      params.set('source_warehouse_id', sourceWarehouseId)
+    if (warehouseId) {
+      params.set('warehouse_id', warehouseId)
+    }
+    if (itemId) {
+      params.set('item_id', itemId)
     }
     const query = params.toString()
     const response = await fetch(

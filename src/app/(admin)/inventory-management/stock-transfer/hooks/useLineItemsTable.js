@@ -111,7 +111,7 @@ export const useLineItemsTable = ({ canUpdate, onEdit, onDelete, isDraft }) => {
       {
         key: 'delete',
         label: 'Delete',
-        icon: 'solar:close-circle-broken',
+        icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
         onClick: onDelete,
       },

@@ -19,7 +19,8 @@ const LineEditorModal = ({
   submitting = false,
 }) => {
   const [items, setItems] = useState([])
-  const [bins, setBins] = useState([])
+  const [sourceBins, setSourceBins] = useState([])
+  const [destinationBins, setDestinationBins] = useState([])
   const [batches, setBatches] = useState([])
   const [uoms, setUoms] = useState([])
 
@@ -31,21 +32,53 @@ const LineEditorModal = ({
   const [enteredUomId, setEnteredUomId] = useState('')
   const [remarks, setRemarks] = useState('')
 
-  // Fetch options for the modal
+  // Fetch items, source bins, and UOMs when modal opens or sourceWarehouseId changes
   useEffect(() => {
     if (!show || !companyId || !sourceWarehouseId) return
     ;(async () => {
       try {
         const utils = await stockTransferApi.getUtils(companyId, sourceWarehouseId)
         setItems(utils?.items || [])
-        setBins(utils?.bin_locations || utils?.bins || [])
-        setBatches(utils?.batch || utils?.batches || [])
+        setSourceBins(utils?.bin_location || utils?.bin_locations || utils?.bins || [])
         setUoms(utils?.uom || utils?.uoms || [])
       } catch (err) {
-        showToast(err.message || 'Failed to load options for line items.', 'danger')
+        showToast(err.message || 'Failed to load source options.', 'danger')
       }
     })()
   }, [show, companyId, sourceWarehouseId])
+
+  // Fetch destination bins when modal opens or destinationWarehouseId changes
+  useEffect(() => {
+    if (!show || !companyId || !destinationWarehouseId) return
+    ;(async () => {
+      try {
+        const utils = await stockTransferApi.getUtils(companyId, destinationWarehouseId)
+        setDestinationBins(utils?.bin_location || utils?.bin_locations || utils?.bins || [])
+      } catch (err) {
+        showToast(err.message || 'Failed to load destination bins.', 'danger')
+      }
+    })()
+  }, [show, companyId, destinationWarehouseId])
+
+  // Fetch batches dynamically when itemId changes
+  useEffect(() => {
+    if (!show || !companyId || !itemId) {
+      setBatches([])
+      return
+    }
+    ;(async () => {
+      try {
+        const utils = await stockTransferApi.getUtils(companyId, '', itemId)
+        const batchList = utils?.batch || utils?.batches || []
+        setBatches(batchList)
+        if (batchId && !batchList.some((b) => String(b.id) === String(batchId))) {
+          setBatchId('')
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to load batches for the selected item.', 'danger')
+      }
+    })()
+  }, [show, companyId, itemId])
 
   // Reset form when modal opens or lineItem changes
   useEffect(() => {
@@ -75,29 +108,30 @@ const LineEditorModal = ({
     return items.find((item) => String(item.id) === String(itemId))
   }, [items, itemId])
 
-  // Determine ATP limits
-  const atpLimit = useMemo(() => {
-    if (!selectedItemData) return 999999
-    return Number(selectedItemData.available_to_promise || selectedItemData.qty_on_hand || 0)
+  // Determine if stock data (ATP/Qty On Hand) is present in the response
+  const hasAtpData = useMemo(() => {
+    if (!selectedItemData) return false
+    return (
+      selectedItemData.available_to_promise !== undefined ||
+      selectedItemData.qty_on_hand !== undefined
+    )
   }, [selectedItemData])
 
-  // Filter bins by source and destination warehouses if possible
-  const sourceBins = useMemo(() => {
-    return bins.filter(
-      (b) => !b.warehouse_id || String(b.warehouse_id) === String(sourceWarehouseId)
-    )
-  }, [bins, sourceWarehouseId])
-
-  const destinationBins = useMemo(() => {
-    return bins.filter(
-      (b) => !b.warehouse_id || String(b.warehouse_id) === String(destinationWarehouseId)
-    )
-  }, [bins, destinationWarehouseId])
+  // Determine ATP limits
+  const atpLimit = useMemo(() => {
+    if (!selectedItemData || !hasAtpData) return 999999
+    return Number(selectedItemData.available_to_promise || selectedItemData.qty_on_hand || 0)
+  }, [selectedItemData, hasAtpData])
 
   // Map options
   const itemOptions = useOpt(items, 'id', (item) => {
-    const atp = item.available_to_promise || item.qty_on_hand || 0
-    return `${item.item_name} (${item.item_sku}) - Avail: ${atp}`
+    const itemName = item.name || item.item_name || ''
+    const itemSku = item.sku || item.item_sku || ''
+    if (item.available_to_promise !== undefined || item.qty_on_hand !== undefined) {
+      const atp = item.available_to_promise || item.qty_on_hand || 0
+      return `${itemName} (${itemSku}) - Avail: ${atp}`
+    }
+    return `${itemName} (${itemSku})`
   })
   const sourceBinOptions = useOpt(sourceBins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
   const destinationBinOptions = useOpt(destinationBins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
@@ -161,7 +195,7 @@ const LineEditorModal = ({
               />
             </Col>
 
-            {selectedItemData && (
+            {selectedItemData && hasAtpData && (
               <Col xs={12}>
                 <div className="bg-light p-2 rounded small text-dark d-flex justify-content-between align-items-center">
                   <span>Available to Promise (ATP):</span>
@@ -231,6 +265,7 @@ const LineEditorModal = ({
                 onChange={(e) => setBatchId(e.target.value)}
                 placeholder="Select Batch"
                 showIcon={false}
+                disabled={!itemId}
               />
             </Col>
 

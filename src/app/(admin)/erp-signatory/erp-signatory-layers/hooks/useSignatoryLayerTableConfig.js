@@ -54,7 +54,7 @@ export const useSignatoryLayerTableConfig = ({
         {
             key: "delete",
             label: "Delete",
-            icon: "solar:trash-bin-minimalistic-2-broken",
+            icon: "solar:trash-bin-minimalistic-broken",
             variant: "soft-danger",
             visible: uiPermissions.canDelete,
             onClick: (record) => {
