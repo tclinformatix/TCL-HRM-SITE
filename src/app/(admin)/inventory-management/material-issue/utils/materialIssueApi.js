@@ -87,6 +87,23 @@ export const materialIssueApi = {
     return handleApiError(response)
   },
 
+  fetchLines: async (id, pageSize = 20, page = 1, search = '') => {
+    const params = new URLSearchParams({
+      page_size: String(pageSize),
+      page: String(page),
+    })
+    if (search) {
+      params.set('search', search)
+    }
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/issue/material-issue/${id}/fetch-lines/?${params.toString()}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
   create: async (data) => {
     const response = await fetch(
       `${API_BASE_URL}/api/inventory-management/issue/material-issue/create/`,

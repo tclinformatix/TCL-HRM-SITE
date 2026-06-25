@@ -1,11 +1,12 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { Card, CardHeader, CardBody, Form, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableSearch from '@/components/TableSearch'
 import TableView from '@/components/TableView'
+import PaginationBar from '@/components/PaginationBar'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import LineEditorModal from './LineEditorModal'
@@ -45,21 +46,42 @@ const LineItemsTable = ({
   const [lineToDelete, setLineToDelete] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
 
-  // Keep local lines state in sync with parent prop
-  useEffect(() => {
-    setLines(data)
-  }, [data])
+  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [tableLoading, setTableLoading] = useState(false)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
 
-  // Helper to fetch details and update local lines state only
-  const refreshLinesOnly = async () => {
+  const fetchLinesData = useCallback(async (pageNum, size, searchStr) => {
     if (!issueId) return
+    setTableLoading(true)
     try {
-      const response = await materialIssueApi.getDetails(issueId)
-      const data = response?.data || response
-      setLines(data?.line_items || [])
+      const data = await materialIssueApi.fetchLines(issueId, size, pageNum, searchStr)
+      setLines(data.results || [])
+      setPagination({
+        currentPage: data.current_page ?? 1,
+        totalPage: data.total_pages ?? 1,
+        previousPage: data.previous ? pageNum - 1 : null,
+        nextPage: data.next ? pageNum + 1 : null,
+        totalRecords: data.count ?? 0,
+      })
     } catch (err) {
-      console.error('Failed to refresh line items:', err)
+      console.error('Failed to fetch line items:', err)
+      showToast(err.message || 'Failed to fetch line items.', 'danger')
+    } finally {
+      setTableLoading(false)
     }
+  }, [issueId])
+
+  // Sync Search/page changes with backend fetch
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      fetchLinesData(page, pageSize, searchText)
+    }, 450)
+    return () => clearTimeout(timeout)
+  }, [page, pageSize, searchText, fetchLinesData])
+
+  const refreshLinesOnly = () => {
+    fetchLinesData(page, pageSize, searchText)
   }
 
   // Fetch base utils: items and uoms
@@ -262,31 +284,6 @@ const LineItemsTable = ({
     return isNaN(num) ? '—' : num.toFixed(3)
   }
 
-  // Filter line items client-side
-  const filteredData = useMemo(() => {
-    if (!searchText.trim()) return lines
-    const query = searchText.toLowerCase()
-    return lines.filter((item) => {
-      const qtyStr = String(item.quantity || '')
-      const enteredQtyStr = String(item.entered_quantity || '')
-      const costStr = String(item.unit_cost || '')
-      const totalStr = String(item.total_cost || '')
-      const serialsStr = Array.isArray(item.serial_numbers) ? item.serial_numbers.join(', ').toLowerCase() : ''
-      return (
-        (item.item_name || '').toLowerCase().includes(query) ||
-        (item.item_sku || '').toLowerCase().includes(query) ||
-        (item.remarks || '').toLowerCase().includes(query) ||
-        (item.bin_code || '').toLowerCase().includes(query) ||
-        (item.batch_number || '').toLowerCase().includes(query) ||
-        serialsStr.includes(query) ||
-        qtyStr.includes(query) ||
-        enteredQtyStr.includes(query) ||
-        costStr.includes(query) ||
-        totalStr.includes(query)
-      )
-    })
-  }, [lines, searchText])
-
   // Calculate grand totals of the entire dataset
   const totals = useMemo(() => {
     return lines.reduce(
@@ -352,16 +349,19 @@ const LineItemsTable = ({
             <div className="d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:box-minimalistic-broken" className="text-primary fs-18" />
               <h6 className="mb-0 fs-13 fw-bold text-dark">Line Items</h6>
-              {lines.length > 0 && (
+              {pagination.totalRecords > 0 && (
                 <span className="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fs-10 fw-semibold align-middle">
-                  {lines.length} {lines.length === 1 ? 'item' : 'items'}
+                  {pagination.totalRecords} {pagination.totalRecords === 1 ? 'item' : 'items'}
                 </span>
               )}
             </div>
             <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
               <TableSearch
                 value={searchText}
-                onChange={setSearchText}
+                onChange={(val) => {
+                  setSearchText(val)
+                  setPage(1)
+                }}
                 placeholder="Search items, SKU, bin, batch..."
                 width={260}
               />
@@ -381,17 +381,32 @@ const LineItemsTable = ({
         </CardHeader>
         <CardBody className="p-0">
           <TableView
-            data={filteredData}
+            data={lines}
             columns={columns}
             actions={actions}
+            loading={tableLoading}
             emptyText={
-              lines.length === 0
+              lines.length === 0 && !tableLoading
                 ? 'No line items added yet. Click "Add Item" to add a new line item.'
                 : 'No line items match your search query.'
             }
             showSerial={true}
+            srStartsFrom={(page - 1) * pageSize}
             footerCells={footerCells}
           />
+          {lines.length > 0 && !tableLoading && (
+            <div className="p-3 border-top">
+              <PaginationBar
+                info={pagination}
+                onPage={setPage}
+                pageSize={pageSize}
+                onPageSizeChange={(sz) => {
+                  setPageSize(sz)
+                  setPage(1)
+                }}
+              />
+            </div>
+          )}
         </CardBody>
       </Card>
 
