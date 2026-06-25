@@ -80,6 +80,11 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
       showToast('Count Date is required.', 'warning')
       return
     }
+    const todayStr = new Date().toISOString().split('T')[0]
+    if (countDate > todayStr) {
+      showToast('Count Date cannot be in the future.', 'warning')
+      return
+    }
 
     // Validate lines
     const validLines = []

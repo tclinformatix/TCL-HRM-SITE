@@ -147,6 +147,11 @@ const StockAdjustmentDetailsPage = () => {
       showToast('Adjustment date is required.', 'warning')
       return
     }
+    const todayStr = new Date().toISOString().split('T')[0]
+    if (formData.adjustment_date > todayStr) {
+      showToast('Adjustment date cannot be in the future.', 'warning')
+      return
+    }
 
     setSubmitting(true)
     try {

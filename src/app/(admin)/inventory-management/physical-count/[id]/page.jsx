@@ -119,6 +119,12 @@ const PhysicalCountDetailPage = () => {
   const handleGenerateAdjustment = async (e) => {
     e.preventDefault()
 
+    const todayStr = new Date().toISOString().split('T')[0]
+    if (adjustmentDate > todayStr) {
+      showToast('Adjustment Date cannot be in the future.', 'warning')
+      return
+    }
+
     setSubmitting(true)
     try {
       const payload = {
@@ -366,6 +372,7 @@ const PhysicalCountDetailPage = () => {
                     type="date"
                     value={adjustmentDate}
                     onChange={(e) => setAdjustmentDate(e.target.value)}
+                    max={new Date().toISOString().split('T')[0]}
                     required
                   />
                 </Form.Group>
