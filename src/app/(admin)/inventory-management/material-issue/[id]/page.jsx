@@ -64,19 +64,10 @@ const MaterialIssueDetailsPage = () => {
     warehouse_id: '',
   })
 
-  // Line editing states
-  const [showLineModal, setShowLineModal] = useState(false)
-  const [selectedLine, setSelectedLine] = useState(null)
-  const [lineSubmitting, setLineSubmitting] = useState(false)
-
   // Header confirm actions states
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
   const [showReverseConfirm, setShowReverseConfirm] = useState(false)
   const [reversalReason, setReversalReason] = useState('')
-
-  // Line delete states
-  const [showDeleteLineConfirm, setShowDeleteLineConfirm] = useState(false)
-  const [lineToDelete, setLineToDelete] = useState(null)
 
   // Load dynamic dropdowns from utils
   const loadDropdownOptions = useCallback(async (companyId, projectCode = '', requisitionId = '') => {
@@ -268,55 +259,7 @@ const MaterialIssueDetailsPage = () => {
     }
   }
 
-  // Line CRUD workflows
-  const handleAddLineClick = () => {
-    setSelectedLine(null)
-    setShowLineModal(true)
-  }
 
-  const handleEditLineClick = (line) => {
-    setSelectedLine(line)
-    setShowLineModal(true)
-  }
-
-  const handleLineSubmit = async (payload) => {
-    setLineSubmitting(true)
-    try {
-      if (selectedLine) {
-        await materialIssueApi.updateLine(issueId, selectedLine.id, payload)
-        showToast('Line item updated successfully.', 'success')
-      } else {
-        await materialIssueApi.addLine(issueId, payload)
-        showToast('Line item added successfully.', 'success')
-      }
-      setShowLineModal(false)
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to save line item.', 'danger')
-    } finally {
-      setLineSubmitting(false)
-    }
-  }
-
-  const handleDeleteLineClick = (line) => {
-    setLineToDelete(line)
-    setShowDeleteLineConfirm(true)
-  }
-
-  const handleConfirmDeleteLine = async () => {
-    if (!lineToDelete) return
-    setShowDeleteLineConfirm(false)
-    setLineSubmitting(true)
-    try {
-      await materialIssueApi.deleteLine(issueId, lineToDelete.id)
-      showToast('Line item deleted successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to delete line item.', 'danger')
-    } finally {
-      setLineSubmitting(false)
-    }
-  }
 
   // Header delete workflows
   const handleDeleteSuccess = useCallback(() => {
@@ -564,14 +507,15 @@ const MaterialIssueDetailsPage = () => {
               </DetailsField>
             </DetailsCard>
 
-            {/* Line Items Card */}
             <LineItemsTable
               data={details?.line_items || []}
               isDraft={isDraft}
               canUpdate={can.update}
-              onAddClick={handleAddLineClick}
-              onEditClick={handleEditLineClick}
-              onDeleteClick={handleDeleteLineClick}
+              companyId={details?.company}
+              projectCode={details?.project}
+              requisitionId={details?.requisition}
+              warehouseId={details?.warehouse}
+              issueId={details?.id}
             />
           </div>
         </Col>
@@ -596,32 +540,6 @@ const MaterialIssueDetailsPage = () => {
           </Col>
         )}
       </Row>
-
-      {/* Line Editor Add/Edit Modal */}
-      <LineEditorModal
-        show={showLineModal}
-        onHide={() => setShowLineModal(false)}
-        onSubmit={handleLineSubmit}
-        companyId={details?.company}
-        projectCode={details?.project}
-        requisitionId={details?.requisition}
-        lineItem={selectedLine}
-        submitting={lineSubmitting}
-      />
-
-      {/* Delete Line Confirmation Modal */}
-      <ActionConfirmModal
-        show={showDeleteLineConfirm}
-        onHide={() => {
-          setShowDeleteLineConfirm(false)
-          setLineToDelete(null)
-        }}
-        onConfirm={handleConfirmDeleteLine}
-        actionName="Delete"
-        variant="danger"
-        message={`Are you sure you want to delete this line item from the issue list?`}
-        submitting={lineSubmitting}
-      />
 
       {/* Submit Approval Confirmation Modal */}
       <ActionConfirmModal
