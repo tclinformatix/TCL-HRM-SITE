@@ -1004,6 +1004,13 @@ export const MENU_ITEMS = [
         url: '/inventory-management/stock-adjustment',
         parentKey: 'inventory-management',
       },
+      {
+        key: 'physical-count',
+        label: 'Physical Count',
+        url: '/inventory-management/physical-count',
+        parentKey: 'inventory-management',
+        hideInMenu: true,
+      },
     ],
   },
   {
