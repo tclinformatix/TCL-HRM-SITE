@@ -32,6 +32,7 @@ export const useLineItemsTable = ({
       {
         key: 'item_name',
         label: 'Item Details',
+        
         width: 220,
         render: (_, record) => {
           return (

@@ -45,6 +45,7 @@ const StockAdjustmentDetailsPage = () => {
   }), [hasPermission])
 
   const [details, setDetails] = useState(null)
+  const [lineItemsCount, setLineItemsCount] = useState(0)
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -67,9 +68,11 @@ const StockAdjustmentDetailsPage = () => {
   const [reversalReason, setReversalReason] = useState('')
 
   // Load details payload
-  const loadDetails = useCallback(async () => {
+  const loadDetails = useCallback(async (isRefresh = false) => {
     if (!adjustmentId) return
-    setPageLoading(true)
+    if (!isRefresh) {
+      setPageLoading(true)
+    }
     try {
       const response = await stockAdjustmentApi.getDetails(adjustmentId)
       const data = response?.data || response
@@ -97,7 +100,9 @@ const StockAdjustmentDetailsPage = () => {
         showToast(err.message || 'Failed to load details.', 'danger')
       }
     } finally {
-      setPageLoading(false)
+      if (!isRefresh) {
+        setPageLoading(false)
+      }
     }
   }, [adjustmentId, searchParams])
 
@@ -165,7 +170,7 @@ const StockAdjustmentDetailsPage = () => {
 
   // Submit approval workflow
   const handleSubmitApproval = () => {
-    if (!details?.line_items || details.line_items.length === 0) {
+    if (lineItemsCount === 0) {
       showToast('Cannot submit: Stock Adjustment must contain at least 1 line item.', 'warning')
       return
     }
@@ -442,6 +447,8 @@ const StockAdjustmentDetailsPage = () => {
               companyId={details?.company}
               warehouseId={details?.warehouse}
               adjustmentId={details?.id}
+              onRefresh={() => loadDetails(true)}
+              onLinesCountChange={setLineItemsCount}
             />
           </div>
         </Col>

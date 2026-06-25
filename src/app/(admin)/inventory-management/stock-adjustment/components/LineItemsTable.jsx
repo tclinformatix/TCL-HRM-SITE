@@ -21,6 +21,8 @@ const LineItemsTable = ({
   companyId = '',
   warehouseId = '',
   adjustmentId = '',
+  onRefresh,
+  onLinesCountChange,
 }) => {
   const [searchText, setSearchText] = useState('')
   const [lines, setLines] = useState(data)
@@ -55,19 +57,20 @@ const LineItemsTable = ({
       const res = await stockAdjustmentApi.getLines(adjustmentId, size, pageNum, searchStr)
       setLines(res.results || [])
       setPagination({
-        currentPage: res.pagination?.current_page ?? 1,
-        totalPage: res.pagination?.total_pages ?? 1,
-        previousPage: res.pagination?.has_previous ? pageNum - 1 : null,
-        nextPage: res.pagination?.has_next ? pageNum + 1 : null,
-        totalRecords: res.pagination?.total_count ?? 0,
+        currentPage: res.current_page || 1,
+        totalPage: res.total_pages || 1,
+        previousPage: res.previous ? pageNum - 1 : null,
+        nextPage: res.next ? pageNum + 1 : null,
+        totalRecords: res.count || 0,
       })
+      onLinesCountChange?.(res.count || 0)
     } catch (err) {
       console.error('Failed to fetch line items:', err)
       showToast(err.message || 'Failed to fetch line items.', 'danger')
     } finally {
       setTableLoading(false)
     }
-  }, [adjustmentId])
+  }, [adjustmentId, onLinesCountChange])
 
   // Sync Search/page changes with backend fetch
   useEffect(() => {
@@ -187,6 +190,7 @@ const LineItemsTable = ({
       setEditingLineId(null)
       setEditingData(null)
       await refreshLinesOnly()
+      onRefresh?.()
     } catch (err) {
       showToast(err.message || 'Failed to update line item.', 'danger')
     } finally {
@@ -202,6 +206,7 @@ const LineItemsTable = ({
       showToast('Line item added successfully.', 'success')
       setShowLineModal(false)
       await refreshLinesOnly()
+      onRefresh?.()
     } catch (err) {
       showToast(err.message || 'Failed to add line item.', 'danger')
     } finally {
@@ -222,6 +227,7 @@ const LineItemsTable = ({
       await stockAdjustmentApi.deleteLine(adjustmentId, lineToDelete.id)
       showToast('Line item deleted successfully.', 'success')
       await refreshLinesOnly()
+      onRefresh?.()
       setShowDeleteConfirm(false)
       setLineToDelete(null)
     } catch (err) {
@@ -315,7 +321,7 @@ const LineItemsTable = ({
                   setSearchText(val)
                   setPage(1)
                 }}
-                placeholder="Search items, SKU, bin, batch..."
+                placeholder="search by line no, item name, item sku..."
                 width={260}
                 bgClass="bg-white"
               />
