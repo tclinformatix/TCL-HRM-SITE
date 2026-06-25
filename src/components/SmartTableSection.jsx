@@ -31,7 +31,7 @@ const SmartTableSection = ({
       <CardHeader className="py-2 border-bottom">
         <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <small className="text-muted">
-            {company && !tableLoading && (
+            {company && (
               <>
                 Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
                 <span className="fw-semibold text-dark">{pagination.totalPage}</span> -{' '}
