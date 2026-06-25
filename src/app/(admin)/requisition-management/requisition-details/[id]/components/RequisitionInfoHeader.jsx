@@ -255,7 +255,7 @@ const RequisitionInfoHeader = ({
             <Badge bg="light" text="dark" className="border">{line_item_count ?? 0}</Badge>
           </div>
           <div>
-            <small className="text-muted me-1">Total Qty:</small>
+            <small className="text-muted me-1">Total Quantity:</small>
             <span>{total_quantity ?? 0}</span>
           </div>
         </div>

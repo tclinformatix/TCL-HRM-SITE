@@ -666,7 +666,7 @@ const RequisitionDetailsPage = () => {
             actionName="Submit"
             icon="solar:check-circle-broken"
             variant="success"
-            message={`Submit requisition "${requisition?.requisition_no || '—'}" for approval? This action cannot be undone.`}
+            message={`Submit the following requisition for approval?`}
             itemName={requisition?.requisition_no || '—'}
             submitting={submitting}
             error={modalError}

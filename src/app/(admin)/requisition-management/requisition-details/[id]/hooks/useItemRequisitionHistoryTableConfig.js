@@ -26,7 +26,7 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
       {
         key: 'project_name',
         label: 'Project',
-        width: '130px',
+        width: 130,
         render: (v, r) => (
           <span>
             <span className="fw-medium">{v || '—'}</span>
@@ -52,7 +52,7 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
         align: 'end',
         width: '100px',
         render: (v, r) => {
-          const qty = v ?? 0
+          const qty = formatAmount(v ?? 0)
           const symbol = r.unit_symbol || r.unit_name || ''
           return (
             <span>

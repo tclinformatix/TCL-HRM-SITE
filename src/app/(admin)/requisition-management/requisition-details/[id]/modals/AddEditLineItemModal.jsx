@@ -95,7 +95,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
         setProjectWorks(utilsData.project_works || [])
         setUoms(utilsData.unit || utilsData.uoms || [])
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (!cancelled) setLoadingBase(false)
       })
@@ -119,7 +119,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
       .then((data) => {
         if (!cancelled) setBoqHeaders(data)
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (!cancelled) setLoadingBoqH(false)
       })
@@ -138,7 +138,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
       .then((data) => {
         if (!cancelled) setBoqLineItems(data)
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (!cancelled) setLoadingBoqLI(false)
       })
@@ -157,7 +157,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
       .then((data) => {
         if (!cancelled) setBudgetItems(data)
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (!cancelled) setLoadingBudget(false)
       })
@@ -499,7 +499,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   value={form.requisition_quantity}
                   onChange={(e) => set('requisition_quantity', e.target.value)}
                   required
-                  placeholder="0.00"
+                  placeholder="0.000"
                   isInvalid={isQtyExceedsBudget}
                 />
                 <Form.Control.Feedback type="invalid">
@@ -535,18 +535,18 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   step="any"
                   value={form.unit_price}
                   onChange={(e) => set('unit_price', e.target.value)}
-                  placeholder="0.00"
+                  placeholder="0.000"
                 />
               </Form.Group>
             </div>
 
             <div className="col-md-6">
               <Form.Group>
-                <Form.Label className="fw-medium small">Total</Form.Label>
+                <Form.Label className="fw-medium small">Total Price</Form.Label>
                 <Form.Control
                   type="text"
                   readOnly
-                  value={lineTotal.toLocaleString(undefined, { maximumFractionDigits: 4 })}
+                  value={lineTotal.toLocaleString(undefined, { maximumFractionDigits: 3 })}
                   className="bg-light fw-semibold"
                 />
               </Form.Group>
