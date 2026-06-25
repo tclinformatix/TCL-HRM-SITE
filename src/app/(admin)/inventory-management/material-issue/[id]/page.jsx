@@ -477,8 +477,10 @@ const MaterialIssueDetailsPage = () => {
                   <Link
                     href={`/requisition-management/requisition-details/${details.requisition}?from=material-issue&issueId=${details.id}&company=${details.company || ''}`}
                     className="text-primary fw-semibold font-monospace"
+                    target="_blank"
+                    rel="noopener noreferrer"
                   >
-                    {details.requisition}
+                    {details.requisition_no || details.requisition}
                   </Link>
                 ) : (
                   '—'
