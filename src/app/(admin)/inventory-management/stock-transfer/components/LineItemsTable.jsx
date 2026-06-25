@@ -4,7 +4,10 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { Card, CardHeader, CardBody, Table, Form, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import TableSearch from '@/components/TableSearch'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import LineEditorModal from './LineEditorModal'
 import { stockTransferApi } from '../utils/stockTransferApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -17,10 +20,9 @@ const LineItemsTable = ({
   sourceWarehouseId = '',
   destinationWarehouseId = '',
   transferId = '',
-  onRefresh = () => {},
-  onAddClick = () => {},
-  onDeleteClick = () => {},
 }) => {
+  const [searchText, setSearchText] = useState('')
+  const [lines, setLines] = useState(data)
   const [items, setItems] = useState([])
   const [sourceBins, setSourceBins] = useState([])
   const [destinationBins, setDestinationBins] = useState([])
@@ -31,6 +33,32 @@ const LineItemsTable = ({
   const [editingBatches, setEditingBatches] = useState([])
 
   const [submittingId, setSubmittingId] = useState(null)
+
+  // Local add confirm state
+  const [showLineModal, setShowLineModal] = useState(false)
+  const [addingSubmitting, setAddingSubmitting] = useState(false)
+
+  // Local delete confirm state
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [lineToDelete, setLineToDelete] = useState(null)
+  const [deletingId, setDeletingId] = useState(null)
+
+  // Keep local lines state in sync with parent prop
+  useEffect(() => {
+    setLines(data)
+  }, [data])
+
+  // Helper to fetch details and update local lines state only
+  const refreshLinesOnly = async () => {
+    if (!transferId) return
+    try {
+      const response = await stockTransferApi.getDetails(transferId)
+      const data = response?.data || response
+      setLines(data?.line_items || [])
+    } catch (err) {
+      console.error('Failed to refresh line items:', err)
+    }
+  }
 
   // Fetch base utils: items and uoms
   useEffect(() => {
@@ -160,11 +188,48 @@ const LineItemsTable = ({
       showToast('Line item updated successfully.', 'success')
       setEditingLineId(null)
       setEditingData(null)
-      await onRefresh()
+      await refreshLinesOnly()
     } catch (err) {
       showToast(err.message || 'Failed to update line item.', 'danger')
     } finally {
       setSubmittingId(null)
+    }
+  }
+
+  // Local add handler
+  const handleLineSubmit = async (payload) => {
+    setAddingSubmitting(true)
+    try {
+      await stockTransferApi.addLine(transferId, payload)
+      showToast('Line item added successfully.', 'success')
+      setShowLineModal(false)
+      await refreshLinesOnly()
+    } catch (err) {
+      showToast(err.message || 'Failed to add line item.', 'danger')
+    } finally {
+      setAddingSubmitting(false)
+    }
+  }
+
+  // Local delete handlers
+  const handleDeleteClick = (line) => {
+    setLineToDelete(line)
+    setShowDeleteConfirm(true)
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!lineToDelete) return
+    setDeletingId(lineToDelete.id)
+    try {
+      await stockTransferApi.deleteLine(transferId, lineToDelete.id)
+      showToast('Line item deleted successfully.', 'success')
+      await refreshLinesOnly()
+      setShowDeleteConfirm(false)
+      setLineToDelete(null)
+    } catch (err) {
+      showToast(err.message || 'Failed to delete line item.', 'danger')
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -179,50 +244,202 @@ const LineItemsTable = ({
     return isNaN(num) ? '—' : num.toFixed(3)
   }
 
+  // Filter line items client-side
+  const filteredData = useMemo(() => {
+    if (!searchText.trim()) return lines
+    const query = searchText.toLowerCase()
+    return lines.filter((item) => {
+      const qtyStr = String(item.quantity || '')
+      const enteredQtyStr = String(item.entered_quantity || '')
+      const costStr = String(item.unit_cost || '')
+      const totalStr = String(item.total_cost || '')
+      return (
+        (item.item_name || '').toLowerCase().includes(query) ||
+        (item.item_sku || '').toLowerCase().includes(query) ||
+        (item.remarks || '').toLowerCase().includes(query) ||
+        (item.source_bin_code || '').toLowerCase().includes(query) ||
+        (item.destination_bin_code || '').toLowerCase().includes(query) ||
+        (item.batch_number || '').toLowerCase().includes(query) ||
+        qtyStr.includes(query) ||
+        enteredQtyStr.includes(query) ||
+        costStr.includes(query) ||
+        totalStr.includes(query)
+      )
+    })
+  }, [lines, searchText])
+
+  // Calculate grand totals of the entire dataset
+  const totals = useMemo(() => {
+    return lines.reduce(
+      (acc, line) => {
+        const totalCost = Number(line.total_cost) || 0
+        return {
+          total_cost: acc.total_cost + totalCost,
+        }
+      },
+      { total_cost: 0 }
+    )
+  }, [lines])
+
   const showActions = isDraft && canUpdate
 
   return (
-    <Card className="border mb-3">
-      <CardHeader className="py-2 border-bottom">
-        <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-          <h6 className="mb-0 fs-13 fw-semibold text-dark">Line Items</h6>
-          {isDraft && canUpdate && (
-            <AppButton
-              variant="soft-primary"
-              size="sm"
-              className="d-inline-flex align-items-center text-nowrap gap-1 ms-auto"
-              onClick={onAddClick}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              <span>Add Item</span>
-            </AppButton>
-          )}
-        </div>
-      </CardHeader>
-      <CardBody className="p-0">
-        <div className="table-responsive">
-          <Table className="align-middle mb-0 table-hover table-bordered">
-            <thead className="bg-light-subtle">
-              <tr>
-                <th className="small fw-semibold text-muted py-2 text-center" style={{ width: 50 }}>#</th>
-                <th className="small fw-semibold text-muted py-2 text-start">Item Details</th>
-                <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 110 }}>Base Qty</th>
-                <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 120 }}>Entered Qty</th>
-                <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 110 }}>UoM</th>
-                <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 150 }}>Source Bin</th>
-                <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 150 }}>Dest Bin</th>
-                <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 120 }}>Batch</th>
-                <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 100 }}>Unit Cost</th>
-                <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 110 }}>Total Cost</th>
-                <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 180 }}>Remarks</th>
-                {showActions && <th className="small fw-semibold text-muted py-2 text-center" style={{ width: 100 }}>Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((line, idx) => {
-                const isEditing = editingLineId === line.id
+    <>
+      <Card className="border mb-3">
+        <CardHeader className="py-2 border-bottom">
+          <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+            <h6 className="mb-0 fs-13 fw-semibold text-dark">Line Items</h6>
+            <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
+              <TableSearch
+                value={searchText}
+                onChange={setSearchText}
+                placeholder="Search items, SKU, qty, bin..."
+                width={260}
+              />
+              {isDraft && canUpdate && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap gap-1"
+                  onClick={() => setShowLineModal(true)}
+                >
+                  <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+                  <span>Add Item</span>
+                </AppButton>
+              )}
+            </div>
+          </div>
+        </CardHeader>
+        <CardBody className="p-0">
+          <div className="table-responsive">
+            <Table className="align-middle mb-0 table-hover table-bordered">
+              <thead className="bg-light-subtle">
+                <tr>
+                  <th className="small fw-semibold text-muted py-2 text-center" style={{ width: 50 }}>#</th>
+                  <th className="small fw-semibold text-muted py-2 text-start">Item Details</th>
+                  <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 110 }}>Base Qty</th>
+                  <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 120 }}>Entered Qty</th>
+                  <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 110 }}>UoM</th>
+                  <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 150 }}>Source Bin</th>
+                  <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 150 }}>Dest Bin</th>
+                  <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 120 }}>Batch</th>
+                  <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 100 }}>Unit Cost</th>
+                  <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 110 }}>Total Cost</th>
+                  <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 180 }}>Remarks</th>
+                  {showActions && <th className="small fw-semibold text-muted py-2 text-center" style={{ width: 100 }}>Actions</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {filteredData.map((line, idx) => {
+                  const isEditing = editingLineId === line.id
 
-                if (isEditing) {
+                  if (isEditing) {
+                    return (
+                      <tr key={line.id}>
+                        <td className="text-center font-monospace small">{idx + 1}</td>
+                        <td>
+                          <span className="fw-medium text-dark d-block fs-12">{line.item_name}</span>
+                          <span className="text-muted font-monospace fs-10">{line.item_sku}</span>
+                        </td>
+                        <td className="text-end font-monospace text-muted">{formatQty(line.quantity)}</td>
+                        <td>
+                          <Form.Control
+                            type="number"
+                            size="sm"
+                            step="0.001"
+                            min="0.001"
+                            max={editingAtpLimit}
+                            value={editingData.entered_quantity}
+                            onChange={(e) => setEditingData((prev) => ({ ...prev, entered_quantity: e.target.value }))}
+                            className="font-monospace text-end"
+                          />
+                          {editingHasAtpData && (
+                            <div className="fs-10 text-muted mt-1 text-nowrap text-end">
+                              ATP: {editingAtpLimit.toFixed(3)}
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <UniversalSearchableDropdown
+                            size="sm"
+                            options={uomOptions}
+                            value={editingData.entered_uom_id}
+                            onChange={(e) => setEditingData((prev) => ({ ...prev, entered_uom_id: e.target.value }))}
+                            placeholder="Select UOM"
+                            showIcon={false}
+                          />
+                        </td>
+                        <td>
+                          <UniversalSearchableDropdown
+                            size="sm"
+                            options={sourceBinOptions}
+                            value={editingData.source_bin_id}
+                            onChange={(e) => setEditingData((prev) => ({ ...prev, source_bin_id: e.target.value }))}
+                            placeholder="Source Bin"
+                            showIcon={false}
+                          />
+                        </td>
+                        <td>
+                          <UniversalSearchableDropdown
+                            size="sm"
+                            options={destinationBinOptions}
+                            value={editingData.destination_bin_id}
+                            onChange={(e) => setEditingData((prev) => ({ ...prev, destination_bin_id: e.target.value }))}
+                            placeholder="Dest Bin"
+                            showIcon={false}
+                          />
+                        </td>
+                        <td>
+                          <UniversalSearchableDropdown
+                            size="sm"
+                            options={editingBatchOptions}
+                            value={editingData.batch_id}
+                            onChange={(e) => setEditingData((prev) => ({ ...prev, batch_id: e.target.value }))}
+                            placeholder="Batch"
+                            showIcon={false}
+                            disabled={!editingData.item_id}
+                          />
+                        </td>
+                        <td className="text-end font-monospace text-muted">{formatCost(line.unit_cost)}</td>
+                        <td className="text-end font-monospace text-muted">{formatCost(line.total_cost)}</td>
+                        <td>
+                          <Form.Control
+                            type="text"
+                            size="sm"
+                            value={editingData.remarks}
+                            onChange={(e) => setEditingData((prev) => ({ ...prev, remarks: e.target.value }))}
+                          />
+                        </td>
+                        <td className="text-center">
+                          <div className="d-flex align-items-center justify-content-center gap-1">
+                            {submittingId === line.id ? (
+                              <Spinner size="sm" className="text-primary" />
+                            ) : (
+                              <>
+                                <AppButton
+                                  variant="soft-success"
+                                  size="sm"
+                                  className="p-1"
+                                  onClick={() => handleSaveEdit(line.id)}
+                                >
+                                  <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                                </AppButton>
+                                <AppButton
+                                  variant="soft-secondary"
+                                  size="sm"
+                                  className="p-1"
+                                  onClick={handleCancelEdit}
+                                >
+                                  <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                                </AppButton>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  }
+
                   return (
                     <tr key={line.id}>
                       <td className="text-center font-monospace small">{idx + 1}</td>
@@ -230,157 +447,88 @@ const LineItemsTable = ({
                         <span className="fw-medium text-dark d-block fs-12">{line.item_name}</span>
                         <span className="text-muted font-monospace fs-10">{line.item_sku}</span>
                       </td>
-                      <td className="text-end font-monospace text-muted">{formatQty(line.quantity)}</td>
-                      <td>
-                        <Form.Control
-                          type="number"
-                          size="sm"
-                          step="0.001"
-                          min="0.001"
-                          max={editingAtpLimit}
-                          value={editingData.entered_quantity}
-                          onChange={(e) => setEditingData((prev) => ({ ...prev, entered_quantity: e.target.value }))}
-                          className="font-monospace text-end"
-                        />
-                        {editingHasAtpData && (
-                          <div className="fs-10 text-muted mt-1 text-nowrap text-end">
-                            ATP: {editingAtpLimit.toFixed(3)}
+                      <td className="text-end font-monospace">{formatQty(line.quantity)}</td>
+                      <td className="text-end font-monospace">{formatQty(line.entered_quantity)}</td>
+                      <td className="text-start">{line.entered_uom_symbol || line.entered_uom_name || '—'}</td>
+                      <td className="text-start">{line.source_bin_code || '—'}</td>
+                      <td className="text-start">{line.destination_bin_code || '—'}</td>
+                      <td className="text-start">{line.batch_number || '—'}</td>
+                      <td className="text-end font-monospace">{formatCost(line.unit_cost)}</td>
+                      <td className="text-end font-monospace">{formatCost(line.total_cost)}</td>
+                      <td className="text-wrap fs-12">{line.remarks || '—'}</td>
+                      {showActions && (
+                        <td className="text-center">
+                          <div className="d-flex align-items-center justify-content-center gap-1">
+                            {deletingId === line.id ? (
+                              <Spinner size="sm" className="text-danger" />
+                            ) : (
+                              <>
+                                <AppButton
+                                  variant="soft-warning"
+                                  size="sm"
+                                  className="p-1"
+                                  onClick={() => handleStartEdit(line)}
+                                >
+                                  <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
+                                </AppButton>
+                                <AppButton
+                                  variant="soft-danger"
+                                  size="sm"
+                                  className="p-1"
+                                  onClick={() => handleDeleteClick(line)}
+                                >
+                                  <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" />
+                                </AppButton>
+                              </>
+                            )}
                           </div>
-                        )}
-                      </td>
-                      <td>
-                        <UniversalSearchableDropdown
-                          size="sm"
-                          options={uomOptions}
-                          value={editingData.entered_uom_id}
-                          onChange={(e) => setEditingData((prev) => ({ ...prev, entered_uom_id: e.target.value }))}
-                          placeholder="Select UOM"
-                          showIcon={false}
-                        />
-                      </td>
-                      <td>
-                        <UniversalSearchableDropdown
-                          size="sm"
-                          options={sourceBinOptions}
-                          value={editingData.source_bin_id}
-                          onChange={(e) => setEditingData((prev) => ({ ...prev, source_bin_id: e.target.value }))}
-                          placeholder="Source Bin"
-                          showIcon={false}
-                        />
-                      </td>
-                      <td>
-                        <UniversalSearchableDropdown
-                          size="sm"
-                          options={destinationBinOptions}
-                          value={editingData.destination_bin_id}
-                          onChange={(e) => setEditingData((prev) => ({ ...prev, destination_bin_id: e.target.value }))}
-                          placeholder="Dest Bin"
-                          showIcon={false}
-                        />
-                      </td>
-                      <td>
-                        <UniversalSearchableDropdown
-                          size="sm"
-                          options={editingBatchOptions}
-                          value={editingData.batch_id}
-                          onChange={(e) => setEditingData((prev) => ({ ...prev, batch_id: e.target.value }))}
-                          placeholder="Batch"
-                          showIcon={false}
-                          disabled={!editingData.item_id}
-                        />
-                      </td>
-                      <td className="text-end font-monospace text-muted">{formatCost(line.unit_cost)}</td>
-                      <td className="text-end font-monospace text-muted">{formatCost(line.total_cost)}</td>
-                      <td>
-                        <Form.Control
-                          type="text"
-                          size="sm"
-                          value={editingData.remarks}
-                          onChange={(e) => setEditingData((prev) => ({ ...prev, remarks: e.target.value }))}
-                        />
-                      </td>
-                      <td className="text-center">
-                        <div className="d-flex align-items-center justify-content-center gap-1">
-                          {submittingId === line.id ? (
-                            <Spinner size="sm" className="text-primary" />
-                          ) : (
-                            <>
-                              <AppButton
-                                variant="soft-success"
-                                size="sm"
-                                className="p-1"
-                                onClick={() => handleSaveEdit(line.id)}
-                              >
-                                <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                              </AppButton>
-                              <AppButton
-                                variant="soft-secondary"
-                                size="sm"
-                                className="p-1"
-                                onClick={handleCancelEdit}
-                              >
-                                <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                              </AppButton>
-                            </>
-                          )}
-                        </div>
-                      </td>
+                        </td>
+                      )}
                     </tr>
                   )
-                }
+                })}
 
-                return (
-                  <tr key={line.id}>
-                    <td className="text-center font-monospace small">{idx + 1}</td>
-                    <td>
-                      <span className="fw-medium text-dark d-block fs-12">{line.item_name}</span>
-                      <span className="text-muted font-monospace fs-10">{line.item_sku}</span>
-                    </td>
-                    <td className="text-end font-monospace">{formatQty(line.quantity)}</td>
-                    <td className="text-end font-monospace">{formatQty(line.entered_quantity)}</td>
-                    <td className="text-start">{line.entered_uom_symbol || line.entered_uom_name || '—'}</td>
-                    <td className="text-start">{line.source_bin_code || '—'}</td>
-                    <td className="text-start">{line.destination_bin_code || '—'}</td>
-                    <td className="text-start">{line.batch_number || '—'}</td>
-                    <td className="text-end font-monospace">{formatCost(line.unit_cost)}</td>
-                    <td className="text-end font-monospace">{formatCost(line.total_cost)}</td>
-                    <td className="text-wrap fs-12">{line.remarks || '—'}</td>
-                    {showActions && (
-                      <td className="text-center">
-                        <div className="d-flex align-items-center justify-content-center gap-1">
-                          {submittingId === line.id ? (
-                            <Spinner size="sm" className="text-danger" />
-                          ) : (
-                            <>
-                              <AppButton
-                                variant="soft-warning"
-                                size="sm"
-                                className="p-1"
-                                onClick={() => handleStartEdit(line)}
-                              >
-                                <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                              </AppButton>
-                              <AppButton
-                                variant="soft-danger"
-                                size="sm"
-                                className="p-1"
-                                onClick={() => onDeleteClick(line)}
-                              >
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" />
-                              </AppButton>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    )}
+                {/* Grand Total Row */}
+                {lines.length > 0 && (
+                  <tr className="table-light fw-bold">
+                    <td colSpan={9} className="text-end text-muted small pe-3">Grand Total</td>
+                    <td className="text-end font-monospace text-success">{formatCost(totals.total_cost)}</td>
+                    <td></td>
+                    {showActions && <td></td>}
                   </tr>
-                )
-              })}
-            </tbody>
-          </Table>
-        </div>
-      </CardBody>
-    </Card>
+                )}
+              </tbody>
+            </Table>
+          </div>
+        </CardBody>
+      </Card>
+
+      {/* Line Editor Add Modal */}
+      <LineEditorModal
+        show={showLineModal}
+        onHide={() => setShowLineModal(false)}
+        onSubmit={handleLineSubmit}
+        companyId={companyId}
+        sourceWarehouseId={sourceWarehouseId}
+        destinationWarehouseId={destinationWarehouseId}
+        lineItem={null}
+        submitting={addingSubmitting}
+      />
+
+      {/* Delete Line Confirmation Modal */}
+      <ActionConfirmModal
+        show={showDeleteConfirm}
+        onHide={() => {
+          setShowDeleteConfirm(false)
+          setLineToDelete(null)
+        }}
+        onConfirm={handleConfirmDelete}
+        actionName="Delete"
+        variant="danger"
+        message="Are you sure you want to delete this line item from the transfer list?"
+        submitting={deletingId !== null}
+      />
+    </>
   )
 }
 

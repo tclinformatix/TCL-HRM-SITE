@@ -60,19 +60,10 @@ const StockTransferDetailsPage = () => {
     destination_warehouse_id: '',
   })
 
-  // Line editing states
-  const [showLineModal, setShowLineModal] = useState(false)
-  const [selectedLine, setSelectedLine] = useState(null)
-  const [lineSubmitting, setLineSubmitting] = useState(false)
-
   // Header confirm actions states
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
   const [showReverseConfirm, setShowReverseConfirm] = useState(false)
   const [reversalReason, setReversalReason] = useState('')
-
-  // Line delete states
-  const [showDeleteLineConfirm, setShowDeleteLineConfirm] = useState(false)
-  const [lineToDelete, setLineToDelete] = useState(null)
 
   // Load details payload
   const loadDetails = useCallback(async () => {
@@ -217,55 +208,7 @@ const StockTransferDetailsPage = () => {
     }
   }
 
-  // Line CRUD workflows
-  const handleAddLineClick = () => {
-    setSelectedLine(null)
-    setShowLineModal(true)
-  }
 
-  const handleEditLineClick = (line) => {
-    setSelectedLine(line)
-    setShowLineModal(true)
-  }
-
-  const handleLineSubmit = async (payload) => {
-    setLineSubmitting(true)
-    try {
-      if (selectedLine) {
-        await stockTransferApi.updateLine(transferId, selectedLine.id, payload)
-        showToast('Line item updated successfully.', 'success')
-      } else {
-        await stockTransferApi.addLine(transferId, payload)
-        showToast('Line item added successfully.', 'success')
-      }
-      setShowLineModal(false)
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to save line item.', 'danger')
-    } finally {
-      setLineSubmitting(false)
-    }
-  }
-
-  const handleDeleteLineClick = (line) => {
-    setLineToDelete(line)
-    setShowDeleteLineConfirm(true)
-  }
-
-  const handleConfirmDeleteLine = async () => {
-    if (!lineToDelete) return
-    setShowDeleteLineConfirm(false)
-    setLineSubmitting(true)
-    try {
-      await stockTransferApi.deleteLine(transferId, lineToDelete.id)
-      showToast('Line item deleted successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to delete line item.', 'danger')
-    } finally {
-      setLineSubmitting(false)
-    }
-  }
 
   // Header delete workflows
   const handleDeleteSuccess = useCallback(() => {
@@ -488,9 +431,6 @@ const StockTransferDetailsPage = () => {
               sourceWarehouseId={details?.source_warehouse}
               destinationWarehouseId={details?.destination_warehouse}
               transferId={details?.id}
-              onRefresh={loadDetails}
-              onAddClick={handleAddLineClick}
-              onDeleteClick={handleDeleteLineClick}
             />
           </div>
         </Col>
@@ -515,32 +455,6 @@ const StockTransferDetailsPage = () => {
           </Col>
         )}
       </Row>
-
-      {/* Line Editor Add Modal */}
-      <LineEditorModal
-        show={showLineModal}
-        onHide={() => setShowLineModal(false)}
-        onSubmit={handleLineSubmit}
-        companyId={details?.company}
-        sourceWarehouseId={details?.source_warehouse}
-        destinationWarehouseId={details?.destination_warehouse}
-        lineItem={selectedLine}
-        submitting={lineSubmitting}
-      />
-
-      {/* Delete Line Confirmation Modal */}
-      <ActionConfirmModal
-        show={showDeleteLineConfirm}
-        onHide={() => {
-          setShowDeleteLineConfirm(false)
-          setLineToDelete(null)
-        }}
-        onConfirm={handleConfirmDeleteLine}
-        actionName="Delete"
-        variant="danger"
-        message="Are you sure you want to delete this line item from the transfer list?"
-        submitting={lineSubmitting}
-      />
 
       {/* Submit Approval Confirmation Modal */}
       <ActionConfirmModal
