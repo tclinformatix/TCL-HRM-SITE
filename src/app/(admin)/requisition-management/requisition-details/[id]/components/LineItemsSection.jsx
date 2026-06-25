@@ -66,14 +66,9 @@ const DataRow = ({
     </td>
     <td>
       <div className="d-flex gap-1 align-items-center justify-content-between">
-        <div className="d-flex flex-column gap-1">
+        <div className="d-flex flex-column align-items-start gap-1">
           <span className="fw-medium d-inline-flex align-items-center" style={{ fontSize: '0.83rem' }}>
             {item.item_name || '—'}
-            {!canSelect && (
-              <Badge bg="light" text="success" className="border border-success-subtle ms-2 added-summary-badge" style={{ fontSize: '0.68rem', fontWeight: 600 }}>
-                Added to Summary
-              </Badge>
-            )}
           </span>
           {item.item_sub_category && (
             <small className="d-block text-muted" style={{ fontSize: '0.7rem' }}>
@@ -84,6 +79,11 @@ const DataRow = ({
             <small className="d-block text-muted" style={{ fontSize: '0.7rem' }}>
               {item.item_category}
             </small>
+          )}
+          {!canSelect && (
+            <Badge bg="light" text="success" className="border border-success-subtle added-summary-badge" style={{ fontSize: '0.68rem', fontWeight: 600 }}>
+              Added to Summary
+            </Badge>
           )}
         </div>
 

@@ -9,6 +9,8 @@ const STATUS_BADGE = {
     deleted: { bg: 'dark', label: 'Deleted' },
 };
 
+const getStatusKey = (row) => String(row?.status ?? row?.status_display ?? '').toLowerCase();
+
 export const useBudgetTableConfig = ({
     can,
     openEditModal,
@@ -22,7 +24,7 @@ export const useBudgetTableConfig = ({
             key: 'title',
             label: 'Title',
             underlineOnHover: true,
-            render: (val, row) => (
+            render: (val) => (
                 <div style={{ minWidth: 150, maxWidth: 300, whiteSpace: 'normal' }}>
                     <div
                         className="fw-semibold text-dark"
@@ -88,7 +90,7 @@ export const useBudgetTableConfig = ({
             label: 'Edit',
             icon: 'solar:pen-2-broken',
             variant: 'soft-warning',
-            visible: can.update,
+            visible: row => can.update && getStatusKey(row) === 'draft',
             onClick: row => openEditModal(row),
         },
         {
@@ -96,7 +98,7 @@ export const useBudgetTableConfig = ({
             label: 'Delete',
             icon: 'solar:trash-bin-minimalistic-broken',
             variant: 'soft-danger',
-            visible: can.delete,
+            visible: row => can.delete && getStatusKey(row) !== 'deleted',
             onClick: row => openDeleteModal(row),
         },
         {
@@ -107,7 +109,7 @@ export const useBudgetTableConfig = ({
             visible: can.auditView,
             onClick: row => openRecordHistory(row),
         },
-    ], [can, openEditModal, openDeleteModal, openRecordHistory]);
+    ], [can, openEditModal, openDeleteModal, openRecordHistory, router]);
 
     return { columns, actions };
 };

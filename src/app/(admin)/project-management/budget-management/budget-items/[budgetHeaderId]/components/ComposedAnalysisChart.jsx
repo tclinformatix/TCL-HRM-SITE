@@ -5,6 +5,8 @@ import dynamic from 'next/dynamic';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
+const CHART_EXPORT_FONT_FAMILY = 'Arial, Helvetica, sans-serif';
+
 const useThemeMode = () => {
     const [theme, setTheme] = React.useState('light');
 
@@ -72,6 +74,7 @@ const ComposedAnalysisChart = ({
             id: chartId,
             height: 350,
             type: 'line',
+            fontFamily: CHART_EXPORT_FONT_FAMILY,
             toolbar: {
                 show: false
             },
@@ -109,7 +112,7 @@ const ComposedAnalysisChart = ({
             labels: {
                 style: {
                     colors: labelColor,
-                    fontFamily: 'Inter, sans-serif'
+                    fontFamily: CHART_EXPORT_FONT_FAMILY
                 }
             },
             axisBorder: {
@@ -124,13 +127,13 @@ const ComposedAnalysisChart = ({
                 text: yAxisTitle,
                 style: {
                     color: labelColor,
-                    fontFamily: 'Inter, sans-serif'
+                    fontFamily: CHART_EXPORT_FONT_FAMILY
                 }
             },
             labels: {
                 style: {
                     colors: labelColor,
-                    fontFamily: 'Inter, sans-serif'
+                    fontFamily: CHART_EXPORT_FONT_FAMILY
                 },
                 formatter: (val) => Number(val).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
             }
@@ -146,6 +149,7 @@ const ComposedAnalysisChart = ({
         legend: {
             show: true,
             position: 'bottom',
+            fontFamily: CHART_EXPORT_FONT_FAMILY,
             labels: {
                 colors: labelColor
             }
@@ -153,7 +157,16 @@ const ComposedAnalysisChart = ({
     };
 
     return (
-        <div className="p-3 rounded-3" style={{ background: bgColor, border: `1px solid ${borderColor}` }}>
+        <div className="budget-analysis-chart p-3 rounded-3" style={{ background: bgColor, border: `1px solid ${borderColor}` }}>
+            <style>{`
+                .budget-analysis-chart .apexcharts-text,
+                .budget-analysis-chart .apexcharts-title-text,
+                .budget-analysis-chart .apexcharts-subtitle-text,
+                .budget-analysis-chart .apexcharts-legend-text,
+                .budget-analysis-chart .apexcharts-yaxis-title-text {
+                    font-family: ${CHART_EXPORT_FONT_FAMILY} !important;
+                }
+            `}</style>
             <h6 className="fw-bold mb-3 font-monospace fs-13" style={{ color: textColor }}>{title}</h6>
             <ReactApexChart
                 options={options}

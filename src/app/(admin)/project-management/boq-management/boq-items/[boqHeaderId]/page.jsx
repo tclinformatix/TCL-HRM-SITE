@@ -154,6 +154,8 @@ const BoqItemsPage = () => {
                                 boqHeaderId={boqHeaderId}
                                 boqHeaderCode={data.code}
                                 companyId={resolvedCompanyId}
+                                project={data.project}
+                                projectWork={data.project_work}
                                 uiPermissions={uiPermissions}
                                 showAlert={showAlert}
                             />

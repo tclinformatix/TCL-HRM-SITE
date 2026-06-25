@@ -10,7 +10,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import { usePagePermissions } from '@/hooks/usePermissions';
+import { usePagePermissions, useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useModal } from '@/hooks/useModalView';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import { toPositiveInt } from '@/utils/query';
@@ -56,12 +56,21 @@ const BoqItemsAllPage = () => {
         showToast(message, type);
     }, []);
 
+    // ── Feature permissions for inline create ────────────────────────────────
+    const { hasPermission: hasFeaturePermission } = useBulkPagePermissions({
+        'work-breakdown': ['create'],
+        'work-type':      ['create'],
+    });
+    const canCreateWorkBreakdown = hasFeaturePermission('work-breakdown', 'create');
+    const canCreateWorkType      = hasFeaturePermission('work-type',      'create');
+
     // ── Utils data ────────────────────────────────────────────────────────────
     const [companies, setCompanies] = useState([]);
     const [projects, setProjects] = useState([]);
     const [filterBoqHeaders, setFilterBoqHeaders] = useState([]);
     const [workBreakdowns, setWorkBreakdowns] = useState([]);
     const [units, setUnits] = useState([]);
+    const [workTypes, setWorkTypes] = useState([]);
     const [utilsLoading, setUtilsLoading] = useState(false);
 
     // ── Table data ────────────────────────────────────────────────────────────
@@ -201,6 +210,7 @@ const BoqItemsAllPage = () => {
                 setProjects(data.projects || []);
                 setWorkBreakdowns(data.work_breakdowns || data.work_breakdown || []);
                 setUnits(data.units || []);
+                setWorkTypes(data.work_types || []);
             } catch (err) {
                 if (!cancelled) showAlert(err.message || 'Failed to load filter options.', 'danger');
             } finally {
@@ -209,6 +219,19 @@ const BoqItemsAllPage = () => {
         })();
         return () => { cancelled = true; };
     }, [selectedCompanyId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // ── Refresh item utils on demand (after inline WB/WT creates) ────────────
+    const refreshItemUtils = useCallback(async () => {
+        if (!selectedCompanyId) return;
+        try {
+            const data = await boqLineItemApi.getUtils({ companyId: selectedCompanyId });
+            setWorkBreakdowns(data.work_breakdowns || data.work_breakdown || []);
+            setUnits(data.units || []);
+            setWorkTypes(data.work_types || []);
+        } catch (err) {
+            showAlert(err.message || 'Failed to refresh utils.', 'danger');
+        }
+    }, [selectedCompanyId, showAlert]);
 
     // ── Step 3: Load BOQ headers when project changes ─────────────────────────
     useEffect(() => {
@@ -503,6 +526,10 @@ const BoqItemsAllPage = () => {
                     initialBoqHeaderPk={
                         filterBoqHeaders.find(bh => bh.code === selectedBoqHeaderCode)?.pk ?? ''
                     }
+                    workTypes={workTypes}
+                    canCreateWorkBreakdown={canCreateWorkBreakdown}
+                    canCreateWorkType={canCreateWorkType}
+                    onRefreshUtils={refreshItemUtils}
                 />
 
                 <DeleteConfirmModal

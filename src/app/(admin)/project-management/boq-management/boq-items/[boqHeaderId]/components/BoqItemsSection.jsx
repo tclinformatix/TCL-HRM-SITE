@@ -4,12 +4,13 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Modal, Form } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
-import IconifyIcon        from '@/components/wrappers/IconifyIcon';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import HistoryViewModal   from '@/components/modals/HistoryViewModal';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import BoqItemModal       from './BoqItemModal';
-import { useModal }       from '@/hooks/useModalView';
+import BoqItemModal from './BoqItemModal';
+import { useModal } from '@/hooks/useModalView';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { boqLineItemApi, boqBudgetingApi } from '../../utils/boqItemApi';
 import BoqDetailTableSection from './BoqDetailTableSection';
 import { useBoqDetailTableConfig } from '../hooks/useBoqDetailTableConfig';
@@ -25,26 +26,28 @@ const BoqItemsSection = ({
     boqHeaderId,
     boqHeaderCode,
     companyId,
+    project,
+    projectWork,
     uiPermissions,
     showAlert,
 }) => {
     const router = useRouter();
 
     // ── Table data ────────────────────────────────────────────────────────────
-    const [items,        setItems]        = useState([]);
-    const [pagination,   setPagination]   = useState(EMPTY_PAGINATION);
+    const [items, setItems] = useState([]);
+    const [pagination, setPagination] = useState(EMPTY_PAGINATION);
     const [tableLoading, setTableLoading] = useState(false);
 
     // ── Search ────────────────────────────────────────────────────────────────
-    const [searchText,       setSearchText]       = useState('');
-    const searchTimerRef     = useRef(null);
+    const [searchText, setSearchText] = useState('');
+    const searchTimerRef = useRef(null);
     const activeBackendSearch = useRef('');   // search term used for the current `items`
-    const itemsRef           = useRef([]);
+    const itemsRef = useRef([]);
 
     useEffect(() => { itemsRef.current = items; }, [items]);
 
     const SEARCH_KEYS = ['item_name', 'work_breakdown_code', 'work_breakdown_name', 'work_type',
-                         'description', 'unit', 'quantity', 'rate', 'estimated_cost'];
+        'description', 'unit', 'quantity', 'rate', 'estimated_cost'];
 
     const displayItems = useMemo(() => {
         if (!searchText) return items;
@@ -55,31 +58,40 @@ const BoqItemsSection = ({
         return filtered.length > 0 ? filtered : items;
     }, [items, searchText]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // ── Feature permissions for inline create ────────────────────────────────
+    const { hasPermission: hasFeaturePermission } = useBulkPagePermissions({
+        'work-breakdown': ['create'],
+        'work-type': ['create'],
+    });
+    const canCreateWorkBreakdown = hasFeaturePermission('work-breakdown', 'create');
+    const canCreateWorkType = hasFeaturePermission('work-type', 'create');
+
     // ── Utils ─────────────────────────────────────────────────────────────────
     const [workBreakdowns, setWorkBreakdowns] = useState([]);
-    const [units,          setUnits]          = useState([]);
+    const [units, setUnits] = useState([]);
+    const [workTypes, setWorkTypes] = useState([]);
 
     // ── Modal state ───────────────────────────────────────────────────────────
-    const [selected,    setSelected]    = useState(null);
-    const [modalMode,   setModalMode]   = useState('create');
-    const [modalError,  setModalError]  = useState('');
-    const [submitting,  setSubmitting]  = useState(false);
+    const [selected, setSelected] = useState(null);
+    const [modalMode, setModalMode] = useState('create');
+    const [modalError, setModalError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
     const [deleteError, setDeleteError] = useState('');
-    const [deleting,    setDeleting]    = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const [itemLoading, setItemLoading] = useState(false);
 
     // ── Modal instances ───────────────────────────────────────────────────────
-    const itemModal     = useModal();
-    const deleteModal   = useModal();
-    const historyModal  = useModal();
+    const itemModal = useModal();
+    const deleteModal = useModal();
+    const historyModal = useModal();
     const recordHistory = useModal();
 
     // ── Create Budgeting Header (from BOQ item row) ───────────────────────────
-    const [budgetTarget,       setBudgetTarget]       = useState(null);  // row that triggered create
-    const [budgetCreateTitle,  setBudgetCreateTitle]  = useState('');
-    const [budgetCreateVat,    setBudgetCreateVat]    = useState('');
-    const [budgetCreateError,  setBudgetCreateError]  = useState('');
-    const [budgetCreating,     setBudgetCreating]     = useState(false);
+    const [budgetTarget, setBudgetTarget] = useState(null);  // row that triggered create
+    const [budgetCreateTitle, setBudgetCreateTitle] = useState('');
+    const [budgetCreateVat, setBudgetCreateVat] = useState('');
+    const [budgetCreateError, setBudgetCreateError] = useState('');
+    const [budgetCreating, setBudgetCreating] = useState(false);
     const budgetCreateModal = useModal();
 
     const openBudgetCreateModal = (row) => {
@@ -104,8 +116,8 @@ const BoqItemsSection = ({
         try {
             const created = await boqBudgetingApi.create({
                 boq_header_line: String(budgetTarget.id),
-                title:           budgetCreateTitle.trim(),
-                vat:             budgetCreateVat !== '' ? Number(budgetCreateVat) : 0,
+                title: budgetCreateTitle.trim(),
+                vat: budgetCreateVat !== '' ? Number(budgetCreateVat) : 0,
             });
             showAlert('Budgeting header created successfully.', 'success');
             closeBudgetCreateModal();
@@ -117,19 +129,20 @@ const BoqItemsSection = ({
         }
     };
 
-    // ── Load utils once ───────────────────────────────────────────────────────
-    useEffect(() => {
+    // ── Load utils (callable on demand to refresh after inline creates) ───────
+    const refreshUtils = useCallback(async () => {
         if (!companyId) return;
-        (async () => {
-            try {
-                const data = await boqLineItemApi.getUtils({ companyId });
-                setWorkBreakdowns(data.work_breakdown || []);
-                setUnits(data.units || []);
-            } catch (err) {
-                showAlert(err.message || 'Failed to load item utils.', 'danger');
-            }
-        })();
-    }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
+        try {
+            const data = await boqLineItemApi.getUtils({ companyId });
+            setWorkBreakdowns(data.work_breakdown || []);
+            setUnits(data.units || []);
+            setWorkTypes(data.work_types || []);
+        } catch (err) {
+            showAlert(err.message || 'Failed to load item utils.', 'danger');
+        }
+    }, [companyId, showAlert]);
+
+    useEffect(() => { refreshUtils(); }, [refreshUtils]);
 
     // ── Fetch items ───────────────────────────────────────────────────────────
     const fetchItems = useCallback(async (page = 1, search = '') => {
@@ -139,11 +152,11 @@ const BoqItemsSection = ({
             const data = await boqLineItemApi.getAll({ boqHeaderCode, page, search });
             setItems(data.results || []);
             setPagination({
-                currentPage:  data.current_page ?? 1,
-                totalPage:    data.total_pages  ?? 1,
+                currentPage: data.current_page ?? 1,
+                totalPage: data.total_pages ?? 1,
                 previousPage: data.previous,
-                nextPage:     data.next,
-                totalRecords: data.count        ?? 0,
+                nextPage: data.next,
+                totalRecords: data.count ?? 0,
             });
         } catch (err) {
             showAlert(err.message || 'Failed to fetch BOQ items.', 'danger');
@@ -308,6 +321,13 @@ const BoqItemsSection = ({
                 error={modalError}
                 workBreakdowns={workBreakdowns}
                 units={units}
+                workTypes={workTypes}
+                companyId={companyId}
+                project={project}
+                projectWork={projectWork}
+                canCreateWorkBreakdown={canCreateWorkBreakdown}
+                canCreateWorkType={canCreateWorkType}
+                onRefreshUtils={refreshUtils}
             />
 
             <DeleteConfirmModal
