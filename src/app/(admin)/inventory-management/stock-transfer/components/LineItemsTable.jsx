@@ -1,85 +1,384 @@
 'use client'
 
-import React, { useState, useMemo } from 'react'
-import { Card, CardHeader, CardBody } from 'react-bootstrap'
-import TableView from '@/components/TableView'
-import TableSearch from '@/components/TableSearch'
+import React, { useState, useEffect, useMemo } from 'react'
+import { Card, CardHeader, CardBody, Table, Form, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { useLineItemsTable } from '../hooks/useLineItemsTable'
+import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { stockTransferApi } from '../utils/stockTransferApi'
+import { showToast } from '@/utils/toast'
+import useOpt from '@/hooks/useOpt'
 
 const LineItemsTable = ({
   data = [],
   isDraft = false,
   canUpdate = false,
+  companyId = '',
+  sourceWarehouseId = '',
+  destinationWarehouseId = '',
+  transferId = '',
+  onRefresh = () => {},
   onAddClick = () => {},
-  onEditClick = () => {},
   onDeleteClick = () => {},
 }) => {
-  const [searchText, setSearchText] = useState('')
+  const [items, setItems] = useState([])
+  const [sourceBins, setSourceBins] = useState([])
+  const [destinationBins, setDestinationBins] = useState([])
+  const [uoms, setUoms] = useState([])
 
-  const { columns, actions } = useLineItemsTable({
-    canUpdate,
-    onEdit: onEditClick,
-    onDelete: onDeleteClick,
-    isDraft,
-  })
+  const [editingLineId, setEditingLineId] = useState(null)
+  const [editingData, setEditingData] = useState(null)
+  const [editingBatches, setEditingBatches] = useState([])
 
-  // Filter line items client-side
-  const filteredData = useMemo(() => {
-    if (!searchText.trim()) return data
-    const query = searchText.toLowerCase()
-    return data.filter((item) => {
-      return (
-        (item.item_name || '').toLowerCase().includes(query) ||
-        (item.item_sku || '').toLowerCase().includes(query) ||
-        (item.remarks || '').toLowerCase().includes(query) ||
-        (item.source_bin_code || '').toLowerCase().includes(query) ||
-        (item.destination_bin_code || '').toLowerCase().includes(query) ||
-        (item.batch_number || '').toLowerCase().includes(query)
-      )
+  const [submittingId, setSubmittingId] = useState(null)
+
+  // Fetch base utils: items and uoms
+  useEffect(() => {
+    if (!companyId) return
+    ;(async () => {
+      try {
+        const itemData = await stockTransferApi.getUtils(companyId)
+        setItems(itemData?.items || [])
+        setUoms(itemData?.uom || itemData?.uoms || [])
+      } catch (err) {
+        console.error('Failed to fetch items/uoms utils', err)
+      }
+    })()
+  }, [companyId])
+
+  // Fetch source bins
+  useEffect(() => {
+    if (!companyId || !sourceWarehouseId) return
+    ;(async () => {
+      try {
+        const binData = await stockTransferApi.getUtils(companyId, sourceWarehouseId)
+        setSourceBins(binData?.bin_location || binData?.bin_locations || binData?.bins || [])
+      } catch (err) {
+        console.error('Failed to fetch source bins', err)
+      }
+    })()
+  }, [companyId, sourceWarehouseId])
+
+  // Fetch destination bins
+  useEffect(() => {
+    if (!companyId || !destinationWarehouseId) return
+    ;(async () => {
+      try {
+        const binData = await stockTransferApi.getUtils(companyId, destinationWarehouseId)
+        setDestinationBins(binData?.bin_location || binData?.bin_locations || binData?.bins || [])
+      } catch (err) {
+        console.error('Failed to fetch destination bins', err)
+      }
+    })()
+  }, [companyId, destinationWarehouseId])
+
+  // Fetch batches for editing line
+  useEffect(() => {
+    if (!editingData?.item_id) {
+      setEditingBatches([])
+      return
+    }
+    ;(async () => {
+      try {
+        const utils = await stockTransferApi.getUtils(companyId, '', editingData.item_id)
+        setEditingBatches(utils?.batch || utils?.batches || [])
+      } catch (err) {
+        console.error('Failed to load batches for editing line', err)
+      }
+    })()
+  }, [editingData?.item_id, companyId])
+
+  // ATP stock logic for edit row
+  const selectedEditingItemData = useMemo(() => {
+    if (!editingData?.item_id) return null
+    return items.find((item) => String(item.id) === String(editingData.item_id))
+  }, [items, editingData?.item_id])
+
+  const editingHasAtpData = useMemo(() => {
+    if (!selectedEditingItemData) return false
+    return (
+      selectedEditingItemData.available_to_promise !== undefined ||
+      selectedEditingItemData.qty_on_hand !== undefined
+    )
+  }, [selectedEditingItemData])
+
+  const editingAtpLimit = useMemo(() => {
+    if (!selectedEditingItemData || !editingHasAtpData) return 999999
+    return Number(selectedEditingItemData.available_to_promise || selectedEditingItemData.qty_on_hand || 0)
+  }, [selectedEditingItemData, editingHasAtpData])
+
+  // Options mapping
+  const uomOptions = useOpt(uoms, 'id', (u) => u.symbol || u.name || '')
+  const sourceBinOptions = useOpt(sourceBins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
+  const destinationBinOptions = useOpt(destinationBins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
+  const editingBatchOptions = useOpt(editingBatches, 'id', (b) => b.batch_number || '')
+
+  // Edit action handlers
+  const handleStartEdit = (line) => {
+    setEditingLineId(line.id)
+    setEditingData({
+      item_id: line.item_id || line.item,
+      entered_quantity: line.entered_quantity || line.quantity || '',
+      entered_uom_id: line.entered_uom_id || line.entered_uom || '',
+      source_bin_id: line.source_bin_id || line.source_bin || '',
+      destination_bin_id: line.destination_bin_id || line.destination_bin || '',
+      batch_id: line.batch_id || line.batch || '',
+      remarks: line.remarks || '',
     })
-  }, [data, searchText])
+  }
+
+  const handleCancelEdit = () => {
+    setEditingLineId(null)
+    setEditingData(null)
+  }
+
+  const handleSaveEdit = async (lineId) => {
+    const qty = Number(editingData.entered_quantity)
+    if (isNaN(qty) || qty <= 0) {
+      showToast('Please enter a valid quantity greater than 0.', 'warning')
+      return
+    }
+
+    if (editingHasAtpData && qty > editingAtpLimit) {
+      showToast(`Quantity cannot exceed ATP (${editingAtpLimit.toFixed(3)}).`, 'warning')
+      return
+    }
+
+    setSubmittingId(lineId)
+    try {
+      const payload = {
+        item_id: editingData.item_id,
+        quantity: qty,
+        entered_quantity: qty,
+        entered_uom_id: editingData.entered_uom_id || undefined,
+        source_bin_id: editingData.source_bin_id || undefined,
+        destination_bin_id: editingData.destination_bin_id || undefined,
+        batch_id: editingData.batch_id || undefined,
+        remarks: editingData.remarks?.trim() || undefined,
+      }
+      await stockTransferApi.updateLine(transferId, lineId, payload)
+      showToast('Line item updated successfully.', 'success')
+      setEditingLineId(null)
+      setEditingData(null)
+      await onRefresh()
+    } catch (err) {
+      showToast(err.message || 'Failed to update line item.', 'danger')
+    } finally {
+      setSubmittingId(null)
+    }
+  }
+
+  // Format helper functions
+  const formatQty = (v) => {
+    const num = Number(v)
+    return isNaN(num) ? '—' : num.toFixed(3)
+  }
+
+  const formatCost = (v) => {
+    const num = Number(v)
+    return isNaN(num) ? '—' : num.toFixed(3)
+  }
+
+  const showActions = isDraft && canUpdate
 
   return (
     <Card className="border mb-3">
       <CardHeader className="py-2 border-bottom">
         <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
           <h6 className="mb-0 fs-13 fw-semibold text-dark">Line Items</h6>
-
-          <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
-            {/* Search Input Box */}
-            <TableSearch
-              value={searchText}
-              onChange={setSearchText}
-              placeholder="Search items, SKU, bin, batch..."
-              width={260}
-            />
-
-            {/* Add action */}
-            {isDraft && canUpdate && (
-              <AppButton
-                variant="soft-primary"
-                size="sm"
-                className="d-inline-flex align-items-center text-nowrap gap-1"
-                onClick={onAddClick}
-              >
-                <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-                <span>Add Item</span>
-              </AppButton>
-            )}
-          </div>
+          {isDraft && canUpdate && (
+            <AppButton
+              variant="soft-primary"
+              size="sm"
+              className="d-inline-flex align-items-center text-nowrap gap-1 ms-auto"
+              onClick={onAddClick}
+            >
+              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+              <span>Add Item</span>
+            </AppButton>
+          )}
         </div>
       </CardHeader>
       <CardBody className="p-0">
-        <TableView
-          data={filteredData}
-          columns={columns}
-          actions={actions}
-          showSerial={true}
-          bordered={true}
-          emptyText="No line items added yet."
-        />
+        <div className="table-responsive">
+          <Table className="align-middle mb-0 table-hover table-bordered">
+            <thead className="bg-light-subtle">
+              <tr>
+                <th className="small fw-semibold text-muted py-2 text-center" style={{ width: 50 }}>#</th>
+                <th className="small fw-semibold text-muted py-2 text-start">Item Details</th>
+                <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 110 }}>Base Qty</th>
+                <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 120 }}>Entered Qty</th>
+                <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 110 }}>UoM</th>
+                <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 150 }}>Source Bin</th>
+                <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 150 }}>Dest Bin</th>
+                <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 120 }}>Batch</th>
+                <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 100 }}>Unit Cost</th>
+                <th className="small fw-semibold text-muted py-2 text-end" style={{ width: 110 }}>Total Cost</th>
+                <th className="small fw-semibold text-muted py-2 text-start" style={{ width: 180 }}>Remarks</th>
+                {showActions && <th className="small fw-semibold text-muted py-2 text-center" style={{ width: 100 }}>Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((line, idx) => {
+                const isEditing = editingLineId === line.id
+
+                if (isEditing) {
+                  return (
+                    <tr key={line.id}>
+                      <td className="text-center font-monospace small">{idx + 1}</td>
+                      <td>
+                        <span className="fw-medium text-dark d-block fs-12">{line.item_name}</span>
+                        <span className="text-muted font-monospace fs-10">{line.item_sku}</span>
+                      </td>
+                      <td className="text-end font-monospace text-muted">{formatQty(line.quantity)}</td>
+                      <td>
+                        <Form.Control
+                          type="number"
+                          size="sm"
+                          step="0.001"
+                          min="0.001"
+                          max={editingAtpLimit}
+                          value={editingData.entered_quantity}
+                          onChange={(e) => setEditingData((prev) => ({ ...prev, entered_quantity: e.target.value }))}
+                          className="font-monospace text-end"
+                        />
+                        {editingHasAtpData && (
+                          <div className="fs-10 text-muted mt-1 text-nowrap text-end">
+                            ATP: {editingAtpLimit.toFixed(3)}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <UniversalSearchableDropdown
+                          size="sm"
+                          options={uomOptions}
+                          value={editingData.entered_uom_id}
+                          onChange={(e) => setEditingData((prev) => ({ ...prev, entered_uom_id: e.target.value }))}
+                          placeholder="Select UOM"
+                          showIcon={false}
+                        />
+                      </td>
+                      <td>
+                        <UniversalSearchableDropdown
+                          size="sm"
+                          options={sourceBinOptions}
+                          value={editingData.source_bin_id}
+                          onChange={(e) => setEditingData((prev) => ({ ...prev, source_bin_id: e.target.value }))}
+                          placeholder="Source Bin"
+                          showIcon={false}
+                        />
+                      </td>
+                      <td>
+                        <UniversalSearchableDropdown
+                          size="sm"
+                          options={destinationBinOptions}
+                          value={editingData.destination_bin_id}
+                          onChange={(e) => setEditingData((prev) => ({ ...prev, destination_bin_id: e.target.value }))}
+                          placeholder="Dest Bin"
+                          showIcon={false}
+                        />
+                      </td>
+                      <td>
+                        <UniversalSearchableDropdown
+                          size="sm"
+                          options={editingBatchOptions}
+                          value={editingData.batch_id}
+                          onChange={(e) => setEditingData((prev) => ({ ...prev, batch_id: e.target.value }))}
+                          placeholder="Batch"
+                          showIcon={false}
+                          disabled={!editingData.item_id}
+                        />
+                      </td>
+                      <td className="text-end font-monospace text-muted">{formatCost(line.unit_cost)}</td>
+                      <td className="text-end font-monospace text-muted">{formatCost(line.total_cost)}</td>
+                      <td>
+                        <Form.Control
+                          type="text"
+                          size="sm"
+                          value={editingData.remarks}
+                          onChange={(e) => setEditingData((prev) => ({ ...prev, remarks: e.target.value }))}
+                        />
+                      </td>
+                      <td className="text-center">
+                        <div className="d-flex align-items-center justify-content-center gap-1">
+                          {submittingId === line.id ? (
+                            <Spinner size="sm" className="text-primary" />
+                          ) : (
+                            <>
+                              <AppButton
+                                variant="soft-success"
+                                size="sm"
+                                className="p-1"
+                                onClick={() => handleSaveEdit(line.id)}
+                              >
+                                <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                              </AppButton>
+                              <AppButton
+                                variant="soft-secondary"
+                                size="sm"
+                                className="p-1"
+                                onClick={handleCancelEdit}
+                              >
+                                <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                              </AppButton>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                }
+
+                return (
+                  <tr key={line.id}>
+                    <td className="text-center font-monospace small">{idx + 1}</td>
+                    <td>
+                      <span className="fw-medium text-dark d-block fs-12">{line.item_name}</span>
+                      <span className="text-muted font-monospace fs-10">{line.item_sku}</span>
+                    </td>
+                    <td className="text-end font-monospace">{formatQty(line.quantity)}</td>
+                    <td className="text-end font-monospace">{formatQty(line.entered_quantity)}</td>
+                    <td className="text-start">{line.entered_uom_symbol || line.entered_uom_name || '—'}</td>
+                    <td className="text-start">{line.source_bin_code || '—'}</td>
+                    <td className="text-start">{line.destination_bin_code || '—'}</td>
+                    <td className="text-start">{line.batch_number || '—'}</td>
+                    <td className="text-end font-monospace">{formatCost(line.unit_cost)}</td>
+                    <td className="text-end font-monospace">{formatCost(line.total_cost)}</td>
+                    <td className="text-wrap fs-12">{line.remarks || '—'}</td>
+                    {showActions && (
+                      <td className="text-center">
+                        <div className="d-flex align-items-center justify-content-center gap-1">
+                          {submittingId === line.id ? (
+                            <Spinner size="sm" className="text-danger" />
+                          ) : (
+                            <>
+                              <AppButton
+                                variant="soft-warning"
+                                size="sm"
+                                className="p-1"
+                                onClick={() => handleStartEdit(line)}
+                              >
+                                <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
+                              </AppButton>
+                              <AppButton
+                                variant="soft-danger"
+                                size="sm"
+                                className="p-1"
+                                onClick={() => onDeleteClick(line)}
+                              >
+                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" />
+                              </AppButton>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </Table>
+        </div>
       </CardBody>
     </Card>
   )

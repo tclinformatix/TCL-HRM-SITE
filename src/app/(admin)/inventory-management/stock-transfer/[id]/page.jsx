@@ -484,8 +484,12 @@ const StockTransferDetailsPage = () => {
               data={details?.line_items || []}
               isDraft={isDraft}
               canUpdate={can.update}
+              companyId={details?.company}
+              sourceWarehouseId={details?.source_warehouse}
+              destinationWarehouseId={details?.destination_warehouse}
+              transferId={details?.id}
+              onRefresh={loadDetails}
               onAddClick={handleAddLineClick}
-              onEditClick={handleEditLineClick}
               onDeleteClick={handleDeleteLineClick}
             />
           </div>
@@ -512,7 +516,7 @@ const StockTransferDetailsPage = () => {
         )}
       </Row>
 
-      {/* Line Editor Add/Edit Modal */}
+      {/* Line Editor Add Modal */}
       <LineEditorModal
         show={showLineModal}
         onHide={() => setShowLineModal(false)}
