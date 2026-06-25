@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Card, CardBody, Col, Row, Table, Badge, Modal, Form, Spinner } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Badge, Modal, Form, Spinner } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -14,9 +14,11 @@ import DetailsPageHeader from '@/components/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import TableView from '@/components/TableView'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import { useModal } from '@/hooks/useModalView'
 import { physicalCountApi } from '../../stock-adjustment/utils/physicalCountApi'
-import { stockAdjustmentApi } from '../../stock-adjustment/utils/stockAdjustmentApi'
 import { formatNumber } from '@/utils/numberFormatter'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -54,6 +56,7 @@ const PhysicalCountDetailPage = () => {
   // Modals state
   const [showSnapshotConfirm, setShowSnapshotConfirm] = useState(false)
   const [showGenerateModal, setShowGenerateModal] = useState(false)
+  const recordHistoryModal = useModal()
 
   // Generate modal form inputs
   const [selectedCostCenter, setSelectedCostCenter] = useState('')
@@ -85,8 +88,8 @@ const PhysicalCountDetailPage = () => {
     if (showGenerateModal && details?.company && !costCentersLoaded) {
       ;(async () => {
         try {
-          const utils = await stockAdjustmentApi.getUtils(details.company)
-          setCostCenters(utils?.cost_centers || [])
+          const utils = await physicalCountApi.getUtils(details.company)
+          setCostCenters(utils?.cost_center || [])
           setCostCentersLoaded(true)
         } catch (err) {
           showToast(err.message || 'Failed to load Cost Centers.', 'danger')
@@ -148,9 +151,74 @@ const PhysicalCountDetailPage = () => {
     }
   }
 
-  const formatAmount = (value) => {
+  const formatAmount = useCallback((value) => {
     return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
-  }
+  }, [])
+
+  const columns = useMemo(() => [
+    {
+      key: 'line_no',
+      label: 'Line No',
+      align: 'center',
+      width: '80px',
+      render: (val) => <span className="font-monospace text-muted">{val}</span>
+    },
+    {
+      key: 'item_name',
+      label: 'Item Details',
+      render: (_, line) => (
+        <>
+          <div className="fw-semibold text-dark fs-12">{line.item_name || '—'}</div>
+          <small className="text-muted font-monospace fs-10">{line.item_sku || '—'}</small>
+        </>
+      ),
+    },
+    {
+      key: 'system_quantity',
+      label: 'System Qty',
+      align: 'end',
+      width: '120px',
+      render: (val) => (
+        <span className="font-monospace text-dark">
+          {val !== null && val !== undefined ? formatAmount(val) : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'counted_quantity',
+      label: 'Counted Qty',
+      align: 'end',
+      width: '120px',
+      render: (val) => <span className="font-monospace text-dark">{formatAmount(val)}</span>,
+    },
+    {
+      key: 'variance',
+      label: 'Variance',
+      align: 'end',
+      width: '120px',
+      render: (val) => {
+        const varianceVal = Number(val || 0)
+        let varianceClass = 'text-muted'
+        let varianceSign = ''
+        if (varianceVal < 0) {
+          varianceClass = 'text-danger fw-semibold'
+        } else if (varianceVal > 0) {
+          varianceClass = 'text-success fw-semibold'
+          varianceSign = '+'
+        }
+        return (
+          <span className={`font-monospace ${varianceClass}`}>
+            {val !== null && val !== undefined ? `${varianceSign}${formatAmount(val)}` : '—'}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'remarks',
+      label: 'Remarks',
+      render: (val) => <span className="text-muted text-wrap fs-12" style={{ wordBreak: 'break-word', whiteSpace: 'normal', minWidth: '150px' }}>{val || '—'}</span>,
+    },
+  ], [formatAmount])
 
   const getStatusBadge = (statusValue, displayValue) => {
     let bgVariant = 'secondary'
@@ -206,10 +274,8 @@ const PhysicalCountDetailPage = () => {
         isEditing={false}
         canUpdate={false}
         canDelete={false}
-        canHistory={can.auditView}
-        showHistory={true}
-        historyFetchData={() => physicalCountApi.getHistory(countId)}
-        historyModelName={`Physical Count: ${details?.count_no || ''}`}
+        canHistory={false}
+        showHistory={false}
         extraActions={
           <>
             {!isAdjusted && can.update && (
@@ -236,6 +302,17 @@ const PhysicalCountDetailPage = () => {
                 <span>Generate Adjustment</span>
               </AppButton>
             )}
+            {can.auditView && (
+              <AppButton
+                variant="soft-secondary"
+                size="sm"
+                className="d-inline-flex align-items-center gap-1 text-nowrap"
+                onClick={recordHistoryModal.show}
+              >
+                <IconifyIcon icon="solar:history-broken" className="fs-16" />
+                <span>History</span>
+              </AppButton>
+            )}
           </>
         }
       />
@@ -260,73 +337,26 @@ const PhysicalCountDetailPage = () => {
             </DetailsCard>
 
             {/* Line Items Card */}
-            <Card>
+            <Card className="border mb-3">
+              <CardHeader className="py-2 bg-light border-bottom">
+                <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                  <div className="d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:box-minimalistic-broken" className="text-primary fs-18" />
+                    <h6 className="mb-0 fs-13 fw-bold text-dark">Count Line Items</h6>
+                    <span className="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fs-10 fw-semibold align-middle">
+                      {details?.line_items?.length || 0} {(details?.line_items?.length || 0) === 1 ? 'item' : 'items'}
+                    </span>
+                  </div>
+                </div>
+              </CardHeader>
               <CardBody className="p-0">
-                <div className="p-3 border-bottom d-flex align-items-center justify-content-between">
-                  <h5 className="mb-0 fs-14 fw-semibold text-dark">Count Line Items</h5>
-                  <Badge bg="light" className="text-dark border-light-subtle rounded-pill font-monospace">
-                    {details?.line_items?.length || 0} items
-                  </Badge>
-                </div>
-                <div className="table-responsive" style={{ maxHeight: '450px' }}>
-                  <Table className="align-middle mb-0" hover size="sm">
-                    <thead className="bg-light position-sticky top-0 text-muted fs-11 uppercase" style={{ zIndex: 1 }}>
-                      <tr>
-                        <th className="ps-3 text-center py-2" style={{ width: '80px' }}>Line No</th>
-                        <th className="py-2">Item Details</th>
-                        <th className="text-end py-2" style={{ width: '120px' }}>System Qty</th>
-                        <th className="text-end py-2" style={{ width: '120px' }}>Counted Qty</th>
-                        <th className="text-end py-2" style={{ width: '120px' }}>Variance</th>
-                        <th className="ps-3 py-2">Remarks</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {details?.line_items && details.line_items.length > 0 ? (
-                        details.line_items.map((line) => {
-                          const varianceVal = Number(line.variance || 0)
-                          let varianceClass = 'text-muted'
-                          let varianceSign = ''
-                          if (varianceVal < 0) {
-                            varianceClass = 'text-danger fw-semibold'
-                          } else if (varianceVal > 0) {
-                            varianceClass = 'text-success fw-semibold'
-                            varianceSign = '+'
-                          }
-
-                          return (
-                            <tr key={line.id}>
-                              <td className="text-center font-monospace text-muted ps-3 py-2">{line.line_no}</td>
-                              <td className="py-2">
-                                <div className="fw-semibold text-dark">{line.item_name || '—'}</div>
-                                <small className="text-muted font-monospace">{line.item_sku || '—'}</small>
-                              </td>
-                              <td className="text-end font-monospace py-2">
-                                {line.system_quantity !== null && line.system_quantity !== undefined
-                                  ? formatAmount(line.system_quantity)
-                                  : '—'}
-                              </td>
-                              <td className="text-end font-monospace py-2">{formatAmount(line.counted_quantity)}</td>
-                              <td className={`text-end font-monospace py-2 ${varianceClass}`}>
-                                {line.variance !== null && line.variance !== undefined
-                                  ? `${varianceSign}${formatAmount(line.variance)}`
-                                  : '—'}
-                              </td>
-                              <td className="ps-3 text-muted text-wrap py-2 small" style={{ wordBreak: 'break-word' }}>
-                                {line.remarks || '—'}
-                              </td>
-                            </tr>
-                          )
-                        })
-                      ) : (
-                        <tr>
-                          <td colSpan={6} className="text-center py-4 text-muted fs-13">
-                            No line items found.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </Table>
-                </div>
+                <TableView
+                  data={details?.line_items || []}
+                  columns={columns}
+                  loading={false}
+                  emptyText="No line items found."
+                  showSerial={false}
+                />
               </CardBody>
             </Card>
           </div>
@@ -389,6 +419,13 @@ const PhysicalCountDetailPage = () => {
           </Modal.Footer>
         </Form>
       </Modal>
+
+      <RecordHistoryModal
+        show={recordHistoryModal.open}
+        onHide={recordHistoryModal.hide}
+        fetchData={() => physicalCountApi.getHistory(countId)}
+        modelName={`Physical Count: ${details?.count_no || ''}`}
+      />
     </PageAccessGuard>
   )
 }
