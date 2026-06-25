@@ -19,7 +19,8 @@ import { showToast } from '@/utils/toast'
 
 import { stockTransferApi } from './utils/stockTransferApi'
 import StockTransferFilters from './components/StockTransferFilters'
-import StockTransferTable from './components/StockTransferTable'
+import SmartTableSection from '@/components/SmartTableSection'
+import { useStockTransferTableConfig } from './hooks/useStockTransferTableConfig'
 import StockTransferCreateModal from './components/StockTransferCreateModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
@@ -82,6 +83,19 @@ const StockTransferPage = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [recordToDelete, setRecordToDelete] = useState(null)
   const [deleteSubmitting, setDeleteSubmitting] = useState(false)
+
+  const { columns, actions, searchPlaceholder } = useStockTransferTableConfig({
+    can: { auditView: can.auditView, delete: can.delete },
+    onView: handleRowClick,
+    onHistory: (row) => {
+      setSelectedRecord(row)
+      recordHistoryModal.show()
+    },
+    onDelete: (row) => {
+      setRecordToDelete(row)
+      setShowDeleteConfirm(true)
+    },
+  })
 
   // Sync Search state with URL with debounce
   useEffect(() => {
@@ -284,34 +298,22 @@ const StockTransferPage = () => {
               onOpenHistory={modelHistoryModal.show}
             />
 
-            {!selectedCompany && (
-              <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-1 small d-flex align-items-start">
-                <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
-                <span>Select a company to view and manage its stock transfers.</span>
-              </div>
-            )}
-
-            <StockTransferTable
-              dataList={dataList}
-              loading={tableLoading}
-              emptyText={selectedCompany ? 'No stock transfers found matching filters.' : 'Select a company to load stock transfers.'}
-              onView={handleRowClick}
-              onHistory={(row) => {
-                setSelectedRecord(row)
-                recordHistoryModal.show()
-              }}
-              onDelete={(row) => {
-                setRecordToDelete(row)
-                setShowDeleteConfirm(true)
-              }}
-              can={{ auditView: can.auditView, delete: can.delete }}
+            <SmartTableSection
+              data={dataList}
+              columns={columns}
+              actions={actions}
+              searchPlaceholder={searchPlaceholder}
               pagination={pagination}
-              pageNo={pageNo}
-              pageSize={pageSize}
-              patchUrl={patchUrl}
+              tableLoading={tableLoading}
               searchText={searchText}
-              setSearchText={setSearchText}
+              onSearchChange={setSearchText}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
               company={selectedCompany}
+              onRowClick={handleRowClick}
+              emptyText="No Stock Transfers Found."
+              selectCompanyText="Select A Company To Load Stock Transfers."
             />
           </div>
         </Col>
