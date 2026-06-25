@@ -342,7 +342,7 @@ const LineItemsTable = ({
   return (
     <>
       <Card className="border mb-3">
-        <CardHeader className="py-2 bg-white border-bottom">
+        <CardHeader className="py-2 bg-light border-bottom">
           <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
             <div className="d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:box-minimalistic-broken" className="text-primary fs-18" />
@@ -357,6 +357,7 @@ const LineItemsTable = ({
                 onChange={setSearchText}
                 placeholder="search by line no, item name, item sku"
                 width={260}
+                bgClass="bg-white"
               />
               {isDraft && canUpdate && (
                 <AppButton
