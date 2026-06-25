@@ -357,7 +357,7 @@ const LineItemsTable = ({
               <TableSearch
                 value={searchText}
                 onChange={setSearchText}
-                placeholder="search by line no"
+                placeholder="search by line no, item name, item sku"
                 width={260}
               />
               {isDraft && canUpdate && (

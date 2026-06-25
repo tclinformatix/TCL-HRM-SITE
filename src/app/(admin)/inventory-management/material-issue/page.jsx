@@ -6,6 +6,8 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
@@ -28,6 +30,7 @@ const MaterialIssuePage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
+  const [apiError, setApiError] = useState(null)
 
   const [initLoading, setInitLoading] = useState(true)
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
@@ -196,7 +199,11 @@ const MaterialIssuePage = () => {
         totalRecords: data.pagination?.total_count ?? 0,
       })
     } catch (err) {
-      showToast(err.message || 'Failed to fetch material issue records.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to fetch material issue records.', 'danger')
+      }
     } finally {
       setTableLoading(false)
     }
@@ -272,6 +279,23 @@ const MaterialIssuePage = () => {
       showToast(err.message || 'Failed to delete Material Issue.', 'danger')
     } finally {
       setDeleteSubmitting(false)
+    }
+  }
+
+  if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
     }
   }
 

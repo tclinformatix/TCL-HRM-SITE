@@ -6,6 +6,8 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
+import NotFound from '@/app/not-found'
+import ErrorPage from '@/app/error'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
@@ -27,6 +29,7 @@ const StockTransferPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
+  const [apiError, setApiError] = useState(null)
 
   const [initLoading, setInitLoading] = useState(true)
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
@@ -167,7 +170,11 @@ const StockTransferPage = () => {
         totalRecords: data.pagination?.total_count ?? 0,
       })
     } catch (err) {
-      showToast(err.message || 'Failed to fetch stock transfer records.', 'danger')
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to fetch stock transfer records.', 'danger')
+      }
     } finally {
       setTableLoading(false)
     }
@@ -231,6 +238,23 @@ const StockTransferPage = () => {
       showToast(err.message || 'Failed to delete Stock Transfer.', 'danger')
     } finally {
       setDeleteSubmitting(false)
+    }
+  }
+
+  if (apiError) {
+    if (apiError.status === 404) {
+      return <NotFound />
+    }
+    if (apiError.status === 500) {
+      return (
+        <ErrorPage
+          error={apiError}
+          reset={() => {
+            setApiError(null)
+            window.location.reload()
+          }}
+        />
+      )
     }
   }
 
