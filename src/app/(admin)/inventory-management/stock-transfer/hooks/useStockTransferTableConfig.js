@@ -90,13 +90,9 @@ export const useStockTransferTableConfig = ({ can, onView, onHistory, onDelete }
       width: 100,
       render: (value) => (
         <div className="text-center" style={{ minWidth: '80px' }}>
-          {value ? (
-            <Badge bg="danger" className="fw-semibold">
-              Reversed
-            </Badge>
-          ) : (
-            <span className="text-muted">—</span>
-          )}
+          <Badge bg={value ? 'danger' : 'secondary'} className="fw-semibold">
+            {value ? 'Yes' : 'No'}
+          </Badge>
         </div>
       ),
     },
