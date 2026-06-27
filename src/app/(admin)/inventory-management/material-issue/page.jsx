@@ -17,6 +17,7 @@ import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
 import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 import useUrlParamSync from '@/hooks/useUrlParamSync'
+import useModuleUtils from '@/hooks/useModuleUtils'
 import { toPositiveInt } from '@/utils/query'
 import { showToast } from '@/utils/toast'
 
@@ -33,9 +34,6 @@ const MaterialIssuePage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
   const [apiError, setApiError] = useState(null)
-
-  const [initLoading, setInitLoading] = useState(true)
-  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
 
   // Permission settings
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
@@ -63,13 +61,24 @@ const MaterialIssuePage = () => {
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
   const searchTextFromUrl = searchParams.get('search') || ''
 
-  // Dropdown states
-  const [companies, setCompanies] = useState([])
-  const [projects, setProjects] = useState([])
-  const [warehouses, setWarehouses] = useState([])
-  const [requisitions, setRequisitions] = useState([])
-  const [costCenters, setCostCenters] = useState([])
-  const [statuses, setStatuses] = useState({})
+  const {
+    initLoading,
+    selectedCompany,
+    setSelectedCompany,
+    companies,
+    statuses,
+    projects,
+    warehouses,
+    requisitions,
+    costCenters,
+  } = useModuleUtils(materialIssueApi.getUtils, {
+    companies: [],
+    statuses: { default: {}, key: 'material_issue_status' },
+    projects: { default: [], deps: [selectedCompany] },
+    warehouses: { default: [], deps: [selectedCompany, project, requisition] },
+    requisitions: { default: [], deps: [selectedCompany, project, requisition], keepIf: requisition },
+    costCenters: { default: [], deps: [selectedCompany, project, requisition], key: 'cost_centers' },
+  })
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {
@@ -109,67 +118,6 @@ const MaterialIssuePage = () => {
 
   // Sync company with URL query parameter
   useUrlParamSync(selectedCompany, setSelectedCompany, patchUrl, 'company')
-
-  // Fetch initial config
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils()
-        setCompanies(utils?.companies || [])
-        setStatuses(utils?.material_issue_status || {})
-
-        const current = searchParams.get('company')
-        if (current && utils?.companies?.some((c) => String(c.id) === String(current))) {
-          setSelectedCompany(current)
-        } else if (utils?.companies?.length > 0) {
-          setSelectedCompany(String(utils.companies[0].id))
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load initial configuration', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Fetch projects list once per company
-  useEffect(() => {
-    if (!selectedCompany) {
-      setProjects([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils(selectedCompany)
-        setProjects(utils?.projects || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load projects', 'danger')
-      }
-    })()
-  }, [selectedCompany])
-
-  // Fetch sub-options dynamically for search filters
-  useEffect(() => {
-    if (!selectedCompany) {
-      setWarehouses([])
-      setRequisitions([])
-      setCostCenters([])
-      return
-    }
-
-    ;(async () => {
-      try {
-        const utils = await materialIssueApi.getUtils(selectedCompany, project, requisition)
-        setWarehouses(utils?.warehouses || [])
-        setCostCenters(utils?.cost_centers || [])
-        if (!requisition) {
-          setRequisitions(utils?.requisitions || [])
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load options', 'danger')
-      }
-    })()
-  }, [selectedCompany, project, requisition])
 
 
   const activeFilters = useMemo(() => {

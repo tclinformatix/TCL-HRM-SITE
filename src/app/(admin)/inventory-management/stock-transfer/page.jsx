@@ -16,6 +16,7 @@ import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
 import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 import useUrlParamSync from '@/hooks/useUrlParamSync'
+import useModuleUtils from '@/hooks/useModuleUtils'
 import { toPositiveInt } from '@/utils/query'
 import { showToast } from '@/utils/toast'
 
@@ -33,9 +34,6 @@ const StockTransferPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
   const [apiError, setApiError] = useState(null)
-
-  const [initLoading, setInitLoading] = useState(true)
-  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
 
   // Permission settings
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
@@ -62,10 +60,18 @@ const StockTransferPage = () => {
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
   const searchTextFromUrl = searchParams.get('search') || ''
 
-  // Dropdown states
-  const [companies, setCompanies] = useState([])
-  const [warehouses, setWarehouses] = useState([])
-  const [statuses, setStatuses] = useState({})
+  const {
+    initLoading,
+    selectedCompany,
+    setSelectedCompany,
+    companies,
+    statuses,
+    warehouses,
+  } = useModuleUtils(stockTransferApi.getUtils, {
+    companies: [],
+    statuses: { default: {}, key: 'stock_transfer_status' },
+    warehouses: { default: [], deps: [selectedCompany] },
+  })
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {
@@ -105,43 +111,9 @@ const StockTransferPage = () => {
   // Sync company with URL query parameter
   useUrlParamSync(selectedCompany, setSelectedCompany, patchUrl, 'company')
 
-  // Fetch initial config
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils()
-        setCompanies(utils?.companies || [])
-        setStatuses(utils?.stock_transfer_status || {})
 
-        const current = searchParams.get('company')
-        if (current && utils?.companies?.some((c) => String(c.id) === String(current))) {
-          setSelectedCompany(current)
-        } else if (utils?.companies?.length > 0) {
-          setSelectedCompany(String(utils.companies[0].id))
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load initial configuration', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Fetch warehouses dynamically once company is selected
-  useEffect(() => {
-    if (!selectedCompany) {
-      setWarehouses([])
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockTransferApi.getUtils(selectedCompany)
-        setWarehouses(utils?.warehouses || [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load warehouses', 'danger')
-      }
-    })()
-  }, [selectedCompany])
+
 
 
   const activeFilters = useMemo(() => {
