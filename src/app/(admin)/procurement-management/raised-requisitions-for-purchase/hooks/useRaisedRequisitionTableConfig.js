@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import dayjs from 'dayjs'
 import { truncateText } from '@/utils/text'
 
 export const useRaisedRequisitionTableConfig = ({
@@ -38,7 +39,7 @@ export const useRaisedRequisitionTableConfig = ({
         render: (value, row) => {
           const statusText = row.status_display || value || '—'
           let bgVariant = 'secondary'
-          
+
           if (value === 'PENDING') bgVariant = 'warning'
           else if (value === 'RFQ') bgVariant = 'info'
           else if (value === 'PO_CREATED') bgVariant = 'primary'
@@ -81,7 +82,7 @@ export const useRaisedRequisitionTableConfig = ({
         key: 'created_at',
         label: 'Created At',
         align: 'center',
-        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{new Date(value).toLocaleDateString('en-GB')}</span> : '—'),
+        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{dayjs(value).format('DD-MMM-YYYY')}</span> : '—'),
       },
     ],
     [],
