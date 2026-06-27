@@ -66,6 +66,8 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   // Row actions using global hook
   const recordActions = useRecordActions({
     modelName: 'Stock Adjustment',
+    basePath: '/inventory-management/stock-adjustment',
+    selectedCompany,
     deleteApiFn: stockAdjustmentApi.deleteAdjustment,
     historyApiFn: stockAdjustmentApi.getHistory,
     modelHistoryApiFn: stockAdjustmentApi.getModelHistory,
@@ -82,10 +84,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
 
 
 
-  const handleRowClick = useCallback((row) => {
-    if (!row || !row.id) return
-    router.push(`/inventory-management/stock-adjustment/${row.id}?company=${selectedCompany}`)
-  }, [router, selectedCompany])
+
 
   // Mapping options for dropdown components
   const statusOptions = useOpt(statuses)
@@ -95,7 +94,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
 
   const { columns, actions, searchPlaceholder } = useStockAdjustmentTableConfig({
     can,
-    onView: handleRowClick,
+    onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
   })
@@ -138,7 +137,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
           onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           company={selectedCompany}
-          onRowClick={handleRowClick}
+          onRowClick={recordActions.handleView}
           emptyText="No Stock Adjustments Found."
           selectCompanyText="Select A Company To Load Stock Adjustments."
         />

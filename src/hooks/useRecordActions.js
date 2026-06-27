@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useCallback, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -8,11 +9,14 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 /**
- * Custom hook to handle common row actions (delete, row history, model history)
- * and manage their respective modal states dynamically.
+ * Custom hook to handle common row actions (delete, row history, model history, view detail navigation)
+ * and manage their respective modal/navigation states dynamically.
  *
  * @param {Object} options
  * @param {string} [options.modelName='Record'] - Human-readable name of the model
+ * @param {string} [options.basePath] - Optional base route path for detail view navigation (e.g. '/inventory-management/stock-adjustment')
+ * @param {string} [options.selectedCompany] - Optional company ID to append as a query param when navigating
+ * @param {string} [options.urlCompanyKey='company'] - Optional query parameter key for company
  * @param {Function} [options.deleteApiFn] - Optional API function to delete a record
  * @param {Function} [options.historyApiFn] - Optional API function to fetch record history
  * @param {Function} [options.modelHistoryApiFn] - Optional API function to fetch model history
@@ -24,6 +28,9 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 export function useRecordActions(options = {}) {
   const {
     modelName = 'Record',
+    basePath,
+    selectedCompany,
+    urlCompanyKey = 'company',
     deleteApiFn,
     historyApiFn,
     modelHistoryApiFn,
@@ -33,6 +40,7 @@ export function useRecordActions(options = {}) {
     recordLabel,
   } = options
 
+  const router = useRouter()
   const [selectedRecord, setSelectedRecord] = useState(null)
 
   // Manage modals using standard workspace useModal hook
@@ -83,6 +91,15 @@ export function useRecordActions(options = {}) {
     setSelectedRecord(null)
   }, [deleteConfirmModal])
 
+  // Generic navigation handler to detail pages
+  const handleView = useCallback((row) => {
+    if (!row || !row.id || !basePath) return
+    const companyQuery = selectedCompany
+      ? `?${urlCompanyKey}=${selectedCompany}`
+      : ''
+    router.push(`${basePath}/${row.id}${companyQuery}`)
+  }, [router, basePath, selectedCompany, urlCompanyKey])
+
   return {
     selectedRecord,
     setSelectedRecord,
@@ -91,6 +108,7 @@ export function useRecordActions(options = {}) {
     historyApiFn,
     modelHistoryApiFn,
     recordLabel,
+    handleView,
     modelHistoryModal: {
       open: modelHistoryModal.open,
       show: modelHistoryModal.show,

@@ -89,6 +89,8 @@ const StockTransferPage = () => {
   // Row actions using global hook
   const recordActions = useRecordActions({
     modelName: 'Stock Transfer',
+    basePath: '/inventory-management/stock-transfer',
+    selectedCompany,
     deleteApiFn: stockTransferApi.deleteTransfer,
     historyApiFn: stockTransferApi.getHistory,
     modelHistoryApiFn: stockTransferApi.getModelHistory,
@@ -112,10 +114,7 @@ const StockTransferPage = () => {
 
 
 
-  const handleRowClick = useCallback((row) => {
-    if (!row || !row.id) return
-    router.push(`/inventory-management/stock-transfer/${row.id}?company=${selectedCompany}`)
-  }, [router, selectedCompany])
+
 
   // Mapping options for dropdown components
   const companyOptions = useOpt(companies, 'id', 'company_name')
@@ -126,7 +125,7 @@ const StockTransferPage = () => {
 
   const { columns, actions, searchPlaceholder } = useStockTransferTableConfig({
     can: { auditView: can.auditView, delete: can.delete },
-    onView: handleRowClick,
+    onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
   })
@@ -187,7 +186,7 @@ const StockTransferPage = () => {
               onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={selectedCompany}
-              onRowClick={handleRowClick}
+              onRowClick={recordActions.handleView}
               emptyText="No Stock Transfers Found."
               selectCompanyText="Select A Company To Load Stock Transfers."
             />

@@ -61,6 +61,9 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
 
   const recordActions = useRecordActions({
     modelName: 'Procurement Debit Note',
+    basePath: '/inventory-management/debit-note',
+    selectedCompany: company,
+    urlCompanyKey: 'company_id',
     historyApiFn: debitNoteApi.getHistory,
     modelHistoryApiFn: debitNoteApi.getModelHistory,
   })
@@ -87,10 +90,7 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
 
 
 
-  const handleRowClick = useCallback((row) => {
-    if (!row || !row.id) return
-    router.push(`/inventory-management/debit-note/${row.id}?company_id=${company}`)
-  }, [router, company])
+
 
   // Map dropdown values using useOpt hook
   const statusOptions = useOpt(statuses)
@@ -132,7 +132,7 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
         dataList={dataList}
         loading={loading}
         emptyText={company ? 'No debit notes found matching filters.' : 'Select a company to load debit notes.'}
-        onView={handleRowClick}
+        onView={recordActions.handleView}
         onHistory={recordActions.recordHistoryModal.show}
         can={{ auditView: can.canAuditView }}
         pagination={pagination}

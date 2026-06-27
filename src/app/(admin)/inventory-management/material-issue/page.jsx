@@ -100,6 +100,8 @@ const MaterialIssuePage = () => {
   // Row actions using global hook
   const recordActions = useRecordActions({
     modelName: 'Material Issue',
+    basePath: '/inventory-management/material-issue',
+    selectedCompany,
     deleteApiFn: materialIssueApi.deleteIssue,
     historyApiFn: materialIssueApi.getHistory,
     modelHistoryApiFn: materialIssueApi.getModelHistory,
@@ -119,10 +121,7 @@ const MaterialIssuePage = () => {
 
 
 
-  const handleRowClick = useCallback((row) => {
-    if (!row || !row.id) return
-    router.push(`/inventory-management/material-issue/${row.id}?company=${selectedCompany}`)
-  }, [router, selectedCompany])
+
 
   // Mapping options for dropdown components
   const companyOptions = useOpt(companies, 'id', 'company_name')
@@ -198,7 +197,7 @@ const MaterialIssuePage = () => {
               dataList={dataList}
               loading={tableLoading}
               emptyText={selectedCompany ? 'No material issues found matching filters.' : 'Select a company to load material issues.'}
-              onView={handleRowClick}
+              onView={recordActions.handleView}
               onHistory={recordActions.recordHistoryModal.show}
               onDelete={recordActions.deleteConfirmModal.show}
               can={{ auditView: can.auditView, delete: can.delete }}
