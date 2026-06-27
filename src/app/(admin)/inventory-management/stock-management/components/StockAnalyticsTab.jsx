@@ -60,7 +60,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   const [hasStock, setHasStock] = useState('true')
   const [dateFrom, setDateFrom] = useState(() => {
     const d = new Date()
-    d.setMonth(d.getMonth() - 1)
+    d.setFullYear(d.getFullYear() - 1)
     return d.toISOString().split('T')[0]
   })
   const [dateTo, setDateTo] = useState(() => new Date().toISOString().split('T')[0])
@@ -185,7 +185,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     setStockStatus('')
     setHasStock('true')
     const d = new Date()
-    d.setMonth(d.getMonth() - 1)
+    d.setFullYear(d.getFullYear() - 1)
     setDateFrom(d.toISOString().split('T')[0])
     setDateTo(new Date().toISOString().split('T')[0])
   }
