@@ -8,8 +8,7 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleUtils from '@/hooks/useModuleUtils'
@@ -28,34 +27,29 @@ const StockTransferPage = () => {
   const searchParams = useSearchParams()
 
   // Permission settings
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'stock-transfer': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse'],
-  })
-
-  const can = useMemo(() => ({
-    view: hasPermission('stock-transfer', 'view'),
-    create: hasPermission('stock-transfer', 'create'),
-    update: hasPermission('stock-transfer', 'update'),
-    delete: hasPermission('stock-transfer', 'delete'),
-    auditView: hasPermission('stock-transfer', 'audit-view'),
-    auditViewModel: hasPermission('stock-transfer', 'audit-view-model'),
-  }), [hasPermission])
+  const { loading: permissionsLoading, can } = useModulePermissions('stock-transfer', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse'
+  ])
 
   const pageNo = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
 
+  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
+
   const {
     initLoading,
-    selectedCompany,
-    setSelectedCompany,
     companies,
     statuses,
     warehouses,
-  } = useModuleUtils(stockTransferApi.getUtils, {
-    companies: [],
-    statuses: { default: {}, key: 'stock_transfer_status' },
-    warehouses: { default: [], deps: [selectedCompany] },
-  })
+  } = useModuleUtils(
+    stockTransferApi.getUtils,
+    {
+      companies: [],
+      statuses: { default: {}, key: 'stock_transfer_status' },
+      warehouses: { default: [], deps: [selectedCompany] },
+    },
+    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
+  )
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {

@@ -22,11 +22,18 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     skipMount = false,
     urlKey = 'company',
     errorMessage = 'Failed to load options',
+    companyId,
+    setCompanyId,
   } = options
 
   const searchParams = useSearchParams()
   const [initLoading, setInitLoading] = useState(!skipMount)
-  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get(urlKey) || '')
+  
+  // Support external state management to avoid circular reference in configuration
+  const [internalCompany, setInternalCompany] = useState(() => searchParams.get(urlKey) || '')
+  
+  const selectedCompany = companyId !== undefined ? companyId : internalCompany
+  const setSelectedCompany = setCompanyId !== undefined ? setCompanyId : setInternalCompany
   
   // Manual refetch trigger
   const [refetchTrigger, setRefetchTrigger] = useState(0)

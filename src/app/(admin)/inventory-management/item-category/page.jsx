@@ -27,22 +27,26 @@ const ItemCategoryPage = () => {
 
   const { loading: permissionsLoading, can } = useModulePermissions('item-category')
 
+  const [company, setCompany] = useState(() => searchParams.get('company') || '')
+
   // Utils (Options) Fetch
   const {
     initLoading,
-    selectedCompany: company,
-    setSelectedCompany: setCompany,
     refetch: refetchUtils,
     companies = [],
     item_categories: parentCategoryOptions = [],
     valuation_method: valuationMethodOptions = {},
     accounts: accountOptions = [],
-  } = useModuleUtils(itemCategoryApi.getUtils, {
-    companies: [],
-    item_categories: { default: [], deps: [company] },
-    valuation_method: { default: {}, deps: [company] },
-    accounts: { default: [], deps: [company] },
-  })
+  } = useModuleUtils(
+    itemCategoryApi.getUtils,
+    {
+      companies: [],
+      item_categories: { default: [], deps: [company] },
+      valuation_method: { default: {}, deps: [company] },
+      accounts: { default: [], deps: [company] },
+    },
+    { companyId: company, setCompanyId: setCompany }
+  )
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {

@@ -10,14 +10,13 @@ import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import { toPositiveInt } from '@/utils/query'
-import { showToast } from '@/utils/toast'
 
 import { materialIssueApi } from './utils/materialIssueApi'
 import MaterialIssueFilters from './components/MaterialIssueFilters'
@@ -29,40 +28,35 @@ const MaterialIssuePage = () => {
   const searchParams = useSearchParams()
 
   // Permission settings
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'material-issue': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  })
-
-  const can = useMemo(() => ({
-    view: hasPermission('material-issue', 'view'),
-    create: hasPermission('material-issue', 'create'),
-    update: hasPermission('material-issue', 'update'),
-    delete: hasPermission('material-issue', 'delete'),
-    auditView: hasPermission('material-issue', 'audit-view'),
-    auditViewModel: hasPermission('material-issue', 'audit-view-model'),
-  }), [hasPermission])
+  const { loading: permissionsLoading, can } = useModulePermissions('material-issue')
 
   const pageNo = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
 
+  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
+  const project = searchParams.get('project') || ''
+  const requisition = searchParams.get('requisition') || ''
+
   const {
     initLoading,
-    selectedCompany,
-    setSelectedCompany,
     companies,
     statuses,
     projects,
     warehouses,
     requisitions,
     costCenters,
-  } = useModuleUtils(materialIssueApi.getUtils, {
-    companies: [],
-    statuses: { default: {}, key: 'material_issue_status' },
-    projects: { default: [], deps: [selectedCompany] },
-    warehouses: { default: [], deps: [selectedCompany, project, requisition] },
-    requisitions: { default: [], deps: [selectedCompany, project, requisition], keepIf: requisition },
-    costCenters: { default: [], deps: [selectedCompany, project, requisition], key: 'cost_centers' },
-  })
+  } = useModuleUtils(
+    materialIssueApi.getUtils,
+    {
+      companies: [],
+      statuses: { default: {}, key: 'material_issue_status' },
+      projects: { default: [], deps: [selectedCompany] },
+      warehouses: { default: [], deps: [selectedCompany, project, requisition] },
+      requisitions: { default: [], deps: [selectedCompany, project, requisition], keepIf: requisition },
+      costCenters: { default: [], deps: [selectedCompany, project, requisition], key: 'cost_centers' },
+    },
+    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
+  )
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {
@@ -90,8 +84,7 @@ const MaterialIssuePage = () => {
     filterKeys: ['status', 'warehouse', 'project', 'requisition', 'date_from', 'date_to', 'is_reversed'],
   })
 
-  const project = activeFilters.project || ''
-  const requisition = activeFilters.requisition || ''
+
 
   // Creation modals
   const [showCreateModal, setShowCreateModal] = useState(false)
