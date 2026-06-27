@@ -86,6 +86,14 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     return formatNumber(Number(value || 0), { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   }, [])
 
+  const formatCompact = useCallback((value) => {
+    return new Intl.NumberFormat('en-US', {
+      notation: 'compact',
+      compactDisplay: 'short',
+      maximumFractionDigits: 1,
+    }).format(Number(value || 0))
+  }, [])
+
   const loadOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
@@ -322,6 +330,18 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
             },
           },
         },
+        dataLabels: {
+          enabled: true,
+          formatter: (val) => formatCompact(val),
+          textAnchor: 'start',
+          style: {
+            colors: ['#ffffff'],
+            fontSize: '11px',
+            fontFamily: CHART_FONT_FAMILY,
+            fontWeight: 600,
+          },
+          offsetX: 10,
+        },
         theme: {
           mode: isDark ? 'dark' : 'light',
         },
@@ -333,7 +353,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               colors: labelColor,
               fontFamily: CHART_FONT_FAMILY,
             },
-            formatter: (val) => formatAmount(val),
+            formatter: (val) => formatCompact(val),
           },
         },
         yaxis: {
@@ -356,7 +376,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         },
       },
     }
-  }, [valuationData, isDark, labelColor, gridColor, formatAmount])
+  }, [valuationData, isDark, labelColor, gridColor, formatAmount, formatCompact])
 
   // Aging Chart Options
   const agingColumnConfig = useMemo(() => {
@@ -394,7 +414,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         colors: ['#4f46e5', '#10b981', '#f59e0b', '#ef4444'], 
         dataLabels: {
           enabled: true,
-          formatter: (val) => formatAmount(val),
+          formatter: (val) => formatCompact(val),
           offsetY: -20,
           style: {
             fontSize: '11px',
@@ -418,7 +438,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               colors: labelColor,
               fontFamily: CHART_FONT_FAMILY,
             },
-            formatter: (val) => formatAmount(val),
+            formatter: (val) => formatCompact(val),
           },
         },
         grid: {
@@ -435,7 +455,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         },
       },
     }
-  }, [agingData, isDark, labelColor, gridColor, textColor, formatAmount])
+  }, [agingData, isDark, labelColor, gridColor, textColor, formatAmount, formatCompact])
 
   // ABC Analysis Pareto Chart Options
   const abcParetoConfig = useMemo(() => {
@@ -502,7 +522,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
             },
             labels: {
               style: { colors: labelColor },
-              formatter: (val) => formatAmount(val),
+              formatter: (val) => formatCompact(val),
             },
           },
           {
@@ -541,7 +561,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         },
       },
     }
-  }, [abcData, isDark, labelColor, gridColor, formatAmount])
+  }, [abcData, isDark, labelColor, gridColor, formatAmount, formatCompact])
 
   return (
     <div className="p-3">
