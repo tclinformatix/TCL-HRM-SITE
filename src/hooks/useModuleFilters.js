@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { toPositiveInt } from '@/utils/query'
 import useUrlFilter from './useUrlFilter'
 import useDebounceSearchSync from './useDebounceSearchSync'
 import useUrlParamSync from './useUrlParamSync'
@@ -14,6 +15,7 @@ import useUrlParamSync from './useUrlParamSync'
  * @param {Function} options.setSelectedCompany - State setter function for the active company
  * @param {Array<string>} [options.filterKeys=[]] - List of custom parameter keys to reset (e.g. status, warehouse, project)
  * @param {string} [options.urlCompanyKey='company'] - Query parameter key for company
+ * @param {number} [options.defaultPageSize=10] - Fallback page size
  */
 export function useModuleFilters(options = {}) {
   const {
@@ -21,6 +23,7 @@ export function useModuleFilters(options = {}) {
     setSelectedCompany,
     filterKeys = [],
     urlCompanyKey = 'company',
+    defaultPageSize = 10,
   } = options
 
   const searchParams = useSearchParams()
@@ -35,9 +38,13 @@ export function useModuleFilters(options = {}) {
   // 3. Bidirectionally sync company state with URL query parameter
   useUrlParamSync(selectedCompany, setSelectedCompany, patchUrl, urlCompanyKey)
 
+  // 4. Extract standard pagination state from URL
+  const pageNo = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
+  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), defaultPageSize), [searchParams, defaultPageSize])
+
   const filterKeysStr = JSON.stringify(filterKeys)
 
-  // 4. Automatically extract active filters from searchParams
+  // 5. Automatically extract active filters from searchParams
   const activeFilters = useMemo(() => {
     const filters = {}
     const keys = JSON.parse(filterKeysStr)
@@ -54,7 +61,7 @@ export function useModuleFilters(options = {}) {
     return filters
   }, [searchParams, filterKeysStr])
 
-  // 5. Automatically compute active custom filter count
+  // 6. Automatically compute active custom filter count
   const activeFilterCount = useMemo(() => {
     const keys = JSON.parse(filterKeysStr)
     return keys.filter((key) => !!searchParams.get(key)).length
@@ -89,6 +96,8 @@ export function useModuleFilters(options = {}) {
   )
 
   return {
+    pageNo,
+    pageSize,
     searchText,
     setSearchText,
     patchUrl,

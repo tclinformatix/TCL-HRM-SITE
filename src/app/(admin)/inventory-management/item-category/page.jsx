@@ -3,13 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { toPositiveInt } from '@/utils/query'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
 import { itemCategoryApi } from './utils/itemCategoryApi'
 import ItemCategoryFilters from './components/ItemCategoryFilters'
@@ -22,30 +18,14 @@ import useFetchList from '@/hooks/useFetchList'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 
 const ItemCategoryPage = () => {
   const [submitting, setSubmitting] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'item-category': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('item-category', 'view'),
-      create: hasPermission('item-category', 'create'),
-      update: hasPermission('item-category', 'update'),
-      delete: hasPermission('item-category', 'delete'),
-      auditView: hasPermission('item-category', 'audit-view'),
-      auditViewModel: hasPermission('item-category', 'audit-view-model'),
-    }),
-    [hasPermission],
-  )
-
-  const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
-  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
+  const { loading: permissionsLoading, can } = useModulePermissions('item-category')
 
   // Utils (Options) Fetch
   const {
@@ -85,6 +65,8 @@ const ItemCategoryPage = () => {
 
   // Filters and URL state using global hook
   const {
+    pageNo,
+    pageSize,
     searchText,
     setSearchText,
     patchUrl,
@@ -101,9 +83,9 @@ const ItemCategoryPage = () => {
   // Fetch list when parameters change
   useEffect(() => {
     if (company && !initLoading) {
-      fetchCategories(company, page, pageSize, activeFilters)
+      fetchCategories(company, pageNo, pageSize, activeFilters)
     }
-  }, [company, page, pageSize, activeFilters, fetchCategories, initLoading])
+  }, [company, pageNo, pageSize, activeFilters, fetchCategories, initLoading])
 
   const createModal = useModal()
 
@@ -117,7 +99,7 @@ const ItemCategoryPage = () => {
     modelHistoryApiFn: itemCategoryApi.getModelHistory,
     onDeleteSuccess: () => {
       refetchUtils()
-      fetchCategories(company, page, pageSize, activeFilters)
+      fetchCategories(company, pageNo, pageSize, activeFilters)
     },
   })
 
@@ -132,7 +114,7 @@ const ItemCategoryPage = () => {
         router.push(`/inventory-management/item-category/${res.id}?company=${company}`)
       } else {
         refetchUtils()
-        fetchCategories(company, page, pageSize, activeFilters)
+        fetchCategories(company, pageNo, pageSize, activeFilters)
       }
     } catch (err) {
       showToast(err.message || 'Failed to create item category.', 'danger')
@@ -154,87 +136,69 @@ const ItemCategoryPage = () => {
     onDelete: recordActions.deleteConfirmModal.show,
   })
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="item-category" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
         subName="Inventory Management"
         title="Item Category"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
+      >
+        <PageTitle title="Item Category" />
+        <Row>
+          <Col xl={12}>
+            <ItemCategoryFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              parentCategoryOptions={parentOptions}
+              valuationMethodOptions={valuationOptions}
+              filters={activeFilters}
+              onFilterChange={handleFilterChange}
+              onClearFilters={handleResetFilter}
+              canCreate={can.create}
+              onCreateClick={createModal.show}
+              canAuditViewModel={can.auditViewModel}
+              onOpenHistory={recordActions.modelHistoryModal.show}
+            />
 
-  return (
-    <PageAccessGuard featureName="item-category" requiredAction="view">
-      <PageTitle title="Item Category" />
-      <Row>
-        <Col xl={12}>
-          <ItemCategoryFilters
-            companyOptions={companyOptions}
-            company={company}
-            onCompanyChange={handleCompanyChange}
-            parentCategoryOptions={parentOptions}
-            valuationMethodOptions={valuationOptions}
-            filters={activeFilters}
-            onFilterChange={handleFilterChange}
-            onClearFilters={handleResetFilter}
-            canCreate={can.create}
-            onCreateClick={createModal.show}
-            canAuditViewModel={can.auditViewModel}
-            onOpenHistory={recordActions.modelHistoryModal.show}
-          />
+            <SmartTableSection
+              data={categories}
+              columns={columns}
+              actions={actions}
+              searchPlaceholder={searchPlaceholder}
+              pagination={pagination}
+              tableLoading={tableLoading}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              company={company}
+              onRowClick={recordActions.handleView}
+              emptyText="No Item Categories Found."
+              selectCompanyText="Select A Company To Load Item Categories."
+            />
+          </Col>
+        </Row>
 
-          <SmartTableSection
-            data={categories}
-            columns={columns}
-            actions={actions}
-            searchPlaceholder={searchPlaceholder}
-            pagination={pagination}
-            tableLoading={tableLoading}
-            searchText={searchText}
-            onSearchChange={setSearchText}
-            pageSize={pageSize}
-            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-            onPageChange={(p) => patchUrl({ page: String(p) })}
-            company={company}
-            onRowClick={recordActions.handleView}
-            emptyText="No Item Categories Found."
-            selectCompanyText="Select A Company To Load Item Categories."
-          />
-        </Col>
-      </Row>
+        <CreateCategoryModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          onSubmit={handleCreateCategory}
+          company={company}
+          parentCategoryOptions={parentOptions}
+          valuationMethodOptions={valuationOptions}
+          accountOptions={accountOptionsList}
+          submitting={submitting}
+          initialFilters={activeFilters}
+        />
 
-      <CreateCategoryModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        onSubmit={handleCreateCategory}
-        company={company}
-        parentCategoryOptions={parentOptions}
-        valuationMethodOptions={valuationOptions}
-        accountOptions={accountOptionsList}
-        submitting={submitting}
-        initialFilters={activeFilters}
-      />
-
-      {/* Reusable Action Modals (Delete / History / Model History) */}
-      <ModuleActionModals recordActions={recordActions} />
+        {/* Reusable Action Modals (Delete / History / Model History) */}
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }
