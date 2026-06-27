@@ -15,6 +15,7 @@ import { useModal } from '@/hooks/useModalView'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
+import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 import { toPositiveInt } from '@/utils/query'
 import { showToast } from '@/utils/toast'
 
@@ -103,14 +104,7 @@ const MaterialIssuePage = () => {
   const [deleteSubmitting, setDeleteSubmitting] = useState(false)
 
   // Sync Search state with URL with debounce
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
+  useDebounceSearchSync(searchText, patchUrl)
 
   // Sync company from URL
   useEffect(() => {

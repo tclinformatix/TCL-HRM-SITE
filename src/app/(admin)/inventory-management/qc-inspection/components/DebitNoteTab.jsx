@@ -9,6 +9,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
+import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 import { toPositiveInt } from '@/utils/query'
 import { debitNoteApi } from '../utils/debitNoteApi'
 import DebitNoteFilters from './DebitNoteFilters'
@@ -62,14 +63,7 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
   )
 
   // Sync Search state with URL with debounce
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
+  useDebounceSearchSync(searchText, patchUrl)
 
   // Load dropdown utility options
   const loadOptions = useCallback(async (companyId) => {

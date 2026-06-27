@@ -7,6 +7,7 @@ import { useModal } from '@/hooks/useModalView'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
+import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 import { toPositiveInt } from '@/utils/query'
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
 import StockAdjustmentFilters from './StockAdjustmentFilters'
@@ -68,14 +69,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   const [deleteSubmitting, setDeleteSubmitting] = useState(false)
 
   // Sync Search state with URL with debounce
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
+  useDebounceSearchSync(searchText, patchUrl)
 
   // Fetch warehouses/statuses dynamically once company is selected
   useEffect(() => {
