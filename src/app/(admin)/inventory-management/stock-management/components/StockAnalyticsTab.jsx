@@ -1113,66 +1113,125 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               <div className="text-center py-5 text-muted">Loading GL Reconciliation...</div>
             ) : glReconData ? (
               <>
-                {/* KPI Metrics Row */}
-                <Row className="g-4 mb-4">
-                  <Col xs={12} sm={4}>
-                    <Card className="border shadow-none rounded-4 kpi-gradient-3-success">
-                      <CardBody className="p-4 d-flex align-items-center justify-content-between">
-                        <div>
-                          <span className="text-muted fs-11 uppercase fw-bold tracking-wider">Subledger Inventory Value</span>
-                          <h3 className="mb-0 mt-1 fw-extrabold text-dark font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
-                            {formatAmount(glReconData.subledger_value)}
-                          </h3>
+                {/* Visual Reconciliation Bridge centerpiece */}
+                <Card className="border shadow-none rounded-4 mb-4" style={{ background: cardBg, borderColor }}>
+                  <CardBody className="p-4">
+                    <h5 className="fw-bold text-dark mb-4 analytics-card-title">Valuation Reconciliation Bridge</h5>
+                    
+                    <div className="d-flex flex-column flex-md-row align-items-stretch justify-content-between gap-4 py-2">
+                      {/* Left Node: Subledger */}
+                      <div className="d-flex flex-column justify-content-center p-3 rounded-4 border text-center flex-fill position-relative"
+                           style={{
+                             background: isDark ? 'rgba(79, 70, 229, 0.05)' : 'rgba(79, 70, 229, 0.03)',
+                             borderColor: isDark ? 'rgba(79, 70, 229, 0.3)' : 'rgba(79, 70, 229, 0.15)',
+                             minWidth: '220px'
+                           }}>
+                        <div className="d-flex align-items-center justify-content-center gap-2 mb-2">
+                          <div className="bg-soft-primary p-2 rounded-3 text-primary">
+                            <IconifyIcon icon="solar:box-bold" className="fs-20" />
+                          </div>
+                          <span className="text-muted fs-12 uppercase fw-bold tracking-wider">Stock Subledger</span>
                         </div>
-                        <div className="avatar avatar-md bg-soft-primary rounded-circle d-flex align-items-center justify-content-center" style={{ width: 48, height: 48 }}>
-                          <IconifyIcon icon="solar:box-bold" className="fs-24 text-primary" />
-                        </div>
-                      </CardBody>
-                    </Card>
-                  </Col>
+                        <h4 className="mb-0 fw-extrabold text-primary font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                          {formatAmount(glReconData.subledger_value)}
+                        </h4>
+                        <span className="text-muted fs-11 mt-1">Physical & System Stock Balance</span>
+                      </div>
 
-                  <Col xs={12} sm={4}>
-                    <Card className="border shadow-none rounded-4 kpi-gradient-3-success">
-                      <CardBody className="p-4 d-flex align-items-center justify-content-between">
-                        <div>
-                          <span className="text-muted fs-11 uppercase fw-bold tracking-wider">General Ledger Value</span>
-                          <h3 className="mb-0 mt-1 fw-extrabold text-dark font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
-                            {formatAmount(glReconData.gl_inventory_value)}
-                          </h3>
+                      {/* Middle Node: Connector */}
+                      <div className="d-flex flex-column align-items-center justify-content-center flex-fill px-2 py-2" style={{ minWidth: '200px' }}>
+                        <Badge bg={glReconData.reconciled ? 'success' : 'danger'} className="fw-bold px-3 py-1.5 fs-11 mb-2">
+                          {glReconData.reconciled ? 'FULLY RECONCILED' : 'OUT OF BALANCE'}
+                        </Badge>
+                        
+                        <div className="w-100 d-flex align-items-center justify-content-center position-relative my-2">
+                          {/* Flow line */}
+                          <div style={{
+                            height: '2px',
+                            width: '80%',
+                            borderTop: glReconData.reconciled ? '2px solid #10b981' : '2px dashed #ef4444',
+                          }} />
+                          {/* Connection icon in center */}
+                          <div className="position-absolute bg-white px-2" style={{
+                            top: '50%',
+                            left: '50%',
+                            transform: 'translate(-50%, -50%)',
+                            background: cardBg
+                          }}>
+                            <div className={`rounded-circle p-2 border d-flex align-items-center justify-content-center ${glReconData.reconciled ? 'border-success text-success bg-soft-success' : 'border-danger text-danger bg-soft-danger animate-pulse'}`}>
+                              <IconifyIcon icon={glReconData.reconciled ? "solar:check-circle-bold" : "solar:danger-bold"} className="fs-18" />
+                            </div>
+                          </div>
                         </div>
-                        <div className="avatar avatar-md bg-soft-success rounded-circle d-flex align-items-center justify-content-center" style={{ width: 48, height: 48 }}>
-                          <IconifyIcon icon="solar:wallet-bold" className="fs-24 text-success" />
-                        </div>
-                      </CardBody>
-                    </Card>
-                  </Col>
 
-                  <Col xs={12} sm={4}>
-                    <Card className={`border shadow-none rounded-4 ${!glReconData.reconciled ? 'kpi-gradient-3-danger border-danger border-opacity-50' : 'kpi-gradient-3-success border-success border-opacity-50'}`}>
-                      <CardBody className="p-4 d-flex align-items-center justify-content-between">
-                        <div>
-                          <span className="text-muted fs-11 uppercase fw-bold tracking-wider">Reconciliation Difference</span>
-                          <h3 className={`mb-0 mt-1 fw-extrabold font-monospace ${!glReconData.reconciled ? 'text-danger' : 'text-success'}`} style={{ fontFamily: 'Outfit, sans-serif' }}>
-                            {formatAmount(glReconData.difference)}
-                          </h3>
-                        </div>
-                        <div className={`avatar avatar-md rounded-circle d-flex align-items-center justify-content-center ${!glReconData.reconciled ? 'bg-soft-danger animate-pulse' : 'bg-soft-success'}`} style={{ width: 48, height: 48 }}>
-                          <IconifyIcon 
-                            icon={!glReconData.reconciled ? "solar:danger-bold" : "solar:check-circle-bold"} 
-                            className={`fs-24 ${!glReconData.reconciled ? 'text-danger' : 'text-success'}`} 
-                          />
-                        </div>
-                      </CardBody>
-                    </Card>
-                  </Col>
-                </Row>
+                        {Number(glReconData.difference) !== 0 && (
+                          <div className="text-center mt-2">
+                            <span className="text-muted fs-11">Reconciliation Gap</span>
+                            <div className="font-monospace fw-bold text-danger fs-13">
+                              {formatAmount(glReconData.difference)}
+                            </div>
+                          </div>
+                        )}
+                      </div>
 
+                      {/* Right Node: General Ledger */}
+                      <div className="d-flex flex-column justify-content-center p-3 rounded-4 border text-center flex-fill position-relative"
+                           style={{
+                             background: isDark ? 'rgba(16, 185, 129, 0.05)' : 'rgba(16, 185, 129, 0.03)',
+                             borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.15)',
+                             minWidth: '220px'
+                           }}>
+                        <div className="d-flex align-items-center justify-content-center gap-2 mb-2">
+                          <div className="bg-soft-success p-2 rounded-3 text-success">
+                            <IconifyIcon icon="solar:wallet-bold" className="fs-20" />
+                          </div>
+                          <span className="text-muted fs-12 uppercase fw-bold tracking-wider">General Ledger</span>
+                        </div>
+                        <h4 className="mb-0 fw-extrabold text-success font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                          {formatAmount(glReconData.gl_inventory_value)}
+                        </h4>
+                        <span className="text-muted fs-11 mt-1">Inventory Accounts Balance</span>
+                      </div>
+                    </div>
+
+                    {/* Comparative Balance Scale Bar */}
+                    <div className="mt-4 pt-3 border-top">
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span className="text-muted fs-11 uppercase fw-bold">Valuation Weight Ratio</span>
+                        <span className="text-muted fs-11">Subledger vs GL Account Balance</span>
+                      </div>
+                      {(() => {
+                        const total = Number(glReconData.subledger_value || 0) + Number(glReconData.gl_inventory_value || 0)
+                        const subledgerPct = total > 0 ? (Number(glReconData.subledger_value || 0) / total) * 100 : 50
+                        const glPct = total > 0 ? (Number(glReconData.gl_inventory_value || 0) / total) * 100 : 50
+                        return (
+                          <div className="progress rounded-pill overflow-hidden" style={{ height: '8px', background: isDark ? '#374151' : '#f3f4f6' }}>
+                            <div className="progress-bar bg-primary" role="progressbar" style={{ width: `${subledgerPct}%` }} />
+                            <div className="progress-bar bg-success" role="progressbar" style={{ width: `${glPct}%` }} />
+                          </div>
+                        )
+                      })()}
+                      <div className="d-flex justify-content-between mt-1 fs-11 text-muted">
+                        <span>Subledger: {(() => {
+                          const total = Number(glReconData.subledger_value || 0) + Number(glReconData.gl_inventory_value || 0)
+                          return total > 0 ? ((Number(glReconData.subledger_value || 0) / total) * 100).toFixed(1) : '50.0'
+                        })()}%</span>
+                        <span>GL: {(() => {
+                          const total = Number(glReconData.subledger_value || 0) + Number(glReconData.gl_inventory_value || 0)
+                          return total > 0 ? ((Number(glReconData.gl_inventory_value || 0) / total) * 100).toFixed(1) : '50.0'
+                        })()}%</span>
+                      </div>
+                    </div>
+                  </CardBody>
+                </Card>
+
+                {/* Audit status and discrepancy details */}
                 <Row className="g-4">
                   <Col lg={7}>
                     <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
                       <CardBody className="p-4 d-flex flex-column justify-content-between">
                         <div>
-                          <h5 className="fw-bold text-dark mb-4 analytics-card-title">General Ledger Audit Status</h5>
+                          <h5 className="fw-bold text-dark mb-4 analytics-card-title">General Ledger Audit Profile</h5>
                           <div className="d-flex flex-column gap-3">
                             <div className="d-flex justify-content-between align-items-center py-2.5 border-bottom">
                               <span className="text-muted fs-13">Reconciliation Status</span>
@@ -1225,15 +1284,15 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                           {!glReconData.reconciled && (
                             <div className="fs-12 text-muted mt-2">
                               <div className="d-flex align-items-center gap-2 mb-2">
-                                <IconifyIcon icon="solar:check-circle-bold" className="text-danger flex-shrink-0" />
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger flex-shrink-0 fs-16" />
                                 <span>Check for unposted Journal Vouchers.</span>
                               </div>
                               <div className="d-flex align-items-center gap-2 mb-2">
-                                <IconifyIcon icon="solar:check-circle-bold" className="text-danger flex-shrink-0" />
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger flex-shrink-0 fs-16" />
                                 <span>Inspect manual journals direct to stock GL codes.</span>
                               </div>
                               <div className="d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:check-circle-bold" className="text-danger flex-shrink-0" />
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger flex-shrink-0 fs-16" />
                                 <span>Review recent QC write-offs or scrap entries.</span>
                               </div>
                             </div>
