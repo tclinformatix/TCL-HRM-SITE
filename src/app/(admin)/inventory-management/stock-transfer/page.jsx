@@ -10,24 +10,18 @@ import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
-import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleUtils from '@/hooks/useModuleUtils'
-import useRecordActions from '@/hooks/useRecordActions'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModuleFilters from '@/hooks/useModuleFilters'
-import { toPositiveInt } from '@/utils/query'
-import { showToast } from '@/utils/toast'
 
 import { stockTransferApi } from './utils/stockTransferApi'
 import StockTransferFilters from './components/StockTransferFilters'
 import SmartTableSection from '@/components/SmartTableSection'
 import { useStockTransferTableConfig } from './hooks/useStockTransferTableConfig'
 import StockTransferCreateModal from './components/StockTransferCreateModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import { toPositiveInt } from '@/utils/query'
 
 const StockTransferPage = () => {
   const router = useRouter()
@@ -89,17 +83,16 @@ const StockTransferPage = () => {
     filterKeys: ['status', 'source_warehouse', 'destination_warehouse', 'date_from', 'date_to', 'is_reversed'],
   })
 
-  // History modals
-  const modelHistoryModal = useModal()
-
   // Creation modal
   const [showCreateModal, setShowCreateModal] = useState(false)
 
   // Row actions using global hook
-  const recordActions = useRecordActions(stockTransferApi.deleteTransfer, {
+  const recordActions = useRecordActions({
+    modelName: 'Stock Transfer',
+    deleteApiFn: stockTransferApi.deleteTransfer,
+    historyApiFn: stockTransferApi.getHistory,
+    modelHistoryApiFn: stockTransferApi.getModelHistory,
     onDeleteSuccess: () => fetchList(selectedCompany, pageNo, pageSize, activeFilters),
-    successMessage: 'Stock Transfer deleted successfully.',
-    errorMessage: 'Failed to delete Stock Transfer.',
   })
 
 
@@ -178,7 +171,7 @@ const StockTransferPage = () => {
               canCreate={can.create}
               onCreateClick={() => setShowCreateModal(true)}
               canAuditViewModel={can.auditViewModel}
-              onOpenHistory={modelHistoryModal.show}
+              onOpenHistory={recordActions.modelHistoryModal.show}
             />
 
             <SmartTableSection
@@ -202,38 +195,14 @@ const StockTransferPage = () => {
         </Col>
       </Row>
 
-      {/* Model History Modal */}
-      <HistoryViewModal
-        show={modelHistoryModal.open}
-        onHide={modelHistoryModal.hide}
-        fetchData={stockTransferApi.getModelHistory}
-        modelName="Stock Transfer"
-      />
-
-      {/* Row/Record History Modal */}
-      <RecordHistoryModal
-        show={recordActions.recordHistoryModal.open}
-        onHide={recordActions.recordHistoryModal.hide}
-        fetchData={() => stockTransferApi.getHistory(recordActions.selectedRecord?.id)}
-        modelName={`Stock Transfer: ${recordActions.selectedRecord?.transfer_no || ''}`}
-      />
+      {/* Reusable Action Modals (Delete / History / Model History) */}
+      <ModuleActionModals recordActions={recordActions} />
 
       {/* Create Modal */}
       <StockTransferCreateModal
         show={showCreateModal}
         onHide={() => setShowCreateModal(false)}
         companyId={selectedCompany}
-      />
-
-      {/* Delete Confirmation Modal */}
-      <ActionConfirmModal
-        show={recordActions.deleteConfirmModal.open}
-        onHide={recordActions.deleteConfirmModal.hide}
-        onConfirm={recordActions.deleteConfirmModal.confirm}
-        actionName="Delete"
-        variant="danger"
-        message={`Are you sure you want to permanently delete stock transfer "${recordActions.selectedRecord?.transfer_no || ''}"?`}
-        submitting={recordActions.deleteConfirmModal.submitting}
       />
     </PageAccessGuard>
   )

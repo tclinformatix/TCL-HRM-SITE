@@ -1,28 +1,42 @@
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import React, { useState, useCallback, useRef } from 'react'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 /**
- * Custom hook to handle common row actions like delete confirmation and viewing record history.
+ * Custom hook to handle common row actions (delete, row history, model history)
+ * and manage their respective modal states dynamically.
  *
- * @param {Function} deleteApiFn - API function to call to delete a record, e.g. materialIssueApi.deleteMaterialIssue
- * @param {Object} [options]
- * @param {string} [options.successMessage='Record deleted successfully.'] - Success toast message
- * @param {string} [options.errorMessage='Failed to delete record.'] - Error toast message
- * @param {Function} [options.onDeleteSuccess] - Callback after successful deletion (e.g. to refetch the list)
+ * @param {Object} options
+ * @param {string} [options.modelName='Record'] - Human-readable name of the model
+ * @param {Function} [options.deleteApiFn] - Optional API function to delete a record
+ * @param {Function} [options.historyApiFn] - Optional API function to fetch record history
+ * @param {Function} [options.modelHistoryApiFn] - Optional API function to fetch model history
+ * @param {string} [options.successMessage] - Optional custom delete success message
+ * @param {string} [options.errorMessage] - Optional custom delete error message
+ * @param {Function} [options.onDeleteSuccess] - Optional callback after successful deletion
+ * @param {Function} [options.recordLabel] - Optional custom selector to get record identifier label
  */
-export function useRecordActions(deleteApiFn, options = {}) {
+export function useRecordActions(options = {}) {
   const {
-    successMessage = 'Record deleted successfully.',
-    errorMessage = 'Failed to delete record.',
+    modelName = 'Record',
+    deleteApiFn,
+    historyApiFn,
+    modelHistoryApiFn,
+    successMessage = `${modelName} deleted successfully.`,
+    errorMessage = `Failed to delete ${modelName.toLowerCase()}.`,
     onDeleteSuccess,
+    recordLabel,
   } = options
 
   const [selectedRecord, setSelectedRecord] = useState(null)
 
-  // Manage modals using the workspace useModal hook
+  // Manage modals using standard workspace useModal hook
+  const modelHistoryModal = useModal()
   const recordHistoryModal = useModal()
   const deleteConfirmModal = useModal()
   const [deleteSubmitting, setDeleteSubmitting] = useState(false)
@@ -34,7 +48,7 @@ export function useRecordActions(deleteApiFn, options = {}) {
   onDeleteSuccessRef.current = onDeleteSuccess
 
   const handleConfirmDelete = useCallback(async () => {
-    if (!selectedRecord) return
+    if (!selectedRecord || !deleteApiFnRef.current) return
     setDeleteSubmitting(true)
     try {
       await deleteApiFnRef.current(selectedRecord.id)
@@ -47,7 +61,7 @@ export function useRecordActions(deleteApiFn, options = {}) {
     } finally {
       setDeleteSubmitting(false)
     }
-  }, [successMessage, errorMessage])
+  }, [selectedRecord, successMessage, errorMessage])
 
   const openHistory = useCallback((record) => {
     setSelectedRecord(record)
@@ -72,6 +86,16 @@ export function useRecordActions(deleteApiFn, options = {}) {
   return {
     selectedRecord,
     setSelectedRecord,
+    modelName,
+    deleteApiFn,
+    historyApiFn,
+    modelHistoryApiFn,
+    recordLabel,
+    modelHistoryModal: {
+      open: modelHistoryModal.open,
+      show: modelHistoryModal.show,
+      hide: modelHistoryModal.hide,
+    },
     recordHistoryModal: {
       open: recordHistoryModal.open,
       show: openHistory,
@@ -85,6 +109,81 @@ export function useRecordActions(deleteApiFn, options = {}) {
       confirm: handleConfirmDelete,
     },
   }
+}
+
+/**
+ * Companion component to render appropriate modals based on configuration
+ * supplied by the useRecordActions hook.
+ *
+ * @param {Object} props
+ * @param {Object} props.recordActions - The return value of useRecordActions hook
+ */
+export function ModuleActionModals({ recordActions }) {
+  if (!recordActions) return null
+
+  const {
+    selectedRecord,
+    modelHistoryModal,
+    recordHistoryModal,
+    deleteConfirmModal,
+    modelName,
+    deleteApiFn,
+    historyApiFn,
+    modelHistoryApiFn,
+    recordLabel,
+  } = recordActions
+
+  const getRecordLabel = () => {
+    if (!selectedRecord) return ''
+    if (typeof recordLabel === 'function') return recordLabel(selectedRecord)
+    return (
+      selectedRecord.issue_no ||
+      selectedRecord.transfer_no ||
+      selectedRecord.adjustment_no ||
+      selectedRecord.debit_note_no ||
+      selectedRecord.name ||
+      `#${selectedRecord.id}`
+    )
+  }
+
+  const label = getRecordLabel()
+
+  return (
+    <>
+      {/* Model History Modal */}
+      {modelHistoryApiFn && (
+        <HistoryViewModal
+          show={modelHistoryModal.open}
+          onHide={modelHistoryModal.hide}
+          fetchData={modelHistoryApiFn}
+          modelName={modelName}
+        />
+      )}
+
+      {/* Row/Record History Modal */}
+      {historyApiFn && (
+        <RecordHistoryModal
+          show={recordHistoryModal.open}
+          onHide={recordHistoryModal.hide}
+          fetchData={() => historyApiFn(selectedRecord?.id)}
+          modelName={`${modelName}: ${label}`}
+        />
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteApiFn && (
+        <ActionConfirmModal
+          show={deleteConfirmModal.open}
+          onHide={deleteConfirmModal.hide}
+          onConfirm={deleteConfirmModal.confirm}
+          actionName="Delete"
+          variant="danger"
+          message={`Are you sure you want to permanently delete this ${modelName.toLowerCase()} "${label}"?`}
+          submitting={deleteConfirmModal.submitting}
+        />
+      )}
+    </>
+  )
 }
 
 export default useRecordActions

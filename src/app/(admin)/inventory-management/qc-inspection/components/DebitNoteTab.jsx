@@ -3,14 +3,11 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { useModal } from '@/hooks/useModalView'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
-import useRecordActions from '@/hooks/useRecordActions'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { toPositiveInt } from '@/utils/query'
 import { debitNoteApi } from '../utils/debitNoteApi'
 import DebitNoteFilters from './DebitNoteFilters'
@@ -62,11 +59,10 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
     urlCompanyKey: 'company_id',
   })
 
-  const modelHistoryModal = useModal()
-
-  const recordActions = useRecordActions(null, {
-    successMessage: '',
-    errorMessage: '',
+  const recordActions = useRecordActions({
+    modelName: 'Procurement Debit Note',
+    historyApiFn: debitNoteApi.getHistory,
+    modelHistoryApiFn: debitNoteApi.getModelHistory,
   })
 
   const can = useMemo(
@@ -122,7 +118,7 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
         handleResetFilters={handleResetFilters}
         activeFilterCount={activeFilterCount}
         canAuditViewModel={can.canAuditViewModel}
-        onOpenHistory={modelHistoryModal.show}
+        onOpenHistory={recordActions.modelHistoryModal.show}
       />
 
       {!company && (
@@ -148,19 +144,8 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
         company={company}
       />
 
-      <HistoryViewModal
-        show={modelHistoryModal.open}
-        onHide={modelHistoryModal.hide}
-        fetchData={debitNoteApi.getModelHistory}
-        modelName="Procurement Debit Note"
-      />
-
-      <RecordHistoryModal
-        show={recordActions.recordHistoryModal.open}
-        onHide={recordActions.recordHistoryModal.hide}
-        fetchData={() => debitNoteApi.getHistory(recordActions.selectedRecord?.id)}
-        modelName={`Procurement Debit Note: ${recordActions.selectedRecord?.debit_note_no || ''}`}
-      />
+      {/* Reusable Action Modals (Delete / History / Model History) */}
+      <ModuleActionModals recordActions={recordActions} />
     </div>
   )
 }

@@ -9,16 +9,13 @@ import useFetchList from '@/hooks/useFetchList'
 import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
-import useRecordActions from '@/hooks/useRecordActions'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { toPositiveInt } from '@/utils/query'
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
 import StockAdjustmentFilters from './StockAdjustmentFilters'
 import SmartTableSection from '@/components/SmartTableSection'
 import { useStockAdjustmentTableConfig } from '../hooks/useStockAdjustmentTableConfig'
 import StockAdjustmentCreateModal from './StockAdjustmentCreateModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
   const router = useRouter()
@@ -63,17 +60,16 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
     filterKeys: ['status', 'warehouse', 'date_from', 'date_to', 'is_reversed'],
   })
 
-  // History modals
-  const modelHistoryModal = useModal()
-
   // Creation modal
   const [showCreateModal, setShowCreateModal] = useState(false)
 
   // Row actions using global hook
-  const recordActions = useRecordActions(stockAdjustmentApi.deleteAdjustment, {
+  const recordActions = useRecordActions({
+    modelName: 'Stock Adjustment',
+    deleteApiFn: stockAdjustmentApi.deleteAdjustment,
+    historyApiFn: stockAdjustmentApi.getHistory,
+    modelHistoryApiFn: stockAdjustmentApi.getModelHistory,
     onDeleteSuccess: () => fetchList(selectedCompany, pageNo, pageSize, activeFilters),
-    successMessage: 'Stock Adjustment deleted successfully.',
-    errorMessage: 'Failed to delete Stock Adjustment.',
   })
 
 
@@ -119,7 +115,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
           canCreate={can.create}
           onCreateClick={() => setShowCreateModal(true)}
           canAuditViewModel={can.auditViewModel}
-          onOpenHistory={modelHistoryModal.show}
+          onOpenHistory={recordActions.modelHistoryModal.show}
         />
 
         {!selectedCompany && (
@@ -148,38 +144,14 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
         />
       </div>
 
-      {/* Model History Modal */}
-      <HistoryViewModal
-        show={modelHistoryModal.open}
-        onHide={modelHistoryModal.hide}
-        fetchData={stockAdjustmentApi.getModelHistory}
-        modelName="Stock Adjustment"
-      />
-
-      {/* Row/Record History Modal */}
-      <RecordHistoryModal
-        show={recordActions.recordHistoryModal.open}
-        onHide={recordActions.recordHistoryModal.hide}
-        fetchData={() => stockAdjustmentApi.getHistory(recordActions.selectedRecord?.id)}
-        modelName={`Stock Adjustment: ${recordActions.selectedRecord?.adjustment_no || ''}`}
-      />
+      {/* Reusable Action Modals (Delete / History / Model History) */}
+      <ModuleActionModals recordActions={recordActions} />
 
       {/* Create Modal */}
       <StockAdjustmentCreateModal
         show={showCreateModal}
         onHide={() => setShowCreateModal(false)}
         companyId={selectedCompany}
-      />
-
-      {/* Delete Confirmation Modal */}
-      <ActionConfirmModal
-        show={recordActions.deleteConfirmModal.open}
-        onHide={recordActions.deleteConfirmModal.hide}
-        onConfirm={recordActions.deleteConfirmModal.confirm}
-        actionName="Delete"
-        variant="danger"
-        message={`Are you sure you want to permanently delete stock adjustment "${recordActions.selectedRecord?.adjustment_no || ''}"?`}
-        submitting={recordActions.deleteConfirmModal.submitting}
       />
     </div>
   )
