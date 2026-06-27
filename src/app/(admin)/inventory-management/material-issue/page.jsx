@@ -18,6 +18,7 @@ import useFetchList from '@/hooks/useFetchList'
 import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 import useUrlParamSync from '@/hooks/useUrlParamSync'
 import useModuleUtils from '@/hooks/useModuleUtils'
+import useRecordActions from '@/hooks/useRecordActions'
 import { toPositiveInt } from '@/utils/query'
 import { showToast } from '@/utils/toast'
 
@@ -94,17 +95,17 @@ const MaterialIssuePage = () => {
 
   // History modals
   const modelHistoryModal = useModal()
-  const recordHistoryModal = useModal()
-  const [selectedRecord, setSelectedRecord] = useState(null)
 
   // Creation modals
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showCreateFromReqModal, setShowCreateFromReqModal] = useState(false)
 
-  // Row delete states
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [recordToDelete, setRecordToDelete] = useState(null)
-  const [deleteSubmitting, setDeleteSubmitting] = useState(false)
+  // Row actions using global hook
+  const recordActions = useRecordActions(materialIssueApi.deleteIssue, {
+    onDeleteSuccess: () => fetchList(selectedCompany, pageNo, pageSize, activeFilters),
+    successMessage: 'Material Issue deleted successfully.',
+    errorMessage: 'Failed to delete Material Issue.',
+  })
 
   // Sync Search state with URL with debounce
   useDebounceSearchSync(searchText, patchUrl)
@@ -168,21 +169,7 @@ const MaterialIssuePage = () => {
     }
   }
 
-  const handleConfirmDelete = async () => {
-    if (!recordToDelete) return
-    setDeleteSubmitting(true)
-    try {
-      await materialIssueApi.deleteIssue(recordToDelete.id)
-      showToast('Material Issue deleted successfully.', 'success')
-      setShowDeleteConfirm(false)
-      setRecordToDelete(null)
-      fetchList(selectedCompany, pageNo, pageSize, activeFilters)
-    } catch (err) {
-      showToast(err.message || 'Failed to delete Material Issue.', 'danger')
-    } finally {
-      setDeleteSubmitting(false)
-    }
-  }
+
 
   if (apiError) {
     if (apiError.status === 404) {
@@ -241,14 +228,8 @@ const MaterialIssuePage = () => {
               loading={tableLoading}
               emptyText={selectedCompany ? 'No material issues found matching filters.' : 'Select a company to load material issues.'}
               onView={handleRowClick}
-              onHistory={(row) => {
-                setSelectedRecord(row)
-                recordHistoryModal.show()
-              }}
-              onDelete={(row) => {
-                setRecordToDelete(row)
-                setShowDeleteConfirm(true)
-              }}
+              onHistory={recordActions.recordHistoryModal.show}
+              onDelete={recordActions.deleteConfirmModal.show}
               can={{ auditView: can.auditView, delete: can.delete }}
               pagination={pagination}
               pageNo={pageNo}
@@ -272,13 +253,10 @@ const MaterialIssuePage = () => {
 
       {/* Row/Record History Modal */}
       <RecordHistoryModal
-        show={recordHistoryModal.open}
-        onHide={() => {
-          recordHistoryModal.hide()
-          setSelectedRecord(null)
-        }}
-        fetchData={() => materialIssueApi.getHistory(selectedRecord?.id)}
-        modelName={`Material Issue: ${selectedRecord?.issue_no || ''}`}
+        show={recordActions.recordHistoryModal.open}
+        onHide={recordActions.recordHistoryModal.hide}
+        fetchData={() => materialIssueApi.getHistory(recordActions.selectedRecord?.id)}
+        modelName={`Material Issue: ${recordActions.selectedRecord?.issue_no || ''}`}
       />
 
       {/* Create Free-Form Modal */}
@@ -296,16 +274,13 @@ const MaterialIssuePage = () => {
       />
       {/* Delete Confirmation Modal */}
       <ActionConfirmModal
-        show={showDeleteConfirm}
-        onHide={() => {
-          setShowDeleteConfirm(false)
-          setRecordToDelete(null)
-        }}
-        onConfirm={handleConfirmDelete}
+        show={recordActions.deleteConfirmModal.open}
+        onHide={recordActions.deleteConfirmModal.hide}
+        onConfirm={recordActions.deleteConfirmModal.confirm}
         actionName="Delete"
         variant="danger"
-        message={`Are you sure you want to permanently delete material issue "${recordToDelete?.issue_no || ''}"?`}
-        submitting={deleteSubmitting}
+        message={`Are you sure you want to permanently delete material issue "${recordActions.selectedRecord?.issue_no || ''}"?`}
+        submitting={recordActions.deleteConfirmModal.submitting}
       />
     </PageAccessGuard>
   )
