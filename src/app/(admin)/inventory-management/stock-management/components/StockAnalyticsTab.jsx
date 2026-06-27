@@ -321,19 +321,6 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         theme: {
           mode: isDark ? 'dark' : 'light',
         },
-        fill: {
-          type: 'gradient',
-          gradient: {
-            shade: 'dark',
-            type: 'horizontal',
-            shadeIntensity: 0.5,
-            gradientToColors: ['#3b82f6'], 
-            inverseColors: true,
-            opacityFrom: 0.9,
-            opacityTo: 0.9,
-            stops: [0, 100],
-          },
-        },
         colors: ['#8b5cf6'],
         xaxis: {
           categories,
@@ -482,16 +469,6 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         },
         theme: {
           mode: isDark ? 'dark' : 'light',
-        },
-        fill: {
-          opacity: [0.85, 1],
-          gradient: {
-            inverseColors: false,
-            shade: 'light',
-            type: 'vertical',
-            opacityFrom: 0.85,
-            opacityTo: 0.55,
-          },
         },
         colors: ['#4f46e5', '#ec4899'],
         plotOptions: {
@@ -750,22 +727,22 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         <div className="border-bottom px-1 pt-3 mb-4">
           <Nav variant="pills" className="analytics-pill-tab gap-2 pb-3">
             <Nav.Item>
-              <Nav.Link eventKey="valuation" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1.5 py-2 px-3.5">
+              <Nav.Link eventKey="valuation" className="rounded-3 fs-13 d-inline-flex align-items-center gap-2 py-2 px-3.5">
                 <IconifyIcon icon="solar:chart-square-broken" className="fs-16" /> Valuation
               </Nav.Link>
             </Nav.Item>
             <Nav.Item>
-              <Nav.Link eventKey="aging" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1.5 py-2 px-3.5">
+              <Nav.Link eventKey="aging" className="rounded-3 fs-13 d-inline-flex align-items-center gap-2 py-2 px-3.5">
                 <IconifyIcon icon="solar:hourglass-broken" className="fs-16" /> Aging
               </Nav.Link>
             </Nav.Item>
             <Nav.Item>
-              <Nav.Link eventKey="abc" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1.5 py-2 px-3.5">
+              <Nav.Link eventKey="abc" className="rounded-3 fs-13 d-inline-flex align-items-center gap-2 py-2 px-3.5">
                 <IconifyIcon icon="solar:ranking-broken" className="fs-16" /> ABC Analysis
               </Nav.Link>
             </Nav.Item>
             <Nav.Item>
-              <Nav.Link eventKey="gl-recon" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1.5 py-2 px-3.5">
+              <Nav.Link eventKey="gl-recon" className="rounded-3 fs-13 d-inline-flex align-items-center gap-2 py-2 px-3.5">
                 <IconifyIcon icon="solar:wallet-money-broken" className="fs-16" /> GL Reconciliation
               </Nav.Link>
             </Nav.Item>
