@@ -999,6 +999,12 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
       },
       {
+        key: 'opening-stock',
+        label: 'Opening Stock',
+        url: '/inventory-management/opening-stock',
+        parentKey: 'inventory-management',
+      },
+      {
         key: 'stock-adjustment',
         label: 'Stock Adjustment',
         url: '/inventory-management/stock-adjustment',

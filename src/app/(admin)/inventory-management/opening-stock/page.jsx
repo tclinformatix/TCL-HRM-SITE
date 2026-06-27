@@ -1,0 +1,175 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { Col, Row } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
+import PageTitle from '@/components/PageTitle'
+import PageAccessGuard from '@/components/PageAccessGuard'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useOpt from '@/hooks/useOpt'
+import useFetchList from '@/hooks/useFetchList'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import useModuleFilters from '@/hooks/useModuleFilters'
+
+import { openingStockApi } from './utils/opening-stockApi'
+import OpeningStockFilters from './components/OpeningStockFilters'
+import SmartTableSection from '@/components/SmartTableSection'
+import { useOpeningStockTableConfig } from './hooks/useOpeningStockTableConfig'
+import OpeningStockCreateModal from './components/OpeningStockCreateModal'
+
+const OpeningStockPage = () => {
+  const searchParams = useSearchParams()
+
+  // Permission settings
+  const { loading: permissionsLoading, can } = useModulePermissions('opening-stock', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse'
+  ])
+
+  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
+
+  const {
+    initLoading,
+    companies,
+    statuses,
+    warehouses,
+  } = useModuleUtils(
+    openingStockApi.getUtils,
+    {
+      companies: [],
+      statuses: { default: {}, key: 'opening_stock_status' },
+      // Note: warehouses might only load in certain backend flows,
+      // but defining it here keeps declarative dependency tracking intact.
+      warehouses: { default: [], deps: [selectedCompany] },
+    },
+    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
+  )
+
+  // Filters and URL state using global hook
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+    handleClearFilters,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany,
+    setSelectedCompany,
+    filterKeys: ['status', 'warehouse', 'is_reversed'],
+  })
+
+  // Data List, Pagination, Loading & Fetch using global hook
+  const {
+    dataList,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList,
+  } = useFetchList(openingStockApi.list, {
+    errorMessage: 'Failed to fetch opening stock records.',
+  })
+
+  // Creation modal
+  const [showCreateModal, setShowCreateModal] = useState(false)
+
+  // Row actions using global hook
+  const recordActions = useRecordActions({
+    modelName: 'Opening Stock',
+    basePath: '/inventory-management/opening-stock',
+    selectedCompany,
+    deleteApiFn: openingStockApi.deleteStock,
+    historyApiFn: openingStockApi.getHistory,
+    modelHistoryApiFn: openingStockApi.getModelHistory,
+    onDeleteSuccess: () => fetchList(selectedCompany, pageNo, pageSize, activeFilters),
+  })
+
+  useEffect(() => {
+    if (selectedCompany) {
+      fetchList(selectedCompany, pageNo, pageSize, activeFilters)
+    }
+  }, [selectedCompany, pageNo, pageSize, activeFilters, fetchList])
+
+  // Mapping options for dropdown components
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const statusOptions = useOpt(statuses)
+  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
+
+  const { columns, actions, searchPlaceholder } = useOpeningStockTableConfig({
+    can: { auditView: can.auditView, delete: can.delete },
+    onView: recordActions.handleView,
+    onHistory: recordActions.recordHistoryModal.show,
+    onDelete: recordActions.deleteConfirmModal.show,
+  })
+
+  return (
+    <PageAccessGuard featureName="opening-stock" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName="Inventory"
+        title="Opening Stock"
+        message="Initializing module…"
+      >
+        <PageTitle title="Opening Stock" />
+
+        <Row>
+          <Col xl={12}>
+            <div className="d-flex flex-column gap-3">
+              <OpeningStockFilters
+                filters={activeFilters}
+                onFilterChange={handleFilterChange}
+                onClearFilters={handleClearFilters}
+                company={selectedCompany}
+                companyOptions={companyOptions}
+                onCompanyChange={handleCompanyChange}
+                warehouseOptions={warehouseOptions}
+                statusOptions={statusOptions}
+                canCreate={can.create}
+                onCreateClick={() => setShowCreateModal(true)}
+                canAuditViewModel={can.auditViewModel}
+                onOpenHistory={recordActions.modelHistoryModal.show}
+              />
+
+              <SmartTableSection
+                data={dataList}
+                columns={columns}
+                actions={actions}
+                searchPlaceholder={searchPlaceholder}
+                pagination={pagination}
+                tableLoading={tableLoading}
+                searchText={searchText}
+                onSearchChange={setSearchText}
+                pageSize={pageSize}
+                onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                onPageChange={(p) => patchUrl({ page: String(p) })}
+                company={selectedCompany}
+                onRowClick={recordActions.handleView}
+                emptyText="No Opening Stock Records Found."
+                selectCompanyText="Select A Company To Load Opening Stock Records."
+              />
+            </div>
+          </Col>
+        </Row>
+
+        {/* Reusable Action Modals (Delete / History / Model History) */}
+        <ModuleActionModals recordActions={recordActions} />
+
+        {/* Create Modal */}
+        <OpeningStockCreateModal
+          show={showCreateModal}
+          onHide={() => setShowCreateModal(false)}
+          companyId={selectedCompany}
+        />
+      </ModuleStateGuard>
+    </PageAccessGuard>
+  )
+}
+
+export default OpeningStockPage
