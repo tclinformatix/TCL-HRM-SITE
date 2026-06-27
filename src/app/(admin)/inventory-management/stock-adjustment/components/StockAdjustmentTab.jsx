@@ -6,8 +6,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useModal } from '@/hooks/useModalView'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
+import useFetchList from '@/hooks/useFetchList'
 import { toPositiveInt } from '@/utils/query'
-import { EMPTY_PAGINATION } from '@/utils/pagination'
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
 import StockAdjustmentFilters from './StockAdjustmentFilters'
 import SmartTableSection from '@/components/SmartTableSection'
@@ -39,10 +39,19 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   const [warehouses, setWarehouses] = useState([])
   const [statuses, setStatuses] = useState({})
 
-  // Data List & Pagination
-  const [dataList, setDataList] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
+  // Data List, Pagination, Loading & Fetch using global hook
+  const {
+    dataList,
+    pagination,
+    loading: tableLoading,
+    fetchList,
+  } = useFetchList(stockAdjustmentApi.list, {
+    errorMessage: 'Failed to fetch stock adjustment records.',
+    onError: useCallback((err) => {
+      showAlert(err.message || 'Failed to fetch stock adjustment records.', 'danger')
+    }, [showAlert]),
+  })
+
   const [searchText, setSearchText] = useState(searchTextFromUrl)
 
   // History modals
@@ -86,30 +95,6 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
     })()
   }, [selectedCompany, showAlert])
 
-  // List fetch
-  const fetchList = useCallback(async (companyId, pageNum, size, activeFilters) => {
-    if (!companyId) {
-      setDataList([])
-      setPagination(EMPTY_PAGINATION)
-      return
-    }
-    setTableLoading(true)
-    try {
-      const data = await stockAdjustmentApi.list(companyId, size, pageNum, activeFilters)
-      setDataList(data.results || [])
-      setPagination({
-        currentPage: data.pagination?.current_page ?? 1,
-        totalPage: data.pagination?.total_pages ?? 1,
-        previousPage: data.pagination?.has_previous ? pageNum - 1 : null,
-        nextPage: data.pagination?.has_next ? pageNum + 1 : null,
-        totalRecords: data.pagination?.total_count ?? 0,
-      })
-    } catch (err) {
-      showAlert(err.message || 'Failed to fetch stock adjustment records.', 'danger')
-    } finally {
-      setTableLoading(false)
-    }
-  }, [showAlert])
 
   const activeFilters = useMemo(() => {
     const filters = {}

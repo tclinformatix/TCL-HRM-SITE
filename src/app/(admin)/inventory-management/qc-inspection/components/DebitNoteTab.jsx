@@ -8,8 +8,8 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
+import useFetchList from '@/hooks/useFetchList'
 import { toPositiveInt } from '@/utils/query'
-import { EMPTY_PAGINATION } from '@/utils/pagination'
 import { debitNoteApi } from '../utils/debitNoteApi'
 import DebitNoteFilters from './DebitNoteFilters'
 import DebitNoteTable from './DebitNoteTable'
@@ -34,9 +34,19 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
   const [grns, setGrns] = useState([])
   const [suppliers, setSuppliers] = useState([])
 
-  const [dataList, setDataList] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [loading, setLoading] = useState(false)
+  // Data List, Pagination, Loading & Fetch using global hook
+  const {
+    dataList,
+    pagination,
+    loading,
+    fetchList,
+  } = useFetchList(debitNoteApi.list, {
+    errorMessage: 'Failed to fetch debit note records.',
+    onError: useCallback((err) => {
+      if (showAlert) showAlert(err.message || 'Failed to fetch debit note records.', 'danger')
+    }, [showAlert]),
+  })
+
   const [searchText, setSearchText] = useState(searchTextFromUrl)
 
   const modelHistoryModal = useModal()
@@ -86,30 +96,6 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
     loadOptions(company)
   }, [company, loadOptions])
 
-  // Fetch the debit notes list
-  const fetchList = useCallback(async (companyId, pageNum, size, filters = {}) => {
-    if (!companyId) {
-      setDataList([])
-      setPagination(EMPTY_PAGINATION)
-      return
-    }
-    setLoading(true)
-    try {
-      const data = await debitNoteApi.list(companyId, size, pageNum, filters)
-      setDataList(data.results || [])
-      setPagination({
-        currentPage: data.pagination?.current_page ?? 1,
-        totalPage: data.pagination?.total_pages ?? 1,
-        previousPage: data.pagination?.has_previous ? pageNum - 1 : null,
-        nextPage: data.pagination?.has_next ? pageNum + 1 : null,
-        totalRecords: data.pagination?.total_count ?? 0,
-      })
-    } catch (err) {
-      if (showAlert) showAlert(err.message || 'Failed to fetch debit note records.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [showAlert])
 
   const activeFilters = useMemo(() => {
     const filters = {}

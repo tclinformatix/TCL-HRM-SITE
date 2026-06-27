@@ -13,8 +13,8 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
+import useFetchList from '@/hooks/useFetchList'
 import { toPositiveInt } from '@/utils/query'
-import { EMPTY_PAGINATION } from '@/utils/pagination'
 import { showToast } from '@/utils/toast'
 
 import { stockTransferApi } from './utils/stockTransferApi'
@@ -65,10 +65,23 @@ const StockTransferPage = () => {
   const [warehouses, setWarehouses] = useState([])
   const [statuses, setStatuses] = useState({})
 
-  // Data List & Pagination
-  const [dataList, setDataList] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
+  // Data List, Pagination, Loading & Fetch using global hook
+  const {
+    dataList,
+    pagination,
+    loading: tableLoading,
+    fetchList,
+  } = useFetchList(stockTransferApi.list, {
+    errorMessage: 'Failed to fetch stock transfer records.',
+    onError: useCallback((err) => {
+      if (err.status === 404 || err.status === 500) {
+        setApiError(err)
+      } else {
+        showToast(err.message || 'Failed to fetch stock transfer records.', 'danger')
+      }
+    }, []),
+  })
+
   const [searchText, setSearchText] = useState(searchTextFromUrl)
 
   // History modals
@@ -152,34 +165,6 @@ const StockTransferPage = () => {
     })()
   }, [selectedCompany])
 
-  // List fetch
-  const fetchList = useCallback(async (companyId, pageNum, size, activeFilters) => {
-    if (!companyId) {
-      setDataList([])
-      setPagination(EMPTY_PAGINATION)
-      return
-    }
-    setTableLoading(true)
-    try {
-      const data = await stockTransferApi.list(companyId, size, pageNum, activeFilters)
-      setDataList(data.results || [])
-      setPagination({
-        currentPage: data.pagination?.current_page ?? 1,
-        totalPage: data.pagination?.total_pages ?? 1,
-        previousPage: data.pagination?.has_previous ? pageNum - 1 : null,
-        nextPage: data.pagination?.has_next ? pageNum + 1 : null,
-        totalRecords: data.pagination?.total_count ?? 0,
-      })
-    } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to fetch stock transfer records.', 'danger')
-      }
-    } finally {
-      setTableLoading(false)
-    }
-  }, [])
 
   const activeFilters = useMemo(() => {
     const filters = {}
