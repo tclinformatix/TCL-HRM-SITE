@@ -84,11 +84,9 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
 
   // Fetch list on filter or pagination change
   useEffect(() => {
-    if (!company) return
-    const debounce = setTimeout(() => {
+    if (company) {
       fetchList(company, pageNo, pageSize, activeFilters)
-    }, 350)
-    return () => clearTimeout(debounce)
+    }
   }, [company, pageNo, pageSize, activeFilters, fetchList])
 
   const handleFilterChange = useCallback((key, value) => {

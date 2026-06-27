@@ -127,11 +127,9 @@ const MaterialIssuePage = () => {
   }, [status, warehouse, project, requisition, dateFrom, dateTo, isReversed, searchTextFromUrl])
 
   useEffect(() => {
-    if (!selectedCompany) return
-    const debounce = setTimeout(() => {
+    if (selectedCompany) {
       fetchList(selectedCompany, pageNo, pageSize, activeFilters)
-    }, 350)
-    return () => clearTimeout(debounce)
+    }
   }, [selectedCompany, pageNo, pageSize, activeFilters, fetchList])
 
   const handleFilterChange = useCallback((key, value) => {
