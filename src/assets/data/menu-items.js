@@ -1018,6 +1018,26 @@ export const MENU_ITEMS = [
         url: '/inventory-management/opening-stock',
         parentKey: 'inventory-management',
       },
+      {
+        key: 'stock-management',
+        label: 'Stock Management',
+        url: '/inventory-management/stock-management',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'warehouse-stock-balance',
+        label: 'Warehouse Stock Balance',
+        url: '/inventory-management/stock-management',
+        parentKey: 'inventory-management',
+        hideInMenu: true,
+      },
+      {
+        key: 'inventory-stock-ledger',
+        label: 'Inventory Stock Ledger',
+        url: '/inventory-management/stock-management',
+        parentKey: 'inventory-management',
+        hideInMenu: true,
+      },
     ],
   },
   {
