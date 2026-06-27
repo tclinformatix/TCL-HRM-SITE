@@ -69,7 +69,6 @@ export const useOpeningStockTableConfig = ({ can, onView, onHistory, onDelete })
     {
       key: 'status',
       label: 'Status',
-      align: 'center',
       width: 140,
       render: (value, record) => {
         let bgVariant = 'secondary'
