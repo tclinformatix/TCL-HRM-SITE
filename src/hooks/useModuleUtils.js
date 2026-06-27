@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { showToast } from '@/utils/toast'
 
@@ -27,6 +27,12 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
   const searchParams = useSearchParams()
   const [initLoading, setInitLoading] = useState(!skipMount)
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get(urlKey) || '')
+  
+  // Manual refetch trigger
+  const [refetchTrigger, setRefetchTrigger] = useState(0)
+  const refetch = useCallback(() => {
+    setRefetchTrigger((t) => t + 1)
+  }, [])
 
   // 1. Initialize local states inside a single unified object
   const [data, setData] = useState(() => {
@@ -106,11 +112,11 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     return () => {
       active = false
     }
-  }, [searchParams, urlKey, errorMessage, skipMount])
+  }, [searchParams, urlKey, errorMessage, skipMount, refetchTrigger])
 
   // 3. Dependent Fetches
   const prevDepsRef = useRef([])
-  const allDeps = []
+  const allDeps = [refetchTrigger]
   depGroups.forEach((group) => {
     allDeps.push(...group.deps)
   })
@@ -119,9 +125,10 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     depGroups.forEach((group, groupIdx) => {
       const { deps, fields } = group
       const prevDeps = prevDepsRef.current[groupIdx] || []
+      // Re-fetch if dependency changes OR manual refetch trigger was fired
       const hasChanged = deps.some((dep, i) => dep !== prevDeps[i])
 
-      if (hasChanged) {
+      if (hasChanged || refetchTrigger > 0) {
         const triggerValue = deps[0]
         if (!triggerValue) {
           // Reset fields in group
@@ -161,6 +168,7 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     initLoading,
     selectedCompany,
     setSelectedCompany,
+    refetch,
     ...data,
   }
 }
