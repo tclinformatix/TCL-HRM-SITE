@@ -13,7 +13,7 @@ import useOpt from '@/hooks/useOpt'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
-const CHART_FONT_FAMILY = 'Inter, sans-serif'
+const CHART_FONT_FAMILY = 'Outfit, Inter, sans-serif'
 
 const useThemeMode = () => {
   const [theme, setTheme] = useState('light')
@@ -44,12 +44,12 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   const themeMode = useThemeMode()
   const isDark = themeMode === 'dark'
 
-  // Colors based on theme
-  const cardBg = isDark ? '#1a1f2c' : '#ffffff'
-  const textColor = isDark ? '#f8fafc' : '#1e293b'
-  const labelColor = isDark ? '#94a3b8' : '#64748b'
-  const gridColor = isDark ? '#334155' : '#f1f5f9'
-  const borderColor = isDark ? '#2d3748' : '#e2e8f0'
+  // Curated premium color palettes (HSL-based tailored colors)
+  const cardBg = isDark ? '#111827' : '#ffffff'
+  const textColor = isDark ? '#f3f4f6' : '#111827'
+  const labelColor = isDark ? '#9ca3af' : '#4b5563'
+  const gridColor = isDark ? '#374151' : '#f3f4f6'
+  const borderColor = isDark ? '#1f2937' : '#e5e7eb'
 
   // Tab State (valuation, aging, abc, gl-recon)
   const [subTab, setSubTab] = useState('valuation')
@@ -211,9 +211,9 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     const labels = valuationData.by_status.map(s => s.stock_status)
 
     const colorsMap = {
-      AVAILABLE: '#10b981', // green
-      QUARANTINE: '#f59e0b', // warning
-      REJECTED: '#ef4444', // danger
+      AVAILABLE: '#10b981', 
+      QUARANTINE: '#f59e0b', 
+      REJECTED: '#ef4444', 
     }
     const colors = labels.map(label => colorsMap[label] || '#6366f1')
 
@@ -232,13 +232,29 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         },
         stroke: {
           show: true,
-          width: 2,
+          width: 3,
           colors: [cardBg],
         },
         legend: {
-          position: 'bottom',
+          position: 'right',
           labels: {
             colors: labelColor,
+            useSeriesColors: false,
+          },
+          fontFamily: CHART_FONT_FAMILY,
+          fontSize: '13px',
+          markers: {
+            radius: 12,
+          },
+        },
+        dataLabels: {
+          enabled: true,
+          style: {
+            fontFamily: CHART_FONT_FAMILY,
+            fontWeight: 'bold',
+          },
+          dropShadow: {
+            enabled: false,
           },
         },
         tooltip: {
@@ -249,13 +265,24 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         plotOptions: {
           pie: {
             donut: {
-              size: '70%',
+              size: '72%',
               labels: {
                 show: true,
+                value: {
+                  show: true,
+                  fontSize: '18px',
+                  fontFamily: CHART_FONT_FAMILY,
+                  fontWeight: 'bold',
+                  color: textColor,
+                  formatter: (val) => formatAmount(val),
+                },
                 total: {
                   show: true,
                   label: 'Total Value',
                   color: labelColor,
+                  fontFamily: CHART_FONT_FAMILY,
+                  fontSize: '12px',
+                  fontWeight: 600,
                   formatter: () => formatAmount(valuationData.total_value),
                 },
               },
@@ -264,7 +291,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         },
       },
     }
-  }, [valuationData, isDark, cardBg, labelColor, formatAmount])
+  }, [valuationData, isDark, cardBg, labelColor, textColor, formatAmount])
 
   // Valuation Category Bar Options
   const valuationCategoryBarConfig = useMemo(() => {
@@ -273,7 +300,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     const values = valuationData.by_category.map(c => Number(c.value))
 
     return {
-      series: [{ name: 'Value', data: values }],
+      series: [{ name: 'Valuation', data: values }],
       options: {
         chart: {
           type: 'bar',
@@ -284,29 +311,52 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         plotOptions: {
           bar: {
             horizontal: true,
-            barHeight: '45%',
-            borderRadius: 4,
+            barHeight: '50%',
+            borderRadius: 6,
+            dataLabels: {
+              position: 'bottom',
+            },
           },
         },
         theme: {
           mode: isDark ? 'dark' : 'light',
         },
-        colors: ['#6366f1'],
+        fill: {
+          type: 'gradient',
+          gradient: {
+            shade: 'dark',
+            type: 'horizontal',
+            shadeIntensity: 0.5,
+            gradientToColors: ['#3b82f6'], 
+            inverseColors: true,
+            opacityFrom: 0.9,
+            opacityTo: 0.9,
+            stops: [0, 100],
+          },
+        },
+        colors: ['#8b5cf6'],
         xaxis: {
           categories,
           labels: {
-            style: { colors: labelColor },
+            style: { 
+              colors: labelColor,
+              fontFamily: CHART_FONT_FAMILY,
+            },
             formatter: (val) => formatAmount(val),
           },
         },
         yaxis: {
           labels: {
-            style: { colors: labelColor },
+            style: { 
+              colors: labelColor,
+              fontFamily: CHART_FONT_FAMILY,
+              fontWeight: 500,
+            },
           },
         },
         grid: {
           borderColor: gridColor,
-          strokeDashArray: 4,
+          strokeDashArray: 5,
         },
         tooltip: {
           y: {
@@ -339,30 +389,50 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         },
         plotOptions: {
           bar: {
-            columnWidth: '40%',
-            borderRadius: 4,
+            columnWidth: '42%',
+            borderRadius: 6,
             distributed: true,
+            dataLabels: {
+              position: 'top',
+            },
           },
         },
         theme: {
           mode: isDark ? 'dark' : 'light',
         },
-        colors: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'], // Blue, Green, Orange, Red
+        colors: ['#4f46e5', '#10b981', '#f59e0b', '#ef4444'], 
+        dataLabels: {
+          enabled: true,
+          formatter: (val) => formatAmount(val),
+          offsetY: -20,
+          style: {
+            fontSize: '11px',
+            fontFamily: CHART_FONT_FAMILY,
+            colors: [textColor],
+          },
+        },
         xaxis: {
           categories: ['0-30 Days', '31-60 Days', '61-90 Days', '90+ Days'],
           labels: {
-            style: { colors: labelColor },
+            style: { 
+              colors: labelColor,
+              fontFamily: CHART_FONT_FAMILY,
+              fontWeight: 500,
+            },
           },
         },
         yaxis: {
           labels: {
-            style: { colors: labelColor },
+            style: { 
+              colors: labelColor,
+              fontFamily: CHART_FONT_FAMILY,
+            },
             formatter: (val) => formatAmount(val),
           },
         },
         grid: {
           borderColor: gridColor,
-          strokeDashArray: 4,
+          strokeDashArray: 5,
         },
         legend: {
           show: false,
@@ -374,13 +444,12 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         },
       },
     }
-  }, [agingData, isDark, labelColor, gridColor, formatAmount])
+  }, [agingData, isDark, labelColor, gridColor, textColor, formatAmount])
 
   // ABC Analysis Pareto Chart Options
   const abcParetoConfig = useMemo(() => {
     if (!abcData || !abcData.items || abcData.items.length === 0) return null
     
-    // Top 10 items for a clean chart
     const topItems = abcData.items.slice(0, 10)
     const categories = topItems.map(item => item.item_sku || item.item_name)
     const values = topItems.map(item => Number(item.consumption_value))
@@ -408,30 +477,47 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
           background: 'transparent',
         },
         stroke: {
-          width: [0, 3],
+          width: [0, 4],
           curve: 'smooth',
         },
         theme: {
           mode: isDark ? 'dark' : 'light',
         },
-        colors: ['#6366f1', '#f43f5e'],
+        fill: {
+          opacity: [0.85, 1],
+          gradient: {
+            inverseColors: false,
+            shade: 'light',
+            type: 'vertical',
+            opacityFrom: 0.85,
+            opacityTo: 0.55,
+          },
+        },
+        colors: ['#4f46e5', '#ec4899'],
         plotOptions: {
           bar: {
-            columnWidth: '35%',
-            borderRadius: 4,
+            columnWidth: '38%',
+            borderRadius: 6,
           },
         },
         xaxis: {
           categories,
           labels: {
-            style: { colors: labelColor },
+            style: { 
+              colors: labelColor,
+              fontFamily: CHART_FONT_FAMILY,
+            },
           },
         },
         yaxis: [
           {
             title: {
-              text: 'Value',
-              style: { color: labelColor },
+              text: 'Consumption Value',
+              style: { 
+                color: labelColor,
+                fontFamily: CHART_FONT_FAMILY,
+                fontWeight: 600,
+              },
             },
             labels: {
               style: { colors: labelColor },
@@ -441,8 +527,12 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
           {
             opposite: true,
             title: {
-              text: 'Cumulative %',
-              style: { color: labelColor },
+              text: 'Cumulative Percent (%)',
+              style: { 
+                color: labelColor,
+                fontFamily: CHART_FONT_FAMILY,
+                fontWeight: 600,
+              },
             },
             min: 0,
             max: 100,
@@ -454,7 +544,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         ],
         grid: {
           borderColor: gridColor,
-          strokeDashArray: 4,
+          strokeDashArray: 5,
         },
         tooltip: {
           shared: true,
@@ -474,29 +564,74 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
   return (
     <div className="p-3">
+      {/* Import Google Font for Ultra Premium Analytics Feel */}
+      <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+      
+      <style>{`
+        .analytics-card-title {
+          font-family: 'Outfit', sans-serif;
+          letter-spacing: 0.5px;
+        }
+        .analytics-pill-tab .nav-link {
+          font-family: 'Outfit', sans-serif;
+          font-weight: 600;
+          transition: all 0.25s ease;
+          border: 1px solid transparent;
+        }
+        .analytics-pill-tab .nav-link.active {
+          background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%) !important;
+          color: white !important;
+          box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+        }
+        .kpi-gradient-1 {
+          background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+        }
+        [data-bs-theme="dark"] .kpi-gradient-1 {
+          background: linear-gradient(135deg, #1e1b4b 0%, #111827 100%);
+        }
+        .kpi-gradient-2 {
+          background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+        }
+        [data-bs-theme="dark"] .kpi-gradient-2 {
+          background: linear-gradient(135deg, #064e3b 0%, #111827 100%);
+        }
+        .kpi-gradient-3-danger {
+          background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        }
+        [data-bs-theme="dark"] .kpi-gradient-3-danger {
+          background: linear-gradient(135deg, #451a03 0%, #111827 100%);
+        }
+        .kpi-gradient-3-success {
+          background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        }
+        [data-bs-theme="dark"] .kpi-gradient-3-success {
+          background: linear-gradient(135deg, #172554 0%, #111827 100%);
+        }
+      `}</style>
+
       {/* GL Recon Alert Banner */}
       {glReconData && !glReconData.reconciled && (
-        <Alert variant="danger" className="d-flex align-items-center justify-content-between p-3 mb-3 border-0 shadow-sm rounded-3">
+        <Alert variant="danger" className="d-flex align-items-center justify-content-between p-3 mb-3 border-0 shadow-sm rounded-4">
           <div className="d-flex align-items-center gap-2">
-            <IconifyIcon icon="solar:danger-broken" className="fs-22 text-danger" />
+            <IconifyIcon icon="solar:danger-broken" className="fs-24 text-danger animate-pulse" />
             <div>
-              <strong className="fs-14 text-dark">GL Reconciliation Mismatch!</strong>
+              <strong className="fs-15 text-dark analytics-card-title">GL Reconciliation Mismatch!</strong>
               <div className="fs-12 text-muted mt-1">
                 The subledger total does not match GL inventory accounts. Difference: <strong>{formatAmount(glReconData.difference)}</strong>
               </div>
             </div>
           </div>
-          <Button variant="soft-danger" size="sm" onClick={onInvestigate} className="d-flex align-items-center gap-1">
-            <IconifyIcon icon="solar:magnifier-broken" /> Investigate via Ledger
+          <Button variant="soft-danger" size="sm" onClick={onInvestigate} className="d-flex align-items-center gap-1 rounded-3">
+            <IconifyIcon icon="solar:magnifier-broken" /> Investigate Ledger
           </Button>
         </Alert>
       )}
 
       {glReconData && glReconData.reconciled && (
-        <Alert variant="success" className="d-flex align-items-center p-3 mb-3 border-0 shadow-sm rounded-3">
-          <IconifyIcon icon="solar:check-circle-broken" className="fs-22 text-success me-2" />
+        <Alert variant="success" className="d-flex align-items-center p-3 mb-3 border-0 shadow-sm rounded-4">
+          <IconifyIcon icon="solar:check-circle-broken" className="fs-24 text-success me-2" />
           <div>
-            <strong className="fs-14 text-dark">GL Reconciled</strong>
+            <strong className="fs-15 text-dark analytics-card-title">GL Reconciled</strong>
             <div className="fs-12 text-muted mt-1">
               Inventory subledger total matches GL inventory accounts. ({glReconData.inventory_account_count} accounts checked).
             </div>
@@ -601,7 +736,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               size="sm"
               onClick={handleResetFilters}
               style={{ height: 38 }}
-              className="d-inline-flex align-items-center gap-1"
+              className="d-inline-flex align-items-center gap-1 rounded-3"
               disabled={!company}
             >
               <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
@@ -612,26 +747,26 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
       {/* Sub-tab Navigation */}
       <Tab.Container activeKey={subTab} onSelect={(k) => setSubTab(k || 'valuation')}>
-        <div className="border-bottom px-1 pt-3 mb-3">
-          <Nav variant="pills" className="gap-2 pb-2">
+        <div className="border-bottom px-1 pt-3 mb-4">
+          <Nav variant="pills" className="analytics-pill-tab gap-2 pb-3">
             <Nav.Item>
-              <Nav.Link eventKey="valuation" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1 py-1.5 px-3">
-                <IconifyIcon icon="solar:chart-square-broken" /> Valuation
+              <Nav.Link eventKey="valuation" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1.5 py-2 px-3.5">
+                <IconifyIcon icon="solar:chart-square-broken" className="fs-16" /> Valuation
               </Nav.Link>
             </Nav.Item>
             <Nav.Item>
-              <Nav.Link eventKey="aging" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1 py-1.5 px-3">
-                <IconifyIcon icon="solar:hourglass-broken" /> Aging
+              <Nav.Link eventKey="aging" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1.5 py-2 px-3.5">
+                <IconifyIcon icon="solar:hourglass-broken" className="fs-16" /> Aging
               </Nav.Link>
             </Nav.Item>
             <Nav.Item>
-              <Nav.Link eventKey="abc" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1 py-1.5 px-3">
-                <IconifyIcon icon="solar:ranking-broken" /> ABC Analysis
+              <Nav.Link eventKey="abc" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1.5 py-2 px-3.5">
+                <IconifyIcon icon="solar:ranking-broken" className="fs-16" /> ABC Analysis
               </Nav.Link>
             </Nav.Item>
             <Nav.Item>
-              <Nav.Link eventKey="gl-recon" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1 py-1.5 px-3">
-                <IconifyIcon icon="solar:wallet-money-broken" /> GL Reconciliation
+              <Nav.Link eventKey="gl-recon" className="rounded-3 fs-13 d-inline-flex align-items-center gap-1.5 py-2 px-3.5">
+                <IconifyIcon icon="solar:wallet-money-broken" className="fs-16" /> GL Reconciliation
               </Nav.Link>
             </Nav.Item>
           </Nav>
@@ -646,33 +781,37 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               <>
                 <Row className="mb-4">
                   <Col md={12}>
-                    <Card className="border shadow-none" style={{ background: cardBg, borderColor }}>
-                      <CardBody className="p-3 bg-light rounded-3 d-flex align-items-center justify-content-between">
+                    <Card className="border shadow-none rounded-4 kpi-gradient-1">
+                      <CardBody className="p-4 d-flex align-items-center justify-content-between">
                         <div>
-                          <span className="text-muted fs-12 uppercase fw-semibold">Total Inventory Value</span>
-                          <h3 className="mb-0 mt-1 fw-bold text-dark font-monospace">
+                          <span className="text-muted fs-11 uppercase fw-bold tracking-wider">Total Inventory Value</span>
+                          <h2 className="mb-0 mt-1 fw-extrabold text-primary font-monospace" style={{ fontSize: '32px', fontFamily: 'Outfit, sans-serif' }}>
                             {formatAmount(valuationData.total_value)}
-                          </h3>
+                          </h2>
                         </div>
-                        <IconifyIcon icon="solar:chart-bold" className="fs-36 text-primary opacity-50" />
+                        <div className="bg-soft-primary p-3 rounded-4 d-flex align-items-center justify-content-center" style={{ width: '60px', height: '60px' }}>
+                          <IconifyIcon icon="solar:chart-bold" className="fs-32 text-primary" />
+                        </div>
                       </CardBody>
                     </Card>
                   </Col>
                 </Row>
 
-                <Row className="g-3 mb-4">
+                <Row className="g-4 mb-4">
                   {/* Status Chart */}
                   <Col lg={6}>
-                    <Card className="border shadow-none h-100" style={{ background: cardBg, borderColor }}>
-                      <CardBody className="p-3">
-                        <h6 className="card-title fw-bold text-dark mb-3">By Stock Status</h6>
+                    <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
+                      <CardBody className="p-4">
+                        <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Stock Valuation by Status</h5>
                         {valuationStatusDonutConfig ? (
-                          <ReactApexChart
-                            options={valuationStatusDonutConfig.options}
-                            series={valuationStatusDonutConfig.series}
-                            type="donut"
-                            height={250}
-                          />
+                          <div style={{ minHeight: '270px' }}>
+                            <ReactApexChart
+                              options={valuationStatusDonutConfig.options}
+                              series={valuationStatusDonutConfig.series}
+                              type="donut"
+                              height={270}
+                            />
+                          </div>
                         ) : (
                           <div className="text-center py-5 text-muted">No data available.</div>
                         )}
@@ -682,16 +821,18 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
                   {/* Category Chart */}
                   <Col lg={6}>
-                    <Card className="border shadow-none h-100" style={{ background: cardBg, borderColor }}>
-                      <CardBody className="p-3">
-                        <h6 className="card-title fw-bold text-dark mb-3">By Category</h6>
+                    <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
+                      <CardBody className="p-4">
+                        <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Stock Valuation by Category</h5>
                         {valuationCategoryBarConfig && valuationData.by_category?.length > 0 ? (
-                          <ReactApexChart
-                            options={valuationCategoryBarConfig.options}
-                            series={valuationCategoryBarConfig.series}
-                            type="bar"
-                            height={250}
-                          />
+                          <div style={{ minHeight: '270px' }}>
+                            <ReactApexChart
+                              options={valuationCategoryBarConfig.options}
+                              series={valuationCategoryBarConfig.series}
+                              type="bar"
+                              height={270}
+                            />
+                          </div>
                         ) : (
                           <div className="text-center py-5 text-muted">No data available.</div>
                         )}
@@ -700,30 +841,30 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   </Col>
                 </Row>
 
-                <Row className="g-3 mb-4">
+                <Row className="g-4 mb-4">
                   {/* Warehouse Breakdown */}
                   <Col lg={12}>
-                    <Card className="border shadow-none" style={{ background: cardBg, borderColor }}>
-                      <CardBody className="p-3">
-                        <h6 className="card-title fw-bold text-dark mb-3">Value by Warehouse</h6>
+                    <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
+                      <CardBody className="p-4">
+                        <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Stock Valuation by Warehouse</h5>
                         <div className="table-responsive" style={{ overflow: 'hidden' }}>
-                          <Table size="sm" className="mb-0 border-0 align-middle">
+                          <Table size="md" className="mb-0 table-hover align-middle border-0">
                             <thead>
-                              <tr className="bg-light fs-11 text-muted">
-                                <th>Warehouse</th>
-                                <th className="text-end">Value</th>
+                              <tr className="bg-light fs-12 text-muted border-bottom">
+                                <th className="py-2.5">Warehouse Name</th>
+                                <th className="text-end py-2.5">Total Valuation</th>
                               </tr>
                             </thead>
                             <tbody>
                               {valuationData.by_warehouse?.map((w) => (
-                                <tr key={w.warehouse_name} className="fs-12 text-dark">
-                                  <td className="fw-semibold">{w.warehouse_name}</td>
-                                  <td className="text-end font-monospace fw-semibold">{formatAmount(w.value)}</td>
+                                <tr key={w.warehouse_name} className="fs-13 text-dark border-bottom">
+                                  <td className="fw-semibold py-2.5">{w.warehouse_name}</td>
+                                  <td className="text-end font-monospace fw-bold py-2.5 text-primary">{formatAmount(w.value)}</td>
                                 </tr>
                               ))}
                               {(!valuationData.by_warehouse || valuationData.by_warehouse.length === 0) && (
                                 <tr>
-                                  <td colSpan={2} className="text-center py-3 text-muted">No data.</td>
+                                  <td colSpan={2} className="text-center py-3 text-muted">No warehouse data.</td>
                                 </tr>
                               )}
                             </tbody>
@@ -735,41 +876,41 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 </Row>
 
                 {/* Item-level Valuation Table */}
-                <Card className="border shadow-none" style={{ background: cardBg, borderColor }}>
-                  <CardBody className="p-3">
-                    <h6 className="card-title fw-bold text-dark mb-3">Item-Level Valuation Breakdown</h6>
+                <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
+                  <CardBody className="p-4">
+                    <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Detailed Item-Level Valuation Breakdown</h5>
                     <div className="table-responsive" style={{ overflow: 'hidden' }}>
                       <Table className="mb-0 align-middle text-nowrap table-hover" style={{ tableLayout: 'fixed', width: '100%' }}>
                         <thead>
                           <tr className="bg-light fs-12 text-muted border-bottom">
-                            <th style={{ width: '35%' }}>Item Name / SKU</th>
-                            <th style={{ width: '25%' }}>Warehouse</th>
-                            <th style={{ width: '15%' }} className="text-center">Status</th>
-                            <th style={{ width: '12%' }} className="text-end">Quantity</th>
-                            <th style={{ width: '13%' }} className="text-end">Value</th>
+                            <th style={{ width: '35%', className: 'py-2.5' }}>Item Name / SKU</th>
+                            <th style={{ width: '25%', className: 'py-2.5' }}>Warehouse Location</th>
+                            <th style={{ width: '15%', className: 'py-2.5' }} className="text-center">Status</th>
+                            <th style={{ width: '12%', className: 'py-2.5' }} className="text-end">Quantity</th>
+                            <th style={{ width: '13%', className: 'py-2.5' }} className="text-end">Valuation</th>
                           </tr>
                         </thead>
                         <tbody>
                           {valuationData.items?.map((item, idx) => (
-                            <tr key={idx} className="fs-13 text-dark">
-                              <td className="text-truncate">
-                                <span className="fw-semibold">{item.item_name}</span>
+                            <tr key={idx} className="fs-13 text-dark border-bottom">
+                              <td className="text-truncate py-2.5">
+                                <span className="fw-bold">{item.item_name}</span>
                                 <br />
-                                <span className="text-muted font-monospace fs-11">{item.item_sku}</span>
+                                <span className="text-muted font-monospace fs-11">SKU: {item.item_sku}</span>
                               </td>
-                              <td className="text-wrap" style={{ whiteSpace: 'normal' }}>{item.warehouse_name}</td>
-                              <td className="text-center">
-                                <Badge bg={item.stock_status_val === 'AVAILABLE' ? 'success' : item.stock_status_val === 'QUARANTINE' ? 'warning' : 'danger'}>
+                              <td className="text-wrap py-2.5" style={{ whiteSpace: 'normal' }}>{item.warehouse_name}</td>
+                              <td className="text-center py-2.5">
+                                <Badge bg={item.stock_status_val === 'AVAILABLE' ? 'success' : item.stock_status_val === 'QUARANTINE' ? 'warning' : 'danger'} className="px-2 py-1">
                                   {item.stock_status_val}
                                 </Badge>
                               </td>
-                              <td className="text-end font-monospace">{formatAmount(item.quantity)}</td>
-                              <td className="text-end font-monospace fw-semibold">{formatAmount(item.value)}</td>
+                              <td className="text-end font-monospace py-2.5">{formatAmount(item.quantity)}</td>
+                              <td className="text-end font-monospace fw-bold text-primary py-2.5">{formatAmount(item.value)}</td>
                             </tr>
                           ))}
                           {(!valuationData.items || valuationData.items.length === 0) && (
                             <tr>
-                              <td colSpan={5} className="text-center py-4 text-muted">No items found matching active filters.</td>
+                              <td colSpan={5} className="text-center py-4 text-muted">No items match the active filters.</td>
                             </tr>
                           )}
                         </tbody>
@@ -789,35 +930,38 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               <div className="text-center py-5 text-muted">Loading Aging Data...</div>
             ) : agingData ? (
               <>
-                <h6 className="fw-bold text-dark mb-3">Inventory Aging Summary</h6>
-                <Row className="g-3 mb-4">
+                <h5 className="fw-bold text-dark mb-4 analytics-card-title">Inventory Aging Analysis</h5>
+                <Row className="g-4 mb-4">
                   <Col lg={8}>
-                    <Card className="border shadow-none h-100" style={{ background: cardBg, borderColor }}>
-                      <CardBody className="p-3">
-                        <h6 className="card-title fw-bold text-dark mb-3">Aging Distribution</h6>
+                    <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
+                      <CardBody className="p-4">
+                        <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Value Distribution by Age</h5>
                         {agingColumnConfig ? (
-                          <ReactApexChart
-                            options={agingColumnConfig.options}
-                            series={agingColumnConfig.series}
-                            type="bar"
-                            height={250}
-                          />
+                          <div style={{ minHeight: '270px' }}>
+                            <ReactApexChart
+                              options={agingColumnConfig.options}
+                              series={agingColumnConfig.series}
+                              type="bar"
+                              height={270}
+                            />
+                          </div>
                         ) : (
-                          <div className="text-center py-5 text-muted">No aging distribution data available.</div>
+                          <div className="text-center py-5 text-muted">No aging distribution data.</div>
                         )}
                       </CardBody>
                     </Card>
                   </Col>
+                  
                   <Col lg={4}>
-                    <Row className="g-2 h-100">
+                    <Row className="g-3 h-100">
                       {Object.entries(agingData.buckets || {}).map(([bucketName, value]) => (
                         <Col key={bucketName} xs={12}>
-                          <Card className="border shadow-none rounded-3 text-center" style={{ background: cardBg, borderColor }}>
-                            <CardBody className="p-3 bg-light">
-                              <span className="text-muted fs-12 uppercase fw-semibold">{bucketName} Days</span>
-                              <h4 className="mb-0 mt-1 fw-bold text-dark font-monospace">
+                          <Card className="border shadow-none rounded-4 text-center" style={{ background: cardBg, borderColor }}>
+                            <CardBody className="p-3 bg-light rounded-4">
+                              <span className="text-muted fs-11 uppercase fw-bold tracking-wider">{bucketName} Days</span>
+                              <h3 className="mb-0 mt-1 fw-extrabold text-dark font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
                                 {formatAmount(value)}
-                              </h4>
+                              </h3>
                             </CardBody>
                           </Card>
                         </Col>
@@ -827,30 +971,30 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 </Row>
 
                 {/* Item-level Aging Table */}
-                <Card className="border shadow-none" style={{ background: cardBg, borderColor }}>
-                  <CardBody className="p-3">
-                    <h6 className="card-title fw-bold text-dark mb-3">Item-Level Aging Details</h6>
+                <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
+                  <CardBody className="p-4">
+                    <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Detailed Item-Level Aging Records</h5>
                     <div className="table-responsive" style={{ overflow: 'hidden' }}>
                       <Table className="mb-0 align-middle text-nowrap table-hover" style={{ tableLayout: 'fixed', width: '100%' }}>
                         <thead>
                           <tr className="bg-light fs-12 text-muted border-bottom">
-                            <th style={{ width: '40%' }}>Item Name</th>
-                            <th style={{ width: '25%' }}>Warehouse</th>
-                            <th style={{ width: '10%' }} className="text-end">Age (Days)</th>
-                            <th style={{ width: '12%' }} className="text-end">Quantity</th>
-                            <th style={{ width: '13%' }} className="text-end">Value</th>
+                            <th style={{ width: '40%', className: 'py-2.5' }}>Item Details</th>
+                            <th style={{ width: '25%', className: 'py-2.5' }}>Warehouse</th>
+                            <th style={{ width: '10%', className: 'py-2.5' }} className="text-end">Age (Days)</th>
+                            <th style={{ width: '12%', className: 'py-2.5' }} className="text-end">Quantity</th>
+                            <th style={{ width: '13%', className: 'py-2.5' }} className="text-end">Valuation</th>
                           </tr>
                         </thead>
                         <tbody>
                           {agingData.items?.map((item, idx) => (
-                            <tr key={idx} className="fs-13 text-dark">
-                              <td className="text-wrap" style={{ whiteSpace: 'normal' }}>
-                                <span className="fw-semibold">{item.item_name}</span>
+                            <tr key={idx} className="fs-13 text-dark border-bottom">
+                              <td className="text-wrap py-2.5" style={{ whiteSpace: 'normal' }}>
+                                <span className="fw-bold">{item.item_name}</span>
                               </td>
-                              <td className="text-wrap" style={{ whiteSpace: 'normal' }}>{item.warehouse_name}</td>
-                              <td className="text-end font-monospace fw-semibold">{item.age_days}</td>
-                              <td className="text-end font-monospace">{formatAmount(item.quantity)}</td>
-                              <td className="text-end font-monospace fw-semibold">{formatAmount(item.value)}</td>
+                              <td className="text-wrap py-2.5" style={{ whiteSpace: 'normal' }}>{item.warehouse_name}</td>
+                              <td className="text-end font-monospace fw-bold py-2.5 text-danger">{item.age_days} Days</td>
+                              <td className="text-end font-monospace py-2.5">{formatAmount(item.quantity)}</td>
+                              <td className="text-end font-monospace fw-bold py-2.5">{formatAmount(item.value)}</td>
                             </tr>
                           ))}
                           {(!agingData.items || agingData.items.length === 0) && (
@@ -877,18 +1021,20 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               <>
                 <Row className="mb-4">
                   <Col md={12}>
-                    <Card className="border shadow-none bg-light" style={{ background: cardBg, borderColor }}>
-                      <CardBody className="p-3 rounded-3 d-flex align-items-center justify-content-between">
+                    <Card className="border shadow-none rounded-4 kpi-gradient-1">
+                      <CardBody className="p-4 d-flex align-items-center justify-content-between">
                         <div>
-                          <span className="text-muted fs-12 uppercase fw-semibold">Total Consumption Value</span>
-                          <h4 className="mb-0 mt-1 fw-bold text-dark font-monospace">
+                          <span className="text-muted fs-11 uppercase fw-bold tracking-wider">Total Consumption Value</span>
+                          <h2 className="mb-0 mt-1 fw-extrabold text-primary font-monospace" style={{ fontSize: '32px', fontFamily: 'Outfit, sans-serif' }}>
                             {formatAmount(abcData.total_consumption_value)}
-                          </h4>
-                          <span className="text-muted fs-11 mt-1 block">
-                            Period: {abcData.period?.from ? new Date(abcData.period.from).toLocaleDateString('en-GB') : ''} to {abcData.period?.to ? new Date(abcData.period.to).toLocaleDateString('en-GB') : ''}
+                          </h2>
+                          <span className="text-muted fs-11 mt-2 d-block">
+                            Reporting Period: {abcData.period?.from ? new Date(abcData.period.from).toLocaleDateString('en-GB') : ''} to {abcData.period?.to ? new Date(abcData.period.to).toLocaleDateString('en-GB') : ''}
                           </span>
                         </div>
-                        <IconifyIcon icon="solar:ranking-bold" className="fs-36 text-primary opacity-50" />
+                        <div className="bg-soft-primary p-3 rounded-4 d-flex align-items-center justify-content-center" style={{ width: '60px', height: '60px' }}>
+                          <IconifyIcon icon="solar:ranking-bold" className="fs-32 text-primary" />
+                        </div>
                       </CardBody>
                     </Card>
                   </Col>
@@ -896,18 +1042,20 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
                 <Row className="mb-4">
                   <Col md={12}>
-                    <Card className="border shadow-none" style={{ background: cardBg, borderColor }}>
-                      <CardBody className="p-3">
-                        <h6 className="card-title fw-bold text-dark mb-3">Pareto Chart (Top 10 Items)</h6>
+                    <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
+                      <CardBody className="p-4">
+                        <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Consumption Analysis & Pareto Distribution</h5>
                         {abcParetoConfig ? (
-                          <ReactApexChart
-                            options={abcParetoConfig.options}
-                            series={abcParetoConfig.series}
-                            type="line"
-                            height={300}
-                          />
+                          <div style={{ minHeight: '300px' }}>
+                            <ReactApexChart
+                              options={abcParetoConfig.options}
+                              series={abcParetoConfig.series}
+                              type="line"
+                              height={300}
+                            />
+                          </div>
                         ) : (
-                          <div className="text-center py-5 text-muted">No consumption data for Pareto analysis.</div>
+                          <div className="text-center py-5 text-muted">No consumption logs for this period.</div>
                         )}
                       </CardBody>
                     </Card>
@@ -915,41 +1063,44 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 </Row>
 
                 {/* ABC Ranked Table */}
-                <Card className="border shadow-none" style={{ background: cardBg, borderColor }}>
-                  <CardBody className="p-3">
-                    <h6 className="card-title fw-bold text-dark mb-3">Item Classification (ABC Class)</h6>
+                <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
+                  <CardBody className="p-4">
+                    <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Inventory ABC Classification List</h5>
                     <div className="table-responsive" style={{ overflow: 'hidden' }}>
                       <Table className="mb-0 align-middle text-nowrap table-hover" style={{ tableLayout: 'fixed', width: '100%' }}>
                         <thead>
                           <tr className="bg-light fs-12 text-muted border-bottom">
-                            <th style={{ width: '10%' }} className="text-center">Class</th>
-                            <th style={{ width: '40%' }}>Item Description</th>
-                            <th style={{ width: '15%' }} className="text-end">Consumption Qty</th>
-                            <th style={{ width: '18%' }} className="text-end">Consumption Value</th>
-                            <th style={{ width: '17%' }} className="text-end">Cumulative %</th>
+                            <th style={{ width: '12%', className: 'py-2.5' }} className="text-center">ABC Class</th>
+                            <th style={{ width: '38%', className: 'py-2.5' }}>Item Details</th>
+                            <th style={{ width: '15%', className: 'py-2.5' }} className="text-end">Consumption Qty</th>
+                            <th style={{ width: '18%', className: 'py-2.5' }} className="text-end">Consumption Value</th>
+                            <th style={{ width: '17%', className: 'py-2.5' }} className="text-end">Cumulative %</th>
                           </tr>
                         </thead>
                         <tbody>
                           {abcData.items?.map((item, idx) => (
-                            <tr key={idx} className="fs-13 text-dark">
-                              <td className="text-center">
-                                <Badge bg={item.abc_class === 'A' ? 'danger' : item.abc_class === 'B' ? 'warning' : 'success'}>
-                                  {item.abc_class}
+                            <tr key={idx} className="fs-13 text-dark border-bottom">
+                              <td className="text-center py-2.5">
+                                <Badge 
+                                  bg={item.abc_class === 'A' ? 'danger' : item.abc_class === 'B' ? 'warning' : 'success'} 
+                                  className="px-2.5 py-1.5 fs-11"
+                                >
+                                  Class {item.abc_class}
                                 </Badge>
                               </td>
-                              <td className="text-truncate">
-                                <span className="fw-semibold">{item.item_name}</span>
+                              <td className="text-truncate py-2.5">
+                                <span className="fw-bold">{item.item_name}</span>
                                 <br />
-                                <span className="text-muted font-monospace fs-11">{item.item_sku}</span>
+                                <span className="text-muted font-monospace fs-11">SKU: {item.item_sku}</span>
                               </td>
-                              <td className="text-end font-monospace">{formatAmount(item.consumption_qty)}</td>
-                              <td className="text-end font-monospace fw-semibold">{formatAmount(item.consumption_value)}</td>
-                              <td className="text-end font-monospace">{formatNumber(item.cumulative_pct, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</td>
+                              <td className="text-end font-monospace py-2.5">{formatAmount(item.consumption_qty)}</td>
+                              <td className="text-end font-monospace fw-bold py-2.5">{formatAmount(item.consumption_value)}</td>
+                              <td className="text-end font-monospace py-2.5">{formatNumber(item.cumulative_pct, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</td>
                             </tr>
                           ))}
                           {(!abcData.items || abcData.items.length === 0) && (
                             <tr>
-                              <td colSpan={5} className="text-center py-4 text-muted">No consumption records found for this period.</td>
+                              <td colSpan={5} className="text-center py-4 text-muted">No inventory consumption logs.</td>
                             </tr>
                           )}
                         </tbody>
@@ -970,17 +1121,17 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
             ) : glReconData ? (
               <>
                 {/* KPI Metrics Row */}
-                <Row className="g-3 mb-4">
+                <Row className="g-4 mb-4">
                   <Col xs={12} sm={4}>
-                    <Card className="border shadow-none" style={{ background: cardBg, borderColor }}>
-                      <CardBody className="p-3 d-flex align-items-center justify-content-between">
+                    <Card className="border shadow-none rounded-4 kpi-gradient-3-success">
+                      <CardBody className="p-4 d-flex align-items-center justify-content-between">
                         <div>
-                          <span className="text-muted fs-12 uppercase fw-semibold">Subledger Inventory Value</span>
-                          <h3 className="mb-0 mt-1 fw-bold text-dark font-monospace">
+                          <span className="text-muted fs-11 uppercase fw-bold tracking-wider">Subledger Inventory Value</span>
+                          <h3 className="mb-0 mt-1 fw-extrabold text-dark font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
                             {formatAmount(glReconData.subledger_value)}
                           </h3>
                         </div>
-                        <div className="avatar avatar-md bg-soft-primary rounded-circle d-flex align-items-center justify-content-center" style={{ width: 44, height: 44 }}>
+                        <div className="avatar avatar-md bg-soft-primary rounded-circle d-flex align-items-center justify-content-center" style={{ width: 48, height: 48 }}>
                           <IconifyIcon icon="solar:box-bold" className="fs-24 text-primary" />
                         </div>
                       </CardBody>
@@ -988,15 +1139,15 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   </Col>
 
                   <Col xs={12} sm={4}>
-                    <Card className="border shadow-none" style={{ background: cardBg, borderColor }}>
-                      <CardBody className="p-3 d-flex align-items-center justify-content-between">
+                    <Card className="border shadow-none rounded-4 kpi-gradient-3-success">
+                      <CardBody className="p-4 d-flex align-items-center justify-content-between">
                         <div>
-                          <span className="text-muted fs-12 uppercase fw-semibold">GL Accounts Value</span>
-                          <h3 className="mb-0 mt-1 fw-bold text-dark font-monospace">
+                          <span className="text-muted fs-11 uppercase fw-bold tracking-wider">General Ledger Value</span>
+                          <h3 className="mb-0 mt-1 fw-extrabold text-dark font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
                             {formatAmount(glReconData.gl_inventory_value)}
                           </h3>
                         </div>
-                        <div className="avatar avatar-md bg-soft-success rounded-circle d-flex align-items-center justify-content-center" style={{ width: 44, height: 44 }}>
+                        <div className="avatar avatar-md bg-soft-success rounded-circle d-flex align-items-center justify-content-center" style={{ width: 48, height: 48 }}>
                           <IconifyIcon icon="solar:wallet-bold" className="fs-24 text-success" />
                         </div>
                       </CardBody>
@@ -1004,15 +1155,15 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   </Col>
 
                   <Col xs={12} sm={4}>
-                    <Card className={`border shadow-none ${!glReconData.reconciled ? 'border-danger border-opacity-50' : 'border-success border-opacity-50'}`} style={{ background: cardBg }}>
-                      <CardBody className="p-3 d-flex align-items-center justify-content-between">
+                    <Card className={`border shadow-none rounded-4 ${!glReconData.reconciled ? 'kpi-gradient-3-danger border-danger border-opacity-50' : 'kpi-gradient-3-success border-success border-opacity-50'}`}>
+                      <CardBody className="p-4 d-flex align-items-center justify-content-between">
                         <div>
-                          <span className="text-muted fs-12 uppercase fw-semibold">Reconciliation Difference</span>
-                          <h3 className={`mb-0 mt-1 fw-bold font-monospace ${!glReconData.reconciled ? 'text-danger' : 'text-success'}`}>
+                          <span className="text-muted fs-11 uppercase fw-bold tracking-wider">Reconciliation Difference</span>
+                          <h3 className={`mb-0 mt-1 fw-extrabold font-monospace ${!glReconData.reconciled ? 'text-danger' : 'text-success'}`} style={{ fontFamily: 'Outfit, sans-serif' }}>
                             {formatAmount(glReconData.difference)}
                           </h3>
                         </div>
-                        <div className={`avatar avatar-md rounded-circle d-flex align-items-center justify-content-center ${!glReconData.reconciled ? 'bg-soft-danger' : 'bg-soft-success'}`} style={{ width: 44, height: 44 }}>
+                        <div className={`avatar avatar-md rounded-circle d-flex align-items-center justify-content-center ${!glReconData.reconciled ? 'bg-soft-danger animate-pulse' : 'bg-soft-success'}`} style={{ width: 48, height: 48 }}>
                           <IconifyIcon 
                             icon={!glReconData.reconciled ? "solar:danger-bold" : "solar:check-circle-bold"} 
                             className={`fs-24 ${!glReconData.reconciled ? 'text-danger' : 'text-success'}`} 
@@ -1023,28 +1174,28 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   </Col>
                 </Row>
 
-                <Row className="g-3">
+                <Row className="g-4">
                   <Col lg={7}>
-                    <Card className="border shadow-none h-100" style={{ background: cardBg, borderColor }}>
+                    <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
                       <CardBody className="p-4 d-flex flex-column justify-content-between">
                         <div>
-                          <h6 className="fw-bold text-dark mb-4">GL Balance Reconciliation Check</h6>
+                          <h5 className="fw-bold text-dark mb-4 analytics-card-title">General Ledger Audit Status</h5>
                           <div className="d-flex flex-column gap-3">
-                            <div className="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <div className="d-flex justify-content-between align-items-center py-2.5 border-bottom">
                               <span className="text-muted fs-13">Reconciliation Status</span>
-                              <Badge bg={glReconData.reconciled ? 'success' : 'danger'} className="fw-semibold px-2 py-1 fs-11">
-                                {glReconData.reconciled ? 'Fully Reconciled' : 'Out of Balance'}
+                              <Badge bg={glReconData.reconciled ? 'success' : 'danger'} className="fw-bold px-3 py-1.5 fs-11">
+                                {glReconData.reconciled ? 'FULLY RECONCILED' : 'OUT OF BALANCE'}
                               </Badge>
                             </div>
-                            <div className="d-flex justify-content-between align-items-center py-2 border-bottom">
-                              <span className="text-muted fs-13">General Ledger Accounts Inspected</span>
-                              <span className="text-dark fw-semibold font-monospace fs-13">{glReconData.inventory_account_count} Accounts</span>
+                            <div className="d-flex justify-content-between align-items-center py-2.5 border-bottom">
+                              <span className="text-muted fs-13">GL Code Accounts Audited</span>
+                              <span className="text-dark fw-bold font-monospace fs-13">{glReconData.inventory_account_count} Accounts</span>
                             </div>
                           </div>
                         </div>
 
                         {glReconData.note && (
-                          <div className="mt-4 p-3 bg-light rounded-3 text-muted fs-12 lh-base border">
+                          <div className="mt-4 p-3 bg-light rounded-4 text-muted fs-12 lh-base border border-dashed border-primary">
                             <div className="d-flex align-items-start gap-2">
                               <IconifyIcon icon="solar:info-square-bold" className="mt-0.5 fs-16 text-primary flex-shrink-0" />
                               <span>{glReconData.note}</span>
@@ -1057,7 +1208,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
                   <Col lg={5}>
                     <Card 
-                      className={`border shadow-none border-start border-4 h-100 ${!glReconData.reconciled ? 'border-start-danger' : 'border-start-success'}`} 
+                      className={`border shadow-none border-start border-4 rounded-4 h-100 ${!glReconData.reconciled ? 'border-start-danger' : 'border-start-success'}`} 
                       style={{ background: cardBg, borderColor }}
                     >
                       <CardBody className="p-4 d-flex flex-column justify-content-between">
@@ -1067,14 +1218,14 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                               icon={!glReconData.reconciled ? "solar:magnifier-broken" : "solar:check-circle-broken"} 
                               className={`fs-24 ${!glReconData.reconciled ? 'text-danger' : 'text-success'}`} 
                             />
-                            <h6 className="fw-bold text-dark mb-0">
-                              {!glReconData.reconciled ? 'Investigate Discrepancies' : 'System Healthy'}
-                            </h6>
+                            <h5 className="fw-bold text-dark mb-0 analytics-card-title">
+                              {!glReconData.reconciled ? 'Discrepancy Diagnostics' : 'Subledger Health'}
+                            </h5>
                           </div>
                           
                           <p className="text-muted fs-13 lh-base mb-3">
                             {!glReconData.reconciled 
-                              ? 'A non-zero reconciliation difference indicates unmatched transactions between the subledger stock movements and General Ledger postings.'
+                              ? 'The inventory ledger records do not match the General Ledger account lines. Use the diagnostics below to identify matching errors.'
                               : 'No discrepancies detected. Subledger valuations match General Ledger category balances.'}
                           </p>
 
@@ -1098,7 +1249,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
                         <Button 
                           variant={!glReconData.reconciled ? "danger" : "outline-secondary"} 
-                          className="w-100 mt-4 d-flex align-items-center justify-content-center gap-2" 
+                          className="w-100 mt-4 d-flex align-items-center justify-content-center gap-2 rounded-3 py-2 fw-semibold" 
                           onClick={onInvestigate}
                         >
                           <IconifyIcon icon="solar:bill-list-broken" /> Open Stock Ledger Audit Trail
