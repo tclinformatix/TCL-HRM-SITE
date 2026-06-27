@@ -47,7 +47,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   const loadOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
-      const utils = await stockManagementApi.getBalanceUtils(companyId)
+      const utils = await stockManagementApi.getAnalyticsUtils(companyId)
       setWarehouses(Array.isArray(utils?.warehouses) ? utils.warehouses : [])
       setStatuses(utils?.stock_statuses || {})
     } catch (err) {

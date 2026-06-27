@@ -172,4 +172,20 @@ export const stockManagementApi = {
     )
     return handleApiError(response)
   },
+
+  // Analytics utils
+  getAnalyticsUtils: async (companyId = '') => {
+    const params = new URLSearchParams()
+    if (companyId) {
+      params.set('company_id', companyId)
+    }
+    const query = params.toString()
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/stock/analytics/utils/${query ? `?${query}` : ''}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
 }

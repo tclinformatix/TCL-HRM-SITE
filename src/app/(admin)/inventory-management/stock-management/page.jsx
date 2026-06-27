@@ -97,9 +97,9 @@ const StockManagementPage = () => {
   useEffect(() => {
     ;(async () => {
       try {
-        // Fetch balance utils as a fallback for generic companies lookup
-        const data = await stockManagementApi.getBalanceUtils()
-        const list = data.companies || []
+        // Fetch analytics utils as a fallback for generic companies lookup
+        const data = await stockManagementApi.getAnalyticsUtils()
+        const list = data.comapanies || data.companies || []
         setCompanies(list)
         
         // Auto select first company if no company is selected
