@@ -33,7 +33,6 @@ const StockTransferPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const [apiError, setApiError] = useState(null)
 
   // Permission settings
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
@@ -78,16 +77,10 @@ const StockTransferPage = () => {
     dataList,
     pagination,
     loading: tableLoading,
+    apiError,
     fetchList,
   } = useFetchList(stockTransferApi.list, {
     errorMessage: 'Failed to fetch stock transfer records.',
-    onError: useCallback((err) => {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to fetch stock transfer records.', 'danger')
-      }
-    }, []),
   })
 
   const [searchText, setSearchText] = useState(searchTextFromUrl)

@@ -33,7 +33,6 @@ const MaterialIssuePage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const [apiError, setApiError] = useState(null)
 
   // Permission settings
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
@@ -85,16 +84,10 @@ const MaterialIssuePage = () => {
     dataList,
     pagination,
     loading: tableLoading,
+    apiError,
     fetchList,
   } = useFetchList(materialIssueApi.list, {
     errorMessage: 'Failed to fetch material issue records.',
-    onError: useCallback((err) => {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to fetch material issue records.', 'danger')
-      }
-    }, []),
   })
 
   const [searchText, setSearchText] = useState(searchTextFromUrl)

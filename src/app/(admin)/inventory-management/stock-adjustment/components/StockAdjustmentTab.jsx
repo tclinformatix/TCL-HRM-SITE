@@ -8,6 +8,7 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
 import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
+import useModuleUtils from '@/hooks/useModuleUtils'
 import { toPositiveInt } from '@/utils/query'
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
 import StockAdjustmentFilters from './StockAdjustmentFilters'
@@ -36,9 +37,13 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
   const searchTextFromUrl = searchParams.get('search') || ''
 
-  // Dropdown states
-  const [warehouses, setWarehouses] = useState([])
-  const [statuses, setStatuses] = useState({})
+  const {
+    warehouses,
+    statuses,
+  } = useModuleUtils(stockAdjustmentApi.getUtils, {
+    statuses: { default: {}, key: 'stock_adjustment_status', deps: [selectedCompany] },
+    warehouses: { default: [], deps: [selectedCompany] },
+  }, { skipMount: true })
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {
@@ -48,9 +53,6 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
     fetchList,
   } = useFetchList(stockAdjustmentApi.list, {
     errorMessage: 'Failed to fetch stock adjustment records.',
-    onError: useCallback((err) => {
-      showAlert(err.message || 'Failed to fetch stock adjustment records.', 'danger')
-    }, [showAlert]),
   })
 
   const [searchText, setSearchText] = useState(searchTextFromUrl)
@@ -71,23 +73,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   // Sync Search state with URL with debounce
   useDebounceSearchSync(searchText, patchUrl)
 
-  // Fetch warehouses/statuses dynamically once company is selected
-  useEffect(() => {
-    if (!selectedCompany) {
-      setWarehouses([])
-      setStatuses({})
-      return
-    }
-    ;(async () => {
-      try {
-        const utils = await stockAdjustmentApi.getUtils(selectedCompany)
-        setWarehouses(utils?.warehouses || [])
-        setStatuses(utils?.stock_adjustment_status || {})
-      } catch (err) {
-        showAlert(err.message || 'Failed to load configuration options', 'danger')
-      }
-    })()
-  }, [selectedCompany, showAlert])
+
 
 
   const activeFilters = useMemo(() => {

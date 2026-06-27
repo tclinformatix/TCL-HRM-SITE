@@ -10,7 +10,7 @@ import { showToast } from '@/utils/toast'
  * @param {Function} fetchApiFn - The API function to call (e.g. `api.list(companyId, size, pageNum, activeFilters)`)
  * @param {Object} [options]
  * @param {string} [options.errorMessage='Failed to fetch records.'] - Fallback toast message in case of error
- * @param {Function} [options.onError] - Custom error handler callback. If not provided, it falls back to showToast.
+ * @param {Function} [options.onError] - Custom error handler callback. If not provided, it falls back to default 404/500 handler.
  * @param {Function} [options.mapData] - Custom data mapper: (apiResponse) => Array
  * @param {Function} [options.mapPagination] - Custom pagination mapper: (apiResponse, pageNum) => Object
  */
@@ -47,6 +47,7 @@ export function useFetchList(fetchApiFn, options = {}) {
   const [dataList, setDataList] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [loading, setLoading] = useState(false)
+  const [apiError, setApiError] = useState(null)
 
   const fetchList = useCallback(
     async (companyId, pageNum, size, activeFilters) => {
@@ -64,7 +65,11 @@ export function useFetchList(fetchApiFn, options = {}) {
         if (onErrorRef.current) {
           onErrorRef.current(err)
         } else {
-          showToast(err.message || errorMessageRef.current, 'danger')
+          if (err.status === 404 || err.status === 500) {
+            setApiError(err)
+          } else {
+            showToast(err.message || errorMessageRef.current, 'danger')
+          }
         }
       } finally {
         setLoading(false)
@@ -80,6 +85,8 @@ export function useFetchList(fetchApiFn, options = {}) {
     setPagination,
     loading,
     setLoading,
+    apiError,
+    setApiError,
     fetchList,
   }
 }

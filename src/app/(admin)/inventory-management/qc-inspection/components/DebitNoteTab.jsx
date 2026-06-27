@@ -10,6 +10,7 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
 import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
+import useModuleUtils from '@/hooks/useModuleUtils'
 import { toPositiveInt } from '@/utils/query'
 import { debitNoteApi } from '../utils/debitNoteApi'
 import DebitNoteFilters from './DebitNoteFilters'
@@ -29,11 +30,17 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
   const searchTextFromUrl = searchParams.get('search') || ''
 
-  // Dropdown options states loaded from utils
-  const [statuses, setStatuses] = useState({})
-  const [reasons, setReasons] = useState({})
-  const [grns, setGrns] = useState([])
-  const [suppliers, setSuppliers] = useState([])
+  const {
+    statuses,
+    reasons,
+    grns,
+    suppliers,
+  } = useModuleUtils(debitNoteApi.getUtils, {
+    statuses: { default: {}, key: 'debit_note_status', deps: [company] },
+    reasons: { default: {}, key: 'debit_note_reason_type', deps: [company] },
+    grns: { default: [], key: 'grn', deps: [company] },
+    suppliers: { default: [], deps: [company] },
+  }, { skipMount: true })
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {
@@ -43,9 +50,6 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
     fetchList,
   } = useFetchList(debitNoteApi.list, {
     errorMessage: 'Failed to fetch debit note records.',
-    onError: useCallback((err) => {
-      if (showAlert) showAlert(err.message || 'Failed to fetch debit note records.', 'danger')
-    }, [showAlert]),
   })
 
   const [searchText, setSearchText] = useState(searchTextFromUrl)
@@ -65,30 +69,7 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
   // Sync Search state with URL with debounce
   useDebounceSearchSync(searchText, patchUrl)
 
-  // Load dropdown utility options
-  const loadOptions = useCallback(async (companyId) => {
-    if (!companyId) {
-      setStatuses({})
-      setReasons({})
-      setGrns([])
-      setSuppliers([])
-      return
-    }
 
-    try {
-      const utils = await debitNoteApi.getUtils(companyId)
-      setStatuses(utils?.debit_note_status || {})
-      setReasons(utils?.debit_note_reason_type || {})
-      setGrns(Array.isArray(utils?.grn) ? utils.grn : [])
-      setSuppliers(Array.isArray(utils?.suppliers) ? utils.suppliers : [])
-    } catch (err) {
-      if (showAlert) showAlert(err.message || 'Failed to load options.', 'danger')
-    }
-  }, [showAlert])
-
-  useEffect(() => {
-    loadOptions(company)
-  }, [company, loadOptions])
 
 
   const activeFilters = useMemo(() => {
