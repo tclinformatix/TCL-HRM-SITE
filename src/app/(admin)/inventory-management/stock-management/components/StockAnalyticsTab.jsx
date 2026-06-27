@@ -10,6 +10,8 @@ import { stockManagementApi } from '../utils/stock-managementApi'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
 import useOpt from '@/hooks/useOpt'
+import TableView from '@/components/TableView'
+import { useStockAnalyticsTableConfig } from '../hooks/useStockAnalyticsTableConfig'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
@@ -43,6 +45,8 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   const company = companyId
   const themeMode = useThemeMode()
   const isDark = themeMode === 'dark'
+
+  const { warehouseValuationColumns, itemValuationColumns, itemAgingColumns, abcClassificationColumns } = useStockAnalyticsTableConfig()
 
   // Curated premium color palettes (HSL-based tailored colors)
   const cardBg = isDark ? '#111827' : '#ffffff'
@@ -856,29 +860,14 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                     <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
                       <CardBody className="p-4">
                         <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Stock Valuation by Warehouse</h5>
-                        <div className="table-responsive" style={{ overflow: 'hidden' }}>
-                          <Table size="md" className="mb-0 table-hover align-middle border-0">
-                            <thead>
-                              <tr className="bg-light fs-12 text-muted border-bottom">
-                                <th className="py-2.5">Warehouse Name</th>
-                                <th className="text-end py-2.5">Total Valuation</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {valuationData.by_warehouse?.map((w) => (
-                                <tr key={w.warehouse_name} className="fs-13 text-dark border-bottom">
-                                  <td className="fw-semibold py-2.5">{w.warehouse_name}</td>
-                                  <td className="text-end font-monospace fw-bold py-2.5 text-primary">{formatAmount(w.value)}</td>
-                                </tr>
-                              ))}
-                              {(!valuationData.by_warehouse || valuationData.by_warehouse.length === 0) && (
-                                <tr>
-                                  <td colSpan={2} className="text-center py-3 text-muted">No warehouse data.</td>
-                                </tr>
-                              )}
-                            </tbody>
-                          </Table>
-                        </div>
+                        <TableView
+                          data={valuationData.by_warehouse || []}
+                          columns={warehouseValuationColumns}
+                          loading={loading}
+                          emptyText="No warehouse data."
+                          showSerial={false}
+                          bordered={false}
+                        />
                       </CardBody>
                     </Card>
                   </Col>
@@ -888,43 +877,14 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
                   <CardBody className="p-4">
                     <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Detailed Item-Level Valuation Breakdown</h5>
-                    <div className="table-responsive" style={{ overflow: 'hidden' }}>
-                      <Table className="mb-0 align-middle text-nowrap table-hover" style={{ tableLayout: 'fixed', width: '100%' }}>
-                        <thead>
-                          <tr className="bg-light fs-12 text-muted border-bottom">
-                            <th style={{ width: '35%', className: 'py-2.5' }}>Item Name / SKU</th>
-                            <th style={{ width: '25%', className: 'py-2.5' }}>Warehouse Location</th>
-                            <th style={{ width: '15%', className: 'py-2.5' }} className="text-center">Status</th>
-                            <th style={{ width: '12%', className: 'py-2.5' }} className="text-end">Quantity</th>
-                            <th style={{ width: '13%', className: 'py-2.5' }} className="text-end">Valuation</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {valuationData.items?.map((item, idx) => (
-                            <tr key={idx} className="fs-13 text-dark border-bottom">
-                              <td className="text-truncate py-2.5">
-                                <span className="fw-bold">{item.item_name}</span>
-                                <br />
-                                <span className="text-muted font-monospace fs-11">SKU: {item.item_sku}</span>
-                              </td>
-                              <td className="text-wrap py-2.5" style={{ whiteSpace: 'normal' }}>{item.warehouse_name}</td>
-                              <td className="text-center py-2.5">
-                                <Badge bg={item.stock_status_val === 'AVAILABLE' ? 'success' : item.stock_status_val === 'QUARANTINE' ? 'warning' : 'danger'} className="px-2 py-1">
-                                  {item.stock_status_val}
-                                </Badge>
-                              </td>
-                              <td className="text-end font-monospace py-2.5">{formatAmount(item.quantity)}</td>
-                              <td className="text-end font-monospace fw-bold text-primary py-2.5">{formatAmount(item.value)}</td>
-                            </tr>
-                          ))}
-                          {(!valuationData.items || valuationData.items.length === 0) && (
-                            <tr>
-                              <td colSpan={5} className="text-center py-4 text-muted">No items match the active filters.</td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </Table>
-                    </div>
+                    <TableView
+                      data={valuationData.items || []}
+                      columns={itemValuationColumns}
+                      loading={loading}
+                      emptyText="No items match the active filters."
+                      showSerial={true}
+                      bordered={false}
+                    />
                   </CardBody>
                 </Card>
               </>
@@ -983,37 +943,14 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
                   <CardBody className="p-4">
                     <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Detailed Item-Level Aging Records</h5>
-                    <div className="table-responsive" style={{ overflow: 'hidden' }}>
-                      <Table className="mb-0 align-middle text-nowrap table-hover" style={{ tableLayout: 'fixed', width: '100%' }}>
-                        <thead>
-                          <tr className="bg-light fs-12 text-muted border-bottom">
-                            <th style={{ width: '40%', className: 'py-2.5' }}>Item Details</th>
-                            <th style={{ width: '25%', className: 'py-2.5' }}>Warehouse</th>
-                            <th style={{ width: '10%', className: 'py-2.5' }} className="text-end">Age (Days)</th>
-                            <th style={{ width: '12%', className: 'py-2.5' }} className="text-end">Quantity</th>
-                            <th style={{ width: '13%', className: 'py-2.5' }} className="text-end">Valuation</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {agingData.items?.map((item, idx) => (
-                            <tr key={idx} className="fs-13 text-dark border-bottom">
-                              <td className="text-wrap py-2.5" style={{ whiteSpace: 'normal' }}>
-                                <span className="fw-bold">{item.item_name}</span>
-                              </td>
-                              <td className="text-wrap py-2.5" style={{ whiteSpace: 'normal' }}>{item.warehouse_name}</td>
-                              <td className="text-end font-monospace fw-bold py-2.5 text-danger">{item.age_days} Days</td>
-                              <td className="text-end font-monospace py-2.5">{formatAmount(item.quantity)}</td>
-                              <td className="text-end font-monospace fw-bold py-2.5">{formatAmount(item.value)}</td>
-                            </tr>
-                          ))}
-                          {(!agingData.items || agingData.items.length === 0) && (
-                            <tr>
-                              <td colSpan={5} className="text-center py-4 text-muted">No items found.</td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </Table>
-                    </div>
+                    <TableView
+                      data={agingData.items || []}
+                      columns={itemAgingColumns}
+                      loading={loading}
+                      emptyText="No items found."
+                      showSerial={true}
+                      bordered={false}
+                    />
                   </CardBody>
                 </Card>
               </>
@@ -1075,46 +1012,14 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
                   <CardBody className="p-4">
                     <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Inventory ABC Classification List</h5>
-                    <div className="table-responsive" style={{ overflow: 'hidden' }}>
-                      <Table className="mb-0 align-middle text-nowrap table-hover" style={{ tableLayout: 'fixed', width: '100%' }}>
-                        <thead>
-                          <tr className="bg-light fs-12 text-muted border-bottom">
-                            <th style={{ width: '12%', className: 'py-2.5' }} className="text-center">ABC Class</th>
-                            <th style={{ width: '38%', className: 'py-2.5' }}>Item Details</th>
-                            <th style={{ width: '15%', className: 'py-2.5' }} className="text-end">Consumption Qty</th>
-                            <th style={{ width: '18%', className: 'py-2.5' }} className="text-end">Consumption Value</th>
-                            <th style={{ width: '17%', className: 'py-2.5' }} className="text-end">Cumulative %</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {abcData.items?.map((item, idx) => (
-                            <tr key={idx} className="fs-13 text-dark border-bottom">
-                              <td className="text-center py-2.5">
-                                <Badge 
-                                  bg={item.abc_class === 'A' ? 'danger' : item.abc_class === 'B' ? 'warning' : 'success'} 
-                                  className="px-2.5 py-1.5 fs-11"
-                                >
-                                  Class {item.abc_class}
-                                </Badge>
-                              </td>
-                              <td className="text-truncate py-2.5">
-                                <span className="fw-bold">{item.item_name}</span>
-                                <br />
-                                <span className="text-muted font-monospace fs-11">SKU: {item.item_sku}</span>
-                              </td>
-                              <td className="text-end font-monospace py-2.5">{formatAmount(item.consumption_qty)}</td>
-                              <td className="text-end font-monospace fw-bold py-2.5">{formatAmount(item.consumption_value)}</td>
-                              <td className="text-end font-monospace py-2.5">{formatNumber(item.cumulative_pct, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</td>
-                            </tr>
-                          ))}
-                          {(!abcData.items || abcData.items.length === 0) && (
-                            <tr>
-                              <td colSpan={5} className="text-center py-4 text-muted">No inventory consumption logs.</td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </Table>
-                    </div>
+                    <TableView
+                      data={abcData.items || []}
+                      columns={abcClassificationColumns}
+                      loading={loading}
+                      emptyText="No inventory consumption logs."
+                      showSerial={true}
+                      bordered={false}
+                    />
                   </CardBody>
                 </Card>
               </>
