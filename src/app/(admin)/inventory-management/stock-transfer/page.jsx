@@ -15,6 +15,7 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
 import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
+import useUrlParamSync from '@/hooks/useUrlParamSync'
 import { toPositiveInt } from '@/utils/query'
 import { showToast } from '@/utils/toast'
 
@@ -101,25 +102,8 @@ const StockTransferPage = () => {
   // Sync Search state with URL with debounce
   useDebounceSearchSync(searchText, patchUrl)
 
-  // Sync company from URL
-  useEffect(() => {
-    const urlCompanyId = searchParams.get('company')
-    if (urlCompanyId && urlCompanyId !== selectedCompany) {
-      setSelectedCompany(urlCompanyId)
-    }
-  }, [searchParams, selectedCompany])
-
-  // Sync state back to company param
-  useEffect(() => {
-    const urlCompanyId = searchParams.get('company')
-    if (urlCompanyId !== selectedCompany) {
-      if (selectedCompany) {
-        patchUrl('company', selectedCompany)
-      } else {
-        patchUrl({}, ['company'])
-      }
-    }
-  }, [selectedCompany, searchParams, patchUrl])
+  // Sync company with URL query parameter
+  useUrlParamSync(selectedCompany, setSelectedCompany, patchUrl, 'company')
 
   // Fetch initial config
   useEffect(() => {
