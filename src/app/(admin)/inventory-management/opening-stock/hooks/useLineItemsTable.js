@@ -30,7 +30,7 @@ export const useLineItemsTable = ({
       key: 'line_no',
       label: 'Line No',
       align: 'center',
-      width: 80,
+      width: 50,
       render: (value) => (
         <span className="font-monospace text-dark fw-medium">{value || '—'}</span>
       ),
@@ -38,9 +38,9 @@ export const useLineItemsTable = ({
     {
       key: 'item_name',
       label: 'Item Details',
-      width: 250,
+      width: 180,
       render: (_, record) => (
-        <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+        <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
           <span className="fw-semibold text-dark d-block fs-12">{record.item_name}</span>
           <small className="text-muted font-monospace fs-10">{record.item_sku}</small>
         </div>
@@ -50,11 +50,10 @@ export const useLineItemsTable = ({
       key: 'quantity',
       label: 'Qty',
       align: 'end',
-      width: 110,
+      width: 80,
       render: (value, record) => {
         const isEditing = editingLineId === record.id
         if (isEditing) {
-          // base qty should match the entered qty since UoM conversion is direct for simple list displays
           const qty = Number(editingData.entered_quantity) || 0
           return (
             <span className="font-monospace fw-semibold text-dark pe-1">{formatVal(qty)}</span>
@@ -69,7 +68,7 @@ export const useLineItemsTable = ({
       key: 'base_uom_symbol',
       label: 'Base UoM',
       align: 'center',
-      width: 100,
+      width: 80,
       render: (value) => (
         <span className="badge bg-light text-secondary border fs-10 fw-normal">{value || '—'}</span>
       ),
@@ -78,12 +77,12 @@ export const useLineItemsTable = ({
       key: 'entered_quantity',
       label: 'Entered Qty',
       align: 'end',
-      width: 120,
+      width: 100,
       render: (value, record) => {
         const isEditing = editingLineId === record.id
         if (isEditing) {
           return (
-            <div style={{ minWidth: '110px' }}>
+            <div style={{ minWidth: '80px' }}>
               <Form.Control
                 type="number"
                 size="sm"
@@ -91,7 +90,7 @@ export const useLineItemsTable = ({
                 min="0.001"
                 value={editingData.entered_quantity}
                 onChange={(e) => setEditingData((prev) => ({ ...prev, entered_quantity: e.target.value }))}
-                className="font-monospace text-end border-primary fw-medium"
+                className="font-monospace text-end border-primary fw-medium px-1"
               />
             </div>
           )
@@ -105,7 +104,7 @@ export const useLineItemsTable = ({
       key: 'entered_uom_symbol',
       label: 'Entered UoM',
       align: 'center',
-      width: 110,
+      width: 90,
       render: (value) => (
         <span className="badge bg-secondary-subtle text-secondary fs-10 fw-medium px-2 py-1">{value || '—'}</span>
       ),
@@ -114,12 +113,12 @@ export const useLineItemsTable = ({
       key: 'bin_code',
       label: 'Bin',
       align: 'center',
-      width: 140,
+      width: 130,
       render: (value, record) => {
         const isEditing = editingLineId === record.id
         if (isEditing) {
           return (
-            <div style={{ minWidth: '140px' }}>
+            <div style={{ minWidth: '110px' }}>
               <UniversalSearchableDropdown
                 size="sm"
                 options={binOptions}
@@ -140,7 +139,7 @@ export const useLineItemsTable = ({
       key: 'batch_number',
       label: 'Batch',
       align: 'center',
-      width: 120,
+      width: 80,
       render: (value) => (
         value ? (
           <span className="badge bg-light text-dark font-monospace fs-10 border px-2 py-1">{value}</span>
@@ -153,12 +152,12 @@ export const useLineItemsTable = ({
       key: 'unit_cost',
       label: 'Unit Cost',
       align: 'end',
-      width: 120,
+      width: 95,
       render: (value, record) => {
         const isEditing = editingLineId === record.id
         if (isEditing) {
           return (
-            <div style={{ minWidth: '110px' }}>
+            <div style={{ minWidth: '85px' }}>
               <Form.Control
                 type="number"
                 size="sm"
@@ -166,7 +165,7 @@ export const useLineItemsTable = ({
                 min="0"
                 value={editingData.unit_cost}
                 onChange={(e) => setEditingData((prev) => ({ ...prev, unit_cost: e.target.value }))}
-                className="font-monospace text-end border-primary fw-medium"
+                className="font-monospace text-end border-primary fw-medium px-1"
               />
             </div>
           )
@@ -180,7 +179,7 @@ export const useLineItemsTable = ({
       key: 'total_cost',
       label: 'Total Cost',
       align: 'end',
-      width: 130,
+      width: 95,
       render: (value, record) => {
         const isEditing = editingLineId === record.id
         if (isEditing) {
@@ -198,17 +197,19 @@ export const useLineItemsTable = ({
     {
       key: 'remarks',
       label: 'Remarks',
-      width: 180,
+      width: 140,
       render: (value, record) => {
         const isEditing = editingLineId === record.id
         if (isEditing) {
           return (
-            <div style={{ minWidth: '160px' }}>
+            <div style={{ minWidth: '120px' }}>
               <Form.Control
-                type="text"
-                size="sm"
+                as="textarea"
+                rows={1}
                 value={editingData.remarks}
                 onChange={(e) => setEditingData((prev) => ({ ...prev, remarks: e.target.value }))}
+                placeholder="Remarks"
+                className="border-primary"
               />
             </div>
           )
