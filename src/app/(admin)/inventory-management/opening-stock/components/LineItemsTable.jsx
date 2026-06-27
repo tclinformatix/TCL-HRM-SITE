@@ -31,6 +31,7 @@ const LineItemsTable = ({
   costCenterId = '',
   warehouseId = '',
   openingStockId = '',
+  onLinesChange,
 }) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -92,13 +93,16 @@ const LineItemsTable = ({
         nextPage: p < (response?.total_pages || 1) ? p + 1 : null,
         totalRecords: response?.count || 0,
       })
+      if (onLinesChange) {
+        onLinesChange(lineData)
+      }
     } catch (err) {
       console.error('Failed to refresh line items:', err)
       showToast('Failed to load line items.', 'danger')
     } finally {
       setTableLoading(false)
     }
-  }, [openingStockId, pageNo, pageSize, searchTextFromUrl])
+  }, [openingStockId, pageNo, pageSize, searchTextFromUrl, onLinesChange])
 
   // Fetch line items when openingStockId, pageNo, pageSize, or search changes
   useEffect(() => {

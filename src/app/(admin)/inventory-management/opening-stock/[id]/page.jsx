@@ -34,6 +34,7 @@ const OpeningStockDetailsPage = () => {
   ])
 
   const [details, setDetails] = useState(null)
+  const [lineItems, setLineItems] = useState([])
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -168,7 +169,7 @@ const OpeningStockDetailsPage = () => {
 
   // Submit approval workflow
   const handleSubmitApproval = () => {
-    if (!details?.line_items || details.line_items.length === 0) {
+    if (lineItems.length === 0) {
       showToast('Cannot submit: Opening Stock must contain at least 1 line item.', 'warning')
       return
     }
@@ -410,6 +411,7 @@ const OpeningStockDetailsPage = () => {
                 costCenterId={details?.cost_center}
                 warehouseId={details?.warehouse}
                 openingStockId={details?.id}
+                onLinesChange={setLineItems}
               />
             </div>
           </Col>
