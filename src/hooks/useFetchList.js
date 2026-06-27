@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
 import { showToast } from '@/utils/toast'
 
@@ -28,6 +28,22 @@ export function useFetchList(fetchApiFn, options = {}) {
     }),
   } = options
 
+  // Use refs to make the fetchList reference 100% stable and avoid infinite rendering loops
+  const fetchApiFnRef = useRef(fetchApiFn)
+  fetchApiFnRef.current = fetchApiFn
+
+  const onErrorRef = useRef(onError)
+  onErrorRef.current = onError
+
+  const mapDataRef = useRef(mapData)
+  mapDataRef.current = mapData
+
+  const mapPaginationRef = useRef(mapPagination)
+  mapPaginationRef.current = mapPagination
+
+  const errorMessageRef = useRef(errorMessage)
+  errorMessageRef.current = errorMessage
+
   const [dataList, setDataList] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [loading, setLoading] = useState(false)
@@ -41,20 +57,20 @@ export function useFetchList(fetchApiFn, options = {}) {
       }
       setLoading(true)
       try {
-        const data = await fetchApiFn(companyId, size, pageNum, activeFilters)
-        setDataList(mapData(data))
-        setPagination(mapPagination(data, pageNum))
+        const data = await fetchApiFnRef.current(companyId, size, pageNum, activeFilters)
+        setDataList(mapDataRef.current(data))
+        setPagination(mapPaginationRef.current(data, pageNum))
       } catch (err) {
-        if (onError) {
-          onError(err)
+        if (onErrorRef.current) {
+          onErrorRef.current(err)
         } else {
-          showToast(err.message || errorMessage, 'danger')
+          showToast(err.message || errorMessageRef.current, 'danger')
         }
       } finally {
         setLoading(false)
       }
     },
-    [fetchApiFn, errorMessage, onError, mapData, mapPagination]
+    []
   )
 
   return {
