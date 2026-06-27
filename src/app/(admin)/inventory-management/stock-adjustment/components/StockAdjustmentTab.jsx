@@ -4,11 +4,12 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useModal } from '@/hooks/useModalView'
-import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
 import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useRecordActions from '@/hooks/useRecordActions'
 import { toPositiveInt } from '@/utils/query'
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
 import StockAdjustmentFilters from './StockAdjustmentFilters'
@@ -22,20 +23,12 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
 
   const selectedCompany = companyId
   const can = uiPermissions
 
-  // Filters state from URL
-  const status = searchParams.get('status') || ''
-  const warehouse = searchParams.get('warehouse') || ''
-  const dateFrom = searchParams.get('date_from') || ''
-  const dateTo = searchParams.get('date_to') || ''
-  const isReversed = searchParams.get('is_reversed') || ''
   const pageNo = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
-  const searchTextFromUrl = searchParams.get('search') || ''
 
   const {
     warehouses,
@@ -55,37 +48,35 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
     errorMessage: 'Failed to fetch stock adjustment records.',
   })
 
-  const [searchText, setSearchText] = useState(searchTextFromUrl)
+  // Filters and URL state using global hook
+  const {
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+    handleClearFilters,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany,
+    setSelectedCompany: onCompanyChange,
+    filterKeys: ['status', 'warehouse', 'date_from', 'date_to', 'is_reversed'],
+  })
 
   // History modals
   const modelHistoryModal = useModal()
-  const recordHistoryModal = useModal()
-  const [selectedRecord, setSelectedRecord] = useState(null)
 
   // Creation modal
   const [showCreateModal, setShowCreateModal] = useState(false)
 
-  // Row delete states
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [recordToDelete, setRecordToDelete] = useState(null)
-  const [deleteSubmitting, setDeleteSubmitting] = useState(false)
-
-  // Sync Search state with URL with debounce
-  useDebounceSearchSync(searchText, patchUrl)
-
+  // Row actions using global hook
+  const recordActions = useRecordActions(stockAdjustmentApi.deleteAdjustment, {
+    onDeleteSuccess: () => fetchList(selectedCompany, pageNo, pageSize, activeFilters),
+    successMessage: 'Stock Adjustment deleted successfully.',
+    errorMessage: 'Failed to delete Stock Adjustment.',
+  })
 
 
-
-  const activeFilters = useMemo(() => {
-    const filters = {}
-    if (status) filters.status = status
-    if (warehouse) filters.warehouse = warehouse
-    if (dateFrom) filters.date_from = dateFrom
-    if (dateTo) filters.date_to = dateTo
-    if (isReversed) filters.is_reversed = isReversed
-    if (searchTextFromUrl) filters.search = searchTextFromUrl
-    return filters
-  }, [status, warehouse, dateFrom, dateTo, isReversed, searchTextFromUrl])
 
   useEffect(() => {
     if (selectedCompany) {
@@ -93,20 +84,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
     }
   }, [selectedCompany, pageNo, pageSize, activeFilters, fetchList])
 
-  const handleFilterChange = useCallback((key, value) => {
-    patchUrl({ [key]: value, page: '1' })
-  }, [patchUrl])
 
-  const handleClearFilters = useCallback(() => {
-    setSearchText('')
-    patchUrl({}, ['status', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
-  }, [patchUrl])
-
-  const handleCompanyChange = useCallback((value) => {
-    onCompanyChange(value)
-    setSearchText('')
-    patchUrl({ company: value }, ['status', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
-  }, [onCompanyChange, patchUrl])
 
   const handleRowClick = useCallback((row) => {
     if (!row || !row.id) return
@@ -117,40 +95,20 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   const statusOptions = useOpt(statuses)
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
 
-  const handleConfirmDelete = async () => {
-    if (!recordToDelete) return
-    setDeleteSubmitting(true)
-    try {
-      await stockAdjustmentApi.deleteAdjustment(recordToDelete.id)
-      showAlert('Stock Adjustment deleted successfully.', 'success')
-      setShowDeleteConfirm(false)
-      setRecordToDelete(null)
-      fetchList(selectedCompany, pageNo, pageSize, activeFilters)
-    } catch (err) {
-      showAlert(err.message || 'Failed to delete Stock Adjustment.', 'danger')
-    } finally {
-      setDeleteSubmitting(false)
-    }
-  }
+
 
   const { columns, actions, searchPlaceholder } = useStockAdjustmentTableConfig({
     can,
     onView: handleRowClick,
-    onHistory: (row) => {
-      setSelectedRecord(row)
-      recordHistoryModal.show()
-    },
-    onDelete: (row) => {
-      setRecordToDelete(row)
-      setShowDeleteConfirm(true)
-    },
+    onHistory: recordActions.recordHistoryModal.show,
+    onDelete: recordActions.deleteConfirmModal.show,
   })
 
   return (
     <div className="p-3">
       <div className="d-flex flex-column gap-3">
         <StockAdjustmentFilters
-          filters={{ status, warehouse, date_from: dateFrom, date_to: dateTo, is_reversed: isReversed }}
+          filters={activeFilters}
           onFilterChange={handleFilterChange}
           onClearFilters={handleClearFilters}
           company={selectedCompany}
@@ -200,13 +158,10 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
 
       {/* Row/Record History Modal */}
       <RecordHistoryModal
-        show={recordHistoryModal.open}
-        onHide={() => {
-          recordHistoryModal.hide()
-          setSelectedRecord(null)
-        }}
-        fetchData={() => stockAdjustmentApi.getHistory(selectedRecord?.id)}
-        modelName={`Stock Adjustment: ${selectedRecord?.adjustment_no || ''}`}
+        show={recordActions.recordHistoryModal.open}
+        onHide={recordActions.recordHistoryModal.hide}
+        fetchData={() => stockAdjustmentApi.getHistory(recordActions.selectedRecord?.id)}
+        modelName={`Stock Adjustment: ${recordActions.selectedRecord?.adjustment_no || ''}`}
       />
 
       {/* Create Modal */}
@@ -218,16 +173,13 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
 
       {/* Delete Confirmation Modal */}
       <ActionConfirmModal
-        show={showDeleteConfirm}
-        onHide={() => {
-          setShowDeleteConfirm(false)
-          setRecordToDelete(null)
-        }}
-        onConfirm={handleConfirmDelete}
+        show={recordActions.deleteConfirmModal.open}
+        onHide={recordActions.deleteConfirmModal.hide}
+        onConfirm={recordActions.deleteConfirmModal.confirm}
         actionName="Delete"
         variant="danger"
-        message={`Are you sure you want to permanently delete stock adjustment "${recordToDelete?.adjustment_no || ''}"?`}
-        submitting={deleteSubmitting}
+        message={`Are you sure you want to permanently delete stock adjustment "${recordActions.selectedRecord?.adjustment_no || ''}"?`}
+        submitting={recordActions.deleteConfirmModal.submitting}
       />
     </div>
   )

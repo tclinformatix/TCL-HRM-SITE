@@ -19,6 +19,7 @@ import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 import useUrlParamSync from '@/hooks/useUrlParamSync'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useRecordActions from '@/hooks/useRecordActions'
+import useModuleFilters from '@/hooks/useModuleFilters'
 import { toPositiveInt } from '@/utils/query'
 import { showToast } from '@/utils/toast'
 
@@ -33,7 +34,6 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 const MaterialIssuePage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
 
   // Permission settings
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
@@ -49,17 +49,8 @@ const MaterialIssuePage = () => {
     auditViewModel: hasPermission('material-issue', 'audit-view-model'),
   }), [hasPermission])
 
-  // Filters state from URL
-  const status = searchParams.get('status') || ''
-  const warehouse = searchParams.get('warehouse') || ''
-  const project = searchParams.get('project') || ''
-  const requisition = searchParams.get('requisition') || ''
-  const dateFrom = searchParams.get('date_from') || ''
-  const dateTo = searchParams.get('date_to') || ''
-  const isReversed = searchParams.get('is_reversed') || ''
   const pageNo = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
-  const searchTextFromUrl = searchParams.get('search') || ''
 
   const {
     initLoading,
@@ -91,7 +82,23 @@ const MaterialIssuePage = () => {
     errorMessage: 'Failed to fetch material issue records.',
   })
 
-  const [searchText, setSearchText] = useState(searchTextFromUrl)
+  // Filters and URL state using global hook
+  const {
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+    handleClearFilters,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany,
+    setSelectedCompany,
+    filterKeys: ['status', 'warehouse', 'project', 'requisition', 'date_from', 'date_to', 'is_reversed'],
+  })
+
+  const project = activeFilters.project || ''
+  const requisition = activeFilters.requisition || ''
 
   // History modals
   const modelHistoryModal = useModal()
@@ -107,25 +114,10 @@ const MaterialIssuePage = () => {
     errorMessage: 'Failed to delete Material Issue.',
   })
 
-  // Sync Search state with URL with debounce
-  useDebounceSearchSync(searchText, patchUrl)
-
-  // Sync company with URL query parameter
-  useUrlParamSync(selectedCompany, setSelectedCompany, patchUrl, 'company')
 
 
-  const activeFilters = useMemo(() => {
-    const filters = {}
-    if (status) filters.status = status
-    if (warehouse) filters.warehouse = warehouse
-    if (project) filters.project = project
-    if (requisition) filters.requisition = requisition
-    if (dateFrom) filters.date_from = dateFrom
-    if (dateTo) filters.date_to = dateTo
-    if (isReversed) filters.is_reversed = isReversed
-    if (searchTextFromUrl) filters.search = searchTextFromUrl
-    return filters
-  }, [status, warehouse, project, requisition, dateFrom, dateTo, isReversed, searchTextFromUrl])
+
+
 
   useEffect(() => {
     if (selectedCompany) {
@@ -133,20 +125,7 @@ const MaterialIssuePage = () => {
     }
   }, [selectedCompany, pageNo, pageSize, activeFilters, fetchList])
 
-  const handleFilterChange = useCallback((key, value) => {
-    patchUrl({ [key]: value, page: '1' })
-  }, [patchUrl])
 
-  const handleClearFilters = useCallback(() => {
-    setSearchText('')
-    patchUrl({}, ['status', 'warehouse', 'project', 'requisition', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
-  }, [patchUrl])
-
-  const handleCompanyChange = useCallback((value) => {
-    setSelectedCompany(value)
-    setSearchText('')
-    patchUrl({ company: value }, ['status', 'warehouse', 'project', 'requisition', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
-  }, [patchUrl])
 
   const handleRowClick = useCallback((row) => {
     if (!row || !row.id) return
@@ -200,7 +179,7 @@ const MaterialIssuePage = () => {
         <Col xl={12}>
           <div className="d-flex flex-column gap-3">
             <MaterialIssueFilters
-              filters={{ status, warehouse, project, requisition, date_from: dateFrom, date_to: dateTo, is_reversed: isReversed }}
+              filters={activeFilters}
               onFilterChange={handleFilterChange}
               onClearFilters={handleClearFilters}
               company={selectedCompany}

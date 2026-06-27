@@ -14,9 +14,9 @@ import { useModal } from '@/hooks/useModalView'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
-import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
-import useUrlParamSync from '@/hooks/useUrlParamSync'
 import useModuleUtils from '@/hooks/useModuleUtils'
+import useRecordActions from '@/hooks/useRecordActions'
+import useModuleFilters from '@/hooks/useModuleFilters'
 import { toPositiveInt } from '@/utils/query'
 import { showToast } from '@/utils/toast'
 
@@ -32,7 +32,6 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 const StockTransferPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
 
   // Permission settings
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
@@ -48,16 +47,8 @@ const StockTransferPage = () => {
     auditViewModel: hasPermission('stock-transfer', 'audit-view-model'),
   }), [hasPermission])
 
-  // Filters state from URL
-  const status = searchParams.get('status') || ''
-  const sourceWarehouse = searchParams.get('source_warehouse') || ''
-  const destinationWarehouse = searchParams.get('destination_warehouse') || ''
-  const dateFrom = searchParams.get('date_from') || ''
-  const dateTo = searchParams.get('date_to') || ''
-  const isReversed = searchParams.get('is_reversed') || ''
   const pageNo = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
-  const searchTextFromUrl = searchParams.get('search') || ''
 
   const {
     initLoading,
@@ -83,43 +74,42 @@ const StockTransferPage = () => {
     errorMessage: 'Failed to fetch stock transfer records.',
   })
 
-  const [searchText, setSearchText] = useState(searchTextFromUrl)
+  // Filters and URL state using global hook
+  const {
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+    handleClearFilters,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany,
+    setSelectedCompany,
+    filterKeys: ['status', 'source_warehouse', 'destination_warehouse', 'date_from', 'date_to', 'is_reversed'],
+  })
 
   // History modals
   const modelHistoryModal = useModal()
-  const recordHistoryModal = useModal()
-  const [selectedRecord, setSelectedRecord] = useState(null)
 
   // Creation modal
   const [showCreateModal, setShowCreateModal] = useState(false)
 
-  // Row delete states
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [recordToDelete, setRecordToDelete] = useState(null)
-  const [deleteSubmitting, setDeleteSubmitting] = useState(false)
-
-  // Sync Search state with URL with debounce
-  useDebounceSearchSync(searchText, patchUrl)
-
-  // Sync company with URL query parameter
-  useUrlParamSync(selectedCompany, setSelectedCompany, patchUrl, 'company')
+  // Row actions using global hook
+  const recordActions = useRecordActions(stockTransferApi.deleteTransfer, {
+    onDeleteSuccess: () => fetchList(selectedCompany, pageNo, pageSize, activeFilters),
+    successMessage: 'Stock Transfer deleted successfully.',
+    errorMessage: 'Failed to delete Stock Transfer.',
+  })
 
 
 
 
 
 
-  const activeFilters = useMemo(() => {
-    const filters = {}
-    if (status) filters.status = status
-    if (sourceWarehouse) filters.source_warehouse = sourceWarehouse
-    if (destinationWarehouse) filters.destination_warehouse = destinationWarehouse
-    if (dateFrom) filters.date_from = dateFrom
-    if (dateTo) filters.date_to = dateTo
-    if (isReversed) filters.is_reversed = isReversed
-    if (searchTextFromUrl) filters.search = searchTextFromUrl
-    return filters
-  }, [status, sourceWarehouse, destinationWarehouse, dateFrom, dateTo, isReversed, searchTextFromUrl])
+
+
+
 
   useEffect(() => {
     if (selectedCompany) {
@@ -127,20 +117,7 @@ const StockTransferPage = () => {
     }
   }, [selectedCompany, pageNo, pageSize, activeFilters, fetchList])
 
-  const handleFilterChange = useCallback((key, value) => {
-    patchUrl({ [key]: value, page: '1' })
-  }, [patchUrl])
 
-  const handleClearFilters = useCallback(() => {
-    setSearchText('')
-    patchUrl({}, ['status', 'source_warehouse', 'destination_warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
-  }, [patchUrl])
-
-  const handleCompanyChange = useCallback((value) => {
-    setSelectedCompany(value)
-    setSearchText('')
-    patchUrl({ company: value }, ['status', 'source_warehouse', 'destination_warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
-  }, [patchUrl])
 
   const handleRowClick = useCallback((row) => {
     if (!row || !row.id) return
@@ -152,33 +129,13 @@ const StockTransferPage = () => {
   const statusOptions = useOpt(statuses)
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
 
-  const handleConfirmDelete = async () => {
-    if (!recordToDelete) return
-    setDeleteSubmitting(true)
-    try {
-      await stockTransferApi.deleteTransfer(recordToDelete.id)
-      showToast('Stock Transfer deleted successfully.', 'success')
-      setShowDeleteConfirm(false)
-      setRecordToDelete(null)
-      fetchList(selectedCompany, pageNo, pageSize, activeFilters)
-    } catch (err) {
-      showToast(err.message || 'Failed to delete Stock Transfer.', 'danger')
-    } finally {
-      setDeleteSubmitting(false)
-    }
-  }
+
 
   const { columns, actions, searchPlaceholder } = useStockTransferTableConfig({
     can: { auditView: can.auditView, delete: can.delete },
     onView: handleRowClick,
-    onHistory: (row) => {
-      setSelectedRecord(row)
-      recordHistoryModal.show()
-    },
-    onDelete: (row) => {
-      setRecordToDelete(row)
-      setShowDeleteConfirm(true)
-    },
+    onHistory: recordActions.recordHistoryModal.show,
+    onDelete: recordActions.deleteConfirmModal.show,
   })
 
   if (apiError) {
@@ -210,7 +167,7 @@ const StockTransferPage = () => {
         <Col xl={12}>
           <div className="d-flex flex-column gap-3">
             <StockTransferFilters
-              filters={{ status, source_warehouse: sourceWarehouse, destination_warehouse: destinationWarehouse, date_from: dateFrom, date_to: dateTo, is_reversed: isReversed }}
+              filters={activeFilters}
               onFilterChange={handleFilterChange}
               onClearFilters={handleClearFilters}
               company={selectedCompany}
@@ -255,13 +212,10 @@ const StockTransferPage = () => {
 
       {/* Row/Record History Modal */}
       <RecordHistoryModal
-        show={recordHistoryModal.open}
-        onHide={() => {
-          recordHistoryModal.hide()
-          setSelectedRecord(null)
-        }}
-        fetchData={() => stockTransferApi.getHistory(selectedRecord?.id)}
-        modelName={`Stock Transfer: ${selectedRecord?.transfer_no || ''}`}
+        show={recordActions.recordHistoryModal.open}
+        onHide={recordActions.recordHistoryModal.hide}
+        fetchData={() => stockTransferApi.getHistory(recordActions.selectedRecord?.id)}
+        modelName={`Stock Transfer: ${recordActions.selectedRecord?.transfer_no || ''}`}
       />
 
       {/* Create Modal */}
@@ -273,16 +227,13 @@ const StockTransferPage = () => {
 
       {/* Delete Confirmation Modal */}
       <ActionConfirmModal
-        show={showDeleteConfirm}
-        onHide={() => {
-          setShowDeleteConfirm(false)
-          setRecordToDelete(null)
-        }}
-        onConfirm={handleConfirmDelete}
+        show={recordActions.deleteConfirmModal.open}
+        onHide={recordActions.deleteConfirmModal.hide}
+        onConfirm={recordActions.deleteConfirmModal.confirm}
         actionName="Delete"
         variant="danger"
-        message={`Are you sure you want to permanently delete stock transfer "${recordToDelete?.transfer_no || ''}"?`}
-        submitting={deleteSubmitting}
+        message={`Are you sure you want to permanently delete stock transfer "${recordActions.selectedRecord?.transfer_no || ''}"?`}
+        submitting={recordActions.deleteConfirmModal.submitting}
       />
     </PageAccessGuard>
   )
