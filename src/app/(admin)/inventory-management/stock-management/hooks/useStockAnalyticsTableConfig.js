@@ -87,8 +87,11 @@ export const useStockAnalyticsTableConfig = () => {
     {
       key: 'item_name',
       label: 'Item Details',
-      render: (value) => (
-        <span className="fw-semibold text-dark">{value || '—'}</span>
+      render: (value, record) => (
+        <div className="text-wrap" style={{ minWidth: '220px', whiteSpace: 'normal' }}>
+          <div className="fw-bold text-dark lh-sm">{value || '—'}</div>
+          <small className="text-muted font-monospace fs-11 mt-0.5 d-block">SKU: {record.item_sku || '—'}</small>
+        </div>
       ),
     },
     {
@@ -102,9 +105,19 @@ export const useStockAnalyticsTableConfig = () => {
       key: 'age_days',
       label: 'Age (Days)',
       align: 'end',
-      render: (value) => (
-        <span className="font-monospace fw-bold text-danger">{value || 0} Days</span>
-      ),
+      render: (value) => {
+        const days = Number(value || 0)
+        let badgeBg = 'success'
+        if (days > 90) badgeBg = 'danger'
+        else if (days > 60) badgeBg = 'warning'
+        else if (days > 30) badgeBg = 'primary'
+
+        return (
+          <Badge bg={badgeBg} className="px-2.5 py-1.5 font-monospace text-uppercase" style={{ fontSize: '11px' }}>
+            {days} Days
+          </Badge>
+        )
+      },
     },
     {
       key: 'quantity',

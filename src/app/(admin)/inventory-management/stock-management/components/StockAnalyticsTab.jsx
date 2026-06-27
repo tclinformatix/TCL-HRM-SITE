@@ -94,6 +94,45 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     }).format(Number(value || 0))
   }, [])
 
+  const bucketMeta = useMemo(() => ({
+    '0-30': {
+      label: '0 - 30 Days',
+      color: '#10b981',
+      icon: 'solar:calendar-date-broken',
+      bgClass: 'kpi-gradient-2',
+      badgeBg: 'success',
+      iconBg: isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)',
+      iconColor: '#10b981'
+    },
+    '31-60': {
+      label: '31 - 60 Days',
+      color: '#3b82f6',
+      icon: 'solar:clock-circle-broken',
+      bgClass: 'kpi-gradient-3-success',
+      badgeBg: 'primary',
+      iconBg: isDark ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.08)',
+      iconColor: '#3b82f6'
+    },
+    '61-90': {
+      label: '61 - 90 Days',
+      color: '#f59e0b',
+      icon: 'solar:alarm-broken',
+      bgClass: 'kpi-gradient-warning',
+      badgeBg: 'warning',
+      iconBg: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.08)',
+      iconColor: '#f59e0b'
+    },
+    '90+': {
+      label: '90+ Days',
+      color: '#ef4444',
+      icon: 'solar:danger-circle-broken',
+      bgClass: 'kpi-gradient-3-danger',
+      badgeBg: 'danger',
+      iconBg: isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.08)',
+      iconColor: '#ef4444'
+    }
+  }), [isDark])
+
   const loadOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
@@ -218,7 +257,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
   // Valuation Status Donut Options
   const valuationStatusDonutConfig = useMemo(() => {
-    if (!valuationData || !valuationData.by_status) return null
+    if (!valuationData || !valuationData.by_status || valuationData.by_status.length === 0) return null
     const series = valuationData.by_status.map(s => Number(s.value))
     const labels = valuationData.by_status.map(s => s.stock_status)
 
@@ -307,7 +346,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
   // Valuation Category Bar Options
   const valuationCategoryBarConfig = useMemo(() => {
-    if (!valuationData || !valuationData.by_category) return null
+    if (!valuationData || !valuationData.by_category || valuationData.by_category.length === 0) return null
     const categories = valuationData.by_category.map(c => c.category || 'Uncategorized')
     const values = valuationData.by_category.map(c => Number(c.value))
 
@@ -640,6 +679,12 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         [data-bs-theme="dark"] .kpi-gradient-3-success {
           background: linear-gradient(135deg, #172554 0%, #111827 100%);
         }
+        .kpi-gradient-warning {
+          background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+        }
+        [data-bs-theme="dark"] .kpi-gradient-warning {
+          background: linear-gradient(135deg, #78350f 0%, #111827 100%);
+        }
       `}</style>
 
       {/* GL Recon Alert Banner */}
@@ -836,7 +881,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                     <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
                       <CardBody className="p-4">
                         <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Stock Valuation by Status</h5>
-                        {valuationStatusDonutConfig ? (
+                        {valuationStatusDonutConfig && valuationData.by_status?.length > 0 ? (
                           <div style={{ minHeight: '270px' }}>
                             <ReactApexChart
                               options={valuationStatusDonutConfig.options}
@@ -886,7 +931,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                           loading={loading}
                           emptyText="No warehouse data."
                           showSerial={false}
-                          bordered={false}
+                          bordered={true}
                         />
                       </CardBody>
                     </Card>
@@ -903,7 +948,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                       loading={loading}
                       emptyText="No items match the active filters."
                       showSerial={true}
-                      bordered={false}
+                      bordered={true}
                     />
                   </CardBody>
                 </Card>
@@ -942,19 +987,33 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   </Col>
                   
                   <Col lg={4}>
-                    <Row className="g-3 h-100">
-                      {Object.entries(agingData.buckets || {}).map(([bucketName, value]) => (
-                        <Col key={bucketName} xs={12}>
-                          <Card className="border shadow-none rounded-4 text-center" style={{ background: cardBg, borderColor }}>
-                            <CardBody className="p-3 bg-light rounded-4">
-                              <span className="text-muted fs-11 uppercase fw-bold tracking-wider">{bucketName} Days</span>
-                              <h3 className="mb-0 mt-1 fw-extrabold text-dark font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
-                                {formatAmount(value)}
-                              </h3>
-                            </CardBody>
-                          </Card>
-                        </Col>
-                      ))}
+                    <Row className="g-3">
+                      {Object.entries(agingData.buckets || {}).map(([bucketName, value]) => {
+                        const meta = bucketMeta[bucketName] || {
+                          label: `${bucketName} Days`,
+                          icon: 'solar:info-circle-broken',
+                          bgClass: 'bg-light',
+                          iconBg: 'rgba(0,0,0,0.05)',
+                          iconColor: '#6c757d'
+                        }
+                        return (
+                          <Col key={bucketName} xs={12}>
+                            <Card className={`border shadow-none rounded-4 ${meta.bgClass}`} style={{ borderColor }}>
+                              <CardBody className="p-3 d-flex align-items-center justify-content-between">
+                                <div className="text-start">
+                                  <span className="text-muted fs-11 uppercase fw-bold tracking-wider">{meta.label}</span>
+                                  <h3 className="mb-0 mt-1 fw-extrabold text-dark font-monospace" style={{ fontSize: '20px', fontFamily: 'Outfit, sans-serif' }}>
+                                    {formatAmount(value)}
+                                  </h3>
+                                </div>
+                                <div className="p-2.5 rounded-4 d-flex align-items-center justify-content-center" style={{ width: '44px', height: '44px', backgroundColor: meta.iconBg }}>
+                                  <IconifyIcon icon={meta.icon} className="fs-22" style={{ color: meta.iconColor }} />
+                                </div>
+                              </CardBody>
+                            </Card>
+                          </Col>
+                        )
+                      })}
                     </Row>
                   </Col>
                 </Row>
@@ -969,7 +1028,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                       loading={loading}
                       emptyText="No items found."
                       showSerial={true}
-                      bordered={false}
+                      bordered={true}
                     />
                   </CardBody>
                 </Card>
@@ -1038,7 +1097,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                       loading={loading}
                       emptyText="No inventory consumption logs."
                       showSerial={true}
-                      bordered={false}
+                      bordered={true}
                     />
                   </CardBody>
                 </Card>
