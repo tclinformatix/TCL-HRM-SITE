@@ -6,12 +6,10 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import AppButton from '@/components/AppButton'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
@@ -31,17 +29,9 @@ const MaterialIssueDetailsPage = () => {
   const issueId = params?.id
 
   // Permission settings
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'material-issue': ['view', 'create', 'update', 'delete', 'audit-view', 'submit'],
-  })
-
-  const can = useMemo(() => ({
-    view: hasPermission('material-issue', 'view'),
-    update: hasPermission('material-issue', 'update'),
-    delete: hasPermission('material-issue', 'delete'),
-    auditView: hasPermission('material-issue', 'audit-view'),
-    submit: hasPermission('material-issue', 'submit'),
-  }), [hasPermission])
+  const { loading: permissionsLoading, can } = useModulePermissions('material-issue', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'submit'
+  ])
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -277,36 +267,17 @@ const MaterialIssueDetailsPage = () => {
   const isDraft = details?.status === 'DRAFT'
   const showSignatories = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="material-issue" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
         subName="Inventory Management"
         title="Material Issue Details"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading details…'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="material-issue" requiredAction="view">
-      <PageTitle title={isEditing ? 'Edit Material Issue' : 'Material Issue Details'} />
+      >
+        <PageTitle title={isEditing ? 'Edit Material Issue' : 'Material Issue Details'} />
 
       <DetailsPageHeader
         title={details?.issue_no || 'Material Issue Details'}
@@ -595,6 +566,7 @@ const MaterialIssueDetailsPage = () => {
         </Modal.Footer>
       </Modal>
 
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

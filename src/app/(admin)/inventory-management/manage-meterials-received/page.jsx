@@ -7,13 +7,11 @@ import { toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { grnApi } from './utils/grnApi'
 import GrnFilters from './components/GrnFilters'
@@ -30,22 +28,9 @@ const GrnPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'manage-meterials-received': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('manage-meterials-received', 'view'),
-      create: hasPermission('manage-meterials-received', 'create'),
-      update: hasPermission('manage-meterials-received', 'update'),
-      delete: hasPermission('manage-meterials-received', 'delete'),
-      auditView: hasPermission('manage-meterials-received', 'audit-view'),
-      auditViewModel: hasPermission('manage-meterials-received', 'audit-view-model'),
-      submit: hasPermission('manage-meterials-received', 'submit'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('manage-meterials-received', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'
+  ])
 
   // URL States
   const status = searchParams.get('status') || ''
@@ -305,36 +290,17 @@ const GrnPage = () => {
     },
   })
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="manage-meterials-received" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
         subName="Inventory Management"
         title="Materials Received"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="manage-meterials-received" requiredAction="view">
-      <PageTitle title="Materials Received Management" />
+      >
+        <PageTitle title="Materials Received Management" />
       <Row>
         <Col xl={12}>
           <GrnFilters
@@ -421,6 +387,7 @@ const GrnPage = () => {
         fetchData={() => grnApi.getHistory(selectedGrn?.id)}
         modelName={`Materials Received: ${selectedGrn?.grn_no}`}
       />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

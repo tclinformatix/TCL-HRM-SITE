@@ -5,9 +5,7 @@ import { Card, CardBody, CardHeader, Col, Row, Badge, Modal, Form, Spinner } fro
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
@@ -16,7 +14,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import TableView from '@/components/TableView'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { physicalCountApi } from '../../stock-adjustment/utils/physicalCountApi'
 import { formatNumber } from '@/utils/numberFormatter'
@@ -39,18 +37,15 @@ const PhysicalCountDetailPage = () => {
   const [costCentersLoaded, setCostCentersLoaded] = useState(false)
 
   // Permission settings
-  const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions({
-    'physical-count': ['view', 'create', 'update', 'delete', 'audit-view'],
-  })
+  const { loading: permissionsLoading, can } = useModulePermissions('physical-count', [
+    'view', 'create', 'update', 'delete', 'audit-view'
+  ])
 
-  const can = useMemo(() => ({
-    view: hasPermission('physical-count', 'view'),
-    create: hasPermission('physical-count', 'create'),
-    update: hasPermission('physical-count', 'update'),
-    delete: hasPermission('physical-count', 'delete'),
-    auditView: hasPermission('physical-count', 'audit-view'),
-    canGenerate: hasPermission('physical-count', 'create'),
-  }), [hasPermission])
+  // Custom permission mapping since page has a specific view state condition
+  const customCan = useMemo(() => ({
+    ...can,
+    canGenerate: can.create,
+  }), [can])
 
   // Modals state
   const [showSnapshotConfirm, setShowSnapshotConfirm] = useState(false)
@@ -231,40 +226,21 @@ const PhysicalCountDetailPage = () => {
     return <Badge bg={bgVariant} className="fw-semibold">{displayValue || statusValue}</Badge>
   }
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
-        subName="Inventory Management"
-        title="Physical Count Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading details…'}
-      />
-    )
-  }
-
   const isDraft = details?.status === 'DRAFT'
   const isCounted = details?.status === 'COUNTED'
   const isAdjusted = details?.status === 'ADJUSTED'
 
   return (
     <PageAccessGuard featureName="physical-count" requiredAction="view">
-      <PageTitle title="Physical Count Details" />
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
+        subName="Inventory Management"
+        title="Physical Count Details"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading details…'}
+      >
+        <PageTitle title="Physical Count Details" />
 
       <DetailsPageHeader
         title={details?.count_no || 'Physical Count Details'}
@@ -289,7 +265,7 @@ const PhysicalCountDetailPage = () => {
                 <span>Take Snapshot</span>
               </AppButton>
             )}
-            {isCounted && can.canGenerate && (
+            {isCounted && customCan.canGenerate && (
               <AppButton
                 variant="success"
                 size="sm"
@@ -425,6 +401,7 @@ const PhysicalCountDetailPage = () => {
         fetchData={() => physicalCountApi.getHistory(countId)}
         modelName={`Physical Count: ${details?.count_no || ''}`}
       />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

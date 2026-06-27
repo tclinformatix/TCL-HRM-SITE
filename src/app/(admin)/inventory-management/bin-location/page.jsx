@@ -7,13 +7,11 @@ import { toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { binLocationApi } from './utils/binLocationApi'
 import BinLocationFilters from './components/BinLocationFilters'
@@ -30,21 +28,9 @@ const BinLocationPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'bin-location': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('bin-location', 'view'),
-      create: hasPermission('bin-location', 'create'),
-      update: hasPermission('bin-location', 'update'),
-      delete: hasPermission('bin-location', 'delete'),
-      auditView: hasPermission('bin-location', 'audit-view'),
-      auditViewModel: hasPermission('bin-location', 'audit-view-model'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('bin-location', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+  ])
 
   const warehouseId = searchParams.get('warehouse_id') || ''
   const isActive = searchParams.get('is_active') || ''
@@ -255,36 +241,17 @@ const BinLocationPage = () => {
     },
   })
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="bin-location" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
         subName="Inventory Management"
         title="Bin Location"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="bin-location" requiredAction="view">
-      <PageTitle title="Bin Location Management" />
+      >
+        <PageTitle title="Bin Location Management" />
       <Row>
         <Col xl={12}>
           <BinLocationFilters
@@ -366,6 +333,7 @@ const BinLocationPage = () => {
         fetchData={() => binLocationApi.getHistory(selectedBin?.id)}
         modelName={`Bin Location: ${selectedBin?.name}`}
       />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

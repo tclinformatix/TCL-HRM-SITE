@@ -5,12 +5,10 @@ import { Col, Row, Form, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { uomConversionApi } from '../utils/uomConversionApi'
 import { showToast } from '@/utils/toast'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -24,21 +22,9 @@ const UomConversionDetailsPage = () => {
   const searchParams = useSearchParams()
   const conversionId = params?.id
 
-
-
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'uom-conversion': ['view', 'update', 'delete', 'audit-view'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('uom-conversion', 'view'),
-      update: hasPermission('uom-conversion', 'update'),
-      delete: hasPermission('uom-conversion', 'delete'),
-      auditView: hasPermission('uom-conversion', 'audit-view'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('uom-conversion', [
+    'view', 'update', 'delete', 'audit-view'
+  ])
 
   const [details, setDetails] = useState(null)
   const [conversionTypes, setConversionTypes] = useState({})
@@ -345,35 +331,16 @@ const UomConversionDetailsPage = () => {
     }))
   }, [conversionTypes])
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="uom-conversion" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
         subName="Inventory Management"
         title="UOM Conversion Details"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="bin-location" requiredAction="view">
+      >
       <style>{`
         /* Custom premium styles for UOM editor */
         .uom-card-active-formula,
@@ -1031,8 +998,7 @@ const UomConversionDetailsPage = () => {
           </span>
         </DetailsField>
       </DetailsCard>
-
-
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

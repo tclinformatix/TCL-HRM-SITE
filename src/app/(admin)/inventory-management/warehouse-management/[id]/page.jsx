@@ -5,11 +5,9 @@ import { Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { warehouseApi } from '../utils/warehouseApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -25,19 +23,9 @@ const WarehouseDetailsPage = () => {
 
 
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'warehouse-management': ['view', 'update', 'delete', 'audit-view'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('warehouse-management', 'view'),
-      update: hasPermission('warehouse-management', 'update'),
-      delete: hasPermission('warehouse-management', 'delete'),
-      auditView: hasPermission('warehouse-management', 'audit-view'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('warehouse-management', [
+    'view', 'update', 'delete', 'audit-view'
+  ])
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -186,36 +174,17 @@ const WarehouseDetailsPage = () => {
 
   const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="warehouse-management" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
         subName="Inventory Management"
         title="Warehouse Details"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="warehouse-management" requiredAction="view">
-      <PageTitle title={isEditing ? 'Edit Warehouse' : 'Warehouse Details'} />
+      >
+        <PageTitle title={isEditing ? 'Edit Warehouse' : 'Warehouse Details'} />
 
       <DetailsPageHeader
         title={details?.name || 'Warehouse Details'}
@@ -339,8 +308,7 @@ const WarehouseDetailsPage = () => {
           </Badge>
         </DetailsField>
       </DetailsCard>
-
-
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

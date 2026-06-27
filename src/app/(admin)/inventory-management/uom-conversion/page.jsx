@@ -7,13 +7,11 @@ import { toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { uomConversionApi } from './utils/uomConversionApi'
 import UomConversionFilters from './components/UomConversionFilters'
@@ -30,21 +28,9 @@ const UomConversionPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'uom-conversion': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('uom-conversion', 'view'),
-      create: hasPermission('uom-conversion', 'create'),
-      update: hasPermission('uom-conversion', 'update'),
-      delete: hasPermission('uom-conversion', 'delete'),
-      auditView: hasPermission('uom-conversion', 'audit-view'),
-      auditViewModel: hasPermission('uom-conversion', 'audit-view-model'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('uom-conversion', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+  ])
 
   const fromUom = searchParams.get('from_uom') || ''
   const toUom = searchParams.get('to_uom') || ''
@@ -257,36 +243,17 @@ const UomConversionPage = () => {
     },
   })
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="uom-conversion" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
         subName="Inventory Management"
         title="UOM Conversion"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="bin-location" requiredAction="view">
-      <PageTitle title="UOM Conversion Management" />
+      >
+        <PageTitle title="UOM Conversion Management" />
       <Row>
         <Col xl={12}>
           <UomConversionFilters
@@ -368,6 +335,7 @@ const UomConversionPage = () => {
         fetchData={() => uomConversionApi.getHistory(selectedConversion?.id)}
         modelName={selectedConversion ? `UOM Conversion: ${selectedConversion.from_uom_name} to ${selectedConversion.to_uom_name}` : ''}
       />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

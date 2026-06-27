@@ -6,39 +6,40 @@ import PageTitle from '@/components/PageTitle'
 import AccessDeniedView from '@/components/AccessDeniedView'
 import LoadingComponent from '@/components/LoadingComponent'
 import QcInspectionManagement from './components/QcInspectionManagement'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 
 const QcInspectionPage = () => {
-  const featuresConfig = useMemo(() => ({
-    'qc-inspection': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'],
-    'debit-note': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  }), [])
+  const { loading: qcLoading, can: qcCan } = useModulePermissions('qc-inspection', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'
+  ])
+  const { loading: debitNoteLoading, can: debitNoteCan } = useModulePermissions('debit-note', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+  ])
 
-  const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions(featuresConfig)
+  const permissionsLoading = qcLoading || debitNoteLoading
 
   const uiPermissions = useMemo(() => {
-    const getPermissions = (feature) => ({
-      canView: hasPermission(feature, 'view'),
-      canCreate: hasPermission(feature, 'create'),
-      canUpdate: hasPermission(feature, 'update'),
-      canDelete: hasPermission(feature, 'delete'),
-      canAuditView: hasPermission(feature, 'audit-view'),
-      canAuditViewModel: hasPermission(feature, 'audit-view-model'),
-      isSuperUser,
-    })
-
     return {
       qc: {
-        ...getPermissions('qc-inspection'),
-        canSubmit: hasPermission('qc-inspection', 'submit'),
+        canView: qcCan.view,
+        canCreate: qcCan.create,
+        canUpdate: qcCan.update,
+        canDelete: qcCan.delete,
+        canAuditView: qcCan.auditView,
+        canAuditViewModel: qcCan.auditViewModel,
+        canSubmit: qcCan.submit,
       },
       debitNote: {
-        ...getPermissions('debit-note'),
-        canView: hasPermission('debit-note', 'view'),
+        canView: debitNoteCan.view,
+        canCreate: debitNoteCan.create,
+        canUpdate: debitNoteCan.update,
+        canDelete: debitNoteCan.delete,
+        canAuditView: debitNoteCan.auditView,
+        canAuditViewModel: debitNoteCan.auditViewModel,
       },
     }
-  }, [hasPermission, isSuperUser])
+  }, [qcCan, debitNoteCan])
 
   const showAlert = useCallback((message, type = 'success') => {
     showToast(message, type)

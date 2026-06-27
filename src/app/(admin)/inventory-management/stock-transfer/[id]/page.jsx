@@ -5,13 +5,11 @@ import { Col, Row, Form, Badge, Spinner, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import AppButton from '@/components/AppButton'
 
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
@@ -31,18 +29,9 @@ const StockTransferDetailsPage = () => {
   const transferId = params?.id
 
   // Permission settings
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'stock-transfer': ['view', 'create', 'update', 'delete', 'audit-view', 'submit', 'reverse'],
-  })
-
-  const can = useMemo(() => ({
-    view: hasPermission('stock-transfer', 'view'),
-    update: hasPermission('stock-transfer', 'update'),
-    delete: hasPermission('stock-transfer', 'delete'),
-    auditView: hasPermission('stock-transfer', 'audit-view'),
-    submit: hasPermission('stock-transfer', 'submit'),
-    reverse: hasPermission('stock-transfer', 'reverse'),
-  }), [hasPermission])
+  const { loading: permissionsLoading, can } = useModulePermissions('stock-transfer', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'submit', 'reverse'
+  ])
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -225,36 +214,17 @@ const StockTransferDetailsPage = () => {
 
   const isSameWarehouse = formData.source_warehouse_id && formData.destination_warehouse_id && String(formData.source_warehouse_id) === String(formData.destination_warehouse_id)
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="stock-transfer" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
         subName="Inventory Management"
         title="Stock Transfer Details"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading details…'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="stock-transfer" requiredAction="view">
-      <PageTitle title={isEditing ? 'Edit Stock Transfer' : 'Stock Transfer Details'} />
+      >
+        <PageTitle title={isEditing ? 'Edit Stock Transfer' : 'Stock Transfer Details'} />
 
       <DetailsPageHeader
         title={details?.transfer_no || 'Stock Transfer Details'}
@@ -509,6 +479,7 @@ const StockTransferDetailsPage = () => {
         </Modal.Footer>
       </Modal>
 
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

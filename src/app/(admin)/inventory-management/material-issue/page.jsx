@@ -5,9 +5,7 @@ import { Col, Row } from 'react-bootstrap'
 import { useSearchParams, useRouter } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -85,7 +83,6 @@ const MaterialIssuePage = () => {
   })
 
 
-
   // Creation modals
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showCreateFromReqModal, setShowCreateFromReqModal] = useState(false)
@@ -101,19 +98,11 @@ const MaterialIssuePage = () => {
     onDeleteSuccess: () => fetchList(selectedCompany, pageNo, pageSize, activeFilters),
   })
 
-
-
-
-
-
   useEffect(() => {
     if (selectedCompany) {
       fetchList(selectedCompany, pageNo, pageSize, activeFilters)
     }
   }, [selectedCompany, pageNo, pageSize, activeFilters, fetchList])
-
-
-
 
 
   // Mapping options for dropdown components
@@ -134,30 +123,17 @@ const MaterialIssuePage = () => {
 
 
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Inventory" title="Material Issue" message="Initializing module…" />
-  }
-
   return (
     <PageAccessGuard featureName="material-issue" requiredAction="view">
-      <PageTitle title="Material Issue" />
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName="Inventory"
+        title="Material Issue"
+        message="Initializing module…"
+      >
+        <PageTitle title="Material Issue" />
 
       <Row>
         <Col xl={12}>
@@ -222,6 +198,7 @@ const MaterialIssuePage = () => {
         onHide={() => setShowCreateFromReqModal(false)}
         companyId={selectedCompany}
       />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

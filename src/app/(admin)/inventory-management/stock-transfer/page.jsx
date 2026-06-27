@@ -5,9 +5,7 @@ import { Col, Row } from 'react-bootstrap'
 import { useSearchParams, useRouter } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
@@ -124,30 +122,17 @@ const StockTransferPage = () => {
     onDelete: recordActions.deleteConfirmModal.show,
   })
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Inventory" title="Stock Transfer" message="Initializing module…" />
-  }
-
   return (
     <PageAccessGuard featureName="stock-transfer" requiredAction="view">
-      <PageTitle title="Stock Transfer" />
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName="Inventory"
+        title="Stock Transfer"
+        message="Initializing module…"
+      >
+        <PageTitle title="Stock Transfer" />
 
       <Row>
         <Col xl={12}>
@@ -197,6 +182,7 @@ const StockTransferPage = () => {
         onHide={() => setShowCreateModal(false)}
         companyId={selectedCompany}
       />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

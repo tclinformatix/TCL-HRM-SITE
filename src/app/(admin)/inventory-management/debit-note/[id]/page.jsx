@@ -5,11 +5,9 @@ import { Col, Row, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { debitNoteApi } from '../../qc-inspection/utils/debitNoteApi'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
 import { showToast } from '@/utils/toast'
@@ -28,20 +26,9 @@ const DebitNoteDetailsPage = () => {
   const [submitting, setSubmitting] = useState(false)
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'debit-note': ['view', 'update', 'delete', 'audit-view', 'submit'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('debit-note', 'view'),
-      update: hasPermission('debit-note', 'update'),
-      delete: hasPermission('debit-note', 'delete'),
-      auditView: hasPermission('debit-note', 'audit-view'),
-      submit: hasPermission('debit-note', 'submit'),
-    }),
-    [hasPermission]
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('debit-note', [
+    'view', 'update', 'delete', 'audit-view', 'submit'
+  ])
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -102,36 +89,17 @@ const DebitNoteDetailsPage = () => {
   const statusLabel = details?.status_display || details?.status
   const showSignatoryCard = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="debit-note" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
         subName="Inventory Management"
         title="Debit Note Details"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="debit-note" requiredAction="view">
-      <PageTitle title="Debit Note Details" />
+      >
+        <PageTitle title="Debit Note Details" />
 
       <DetailsPageHeader
         title={details?.debit_note_no || 'Debit Note Details'}
@@ -222,6 +190,7 @@ const DebitNoteDetailsPage = () => {
         submitting={submitting}
       />
 
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

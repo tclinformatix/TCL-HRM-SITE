@@ -7,11 +7,11 @@ import { toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { itemApi } from './utils/itemApi'
 import ItemFilters from './components/ItemFilters'
@@ -24,29 +24,15 @@ import CreateItemModal from './modals/CreateItemModal'
 import CloneItemModal from './modals/CloneItemModal'
 import Button from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
 
 const ItemsPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    item: ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('item', 'view'),
-      create: hasPermission('item', 'create'),
-      update: hasPermission('item', 'update'),
-      delete: hasPermission('item', 'delete'),
-      auditView: hasPermission('item', 'audit-view'),
-      auditViewModel: hasPermission('item', 'audit-view-model'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('item', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+  ])
 
   // Search parameters
   const categoryId = searchParams.get('category_id') || ''
@@ -463,35 +449,17 @@ const ItemsPage = () => {
     return columns
   }, [columns, isSelectionMode])
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            if (company) {
-              fetchItems(company, page, pageSize, activeFilters)
-              loadOptions(company)
-            } else {
-              window.location.reload()
-            }
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Inventory Management" title="Items" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
-  }
-
   return (
     <PageAccessGuard featureName="item" requiredAction="view">
-      <PageTitle title="Items" />
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName="Inventory Management"
+        title="Items"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
+        <PageTitle title="Items" />
       <Row>
         <Col xl={12}>
           <ItemFilters
@@ -627,6 +595,7 @@ const ItemsPage = () => {
         fetchData={() => itemApi.getHistory(selectedItem?.id)}
         modelName={`Item: ${selectedItem?.name}`}
       />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

@@ -6,12 +6,10 @@ import SmartTableSection from '@/components/SmartTableSection'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { itemSubcategoryApi } from '../utils/itemSubcategoryApi'
 import { showToast } from '@/utils/toast'
 import { useItemTableConfig } from '../../item/hooks/useItemTableConfig'
@@ -27,20 +25,19 @@ const ItemSubCategoryDetailsPage = () => {
 
 
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'item-sub-category': ['view', 'update', 'delete', 'audit-view'],
-    item: ['create'],
-  })
+  const { loading: subcategoryPermissionsLoading, can: subcategoryCan } = useModulePermissions('item-sub-category', [
+    'view', 'update', 'delete', 'audit-view'
+  ])
+  const { loading: itemPermissionsLoading, can: itemCan } = useModulePermissions('item', ['create'])
+
+  const permissionsLoading = subcategoryPermissionsLoading || itemPermissionsLoading
 
   const can = useMemo(
     () => ({
-      view: hasPermission('item-sub-category', 'view'),
-      update: hasPermission('item-sub-category', 'update'),
-      delete: hasPermission('item-sub-category', 'delete'),
-      auditView: hasPermission('item-sub-category', 'audit-view'),
-      createItem: hasPermission('item', 'create'),
+      ...subcategoryCan,
+      createItem: itemCan.create,
     }),
-    [hasPermission],
+    [subcategoryCan, itemCan],
   )
 
   const [details, setDetails] = useState(null)
@@ -209,36 +206,17 @@ const ItemSubCategoryDetailsPage = () => {
     [itemPage, itemPageSize, filteredItems.length],
   )
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="item-sub-category" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
         subName="Inventory Management"
         title="Item Subcategory Details"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="item-sub-category" requiredAction="view">
-      <PageTitle title={isEditing ? 'Edit Item Subcategory' : 'Item Subcategory Details'} />
+      >
+        <PageTitle title={isEditing ? 'Edit Item Subcategory' : 'Item Subcategory Details'} />
 
       <DetailsPageHeader
         title={details?.name || 'Item Subcategory'}
@@ -359,8 +337,7 @@ const ItemSubCategoryDetailsPage = () => {
           </Col>
         </Row>
       )}
-
-
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

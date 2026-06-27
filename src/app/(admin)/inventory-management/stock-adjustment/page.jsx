@@ -6,39 +6,41 @@ import PageTitle from '@/components/PageTitle'
 import AccessDeniedView from '@/components/AccessDeniedView'
 import LoadingComponent from '@/components/LoadingComponent'
 import StockAdjustmentManagement from './components/StockAdjustmentManagement'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 
 const StockAdjustmentPage = () => {
-  const featuresConfig = useMemo(() => ({
-    'stock-adjustment': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse'],
-    'physical-count': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  }), [])
+  const { loading: adjustmentLoading, can: adjustmentCan } = useModulePermissions('stock-adjustment', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse'
+  ])
+  const { loading: physicalCountLoading, can: physicalCountCan } = useModulePermissions('physical-count', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+  ])
 
-  const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions(featuresConfig)
+  const permissionsLoading = adjustmentLoading || physicalCountLoading
 
   const uiPermissions = useMemo(() => {
-    const getPermissions = (feature) => ({
-      canView: hasPermission(feature, 'view'),
-      canCreate: hasPermission(feature, 'create'),
-      canUpdate: hasPermission(feature, 'update'),
-      canDelete: hasPermission(feature, 'delete'),
-      canAuditView: hasPermission(feature, 'audit-view'),
-      canAuditViewModel: hasPermission(feature, 'audit-view-model'),
-      isSuperUser,
-    })
-
     return {
       adjustment: {
-        ...getPermissions('stock-adjustment'),
-        canSubmit: hasPermission('stock-adjustment', 'submit'),
-        canReverse: hasPermission('stock-adjustment', 'reverse'),
+        canView: adjustmentCan.view,
+        canCreate: adjustmentCan.create,
+        canUpdate: adjustmentCan.update,
+        canDelete: adjustmentCan.delete,
+        canAuditView: adjustmentCan.auditView,
+        canAuditViewModel: adjustmentCan.auditViewModel,
+        canSubmit: adjustmentCan.submit,
+        canReverse: adjustmentCan.reverse,
       },
       physicalCount: {
-        ...getPermissions('physical-count'),
+        canView: physicalCountCan.view,
+        canCreate: physicalCountCan.create,
+        canUpdate: physicalCountCan.update,
+        canDelete: physicalCountCan.delete,
+        canAuditView: physicalCountCan.auditView,
+        canAuditViewModel: physicalCountCan.auditViewModel,
       },
     }
-  }, [hasPermission, isSuperUser])
+  }, [adjustmentCan, physicalCountCan])
 
   const showAlert = useCallback((message, type = 'success') => {
     showToast(message, type)

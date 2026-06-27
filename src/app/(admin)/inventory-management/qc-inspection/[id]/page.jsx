@@ -5,12 +5,10 @@ import { Col, Row, Spinner, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import AppButton from '@/components/AppButton'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { qcApi } from '../utils/qcApi'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
 import { showToast } from '@/utils/toast'
@@ -28,22 +26,9 @@ const QcDetailsPage = () => {
   const [showRecordConfirm, setShowRecordConfirm] = useState(false)
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
-
-
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'qc-inspection': ['view', 'update', 'delete', 'audit-view', 'submit'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('qc-inspection', 'view'),
-      update: hasPermission('qc-inspection', 'update'),
-      delete: hasPermission('qc-inspection', 'delete'),
-      auditView: hasPermission('qc-inspection', 'audit-view'),
-      submit: hasPermission('qc-inspection', 'submit'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('qc-inspection', [
+    'view', 'update', 'delete', 'audit-view', 'submit'
+  ])
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -268,36 +253,17 @@ const QcDetailsPage = () => {
   const statusLabel = details?.status_display || details?.status
   const showSignatoryCard = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="qc-inspection" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
         subName="Inventory Management"
         title="QC Inspection Details"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="qc-inspection" requiredAction="view">
-      <PageTitle title="QC Inspection Details" />
+      >
+        <PageTitle title="QC Inspection Details" />
 
       <DetailsPageHeader
         title={details?.qc_no || 'QC Inspection Details'}
@@ -410,6 +376,7 @@ const QcDetailsPage = () => {
         submitting={submitting}
       />
 
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }
