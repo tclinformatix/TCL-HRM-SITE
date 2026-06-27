@@ -15,6 +15,7 @@ const OpeningStockFilters = ({
   companyOptions = [],
   company = '',
   onCompanyChange = () => {},
+  costCenterOptions = [],
   warehouseOptions = [],
   statusOptions = [],
   canCreate = false,
@@ -35,9 +36,9 @@ const OpeningStockFilters = ({
 
   return (
     <FilterContainer activeFilterCount={activeFilterCount}>
-      <Row className="g-2 align-items-stretch">
+      <Row className="row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-2 align-items-stretch">
         {/* Company */}
-        <Col xs={12} sm={6} md={3} className="d-flex">
+        <Col className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={companyOptions}
@@ -51,22 +52,36 @@ const OpeningStockFilters = ({
           />
         </Col>
 
+        {/* Cost Center */}
+        <Col className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            options={costCenterOptions}
+            value={filters.cost_center || ''}
+            label="Cost Center"
+            onChange={(e) => onFilterChange('cost_center', e.target.value)}
+            placeholder="Select Cost Center"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+
         {/* Warehouse */}
-        <Col xs={12} sm={6} md={3} className="d-flex">
+        <Col className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={warehouseOptions}
             value={filters.warehouse || ''}
             label="Warehouse"
             onChange={(e) => onFilterChange('warehouse', e.target.value)}
-            placeholder="Select Warehouse"
+            placeholder={filters.cost_center ? "Select Warehouse" : "Select Cost Center First"}
             showIcon={false}
-            disabled={!company}
+            disabled={!company || !filters.cost_center}
           />
         </Col>
 
         {/* Status */}
-        <Col xs={12} sm={6} md={3} className="d-flex">
+        <Col className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={statusOptions}
@@ -80,7 +95,7 @@ const OpeningStockFilters = ({
         </Col>
 
         {/* Is Reversed */}
-        <Col xs={12} sm={6} md={3} className="d-flex">
+        <Col className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={reversedOptions}

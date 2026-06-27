@@ -29,23 +29,6 @@ const OpeningStockPage = () => {
 
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
 
-  const {
-    initLoading,
-    companies,
-    statuses,
-    warehouses,
-  } = useModuleUtils(
-    openingStockApi.getUtils,
-    {
-      companies: [],
-      statuses: { default: {}, key: 'opening_stock_status' },
-      // Note: warehouses might only load in certain backend flows,
-      // but defining it here keeps declarative dependency tracking intact.
-      warehouses: { default: [], deps: [selectedCompany] },
-    },
-    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
-  )
-
   // Filters and URL state using global hook
   const {
     pageNo,
@@ -60,8 +43,42 @@ const OpeningStockPage = () => {
   } = useModuleFilters({
     selectedCompany,
     setSelectedCompany,
-    filterKeys: ['status', 'warehouse', 'is_reversed'],
+    filterKeys: ['status', 'cost_center', 'warehouse', 'is_reversed'],
   })
+
+  const {
+    initLoading,
+    companies,
+    statuses,
+    costCenters,
+    warehouses,
+  } = useModuleUtils(
+    openingStockApi.getUtils,
+    {
+      companies: [],
+      statuses: { default: {}, key: 'opening_stock_status' },
+      costCenters: { default: [], deps: [selectedCompany], key: 'cost_centers' },
+      warehouses: {
+        default: [],
+        deps: [
+          selectedCompany && activeFilters?.cost_center ? selectedCompany : '',
+          '',
+          activeFilters?.cost_center || ''
+        ],
+        key: 'warehouses'
+      },
+    },
+    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
+  )
+
+  // Custom filter change to clear warehouse when cost center changes
+  const handleCustomFilterChange = (key, value) => {
+    if (key === 'cost_center') {
+      patchUrl({ cost_center: value, warehouse: '', page: '1' })
+    } else {
+      handleFilterChange(key, value)
+    }
+  }
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {
@@ -98,6 +115,7 @@ const OpeningStockPage = () => {
   // Mapping options for dropdown components
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(statuses)
+  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
 
   const { columns, actions, searchPlaceholder } = useOpeningStockTableConfig({
@@ -124,11 +142,12 @@ const OpeningStockPage = () => {
             <div className="d-flex flex-column gap-3">
               <OpeningStockFilters
                 filters={activeFilters}
-                onFilterChange={handleFilterChange}
+                onFilterChange={handleCustomFilterChange}
                 onClearFilters={handleClearFilters}
                 company={selectedCompany}
                 companyOptions={companyOptions}
                 onCompanyChange={handleCompanyChange}
+                costCenterOptions={costCenterOptions}
                 warehouseOptions={warehouseOptions}
                 statusOptions={statusOptions}
                 canCreate={can.create}
