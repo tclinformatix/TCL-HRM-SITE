@@ -30,7 +30,7 @@ const OpeningStockDetailsPage = () => {
 
   // Permission settings
   const { loading: permissionsLoading, can } = useModulePermissions('opening-stock', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'submit', 'reverse'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse'
   ])
 
   const [details, setDetails] = useState(null)

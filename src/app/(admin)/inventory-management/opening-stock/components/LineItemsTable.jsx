@@ -10,7 +10,9 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import LineEditorModal from './LineEditorModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { openingStockApi } from '../utils/opening-stockApi'
+import { useLineItemsTable } from '../hooks/useLineItemsTable'
 import { showToast } from '@/utils/toast'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -159,11 +161,6 @@ const LineItemsTable = ({
     }
   }
 
-  // Format helper functions to 3 decimal places
-  const formatVal = (v) => {
-    return formatNumber(v, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
-  }
-
   const totals = useMemo(() => {
     return lines.reduce(
       (acc, line) => {
@@ -176,150 +173,19 @@ const LineItemsTable = ({
     )
   }, [lines])
 
-  const showActions = isDraft && canUpdate
-
-  const columns = useMemo(() => [
-    {
-      key: 'line_no',
-      label: 'Line No',
-      align: 'center',
-      width: 80,
-      render: (value) => (
-        <span className="font-monospace text-dark fw-medium">{value || '—'}</span>
-      ),
-    },
-    {
-      key: 'item_name',
-      label: 'Item Details',
-      width: 250,
-      render: (_, record) => (
-        <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-          <span className="fw-semibold text-dark d-block fs-12">{record.item_name}</span>
-          <small className="text-muted font-monospace fs-10">{record.item_sku}</small>
-        </div>
-      ),
-    },
-    {
-      key: 'quantity',
-      label: 'Qty',
-      align: 'end',
-      width: 110,
-      render: (value) => (
-        <span className="font-monospace fw-semibold text-dark pe-1">{formatVal(value)}</span>
-      ),
-    },
-    {
-      key: 'base_uom_symbol',
-      label: 'Base UoM',
-      align: 'center',
-      width: 100,
-      render: (value) => (
-        <span className="badge bg-light text-secondary border fs-10 fw-normal">{value || '—'}</span>
-      ),
-    },
-    {
-      key: 'entered_quantity',
-      label: 'Entered Qty',
-      align: 'end',
-      width: 120,
-      render: (value) => (
-        <span className="font-monospace fw-semibold text-dark pe-1">{formatVal(value)}</span>
-      ),
-    },
-    {
-      key: 'entered_uom_symbol',
-      label: 'Entered UoM',
-      align: 'center',
-      width: 110,
-      render: (value) => (
-        <span className="badge bg-secondary-subtle text-secondary fs-10 fw-medium px-2 py-1">{value || '—'}</span>
-      ),
-    },
-    {
-      key: 'bin_code',
-      label: 'Bin',
-      align: 'center',
-      width: 140,
-      render: (value) => (
-        <span className="font-monospace text-dark fs-11 fw-medium">{value || '—'}</span>
-      ),
-    },
-    {
-      key: 'batch_number',
-      label: 'Batch',
-      align: 'center',
-      width: 120,
-      render: (value) => (
-        value ? (
-          <span className="badge bg-light text-dark font-monospace fs-10 border px-2 py-1">{value}</span>
-        ) : (
-          <span className="text-muted">—</span>
-        )
-      ),
-    },
-    {
-      key: 'unit_cost',
-      label: 'Unit Cost',
-      align: 'end',
-      width: 120,
-      render: (value) => (
-        <span className="font-monospace text-dark fw-medium pe-2">{formatVal(value)}</span>
-      ),
-    },
-    {
-      key: 'total_cost',
-      label: 'Total Cost',
-      align: 'end',
-      width: 130,
-      render: (value) => (
-        <span className="font-monospace fw-bold text-dark pe-2">{formatVal(value)}</span>
-      ),
-    },
-    {
-      key: 'remarks',
-      label: 'Remarks',
-      width: 180,
-      render: (value) => (
-        value ? <span className="fs-12 text-wrap text-secondary">{value}</span> : <span className="text-muted">—</span>
-      ),
-    },
-  ], [])
-
-  const actions = useMemo(() => {
-    const list = []
-    if (showActions) {
-      list.push(
-        {
-          key: 'edit',
-          label: 'Edit',
-          icon: 'solar:pen-2-broken',
-          variant: 'soft-warning',
-          onClick: handleStartEdit,
-        },
-        {
-          key: 'delete',
-          label: 'Delete',
-          icon: 'solar:trash-bin-trash-broken',
-          variant: 'soft-danger',
-          loading: (record) => deletingId === record.id,
-          onClick: handleDeleteClick,
-        }
-      )
-    }
-    if (canAuditView) {
-      list.push({
-        key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        onClick: handleStartHistory,
-      })
-    }
-    return list
-  }, [showActions, deletingId, canAuditView])
+  const { columns, actions } = useLineItemsTable({
+    isDraft,
+    canUpdate,
+    canAuditView,
+    deletingId,
+    handleStartEdit,
+    handleDeleteClick,
+    handleStartHistory,
+  })
 
   const footerCells = useMemo(() => {
     if (lines.length === 0) return null
+    const hasActionsCol = isDraft && canUpdate
     return [
       {
         colSpan: 9,
@@ -329,7 +195,7 @@ const LineItemsTable = ({
       },
       {
         colSpan: 1,
-        content: <span className="pe-2">{formatVal(totals.total_cost)}</span>,
+        content: <span className="pe-2">{formatNumber(totals.total_cost, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</span>,
         align: 'end',
         className: 'font-monospace text-success fw-bold',
       },
@@ -337,9 +203,9 @@ const LineItemsTable = ({
         colSpan: 1,
         content: '',
       },
-      ...(showActions ? [{ colSpan: 1, content: '' }] : []),
+      ...(hasActionsCol ? [{ colSpan: 1, content: '' }] : []),
     ]
-  }, [lines.length, totals.total_cost, showActions])
+  }, [lines.length, totals.total_cost, isDraft, canUpdate])
 
   return (
     <>
@@ -361,17 +227,6 @@ const LineItemsTable = ({
                 width={280}
                 bgClass="bg-white"
               />
-              {canAuditViewModel && (
-                <AppButton
-                  variant="soft-secondary"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1 shadow-sm"
-                  onClick={() => setShowLineModelHistory(true)}
-                >
-                  <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" />
-                  <span>Audit History</span>
-                </AppButton>
-              )}
               {isDraft && canUpdate && (
                 <AppButton
                   variant="primary"
@@ -383,6 +238,12 @@ const LineItemsTable = ({
                   <span>Add Item</span>
                 </AppButton>
               )}
+              <ModelHistoryButton
+                show={canAuditViewModel}
+                size="sm"
+                className="d-inline-flex align-items-center text-nowrap gap-1 shadow-sm"
+                onClick={() => setShowLineModelHistory(true)}
+              />
             </div>
           </div>
         </CardHeader>
