@@ -1130,12 +1130,12 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                           <div className="bg-soft-primary p-2 rounded-3 text-primary">
                             <IconifyIcon icon="solar:box-bold" className="fs-20" />
                           </div>
-                          <span className="text-muted fs-12 uppercase fw-bold tracking-wider">Stock Subledger</span>
+                          <span className="text-dark fw-bold fs-12 uppercase tracking-wider">Stock Subledger</span>
                         </div>
                         <h4 className="mb-0 fw-extrabold text-primary font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
                           {formatAmount(glReconData.subledger_value)}
                         </h4>
-                        <span className="text-muted fs-11 mt-1">Physical & System Stock Balance</span>
+                        <span className="text-secondary fw-medium fs-11 mt-1">Physical & System Stock Balance</span>
                       </div>
 
                       {/* Middle Node: Connector */}
@@ -1166,7 +1166,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
                         {Number(glReconData.difference) !== 0 && (
                           <div className="text-center mt-2">
-                            <span className="text-muted fs-11">Reconciliation Gap</span>
+                            <span className="text-secondary fw-semibold fs-11">Reconciliation Gap</span>
                             <div className="font-monospace fw-bold text-danger fs-13">
                               {formatAmount(glReconData.difference)}
                             </div>
@@ -1185,20 +1185,20 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                           <div className="bg-soft-success p-2 rounded-3 text-success">
                             <IconifyIcon icon="solar:wallet-bold" className="fs-20" />
                           </div>
-                          <span className="text-muted fs-12 uppercase fw-bold tracking-wider">General Ledger</span>
+                          <span className="text-dark fw-bold fs-12 uppercase tracking-wider">General Ledger</span>
                         </div>
                         <h4 className="mb-0 fw-extrabold text-success font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
                           {formatAmount(glReconData.gl_inventory_value)}
                         </h4>
-                        <span className="text-muted fs-11 mt-1">Inventory Accounts Balance</span>
+                        <span className="text-secondary fw-medium fs-11 mt-1">Inventory Accounts Balance</span>
                       </div>
                     </div>
 
                     {/* Comparative Balance Scale Bar */}
                     <div className="mt-4 pt-3 border-top">
                       <div className="d-flex justify-content-between align-items-center mb-1">
-                        <span className="text-muted fs-11 uppercase fw-bold">Valuation Weight Ratio</span>
-                        <span className="text-muted fs-11">Subledger vs GL Account Balance</span>
+                        <span className="text-secondary fw-bold fs-11 uppercase">Valuation Weight Ratio</span>
+                        <span className="text-secondary fw-semibold fs-11">Subledger vs GL Account Balance</span>
                       </div>
                       {(() => {
                         const total = Number(glReconData.subledger_value || 0) + Number(glReconData.gl_inventory_value || 0)
@@ -1211,7 +1211,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                           </div>
                         )
                       })()}
-                      <div className="d-flex justify-content-between mt-1 fs-11 text-muted">
+                      <div className="d-flex justify-content-between mt-1 fs-11 text-secondary fw-semibold">
                         <span>Subledger: {(() => {
                           const total = Number(glReconData.subledger_value || 0) + Number(glReconData.gl_inventory_value || 0)
                           return total > 0 ? ((Number(glReconData.subledger_value || 0) / total) * 100).toFixed(1) : '50.0'
