@@ -549,16 +549,48 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
           font-family: 'Outfit', sans-serif;
           letter-spacing: 0.5px;
         }
+        .analytics-tab-container {
+          background: ${isDark ? 'rgba(31, 41, 55, 0.4)' : 'rgba(243, 244, 246, 0.8)'};
+          backdrop-filter: blur(10px);
+          border: 1px solid ${borderColor};
+          padding: 5px;
+          border-radius: 30px;
+          display: inline-flex;
+          align-items: center;
+          margin-bottom: 24px;
+          box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.05);
+        }
+        .analytics-pill-tab {
+          border: none !important;
+          margin-bottom: 0 !important;
+          padding-bottom: 0 !important;
+          gap: 4px !important;
+        }
+        .analytics-pill-tab .nav-item {
+          margin: 0;
+        }
         .analytics-pill-tab .nav-link {
           font-family: 'Outfit', sans-serif;
           font-weight: 600;
-          transition: all 0.25s ease;
-          border: 1px solid transparent;
+          font-size: 13px;
+          color: ${labelColor} !important;
+          padding: 8px 18px;
+          border-radius: 25px;
+          border: none;
+          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+          background: transparent;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .analytics-pill-tab .nav-link:hover {
+          color: #4f46e5 !important;
+          background: ${isDark ? 'rgba(79, 70, 229, 0.15)' : 'rgba(79, 70, 229, 0.08)'};
         }
         .analytics-pill-tab .nav-link.active {
-          background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%) !important;
-          color: white !important;
-          box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+          background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%) !important;
+          color: #ffffff !important;
+          box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
         }
         .kpi-gradient-1 {
           background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
@@ -724,25 +756,25 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
       {/* Sub-tab Navigation */}
       <Tab.Container activeKey={subTab} onSelect={(k) => setSubTab(k || 'valuation')}>
-        <div className="border-bottom px-1 pt-3 mb-4">
-          <Nav variant="pills" className="analytics-pill-tab gap-2 pb-3">
+        <div className="analytics-tab-container">
+          <Nav variant="pills" className="analytics-pill-tab">
             <Nav.Item>
-              <Nav.Link eventKey="valuation" className="rounded-3 fs-13 d-inline-flex align-items-center gap-2 py-2 px-3.5">
+              <Nav.Link eventKey="valuation">
                 <IconifyIcon icon="solar:chart-square-broken" className="fs-16" /> Valuation
               </Nav.Link>
             </Nav.Item>
             <Nav.Item>
-              <Nav.Link eventKey="aging" className="rounded-3 fs-13 d-inline-flex align-items-center gap-2 py-2 px-3.5">
+              <Nav.Link eventKey="aging">
                 <IconifyIcon icon="solar:hourglass-broken" className="fs-16" /> Aging
               </Nav.Link>
             </Nav.Item>
             <Nav.Item>
-              <Nav.Link eventKey="abc" className="rounded-3 fs-13 d-inline-flex align-items-center gap-2 py-2 px-3.5">
+              <Nav.Link eventKey="abc">
                 <IconifyIcon icon="solar:ranking-broken" className="fs-16" /> ABC Analysis
               </Nav.Link>
             </Nav.Item>
             <Nav.Item>
-              <Nav.Link eventKey="gl-recon" className="rounded-3 fs-13 d-inline-flex align-items-center gap-2 py-2 px-3.5">
+              <Nav.Link eventKey="gl-recon">
                 <IconifyIcon icon="solar:wallet-money-broken" className="fs-16" /> GL Reconciliation
               </Nav.Link>
             </Nav.Item>
