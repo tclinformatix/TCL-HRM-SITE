@@ -11,62 +11,34 @@ export const useStockBalanceTableConfig = () => {
 
   const columns = useMemo(() => [
     {
-      key: 'item_sku',
-      label: 'SKU',
-      width: 120,
-      render: (value) => (
-        <div className="font-monospace text-dark fw-semibold" style={{ minWidth: '100px' }}>
-          {value || '—'}
-        </div>
-      ),
-    },
-    {
       key: 'item_name',
-      label: 'Item Name',
-      width: 200,
-      render: (value) => (
-        <div className="text-wrap text-dark fw-semibold" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
-          {value || '—'}
-        </div>
-      ),
-    },
-    {
-      key: 'item_category',
-      label: 'Category',
-      width: 140,
-      render: (value) => (
-        <div className="text-dark" style={{ minWidth: '120px' }}>
-          {value || '—'}
+      label: 'Item Details',
+      render: (value, record) => (
+        <div className="text-wrap text-dark" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
+          <div className="fw-semibold text-dark lh-sm">{value || '—'}</div>
+          <div className="text-muted font-monospace fs-11 mt-0.5">
+            SKU: {record.item_sku || '—'} <span className="text-muted-light mx-1">|</span> {record.item_category || 'Uncategorized'}
+          </div>
         </div>
       ),
     },
     {
       key: 'warehouse_name',
-      label: 'Warehouse',
-      width: 180,
+      label: 'Location Details',
       render: (value, record) => (
         <div className="text-wrap text-dark" style={{ minWidth: '160px', whiteSpace: 'normal' }}>
-          {value ? `${value} (${record.warehouse_code || '—'})` : '—'}
-        </div>
-      ),
-    },
-    {
-      key: 'bin_code',
-      label: 'Bin',
-      width: 130,
-      render: (value) => (
-        <div className="font-monospace text-muted" style={{ minWidth: '110px' }}>
-          {value || '—'}
-        </div>
-      ),
-    },
-    {
-      key: 'batch_number',
-      label: 'Batch',
-      width: 110,
-      render: (value) => (
-        <div className="font-monospace text-muted" style={{ minWidth: '90px' }}>
-          {value || '—'}
+          <div className="fw-semibold lh-sm">{value || '—'}</div>
+          <div className="text-muted fs-11 mt-0.5">
+            Code: {record.warehouse_code || '—'} 
+            {(record.bin_code || record.batch_number) && (
+              <>
+                <span className="text-muted-light mx-1">|</span> 
+                {record.bin_code && `Bin: ${record.bin_code}`}
+                {record.bin_code && record.batch_number && ' / '}
+                {record.batch_number && `Batch: ${record.batch_number}`}
+              </>
+            )}
+          </div>
         </div>
       ),
     },
@@ -74,7 +46,6 @@ export const useStockBalanceTableConfig = () => {
       key: 'stock_status',
       label: 'Status',
       align: 'center',
-      width: 130,
       render: (value) => {
         let bgVariant = 'secondary'
         let labelText = value || '—'
@@ -91,7 +62,7 @@ export const useStockBalanceTableConfig = () => {
         }
 
         return (
-          <div className="text-center" style={{ minWidth: '110px' }}>
+          <div className="text-center" style={{ minWidth: '90px' }}>
             <Badge bg={bgVariant} className="fw-semibold">
               {labelText}
             </Badge>
@@ -100,57 +71,32 @@ export const useStockBalanceTableConfig = () => {
       },
     },
     {
-      key: 'quantity',
-      label: 'Qty',
-      align: 'end',
-      width: 120,
-      render: (value) => (
-        <div className="text-end font-monospace text-dark fw-semibold" style={{ minWidth: '100px' }}>
-          {formatAmount(value)}
-        </div>
-      ),
-    },
-    {
-      key: 'reserved_quantity',
-      label: 'Reserved',
-      align: 'end',
-      width: 120,
-      render: (value) => (
-        <div className="text-end font-monospace text-muted" style={{ minWidth: '100px' }}>
-          {formatAmount(value)}
-        </div>
-      ),
-    },
-    {
       key: 'available_to_promise',
-      label: 'ATP',
+      label: 'Stock Quantities',
       align: 'end',
-      width: 120,
-      render: (value) => (
-        <div className="text-end font-monospace text-primary fw-semibold" style={{ minWidth: '100px' }}>
-          {formatAmount(value)}
-        </div>
-      ),
-    },
-    {
-      key: 'average_unit_cost',
-      label: 'Avg Unit Cost',
-      align: 'end',
-      width: 130,
-      render: (value) => (
-        <div className="text-end font-monospace text-muted" style={{ minWidth: '110px' }}>
-          {formatAmount(value)}
+      render: (value, record) => (
+        <div className="text-end" style={{ minWidth: '140px' }}>
+          <div className="font-monospace text-primary fw-bold fs-13" title="Available to Promise (ATP)">
+            ATP: {formatAmount(value)}
+          </div>
+          <div className="text-muted font-monospace fs-11 mt-0.5">
+            On Hand: {formatAmount(record.quantity)} <span className="text-muted-light mx-1">|</span> Res: {formatAmount(record.reserved_quantity)}
+          </div>
         </div>
       ),
     },
     {
       key: 'total_value',
-      label: 'Total Value',
+      label: 'Valuation',
       align: 'end',
-      width: 140,
-      render: (value) => (
-        <div className="text-end font-monospace text-dark fw-semibold" style={{ minWidth: '120px' }}>
-          {formatAmount(value)}
+      render: (value, record) => (
+        <div className="text-end" style={{ minWidth: '120px' }}>
+          <div className="font-monospace text-dark fw-bold">
+            {formatAmount(value)}
+          </div>
+          <div className="text-muted font-monospace fs-11 mt-0.5">
+            Avg Cost: {formatAmount(record.average_unit_cost)}
+          </div>
         </div>
       ),
     },

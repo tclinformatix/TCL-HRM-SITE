@@ -12,84 +12,71 @@ export const useStockLedgerTableConfig = () => {
   const columns = useMemo(() => [
     {
       key: 'date',
-      label: 'Date',
-      align: 'center',
-      width: 120,
-      render: (value) => (
-        <div className="text-center text-dark font-monospace" style={{ minWidth: '100px' }}>
-          {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
-        </div>
-      ),
-    },
-    {
-      key: 'movement_type',
-      label: 'Movement Type',
-      width: 200,
+      label: 'Date & Movement',
       render: (value, record) => {
         let bgVariant = 'light text-dark border'
-        const displayLabel = record.movement_type_display || value || '—'
+        const displayLabel = record.movement_type_display || record.movement_type || '—'
 
         if (
-          value === 'PURCHASE_RECEIPT' ||
-          value === 'INTERNAL_TRANSFER_IN' ||
-          value === 'ADJUSTMENT_IN' ||
-          value === 'QC_RELEASE_IN'
+          record.movement_type === 'PURCHASE_RECEIPT' ||
+          record.movement_type === 'INTERNAL_TRANSFER_IN' ||
+          record.movement_type === 'ADJUSTMENT_IN' ||
+          record.movement_type === 'QC_RELEASE_IN'
         ) {
           bgVariant = 'success'
         } else if (
-          value === 'SALES_ISSUE' ||
-          value === 'INTERNAL_TRANSFER_OUT' ||
-          value === 'MATERIAL_ISSUE_OUT' ||
-          value === 'ADJUSTMENT_OUT'
+          record.movement_type === 'SALES_ISSUE' ||
+          record.movement_type === 'INTERNAL_TRANSFER_OUT' ||
+          record.movement_type === 'MATERIAL_ISSUE_OUT' ||
+          record.movement_type === 'ADJUSTMENT_OUT'
         ) {
           bgVariant = 'warning'
-        } else if (value === 'OPENING_STOCK') {
+        } else if (record.movement_type === 'OPENING_STOCK') {
           bgVariant = 'primary'
         } else if (
-          value === 'REVERSAL_RECEIPT' ||
-          value === 'QC_REJECT_OUT' ||
-          value === 'QC_SCRAP_OUT'
+          record.movement_type === 'REVERSAL_RECEIPT' ||
+          record.movement_type === 'QC_REJECT_OUT' ||
+          record.movement_type === 'QC_SCRAP_OUT'
         ) {
           bgVariant = 'danger'
-        } else if (value === 'QC_RECEIPT_QUARANTINE' || value === 'QC_RELEASE_OUT') {
+        } else if (record.movement_type === 'QC_RECEIPT_QUARANTINE' || record.movement_type === 'QC_RELEASE_OUT') {
           bgVariant = 'info text-white'
         }
 
         return (
-          <Badge bg={bgVariant} className="fw-semibold text-wrap" style={{ minWidth: '160px' }}>
-            {displayLabel}
-          </Badge>
+          <div style={{ minWidth: '150px' }}>
+            <div className="font-monospace text-dark fw-semibold fs-12">
+              {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
+            </div>
+            <div className="mt-1">
+              <Badge bg={bgVariant} className="fw-semibold text-wrap fs-10" style={{ maxWidth: '140px' }}>
+                {displayLabel}
+              </Badge>
+            </div>
+          </div>
         )
       },
     },
     {
-      key: 'item_sku',
-      label: 'Item',
-      width: 200,
+      key: 'item_name',
+      label: 'Item & Location',
       render: (value, record) => (
         <div className="text-wrap text-dark" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
-          <span className="fw-semibold">{record.item_name || '—'}</span>
-          <br />
-          <span className="text-muted font-monospace fs-12">{value || '—'}</span>
-        </div>
-      ),
-    },
-    {
-      key: 'warehouse_name',
-      label: 'Warehouse',
-      width: 160,
-      render: (value) => (
-        <div className="text-wrap text-dark" style={{ minWidth: '140px', whiteSpace: 'normal' }}>
-          {value || '—'}
+          <div className="fw-semibold lh-sm">{value || '—'}</div>
+          <div className="text-muted font-monospace fs-11 mt-0.5">
+            SKU: {record.item_sku || '—'}
+          </div>
+          <div className="text-muted fs-11 mt-0.5">
+            Whse: {record.warehouse_name || '—'}
+          </div>
         </div>
       ),
     },
     {
       key: 'stock_status',
-      label: 'Status',
+      label: 'Status & Reversal',
       align: 'center',
-      width: 120,
-      render: (value) => {
+      render: (value, record) => {
         let bgVariant = 'secondary'
         let labelText = value || '—'
 
@@ -105,87 +92,84 @@ export const useStockLedgerTableConfig = () => {
         }
 
         return (
-          <Badge bg={bgVariant} className="fw-semibold">
-            {labelText}
-          </Badge>
+          <div className="text-center" style={{ minWidth: '110px' }}>
+            <div>
+              <Badge bg={bgVariant} className="fw-semibold fs-11">
+                {labelText}
+              </Badge>
+            </div>
+            {record.is_reversal && (
+              <div className="mt-1">
+                <Badge bg="soft-danger" className="text-danger fw-semibold fs-10">
+                  Reversal
+                </Badge>
+              </div>
+            )}
+          </div>
         )
       },
     },
     {
       key: 'quantity_in',
-      label: 'Qty In',
+      label: 'Qty Transacted',
       align: 'end',
-      width: 110,
-      render: (value) => (
-        <div className="text-end font-monospace text-success fw-semibold" style={{ minWidth: '90px' }}>
-          {Number(value) > 0 ? `+${formatAmount(value)}` : '0.000'}
-        </div>
-      ),
-    },
-    {
-      key: 'quantity_out',
-      label: 'Qty Out',
-      align: 'end',
-      width: 110,
-      render: (value) => (
-        <div className="text-end font-monospace text-danger fw-semibold" style={{ minWidth: '90px' }}>
-          {Number(value) > 0 ? `-${formatAmount(value)}` : '0.000'}
-        </div>
-      ),
-    },
-    {
-      key: 'unit_cost',
-      label: 'Unit Cost',
-      align: 'end',
-      width: 110,
-      render: (value) => (
-        <div className="text-end font-monospace text-muted" style={{ minWidth: '90px' }}>
-          {formatAmount(value)}
-        </div>
-      ),
+      render: (value, record) => {
+        const qtyIn = Number(record.quantity_in || 0)
+        const qtyOut = Number(record.quantity_out || 0)
+        const isQtyIn = qtyIn > 0
+
+        return (
+          <div className="text-end" style={{ minWidth: '110px' }}>
+            {isQtyIn ? (
+              <div className="font-monospace text-success fw-bold fs-13">
+                +{formatAmount(qtyIn)}
+              </div>
+            ) : (
+              <div className="font-monospace text-danger fw-bold fs-13">
+                -{formatAmount(qtyOut)}
+              </div>
+            )}
+            <div className="text-muted font-monospace fs-11 mt-0.5">
+              Cost: {formatAmount(record.unit_cost)}
+            </div>
+          </div>
+        )
+      },
     },
     {
       key: 'running_quantity',
-      label: 'Running Qty',
+      label: 'Running Balances',
       align: 'end',
-      width: 120,
-      render: (value) => (
-        <div className="text-end font-monospace text-dark fw-semibold" style={{ minWidth: '100px' }}>
-          {formatAmount(value)}
-        </div>
-      ),
-    },
-    {
-      key: 'running_value',
-      label: 'Running Value',
-      align: 'end',
-      width: 130,
-      render: (value) => (
-        <div className="text-end font-monospace text-dark fw-semibold" style={{ minWidth: '110px' }}>
-          {formatAmount(value)}
+      render: (value, record) => (
+        <div className="text-end" style={{ minWidth: '120px' }}>
+          <div className="font-monospace text-dark fw-bold fs-13">
+            Qty: {formatAmount(value)}
+          </div>
+          <div className="text-muted font-monospace fs-11 mt-0.5">
+            Val: {formatAmount(record.running_value)}
+          </div>
         </div>
       ),
     },
     {
       key: 'source',
       label: 'Source Reference',
-      width: 200,
       render: (value, record) => {
         const hasGrn = !!record.grn_no
         const hasJournal = !!record.journal_doc_no
 
         return (
-          <div className="text-wrap" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
+          <div className="text-wrap font-monospace" style={{ minWidth: '140px', whiteSpace: 'normal' }}>
             {hasGrn && (
               <div className="d-flex align-items-center gap-1 mb-1">
-                <Badge bg="soft-primary" className="text-primary font-monospace fs-11">
+                <Badge bg="soft-primary" className="text-primary fs-11 border-0">
                   GRN: {record.grn_no}
                 </Badge>
               </div>
             )}
             {hasJournal && (
               <div className="d-flex align-items-center gap-1">
-                <Badge bg="soft-info" className="text-info font-monospace fs-11">
+                <Badge bg="soft-info" className="text-info fs-11 border-0">
                   JV: {record.journal_doc_no}
                 </Badge>
               </div>
@@ -194,17 +178,6 @@ export const useStockLedgerTableConfig = () => {
           </div>
         )
       },
-    },
-    {
-      key: 'is_reversal',
-      label: 'Reversal',
-      align: 'center',
-      width: 100,
-      render: (value) => (
-        <Badge bg={value ? 'danger' : 'secondary'} className="fw-semibold">
-          {value ? 'Yes' : 'No'}
-        </Badge>
-      ),
     },
   ], [formatAmount])
 

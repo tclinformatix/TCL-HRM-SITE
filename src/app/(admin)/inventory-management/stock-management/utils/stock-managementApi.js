@@ -104,4 +104,72 @@ export const stockManagementApi = {
     )
     return handleApiError(response)
   },
+
+  // Analytics - Valuation
+  fetchValuation: async (companyId, filters = {}) => {
+    const params = new URLSearchParams({
+      company_id: companyId,
+    })
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return
+      params.set(key, String(value))
+    })
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/stock/analytics/valuation/?${params.toString()}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  // Analytics - Aging
+  fetchAging: async (companyId, filters = {}) => {
+    const params = new URLSearchParams({
+      company_id: companyId,
+    })
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return
+      params.set(key, String(value))
+    })
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/stock/analytics/aging/?${params.toString()}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  // Analytics - ABC
+  fetchABC: async (companyId, filters = {}) => {
+    const params = new URLSearchParams({
+      company_id: companyId,
+    })
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return
+      params.set(key, String(value))
+    })
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/stock/analytics/abc/?${params.toString()}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  // Analytics - GL Reconciliation
+  fetchGLRecon: async (companyId) => {
+    const params = new URLSearchParams({
+      company_id: companyId,
+    })
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/stock/analytics/gl-reconciliation/?${params.toString()}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
 }

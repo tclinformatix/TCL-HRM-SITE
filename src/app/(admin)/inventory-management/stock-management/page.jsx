@@ -17,6 +17,7 @@ import { showToast } from '@/utils/toast'
 import { stockManagementApi } from './utils/stock-managementApi'
 import StockBalanceTab from './components/StockBalanceTab'
 import StockLedgerTab from './components/StockLedgerTab'
+import StockAnalyticsTab from './components/StockAnalyticsTab'
 
 const StockManagementPage = () => {
   const searchParams = useSearchParams()
@@ -28,8 +29,9 @@ const StockManagementPage = () => {
   // Permissions guard for each tab
   const { loading: balancePermLoading, can: canBalance } = useModulePermissions('warehouse-stock-balance', ['view'])
   const { loading: ledgerPermLoading, can: canLedger } = useModulePermissions('inventory-stock-ledger', ['view'])
+  const { loading: analyticsPermLoading, can: canAnalytics } = useModulePermissions('stock-analytics', ['view'])
 
-  const permissionsLoading = balancePermLoading || ledgerPermLoading
+  const permissionsLoading = balancePermLoading || ledgerPermLoading || analyticsPermLoading
 
   const uiPermissions = useMemo(() => {
     return {
@@ -39,12 +41,16 @@ const StockManagementPage = () => {
       ledger: {
         canView: canLedger.view,
       },
+      analytics: {
+        canView: canAnalytics.view,
+      },
     }
-  }, [canBalance, canLedger])
+  }, [canBalance, canLedger, canAnalytics])
 
   const firstAuthorizedTab = useMemo(() => {
     if (uiPermissions.balance.canView) return 'balance'
     if (uiPermissions.ledger.canView) return 'ledger'
+    if (uiPermissions.analytics.canView) return 'analytics'
     return 'balance'
   }, [uiPermissions])
 
@@ -122,6 +128,10 @@ const StockManagementPage = () => {
     patchUrl({ tab: 'ledger', item: itemId, page: '1' })
   }
 
+  const handleInvestigateFromAnalytics = () => {
+    patchUrl({ tab: 'ledger', page: '1' })
+  }
+
   const showAlert = useCallback((message, type = 'success') => {
     showToast(message, type)
   }, [])
@@ -136,7 +146,7 @@ const StockManagementPage = () => {
     )
   }
 
-  const hasAnyView = uiPermissions.balance.canView || uiPermissions.ledger.canView
+  const hasAnyView = uiPermissions.balance.canView || uiPermissions.ledger.canView || uiPermissions.analytics.canView
 
   if (!hasAnyView) {
     return <AccessDeniedView featureName="Stock Management" card />
@@ -173,6 +183,13 @@ const StockManagementPage = () => {
                         </Nav.Link>
                       </Nav.Item>
                     )}
+                    {uiPermissions.analytics.canView && (
+                      <Nav.Item>
+                        <Nav.Link eventKey="analytics" className="d-inline-flex align-items-center gap-1">
+                          <IconifyIcon icon="solar:chart-square-broken" /> Stock Analytics
+                        </Nav.Link>
+                      </Nav.Item>
+                    )}
                   </Nav>
                 </div>
 
@@ -205,6 +222,22 @@ const StockManagementPage = () => {
                       </Suspense>
                     ) : (
                       <AccessDeniedView tabName="Inventory Stock Ledger" onBack={() => setActiveTab(lastValidTab || firstAuthorizedTab)} />
+                    )}
+                  </Tab.Pane>
+
+                  <Tab.Pane eventKey="analytics" mountOnEnter unmountOnExit>
+                    {uiPermissions.analytics.canView ? (
+                      <Suspense fallback={<LoadingComponent subName="Inventory" title="Stock Analytics" message="Loading..." />}>
+                        <StockAnalyticsTab
+                          companyId={selectedCompany}
+                          companyOptions={companyOptions}
+                          onCompanyChange={handleCompanyChange}
+                          showAlert={showAlert}
+                          onInvestigate={handleInvestigateFromAnalytics}
+                        />
+                      </Suspense>
+                    ) : (
+                      <AccessDeniedView tabName="Stock Analytics" onBack={() => setActiveTab(lastValidTab || firstAuthorizedTab)} />
                     )}
                   </Tab.Pane>
                 </Tab.Content>

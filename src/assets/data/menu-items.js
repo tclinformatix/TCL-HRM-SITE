@@ -1038,6 +1038,13 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
         hideInMenu: true,
       },
+      {
+        key: 'stock-analytics',
+        label: 'Stock Analytics',
+        url: '/inventory-management/stock-management',
+        parentKey: 'inventory-management',
+        hideInMenu: true,
+      },
     ],
   },
   {
