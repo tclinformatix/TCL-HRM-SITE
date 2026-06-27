@@ -14,6 +14,7 @@ import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { openingStockApi } from '../utils/opening-stockApi'
 import { useLineItemsTable } from '../hooks/useLineItemsTable'
 import { showToast } from '@/utils/toast'
+import useOpt from '@/hooks/useOpt'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { toPositiveInt } from '@/utils/query'
@@ -43,10 +44,13 @@ const LineItemsTable = ({
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
 
-  // Local editor modal state
+  // Local editor state
   const [showEditorModal, setShowEditorModal] = useState(false)
-  const [editingLine, setEditingLine] = useState(null)
   const [modalSubmitting, setModalSubmitting] = useState(false)
+  const [editingLineId, setEditingLineId] = useState(null)
+  const [editingData, setEditingData] = useState(null)
+  const [submittingId, setSubmittingId] = useState(null)
+  const [bins, setBins] = useState([])
 
   // Local delete confirm state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -103,35 +107,81 @@ const LineItemsTable = ({
     }
   }, [openingStockId, pageNo, pageSize, searchTextFromUrl, refreshLinesOnly])
 
+  // Fetch bins based on companyId, costCenterId, and warehouseId
+  useEffect(() => {
+    if (!companyId || !costCenterId || !warehouseId) {
+      setBins([])
+      return
+    }
+    ;(async () => {
+      try {
+        const utils = await openingStockApi.getUtils(companyId, '', costCenterId, warehouseId)
+        setBins(utils?.bins || [])
+      } catch (err) {
+        console.error('Failed to load bin locations:', err)
+      }
+    })()
+  }, [companyId, costCenterId, warehouseId])
+
+  const binOptions = useOpt(bins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
+
   const handleStartAdd = () => {
-    setEditingLine(null)
     setShowEditorModal(true)
   }
 
   const handleStartEdit = (line) => {
-    setEditingLine(line)
-    setShowEditorModal(true)
+    setEditingLineId(line.id)
+    setEditingData({
+      entered_quantity: line.entered_quantity || line.quantity || '',
+      unit_cost: line.unit_cost || '',
+      bin_id: line.bin || line.bin_id || '',
+      remarks: line.remarks || '',
+    })
+  }
+
+  const handleCancelEdit = () => {
+    setEditingLineId(null)
+    setEditingData(null)
+  }
+
+  const handleSaveEdit = async (lineId) => {
+    const qty = Number(editingData.entered_quantity)
+    if (isNaN(qty) || qty <= 0) {
+      showToast('Please enter a valid quantity greater than 0.', 'warning')
+      return
+    }
+    const cost = Number(editingData.unit_cost)
+    if (isNaN(cost) || cost < 0) {
+      showToast('Please enter a valid unit cost.', 'warning')
+      return
+    }
+
+    setSubmittingId(lineId)
+    try {
+      const payload = {
+        quantity: qty,
+        unit_cost: cost,
+        bin_id: editingData.bin_id || undefined,
+        remarks: editingData.remarks?.trim() || undefined,
+      }
+      await openingStockApi.updateLine(openingStockId, lineId, payload)
+      showToast('Line item updated successfully.', 'success')
+      setEditingLineId(null)
+      setEditingData(null)
+      await refreshLinesOnly()
+    } catch (err) {
+      showToast(err.message || 'Failed to update line item.', 'danger')
+    } finally {
+      setSubmittingId(null)
+    }
   }
 
   const handleModalSubmit = async (payload) => {
     setModalSubmitting(true)
     try {
-      if (editingLine) {
-        // Since API update only expects a subset of fields, we pick them
-        const updatePayload = {
-          quantity: payload.quantity,
-          unit_cost: payload.unit_cost,
-          bin_id: payload.bin_id,
-          remarks: payload.remarks,
-        }
-        await openingStockApi.updateLine(openingStockId, editingLine.id, updatePayload)
-        showToast('Line item updated successfully.', 'success')
-      } else {
-        await openingStockApi.addLine(openingStockId, payload)
-        showToast('Line item added successfully.', 'success')
-      }
+      await openingStockApi.addLine(openingStockId, payload)
+      showToast('Line item added successfully.', 'success')
       setShowEditorModal(false)
-      setEditingLine(null)
       await refreshLinesOnly()
     } catch (err) {
       showToast(err.message || 'Failed to save line item.', 'danger')
@@ -177,7 +227,14 @@ const LineItemsTable = ({
     isDraft,
     canUpdate,
     canAuditView,
+    editingLineId,
+    editingData,
+    setEditingData,
+    binOptions,
+    submittingId,
     deletingId,
+    handleSaveEdit,
+    handleCancelEdit,
     handleStartEdit,
     handleDeleteClick,
     handleStartHistory,
@@ -284,15 +341,12 @@ const LineItemsTable = ({
       {/* Line Editor Modal */}
       <LineEditorModal
         show={showEditorModal}
-        onHide={() => {
-          setShowEditorModal(false)
-          setEditingLine(null)
-        }}
+        onHide={() => setShowEditorModal(false)}
         onSubmit={handleModalSubmit}
         companyId={companyId}
         costCenterId={costCenterId}
         warehouseId={warehouseId}
-        lineItem={editingLine}
+        lineItem={null}
         submitting={modalSubmitting}
       />
 
