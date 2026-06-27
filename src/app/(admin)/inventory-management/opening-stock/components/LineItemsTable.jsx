@@ -8,6 +8,8 @@ import TableSearch from '@/components/TableSearch'
 import TableView from '@/components/TableView'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import LineEditorModal from './LineEditorModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { openingStockApi } from '../utils/opening-stockApi'
 import { showToast } from '@/utils/toast'
 import { useSearchParams } from 'next/navigation'
@@ -20,6 +22,8 @@ import { formatNumber } from '@/utils/numberFormatter'
 const LineItemsTable = ({
   isDraft = false,
   canUpdate = false,
+  canAuditView = false,
+  canAuditViewModel = false,
   companyId = '',
   costCenterId = '',
   warehouseId = '',
@@ -46,6 +50,16 @@ const LineItemsTable = ({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [lineToDelete, setLineToDelete] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
+
+  // Local history modal state
+  const [showLineHistory, setShowLineHistory] = useState(false)
+  const [historyLine, setHistoryLine] = useState(null)
+  const [showLineModelHistory, setShowLineModelHistory] = useState(false)
+
+  const handleStartHistory = (line) => {
+    setHistoryLine(line)
+    setShowLineHistory(true)
+  }
 
   // Sync Search state with URL with debounce (450ms)
   useEffect(() => {
@@ -272,25 +286,37 @@ const LineItemsTable = ({
   ], [])
 
   const actions = useMemo(() => {
-    if (!showActions) return []
-    return [
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        onClick: handleStartEdit,
-      },
-      {
-        key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        loading: (record) => deletingId === record.id,
-        onClick: handleDeleteClick,
-      },
-    ]
-  }, [showActions, deletingId])
+    const list = []
+    if (showActions) {
+      list.push(
+        {
+          key: 'edit',
+          label: 'Edit',
+          icon: 'solar:pen-2-broken',
+          variant: 'soft-warning',
+          onClick: handleStartEdit,
+        },
+        {
+          key: 'delete',
+          label: 'Delete',
+          icon: 'solar:trash-bin-trash-broken',
+          variant: 'soft-danger',
+          loading: (record) => deletingId === record.id,
+          onClick: handleDeleteClick,
+        }
+      )
+    }
+    if (canAuditView) {
+      list.push({
+        key: 'history',
+        label: 'History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        onClick: handleStartHistory,
+      })
+    }
+    return list
+  }, [showActions, deletingId, canAuditView])
 
   const footerCells = useMemo(() => {
     if (lines.length === 0) return null
@@ -335,6 +361,17 @@ const LineItemsTable = ({
                 width={280}
                 bgClass="bg-white"
               />
+              {canAuditViewModel && (
+                <AppButton
+                  variant="soft-secondary"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap gap-1 shadow-sm"
+                  onClick={() => setShowLineModelHistory(true)}
+                >
+                  <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" />
+                  <span>Audit History</span>
+                </AppButton>
+              )}
               {isDraft && canUpdate && (
                 <AppButton
                   variant="primary"
@@ -410,6 +447,24 @@ const LineItemsTable = ({
         variant="danger"
         message="Are you sure you want to delete this line item from the opening stock list?"
         submitting={deletingId !== null}
+      />
+
+      {/* Line Item History Modal */}
+      <RecordHistoryModal
+        show={showLineHistory}
+        onHide={() => {
+          setShowLineHistory(false)
+          setHistoryLine(null)
+        }}
+        fetchData={() => openingStockApi.getLineHistory(historyLine?.id)}
+        modelName={historyLine ? `Line Item: ${historyLine.item_name}` : ''}
+      />
+
+      {/* Line Items Model History Modal */}
+      <HistoryViewModal
+        show={showLineModelHistory}
+        onHide={() => setShowLineModelHistory(false)}
+        fetchData={openingStockApi.getLineModelHistory}
       />
     </>
   )

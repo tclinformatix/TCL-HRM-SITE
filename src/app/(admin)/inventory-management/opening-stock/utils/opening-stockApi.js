@@ -38,7 +38,7 @@ export const openingStockApi = {
       params.set('item_id', itemId)
     }
     if (costCenter) {
-      params.set('cost_center', costCenter)
+      params.set('cost_center_id', costCenter)
     }
     if (warehouseId) {
       params.set('warehouse_id', warehouseId)
@@ -209,6 +209,26 @@ export const openingStockApi = {
   getModelHistory: async () => {
     const response = await fetch(
       `${API_BASE_URL}/api/inventory-management/opening/opening-stock/get-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getLineHistory: async (lineId) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${lineId}/get-line-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getLineModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/opening/opening-stock/get-line-model-history/`,
       {
         headers: getHeaders(),
       }

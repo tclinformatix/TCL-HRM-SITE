@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams, useRouter } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
@@ -14,7 +14,6 @@ import useFetchList from '@/hooks/useFetchList'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModuleFilters from '@/hooks/useModuleFilters'
-import { toPositiveInt } from '@/utils/query'
 
 import { materialIssueApi } from './utils/materialIssueApi'
 import MaterialIssueFilters from './components/MaterialIssueFilters'
@@ -27,9 +26,6 @@ const MaterialIssuePage = () => {
 
   // Permission settings
   const { loading: permissionsLoading, can } = useModulePermissions('material-issue')
-
-  const pageNo = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
-  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
 
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
   const project = searchParams.get('project') || ''
@@ -56,19 +52,10 @@ const MaterialIssuePage = () => {
     { companyId: selectedCompany, setCompanyId: setSelectedCompany }
   )
 
-  // Data List, Pagination, Loading & Fetch using global hook
-  const {
-    dataList,
-    pagination,
-    loading: tableLoading,
-    apiError,
-    fetchList,
-  } = useFetchList(materialIssueApi.list, {
-    errorMessage: 'Failed to fetch material issue records.',
-  })
-
   // Filters and URL state using global hook
   const {
+    pageNo,
+    pageSize,
     searchText,
     setSearchText,
     patchUrl,
@@ -80,6 +67,18 @@ const MaterialIssuePage = () => {
     selectedCompany,
     setSelectedCompany,
     filterKeys: ['status', 'warehouse', 'project', 'requisition', 'date_from', 'date_to', 'is_reversed'],
+  })
+
+  // Data List, Pagination, Loading & Fetch using global hook
+  const {
+    dataList,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList,
+  } = useFetchList(materialIssueApi.list, {
+    errorMessage: 'Failed to fetch material issue records.',
   })
 
 

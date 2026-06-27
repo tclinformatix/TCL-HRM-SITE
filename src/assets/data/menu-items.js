@@ -998,12 +998,7 @@ export const MENU_ITEMS = [
         url: '/inventory-management/stock-transfer',
         parentKey: 'inventory-management',
       },
-      {
-        key: 'opening-stock',
-        label: 'Opening Stock',
-        url: '/inventory-management/opening-stock',
-        parentKey: 'inventory-management',
-      },
+
       {
         key: 'stock-adjustment',
         label: 'Stock Adjustment',
@@ -1016,6 +1011,12 @@ export const MENU_ITEMS = [
         url: '/inventory-management/physical-count',
         parentKey: 'inventory-management',
         hideInMenu: true,
+      },
+      {
+        key: 'opening-stock',
+        label: 'Opening Stock',
+        url: '/inventory-management/opening-stock',
+        parentKey: 'inventory-management',
       },
     ],
   },

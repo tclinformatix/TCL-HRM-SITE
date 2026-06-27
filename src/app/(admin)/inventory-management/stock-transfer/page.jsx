@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { useSearchParams, useRouter } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import ModuleStateGuard from '@/components/ModuleStateGuard'
@@ -18,19 +18,14 @@ import StockTransferFilters from './components/StockTransferFilters'
 import SmartTableSection from '@/components/SmartTableSection'
 import { useStockTransferTableConfig } from './hooks/useStockTransferTableConfig'
 import StockTransferCreateModal from './components/StockTransferCreateModal'
-import { toPositiveInt } from '@/utils/query'
 
 const StockTransferPage = () => {
-  const router = useRouter()
   const searchParams = useSearchParams()
 
   // Permission settings
   const { loading: permissionsLoading, can } = useModulePermissions('stock-transfer', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse'
   ])
-
-  const pageNo = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
-  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
 
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
 
@@ -49,19 +44,10 @@ const StockTransferPage = () => {
     { companyId: selectedCompany, setCompanyId: setSelectedCompany }
   )
 
-  // Data List, Pagination, Loading & Fetch using global hook
-  const {
-    dataList,
-    pagination,
-    loading: tableLoading,
-    apiError,
-    fetchList,
-  } = useFetchList(stockTransferApi.list, {
-    errorMessage: 'Failed to fetch stock transfer records.',
-  })
-
   // Filters and URL state using global hook
   const {
+    pageNo,
+    pageSize,
     searchText,
     setSearchText,
     patchUrl,
@@ -73,6 +59,18 @@ const StockTransferPage = () => {
     selectedCompany,
     setSelectedCompany,
     filterKeys: ['status', 'source_warehouse', 'destination_warehouse', 'date_from', 'date_to', 'is_reversed'],
+  })
+
+  // Data List, Pagination, Loading & Fetch using global hook
+  const {
+    dataList,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList,
+  } = useFetchList(stockTransferApi.list, {
+    errorMessage: 'Failed to fetch stock transfer records.',
   })
 
   // Creation modal

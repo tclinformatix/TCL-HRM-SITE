@@ -102,7 +102,7 @@ const OpeningStockDetailsPage = () => {
       setWarehouses([])
       return
     }
-    ;(async () => {
+    ; (async () => {
       try {
         const utils = await openingStockApi.getUtils(companyId, '', formData.cost_center_id)
         setWarehouses(utils?.warehouses || [])
@@ -301,7 +301,7 @@ const OpeningStockDetailsPage = () => {
                 editContent={
                   <Form onSubmit={handleSubmitEdit}>
                     <Row className="g-3">
-                      <Col xl={6} lg={6} sm={12}>
+                      <Col xl={4} lg={6} sm={12}>
                         <Form.Group>
                           <Form.Label className="text-muted fs-12 mb-1">
                             Opening Date <span className="text-danger">*</span>
@@ -315,37 +315,6 @@ const OpeningStockDetailsPage = () => {
                           />
                         </Form.Group>
                       </Col>
-                    </Row>
-                  </Form>
-                }
-              >
-                <DetailsField label="Opening Number" value={details?.opening_no} fontMonospace />
-                <DetailsField label="Status">
-                  <Badge
-                    bg={
-                      details?.status === 'APPROVED' ? 'success' :
-                        details?.status === 'PENDING_APPROVAL' ? 'warning' :
-                          details?.status === 'REJECTED' ? 'danger' :
-                            details?.status === 'REVERSED' ? 'dark text-light' : 'secondary'
-                    }
-                    className="fw-semibold"
-                  >
-                    {statusLabel}
-                  </Badge>
-                </DetailsField>
-                <DetailsField label="Opening Date" value={details?.opening_date ? new Date(details.opening_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
-                <DetailsField label="Opening Value (Base)" value={details?.opening_value_base ? formatVal(details.opening_value_base) : '—'} fontMonospace />
-                <DetailsField label="Reversed" value={details?.is_reversed ? 'Yes' : 'No'} />
-                {details?.reversal_of && <DetailsField label="Reversal Of" value={details.reversal_of} fontMonospace />}
-              </DetailsCard>
-
-              {/* Reference Specification Card */}
-              <DetailsCard
-                title="Reference Specification"
-                isEditing={isEditing}
-                editContent={
-                  <Form onSubmit={handleSubmitEdit}>
-                    <Row className="g-3">
                       <Col xl={4} lg={6} sm={12}>
                         <UniversalSearchableDropdown
                           label="Cost Center"
@@ -380,23 +349,6 @@ const OpeningStockDetailsPage = () => {
                           showIcon={false}
                         />
                       </Col>
-                    </Row>
-                  </Form>
-                }
-              >
-                <DetailsField label="Company" value={details?.company_name} />
-                <DetailsField label="Cost Center" value={details?.cost_center_name} />
-                <DetailsField label="Warehouse" value={details?.warehouse_name} />
-                <DetailsField label="Equity Account" value={details?.equity_account_name || details?.equity_account} />
-              </DetailsCard>
-
-              {/* Audit Card */}
-              <DetailsCard
-                title="Audit Specification"
-                isEditing={isEditing}
-                editContent={
-                  <Form onSubmit={handleSubmitEdit}>
-                    <Row className="g-3">
                       <Col xl={12} sm={12}>
                         <Form.Group>
                           <Form.Label className="text-muted fs-12 mb-1">Remarks</Form.Label>
@@ -413,12 +365,36 @@ const OpeningStockDetailsPage = () => {
                   </Form>
                 }
               >
+                <DetailsField label="Opening Number" value={details?.opening_no} fontMonospace />
+                <DetailsField label="Status">
+                  <Badge
+                    bg={
+                      details?.status === 'APPROVED' ? 'success' :
+                        details?.status === 'PENDING_APPROVAL' ? 'warning' :
+                          details?.status === 'REJECTED' ? 'danger' :
+                            details?.status === 'REVERSED' ? 'dark text-light' : 'secondary'
+                    }
+                    className="fw-semibold"
+                  >
+                    {statusLabel}
+                  </Badge>
+                </DetailsField>
+                <DetailsField label="Opening Date" value={details?.opening_date ? new Date(details.opening_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
+                <DetailsField label="Opening Value (Base)" value={details?.opening_value_base ? formatVal(details.opening_value_base) : '—'} fontMonospace />
+                <DetailsField label="Cost Center" value={details?.cost_center_name} />
+                <DetailsField label="Warehouse" value={details?.warehouse_name} />
+                <DetailsField label="Equity Account" value={details?.equity_account_name || details?.equity_account} />
+
+                <DetailsField label="Reversed" value={details?.is_reversed ? 'Yes' : 'No'} />
+                {details?.reversal_of && <DetailsField label="Reversal Of" value={details.reversal_of} fontMonospace />}
+
                 <DetailsField label="Created By" value={details?.created_by} />
                 <DetailsField label="Created At" value={details?.created_at ? new Date(details.created_at).toLocaleString('en-GB') : '—'} fontMonospace />
                 <DetailsField label="Last Updated By" value={details?.last_updated_by} />
                 <DetailsField label="Last Updated At" value={details?.last_updated_at ? new Date(details.last_updated_at).toLocaleString('en-GB') : '—'} fontMonospace />
                 {details?.approved_by && <DetailsField label="Approved By" value={details.approved_by} />}
                 {details?.approved_at && <DetailsField label="Approved At" value={new Date(details.approved_at).toLocaleString('en-GB')} fontMonospace />}
+
                 <DetailsField label="Remarks" xl={12} lg={12} sm={12}>
                   <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details?.remarks || '—'}</span>
                 </DetailsField>
@@ -428,6 +404,8 @@ const OpeningStockDetailsPage = () => {
               <LineItemsTable
                 isDraft={isDraft}
                 canUpdate={can.update}
+                canAuditView={can.auditView}
+                canAuditViewModel={can.auditViewModel}
                 companyId={details?.company}
                 costCenterId={details?.cost_center}
                 warehouseId={details?.warehouse}
