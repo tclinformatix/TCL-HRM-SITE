@@ -60,13 +60,6 @@ const BinLocationPage = () => {
     fetchList: fetchBinLocations,
   } = useFetchList(binLocationApi.list, {
     errorMessage: 'Failed to fetch bin locations.',
-    mapPagination: (data) => ({
-      currentPage: data?.current_page ?? 1,
-      totalPage: data?.total_pages ?? 1,
-      previousPage: data?.previous,
-      nextPage: data?.next,
-      totalRecords: data?.count ?? 0,
-    }),
   })
 
   // 4. URL filters sync hook

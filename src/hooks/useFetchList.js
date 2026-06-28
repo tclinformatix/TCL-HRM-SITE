@@ -19,13 +19,24 @@ export function useFetchList(fetchApiFn, options = {}) {
     errorMessage = 'Failed to fetch records.',
     onError,
     mapData = (data) => data?.results || [],
-    mapPagination = (data, pageNum) => ({
-      currentPage: data?.pagination?.current_page ?? 1,
-      totalPage: data?.pagination?.total_pages ?? 1,
-      previousPage: data?.pagination?.has_previous ? pageNum - 1 : null,
-      nextPage: data?.pagination?.has_next ? pageNum + 1 : null,
-      totalRecords: data?.pagination?.total_count ?? 0,
-    }),
+    mapPagination = (data, pageNum) => {
+      if (data && ('current_page' in data || 'count' in data)) {
+        return {
+          currentPage: data.current_page ?? 1,
+          totalPage: data.total_pages ?? 1,
+          previousPage: data.previous,
+          nextPage: data.next,
+          totalRecords: data.count ?? 0,
+        }
+      }
+      return {
+        currentPage: data?.pagination?.current_page ?? 1,
+        totalPage: data?.pagination?.total_pages ?? 1,
+        previousPage: data?.pagination?.has_previous ? pageNum - 1 : null,
+        nextPage: data?.pagination?.has_next ? pageNum + 1 : null,
+        totalRecords: data?.pagination?.total_count ?? 0,
+      }
+    },
   } = options
 
   // Use refs to make the fetchList reference 100% stable and avoid infinite rendering loops

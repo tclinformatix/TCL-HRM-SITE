@@ -56,13 +56,6 @@ const ItemSubCategoryPage = () => {
     fetchList: fetchSubcategories,
   } = useFetchList(itemSubcategoryApi.list, {
     errorMessage: 'Failed to fetch item subcategories.',
-    mapPagination: (data) => ({
-      currentPage: data?.current_page ?? 1,
-      totalPage: data?.total_pages ?? 1,
-      previousPage: data?.previous,
-      nextPage: data?.next,
-      totalRecords: data?.count ?? 0,
-    }),
   })
 
   // Filters and URL state using global hook
