@@ -23,9 +23,9 @@ const quillModules = {
 
 const CreatePurchaseOrderModal = ({
   show = false,
-  onHide = () => {},
+  onHide = () => { },
   companyId = '',
-  onSuccess = () => {},
+  onSuccess = () => { },
   initialCreationType = '',
   initialRaisedForPoId = '',
   initialRaisedForPoLabel = '',
@@ -246,10 +246,10 @@ const CreatePurchaseOrderModal = ({
         raised_for_po_id: mode === 'from_requisition' ? undefined : val,
         requisition_pk: mode === 'from_requisition' ? val : undefined,
       })
-      
+
       // Attempt to load and pre-fill additional entity, employee, and supplier data from the selected source
       const raisedEntity = data?.purchase_order || data?.requisition || data?.raised_for_po || data?.po || data || {}
-      
+
       if (raisedEntity.supplier_id || raisedEntity.supplier) {
         setSupplierId(String(raisedEntity.supplier_id || raisedEntity.supplier?.id || raisedEntity.supplier || ''))
       }
@@ -696,17 +696,13 @@ const CreatePurchaseOrderModal = ({
                     <UniversalSearchableDropdown
                       options={raisedForPoOptions}
                       value={raisedForPoId}
-                      label={creationType === 'from_raised_po' ? 'Purchase Order No' : 'Requisition No'}
+                      label={creationType === 'from_requisition' ? 'Requisition No' : 'Raised Requisition No'}
                       onChange={(e) => handleRaisedForPoChange(e.target.value)}
                       placeholder={
-                        creationType === 'from_raised_po'
-                          ? 'Select Purchase Order...'
-                          : 'Type search term to load Requisitions...'
+                        creationType === 'from_requisition' ? 'Type search term to load Requisitions...' : 'Search raised requisitions...'
                       }
                       emptyPlaceholder={
-                        creationType === 'from_raised_po'
-                          ? 'Select Purchase Order...'
-                          : 'Type search term to load Requisitions...'
+                        creationType === 'from_requisition' ? 'Type search term to load Requisitions...' : 'No matching raised requisitions found.'
                       }
                       onSearchChange={
                         creationType === 'from_requisition'
@@ -733,600 +729,600 @@ const CreatePurchaseOrderModal = ({
           {['direct', 'from_raised_po', 'from_requisition'].includes(creationType) && (
             <>
 
-          {/* Section 1: General PO Info */}
-          <div className="bg-light-subtle p-3 rounded mb-3 border">
-            <h5 className="fs-14 fw-semibold text-dark mb-3 d-flex align-items-center gap-1 border-bottom pb-2">
-              <IconifyIcon icon="solar:info-square-broken" className="text-primary" />
-              Purchase & Supplier Information
-            </h5>
-            {loadingOptions ? (
-              <div className="text-center py-4">
-                <Spinner size="md" className="text-primary mb-2" />
-                <div className="text-muted fs-13">Loading configuration options...</div>
+              {/* Section 1: General PO Info */}
+              <div className="bg-light-subtle p-3 rounded mb-3 border">
+                <h5 className="fs-14 fw-semibold text-dark mb-3 d-flex align-items-center gap-1 border-bottom pb-2">
+                  <IconifyIcon icon="solar:info-square-broken" className="text-primary" />
+                  Purchase & Supplier Information
+                </h5>
+                {loadingOptions ? (
+                  <div className="text-center py-4">
+                    <Spinner size="md" className="text-primary mb-2" />
+                    <div className="text-muted fs-13">Loading configuration options...</div>
+                  </div>
+                ) : (
+                  <Row className="g-3">
+                    <Col lg={6} xl={3}>
+                      <Form.Group>
+                        <UniversalSearchableDropdown
+                          options={supplierOptions}
+                          value={supplierId}
+                          label="Supplier"
+                          onChange={(e) => setSupplierId(e.target.value)}
+                          placeholder="Select Supplier..."
+                          showIcon={false}
+                          required={creationType === 'direct'}
+                          disabled={submitting}
+                          truncateLength={28}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col lg={6} xl={3}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold">Expected Delivery Date <span className="text-danger">*</span></Form.Label>
+                        <Form.Control
+                          type="date"
+                          value={expectedDeliveryDate}
+                          onChange={(e) => setExpectedDeliveryDate(e.target.value)}
+                          required
+                          min={new Date().toISOString().split('T')[0]}
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col lg={6} xl={3}>
+                      <Form.Group>
+                        <UniversalSearchableDropdown
+                          options={employeeOptions}
+                          value={deliveryContactPerson}
+                          label="Delivery Contact Person"
+                          onChange={(e) => setDeliveryContactPerson(e.target.value)}
+                          placeholder="Select Person..."
+                          showIcon={false}
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col lg={6} xl={3}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold">Contact Person Phone</Form.Label>
+                        <Form.Control
+                          type="text"
+                          placeholder="Enter phone number..."
+                          value={deliveryContactPhone}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            const cleaned = val.startsWith('+')
+                              ? '+' + val.slice(1).replace(/[^0-9]/g, '')
+                              : val.replace(/[^0-9]/g, '')
+                            setDeliveryContactPhone(cleaned)
+                          }}
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col md={12} lg={8}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold">Delivery Address <span className="text-danger">*</span></Form.Label>
+                        <Form.Control
+                          as="textarea"
+                          rows={1}
+                          placeholder="Enter delivery address..."
+                          value={deliveryAddress}
+                          onChange={(e) => setDeliveryAddress(e.target.value)}
+                          required
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    {/* Financial Fields */}
+                    <Col lg={4}>
+                      <Form.Group>
+                        <UniversalSearchableDropdown
+                          options={currencyOptions}
+                          value={purchaseCurrencyId}
+                          label="Purchase Currency"
+                          onChange={(e) => setPurchaseCurrencyId(e.target.value)}
+                          placeholder="Select Currency"
+                          showIcon={false}
+                          required
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col lg={4}>
+                      <Form.Group>
+                        <UniversalSearchableDropdown
+                          options={currencyOptions}
+                          value={exchangeCurrencyId}
+                          label="Exchange Currency"
+                          onChange={(e) => setExchangeCurrencyId(e.target.value)}
+                          placeholder="Select Currency"
+                          showIcon={false}
+                          required
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col lg={4}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold">Exchange Rate <span className="text-danger">*</span></Form.Label>
+                        <Form.Control
+                          type="number"
+                          step="0.000001"
+                          min="0.000001"
+                          value={exchangeRate}
+                          onChange={(e) => setExchangeRate(e.target.value)}
+                          required
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col lg={4}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold d-flex justify-content-between align-items-center">
+                          <span>Default VAT %</span>
+                          {lineItems.length > 0 && (
+                            <span
+                              onClick={applyDefaultVatToAll}
+                              className="text-primary cursor-pointer fs-11"
+                              style={{ textDecoration: 'underline' }}
+                            >
+                              Apply to All
+                            </span>
+                          )}
+                        </Form.Label>
+                        <Form.Control
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          value={defaultVatPercent}
+                          onChange={(e) => setDefaultVatPercent(e.target.value)}
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col lg={4}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold d-flex justify-content-between align-items-center">
+                          <span>Default AIT %</span>
+                          {lineItems.length > 0 && (
+                            <span
+                              onClick={applyDefaultAitToAll}
+                              className="text-primary cursor-pointer fs-11"
+                              style={{ textDecoration: 'underline' }}
+                            >
+                              Apply to All
+                            </span>
+                          )}
+                        </Form.Label>
+                        <Form.Control
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          value={defaultAitPercent}
+                          onChange={(e) => setDefaultAitPercent(e.target.value)}
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col lg={4}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold">Discount Amount</Form.Label>
+                        <Form.Control
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          value={discountAmount}
+                          onChange={(e) => setDiscountAmount(e.target.value)}
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    <Col lg={4}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold">Others Amount</Form.Label>
+                        <Form.Control
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          value={othersAmount}
+                          onChange={(e) => setOthersAmount(e.target.value)}
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+
+                    {Number(othersAmount) > 0 && (
+                      <Col md={12}>
+                        <Form.Group>
+                          <Form.Label className="fw-semibold">Others Particulars Description <span className="text-danger">*</span></Form.Label>
+                          <Form.Control
+                            type="text"
+                            placeholder="e.g. Shipping charges, handling fees..."
+                            value={othersParticulars}
+                            onChange={(e) => setOthersParticulars(e.target.value)}
+                            required
+                            disabled={submitting}
+                          />
+                        </Form.Group>
+                      </Col>
+                    )}
+
+                    <Col md={12}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold">Remarks</Form.Label>
+                        <Form.Control
+                          as="textarea"
+                          rows={2}
+                          placeholder="Enter general remarks..."
+                          value={remarks}
+                          onChange={(e) => setRemarks(e.target.value)}
+                          disabled={submitting}
+                        />
+                      </Form.Group>
+                    </Col>
+                  </Row>
+                )}
               </div>
-            ) : (
-              <Row className="g-3">
-                <Col md={4}>
-                  <Form.Group>
-                    <UniversalSearchableDropdown
-                      options={supplierOptions}
-                      value={supplierId}
-                      label="Supplier"
-                      onChange={(e) => setSupplierId(e.target.value)}
-                      placeholder="Select Supplier..."
-                      showIcon={false}
-                      required={creationType === 'direct'}
-                      disabled={submitting}
-                      truncateLength={28}
-                    />
-                  </Form.Group>
-                </Col>
 
-                <Col md={4}>
-                  <Form.Group>
-                    <Form.Label className="fw-semibold">Expected Delivery Date <span className="text-danger">*</span></Form.Label>
-                    <Form.Control
-                      type="date"
-                      value={expectedDeliveryDate}
-                      onChange={(e) => setExpectedDeliveryDate(e.target.value)}
-                      required
-                      min={new Date().toISOString().split('T')[0]}
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-
-                <Col md={4}>
-                  <Form.Group>
-                    <UniversalSearchableDropdown
-                      options={employeeOptions}
-                      value={deliveryContactPerson}
-                      label="Delivery Contact Person"
-                      onChange={(e) => setDeliveryContactPerson(e.target.value)}
-                      placeholder="Select Person..."
-                      showIcon={false}
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-
-                <Col md={4}>
-                  <Form.Group>
-                    <Form.Label className="fw-semibold">Contact Person Phone</Form.Label>
-                    <Form.Control
-                      type="text"
-                      placeholder="Enter phone number..."
-                      value={deliveryContactPhone}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        const cleaned = val.startsWith('+') 
-                          ? '+' + val.slice(1).replace(/[^0-9]/g, '')
-                          : val.replace(/[^0-9]/g, '')
-                        setDeliveryContactPhone(cleaned)
-                      }}
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-
-                <Col md={8}>
-                  <Form.Group>
-                    <Form.Label className="fw-semibold">Delivery Address <span className="text-danger">*</span></Form.Label>
-                    <Form.Control
-                      as="textarea"
-                      rows={1}
-                      placeholder="Enter delivery address..."
-                      value={deliveryAddress}
-                      onChange={(e) => setDeliveryAddress(e.target.value)}
-                      required
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-
-                {/* Financial Fields */}
-                <Col md={4}>
-                  <Form.Group>
-                    <UniversalSearchableDropdown
-                      options={currencyOptions}
-                      value={purchaseCurrencyId}
-                      label="Purchase Currency"
-                      onChange={(e) => setPurchaseCurrencyId(e.target.value)}
-                      placeholder="Select Currency"
-                      showIcon={false}
-                      required
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-
-                <Col md={4}>
-                  <Form.Group>
-                    <UniversalSearchableDropdown
-                      options={currencyOptions}
-                      value={exchangeCurrencyId}
-                      label="Exchange Currency"
-                      onChange={(e) => setExchangeCurrencyId(e.target.value)}
-                      placeholder="Select Currency"
-                      showIcon={false}
-                      required
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-
-                <Col md={4}>
-                  <Form.Group>
-                    <Form.Label className="fw-semibold">Exchange Rate <span className="text-danger">*</span></Form.Label>
-                    <Form.Control
-                      type="number"
-                      step="0.000001"
-                      min="0.000001"
-                      value={exchangeRate}
-                      onChange={(e) => setExchangeRate(e.target.value)}
-                      required
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-
-                <Col md={3}>
-                  <Form.Group>
-                    <Form.Label className="fw-semibold d-flex justify-content-between align-items-center">
-                      <span>Default VAT %</span>
-                      {lineItems.length > 0 && (
-                        <span 
-                          onClick={applyDefaultVatToAll}
-                          className="text-primary cursor-pointer fs-11"
-                          style={{ textDecoration: 'underline' }}
-                        >
-                          Apply to All
-                        </span>
-                      )}
-                    </Form.Label>
-                    <Form.Control
-                      type="number"
-                      step="0.001"
-                      min="0"
-                      value={defaultVatPercent}
-                      onChange={(e) => setDefaultVatPercent(e.target.value)}
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-
-                <Col md={3}>
-                  <Form.Group>
-                    <Form.Label className="fw-semibold d-flex justify-content-between align-items-center">
-                      <span>Default AIT %</span>
-                      {lineItems.length > 0 && (
-                        <span 
-                          onClick={applyDefaultAitToAll}
-                          className="text-primary cursor-pointer fs-11"
-                          style={{ textDecoration: 'underline' }}
-                        >
-                          Apply to All
-                        </span>
-                      )}
-                    </Form.Label>
-                    <Form.Control
-                      type="number"
-                      step="0.001"
-                      min="0"
-                      value={defaultAitPercent}
-                      onChange={(e) => setDefaultAitPercent(e.target.value)}
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-
-                <Col md={3}>
-                  <Form.Group>
-                    <Form.Label className="fw-semibold">Discount Amount</Form.Label>
-                    <Form.Control
-                      type="number"
-                      step="0.001"
-                      min="0"
-                      value={discountAmount}
-                      onChange={(e) => setDiscountAmount(e.target.value)}
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-
-                <Col md={3}>
-                  <Form.Group>
-                    <Form.Label className="fw-semibold">Others Amount</Form.Label>
-                    <Form.Control
-                      type="number"
-                      step="0.001"
-                      min="0"
-                      value={othersAmount}
-                      onChange={(e) => setOthersAmount(e.target.value)}
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-
-                {Number(othersAmount) > 0 && (
+              {/* Section 2: Terms & Conditions */}
+              <div className="bg-light-subtle p-3 rounded mb-3 border">
+                <h5 className="fs-14 fw-semibold text-dark mb-3 d-flex align-items-center gap-1 border-bottom pb-2">
+                  <IconifyIcon icon="solar:document-text-broken" className="text-primary" />
+                  Terms & Conditions
+                </h5>
+                <Row className="g-3">
                   <Col md={12}>
                     <Form.Group>
-                      <Form.Label className="fw-semibold">Others Particulars Description <span className="text-danger">*</span></Form.Label>
-                      <Form.Control
-                        type="text"
-                        placeholder="e.g. Shipping charges, handling fees..."
-                        value={othersParticulars}
-                        onChange={(e) => setOthersParticulars(e.target.value)}
+                      <UniversalSearchableDropdown
+                        options={termsOptions}
+                        value={termsAndConditionsId}
+                        onChange={(e) => handleTermsChange(e.target.value)}
+                        label="Terms & Conditions Template"
+                        placeholder="Select Terms & Conditions template..."
+                        showIcon={false}
                         required
-                        disabled={submitting}
+                        disabled={submitting || loadingOptions}
                       />
                     </Form.Group>
                   </Col>
-                )}
+                  <Col md={12}>
+                    <Form.Group className="mb-0">
+                      <Form.Label className="fw-semibold">
+                        Terms & Conditions Text <span className="text-danger">*</span>
+                      </Form.Label>
+                      <div className="quill-editor-wrapper bg-white rounded border">
+                        <ReactQuill
+                          theme="snow"
+                          value={termsAndConditionsText}
+                          onChange={(val) => setTermsAndConditionsText(val)}
+                          modules={quillModules}
+                          placeholder="Select a template to load its terms & conditions text here. You can then edit it..."
+                          readOnly={submitting}
+                        />
+                      </div>
+                    </Form.Group>
+                  </Col>
+                </Row>
+              </div>
 
-                <Col md={12}>
-                  <Form.Group>
-                    <Form.Label className="fw-semibold">Remarks</Form.Label>
-                    <Form.Control
-                      as="textarea"
-                      rows={2}
-                      placeholder="Enter general remarks..."
-                      value={remarks}
-                      onChange={(e) => setRemarks(e.target.value)}
-                      disabled={submitting}
-                    />
-                  </Form.Group>
-                </Col>
-              </Row>
-            )}
-          </div>
-
-          {/* Section 2: Terms & Conditions */}
-          <div className="bg-light-subtle p-3 rounded mb-3 border">
-            <h5 className="fs-14 fw-semibold text-dark mb-3 d-flex align-items-center gap-1 border-bottom pb-2">
-              <IconifyIcon icon="solar:document-text-broken" className="text-primary" />
-              Terms & Conditions
-            </h5>
-            <Row className="g-3">
-              <Col md={12}>
-                <Form.Group>
-                  <UniversalSearchableDropdown
-                    options={termsOptions}
-                    value={termsAndConditionsId}
-                    onChange={(e) => handleTermsChange(e.target.value)}
-                    label="Terms & Conditions Template"
-                    placeholder="Select Terms & Conditions template..."
-                    showIcon={false}
-                    required
-                    disabled={submitting || loadingOptions}
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={12}>
-                <Form.Group className="mb-0">
-                  <Form.Label className="fw-semibold">
-                    Terms & Conditions Text <span className="text-danger">*</span>
-                  </Form.Label>
-                  <div className="quill-editor-wrapper bg-white rounded border">
-                    <ReactQuill
-                      theme="snow"
-                      value={termsAndConditionsText}
-                      onChange={(val) => setTermsAndConditionsText(val)}
-                      modules={quillModules}
-                      placeholder="Select a template to load its terms & conditions text here. You can then edit it..."
-                      readOnly={submitting}
-                    />
-                  </div>
-                </Form.Group>
-              </Col>
-            </Row>
-          </div>
-
-          {/* Section 3: Line Items */}
-          <div className="bg-light-subtle p-3 rounded mb-3 border">
-            <div className="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-              <h5 className="fs-14 fw-semibold text-dark mb-0 d-flex align-items-center gap-1">
-                <IconifyIcon icon="solar:playlist-2-broken" className="text-primary" />
-                PO Line Items
-              </h5>
-            </div>
-
-            {['from_raised_po', 'from_requisition'].includes(creationType) && !raisedForPoId ? (
-              <div className="text-center py-5 border border-dashed rounded bg-light">
-                <IconifyIcon icon="solar:document-add-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
-                <div className="text-muted fw-semibold fs-14">
-                  Please select a {creationType === 'from_raised_po' ? 'Purchase Order' : 'Requisition'} No above to load line items
+              {/* Section 3: Line Items */}
+              <div className="bg-light-subtle p-3 rounded mb-3 border">
+                <div className="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                  <h5 className="fs-14 fw-semibold text-dark mb-0 d-flex align-items-center gap-1">
+                    <IconifyIcon icon="solar:playlist-2-broken" className="text-primary" />
+                    PO Line Items
+                  </h5>
                 </div>
-              </div>
-            ) : lineItems.length === 0 ? (
-              <div className="text-center py-5 border border-dashed rounded bg-light">
-                <IconifyIcon icon="solar:playlist-2-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
-                <div className="text-muted fw-semibold fs-14 mb-3">No items added to this Purchase Order</div>
-                {creationType === 'direct' && (
-                  <Button
-                    variant="soft-primary"
-                    size="sm"
-                    onClick={addLineItem}
-                    disabled={submitting || loadingOptions}
-                  >
-                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                    Add First Item
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <div className="table-responsive">
-                <Table bordered hover className="align-middle fs-13" style={{ minWidth: '100%' }}>
-                  <thead className="table-light">
-                    <tr>
-                      <th style={{ minWidth: '280px' }}>Item Details & Specs <span className="text-danger">*</span></th>
-                      <th style={{ width: '230px', minWidth: '230px' }}>Qty & UOM <span className="text-danger">*</span></th>
-                      <th style={{ width: '180px', minWidth: '180px' }}>Price & Discount <span className="text-danger">*</span></th>
-                      <th style={{ width: '140px', minWidth: '140px' }}>Taxes (VAT / AIT)</th>
-                      <th style={{ width: '120px', minWidth: '120px' }}>Total</th>
-                      <th style={{ width: '60px', minWidth: '60px' }} className="text-center">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lineItems.map((item, index) => {
-                      const qty = Number(item.ordered_quantity) || 0
-                      const price = Number(item.unit_price) || 0
-                      const vatPercent = Number(item.value_added_tax_percentage) || 0
-                      const aitPercent = Number(item.advance_income_tax_percentage) || 0
-                      const discount = Number(item.discount_amount) || 0
-                      
-                      const sub = qty * price
-                      const vat = (sub * vatPercent) / 100
-                      const ait = (sub * aitPercent) / 100
-                      const itemTotal = Math.max(0, sub + vat - ait - discount)
 
-                      const isDirect = creationType === 'direct'
+                {['from_raised_po', 'from_requisition'].includes(creationType) && !raisedForPoId ? (
+                  <div className="text-center py-5 border border-dashed rounded bg-light">
+                    <IconifyIcon icon="solar:document-add-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
+                    <div className="text-muted fw-semibold fs-14">
+                      Please select a {creationType === 'from_raised_po' ? 'Purchase Order' : 'Requisition'} No above to load line items
+                    </div>
+                  </div>
+                ) : lineItems.length === 0 ? (
+                  <div className="text-center py-5 border border-dashed rounded bg-light">
+                    <IconifyIcon icon="solar:playlist-2-broken" className="fs-36 text-muted mb-2 d-block mx-auto" />
+                    <div className="text-muted fw-semibold fs-14 mb-3">No items added to this Purchase Order</div>
+                    {creationType === 'direct' && (
+                      <Button
+                        variant="soft-primary"
+                        size="sm"
+                        onClick={addLineItem}
+                        disabled={submitting || loadingOptions}
+                      >
+                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                        Add First Item
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="table-responsive">
+                    <Table bordered hover className="align-middle fs-13" style={{ minWidth: '100%' }}>
+                      <thead className="table-light">
+                        <tr>
+                          <th style={{ minWidth: '280px' }}>Item Details & Specs <span className="text-danger">*</span></th>
+                          <th style={{ width: '230px', minWidth: '230px' }}>Qty & UOM <span className="text-danger">*</span></th>
+                          <th style={{ width: '180px', minWidth: '180px' }}>Price & Discount <span className="text-danger">*</span></th>
+                          <th style={{ width: '140px', minWidth: '140px' }}>Taxes (VAT / AIT)</th>
+                          <th style={{ width: '120px', minWidth: '120px' }}>Total</th>
+                          <th style={{ width: '60px', minWidth: '60px' }} className="text-center">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {lineItems.map((item, index) => {
+                          const qty = Number(item.ordered_quantity) || 0
+                          const price = Number(item.unit_price) || 0
+                          const vatPercent = Number(item.value_added_tax_percentage) || 0
+                          const aitPercent = Number(item.advance_income_tax_percentage) || 0
+                          const discount = Number(item.discount_amount) || 0
 
-                      return (
-                        <tr 
-                          key={index} 
-                          className="po-line-row"
-                          style={{ opacity: (!isDirect && !item.checked) ? 0.6 : 1 }}
-                        >
-                          {/* Item Selector & Description */}
-                          <td>
-                            <div className="d-flex flex-column gap-1">
-                              {!isDirect ? (
-                                <div className="d-flex align-items-center gap-2 mb-1">
-                                  <Form.Check
-                                    type="checkbox"
-                                    checked={!!item.checked}
-                                    onChange={(e) => {
-                                      updateLineItem(index, 'checked', e.target.checked)
-                                    }}
-                                    disabled={submitting}
-                                    id={`po-line-chk-${index}`}
-                                  />
-                                  <label 
-                                    htmlFor={`po-line-chk-${index}`} 
-                                    className="fw-semibold text-dark mb-0 cursor-pointer"
-                                  >
-                                    {item.item_name} {item.item_sku && `(${item.item_sku})`}
-                                  </label>
-                                </div>
-                              ) : (
-                                <UniversalSearchableDropdown
-                                  options={itemOptions}
-                                  value={item.item_id}
-                                  onChange={(e) => updateLineItem(index, 'item_id', e.target.value)}
-                                  placeholder="Choose Item..."
-                                  showIcon={false}
-                                  compact
-                                  disabled={submitting}
-                                  truncateLength={30}
-                                />
-                              )}
-                              <Form.Control
-                                as="textarea"
-                                rows={2}
-                                placeholder="Specs / Line remarks..."
-                                value={item.description || ''}
-                                onChange={(e) => updateLineItem(index, 'description', e.target.value)}
-                                className="form-control-sm mt-1"
-                                disabled={submitting || (!isDirect && !item.checked)}
-                              />
-                            </div>
-                          </td>
+                          const sub = qty * price
+                          const vat = (sub * vatPercent) / 100
+                          const ait = (sub * aitPercent) / 100
+                          const itemTotal = Math.max(0, sub + vat - ait - discount)
 
-                          {/* Quantity & UOM (Stacked) */}
-                          <td>
-                            <div className="d-flex flex-column gap-1">
-                              <div className="d-flex align-items-center gap-1">
-                                <span className="text-muted fs-11" style={{ minWidth: '32px' }}>Qty:</span>
-                                <Form.Control
-                                  type="number"
-                                  step="0.001"
-                                  min="0"
-                                  value={item.ordered_quantity}
-                                  onChange={(e) => updateLineItem(index, 'ordered_quantity', e.target.value)}
-                                  className="form-control-sm"
-                                  required={isDirect || item.checked}
-                                  disabled={submitting || (!isDirect && !item.checked)}
-                                />
-                              </div>
-                              <div className="d-flex align-items-center gap-1">
-                                <span className="text-muted fs-11" style={{ minWidth: '32px' }}>UOM:</span>
-                                {!isDirect ? (
-                                  <span className="badge bg-secondary-subtle text-secondary py-1 px-2 border fs-12 w-100 text-start text-truncate">
-                                    {item.unit_name || item.unit_symbol || '—'}
-                                  </span>
-                                ) : (
-                                  <div style={{ flex: 1 }}>
+                          const isDirect = creationType === 'direct'
+
+                          return (
+                            <tr
+                              key={index}
+                              className="po-line-row"
+                              style={{ opacity: (!isDirect && !item.checked) ? 0.6 : 1 }}
+                            >
+                              {/* Item Selector & Description */}
+                              <td>
+                                <div className="d-flex flex-column gap-1">
+                                  {!isDirect ? (
+                                    <div className="d-flex align-items-center gap-2 mb-1">
+                                      <Form.Check
+                                        type="checkbox"
+                                        checked={!!item.checked}
+                                        onChange={(e) => {
+                                          updateLineItem(index, 'checked', e.target.checked)
+                                        }}
+                                        disabled={submitting}
+                                        id={`po-line-chk-${index}`}
+                                      />
+                                      <label
+                                        htmlFor={`po-line-chk-${index}`}
+                                        className="fw-semibold text-dark mb-0 cursor-pointer"
+                                      >
+                                        {item.item_name} {item.item_sku && `(${item.item_sku})`}
+                                      </label>
+                                    </div>
+                                  ) : (
                                     <UniversalSearchableDropdown
-                                      options={uomOptions}
-                                      value={item.order_unit_id}
-                                      onChange={(e) => updateLineItem(index, 'order_unit_id', e.target.value)}
-                                      placeholder="Choose UOM"
+                                      options={itemOptions}
+                                      value={item.item_id}
+                                      onChange={(e) => updateLineItem(index, 'item_id', e.target.value)}
+                                      placeholder="Choose Item..."
                                       showIcon={false}
                                       compact
-                                      required
                                       disabled={submitting}
-                                      truncateLength={15}
+                                      truncateLength={30}
+                                    />
+                                  )}
+                                  <Form.Control
+                                    as="textarea"
+                                    rows={2}
+                                    placeholder="Specs / Line remarks..."
+                                    value={item.description || ''}
+                                    onChange={(e) => updateLineItem(index, 'description', e.target.value)}
+                                    className="form-control-sm mt-1"
+                                    disabled={submitting || (!isDirect && !item.checked)}
+                                  />
+                                </div>
+                              </td>
+
+                              {/* Quantity & UOM (Stacked) */}
+                              <td>
+                                <div className="d-flex flex-column gap-1">
+                                  <div className="d-flex align-items-center gap-1">
+                                    <span className="text-muted fs-11" style={{ minWidth: '32px' }}>Qty:</span>
+                                    <Form.Control
+                                      type="number"
+                                      step="0.001"
+                                      min="0"
+                                      value={item.ordered_quantity}
+                                      onChange={(e) => updateLineItem(index, 'ordered_quantity', e.target.value)}
+                                      className="form-control-sm"
+                                      required={isDirect || item.checked}
+                                      disabled={submitting || (!isDirect && !item.checked)}
                                     />
                                   </div>
+                                  <div className="d-flex align-items-center gap-1">
+                                    <span className="text-muted fs-11" style={{ minWidth: '32px' }}>UOM:</span>
+                                    {!isDirect ? (
+                                      <span className="badge bg-secondary-subtle text-secondary py-1 px-2 border fs-12 w-100 text-start text-truncate">
+                                        {item.unit_name || item.unit_symbol || '—'}
+                                      </span>
+                                    ) : (
+                                      <div style={{ flex: 1 }}>
+                                        <UniversalSearchableDropdown
+                                          options={uomOptions}
+                                          value={item.order_unit_id}
+                                          onChange={(e) => updateLineItem(index, 'order_unit_id', e.target.value)}
+                                          placeholder="Choose UOM"
+                                          showIcon={false}
+                                          compact
+                                          required
+                                          disabled={submitting}
+                                          truncateLength={15}
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Price & Discount (Stacked) */}
+                              <td>
+                                <div className="d-flex flex-column gap-1">
+                                  <div className="d-flex align-items-center gap-1">
+                                    <span className="text-muted fs-11" style={{ minWidth: '32px' }}>Price:</span>
+                                    <Form.Control
+                                      type="number"
+                                      step="0.001"
+                                      min="0"
+                                      value={item.unit_price}
+                                      onChange={(e) => updateLineItem(index, 'unit_price', e.target.value)}
+                                      className="form-control-sm"
+                                      required={isDirect || item.checked}
+                                      disabled={submitting || (!isDirect && !item.checked)}
+                                    />
+                                  </div>
+                                  <div className="d-flex align-items-center gap-1">
+                                    <span className="text-muted fs-11" style={{ minWidth: '32px' }}>Disc:</span>
+                                    <Form.Control
+                                      type="number"
+                                      step="0.001"
+                                      min="0"
+                                      value={item.discount_amount}
+                                      onChange={(e) => updateLineItem(index, 'discount_amount', e.target.value)}
+                                      className="form-control-sm"
+                                      disabled={submitting || (!isDirect && !item.checked)}
+                                    />
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Taxes: VAT & AIT (Stacked) */}
+                              <td>
+                                <div className="d-flex flex-column gap-1">
+                                  <div className="d-flex align-items-center gap-1">
+                                    <span className="text-muted fs-11" style={{ minWidth: '35px' }}>VAT%:</span>
+                                    <Form.Control
+                                      type="number"
+                                      step="0.001"
+                                      min="0"
+                                      value={item.value_added_tax_percentage}
+                                      onChange={(e) => updateLineItem(index, 'value_added_tax_percentage', e.target.value)}
+                                      className="form-control-sm"
+                                      disabled={submitting || (!isDirect && !item.checked)}
+                                    />
+                                  </div>
+                                  <div className="d-flex align-items-center gap-1">
+                                    <span className="text-muted fs-11" style={{ minWidth: '35px' }}>AIT%:</span>
+                                    <Form.Control
+                                      type="number"
+                                      step="0.001"
+                                      min="0"
+                                      value={item.advance_income_tax_percentage}
+                                      onChange={(e) => updateLineItem(index, 'advance_income_tax_percentage', e.target.value)}
+                                      className="form-control-sm"
+                                      disabled={submitting || (!isDirect && !item.checked)}
+                                    />
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Total */}
+                              <td className="fw-semibold text-end pr-2 text-dark pt-3">
+                                {formatCurrency(itemTotal)}
+                              </td>
+
+                              {/* Action Button */}
+                              <td className="text-center pt-3">
+                                {isDirect ? (
+                                  <Button
+                                    variant="soft-danger"
+                                    onClick={() => removeLineItem(index)}
+                                    disabled={submitting || lineItems.length <= 1}
+                                    className="d-inline-flex align-items-center justify-content-center text-danger"
+                                    style={{
+                                      width: '32px',
+                                      height: '32px',
+                                      borderRadius: '50%',
+                                      padding: 0,
+                                      ...((submitting || lineItems.length <= 1) ? {
+                                        backgroundColor: '#f8f9fa',
+                                        color: '#adb5bd',
+                                        border: '1px solid #dee2e6',
+                                        cursor: 'not-allowed',
+                                        opacity: 0.7
+                                      } : {})
+                                    }}
+                                  >
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" style={{ color: (submitting || lineItems.length <= 1) ? '#adb5bd' : undefined }} />
+                                  </Button>
+                                ) : (
+                                  <span className="text-muted fs-11">—</span>
                                 )}
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Price & Discount (Stacked) */}
-                          <td>
-                            <div className="d-flex flex-column gap-1">
-                              <div className="d-flex align-items-center gap-1">
-                                <span className="text-muted fs-11" style={{ minWidth: '32px' }}>Price:</span>
-                                <Form.Control
-                                  type="number"
-                                  step="0.001"
-                                  min="0"
-                                  value={item.unit_price}
-                                  onChange={(e) => updateLineItem(index, 'unit_price', e.target.value)}
-                                  className="form-control-sm"
-                                  required={isDirect || item.checked}
-                                  disabled={submitting || (!isDirect && !item.checked)}
-                                />
-                              </div>
-                              <div className="d-flex align-items-center gap-1">
-                                <span className="text-muted fs-11" style={{ minWidth: '32px' }}>Disc:</span>
-                                <Form.Control
-                                  type="number"
-                                  step="0.001"
-                                  min="0"
-                                  value={item.discount_amount}
-                                  onChange={(e) => updateLineItem(index, 'discount_amount', e.target.value)}
-                                  className="form-control-sm"
-                                  disabled={submitting || (!isDirect && !item.checked)}
-                                />
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Taxes: VAT & AIT (Stacked) */}
-                          <td>
-                            <div className="d-flex flex-column gap-1">
-                              <div className="d-flex align-items-center gap-1">
-                                <span className="text-muted fs-11" style={{ minWidth: '35px' }}>VAT%:</span>
-                                <Form.Control
-                                  type="number"
-                                  step="0.001"
-                                  min="0"
-                                  value={item.value_added_tax_percentage}
-                                  onChange={(e) => updateLineItem(index, 'value_added_tax_percentage', e.target.value)}
-                                  className="form-control-sm"
-                                  disabled={submitting || (!isDirect && !item.checked)}
-                                />
-                              </div>
-                              <div className="d-flex align-items-center gap-1">
-                                <span className="text-muted fs-11" style={{ minWidth: '35px' }}>AIT%:</span>
-                                <Form.Control
-                                  type="number"
-                                  step="0.001"
-                                  min="0"
-                                  value={item.advance_income_tax_percentage}
-                                  onChange={(e) => updateLineItem(index, 'advance_income_tax_percentage', e.target.value)}
-                                  className="form-control-sm"
-                                  disabled={submitting || (!isDirect && !item.checked)}
-                                />
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Total */}
-                          <td className="fw-semibold text-end pr-2 text-dark pt-3">
-                            {formatCurrency(itemTotal)}
-                          </td>
-
-                          {/* Action Button */}
-                          <td className="text-center pt-3">
-                            {isDirect ? (
+                              </td>
+                            </tr>
+                          )
+                        })}
+                        {creationType === 'direct' && (
+                          <tr>
+                            <td colSpan={3} className="py-2 border-0 bg-transparent">
                               <Button
-                                variant="soft-danger"
-                                onClick={() => removeLineItem(index)}
-                                disabled={submitting || lineItems.length <= 1}
-                                className="d-inline-flex align-items-center justify-content-center text-danger"
-                                style={{ 
-                                  width: '32px', 
-                                  height: '32px', 
-                                  borderRadius: '50%', 
-                                  padding: 0,
-                                  ...( (submitting || lineItems.length <= 1) ? {
-                                    backgroundColor: '#f8f9fa',
-                                    color: '#adb5bd',
-                                    border: '1px solid #dee2e6',
-                                    cursor: 'not-allowed',
-                                    opacity: 0.7
-                                  } : {} )
-                                }}
+                                variant="soft-primary"
+                                size="sm"
+                                onClick={addLineItem}
+                                disabled={submitting || loadingOptions}
+                                className="d-inline-flex align-items-center gap-1"
                               >
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" style={{ color: (submitting || lineItems.length <= 1) ? '#adb5bd' : undefined }} />
+                                <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+                                Add Item
                               </Button>
-                            ) : (
-                              <span className="text-muted fs-11">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                    {creationType === 'direct' && (
-                      <tr>
-                        <td colSpan={3} className="py-2 border-0 bg-transparent">
-                          <Button
-                            variant="soft-primary"
-                            size="sm"
-                            onClick={addLineItem}
-                            disabled={submitting || loadingOptions}
-                            className="d-inline-flex align-items-center gap-1"
-                          >
-                            <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-                            Add Item
-                          </Button>
-                        </td>
-                        <td className="text-end fw-bold align-middle bg-light-subtle">
-                          Grand Total:
-                        </td>
-                        <td className="fw-bold align-middle text-end text-primary bg-light-subtle pr-2 fs-14">
-                          {formatCurrency(totals.grandTotal)}
-                        </td>
-                        <td className="bg-light-subtle"></td>
-                      </tr>
-                    )}
-                    {creationType !== 'direct' && (
-                      <tr>
-                        <td colSpan={4} className="text-end fw-bold align-middle bg-light-subtle py-2">
-                          Grand Total:
-                        </td>
-                        <td className="fw-bold align-middle text-end text-primary bg-light-subtle pr-2 fs-14">
-                          {formatCurrency(totals.grandTotal)}
-                        </td>
-                        <td className="bg-light-subtle"></td>
-                      </tr>
-                    )}
-                  </tbody>
-                </Table>
+                            </td>
+                            <td className="text-end fw-bold align-middle bg-light-subtle">
+                              Grand Total:
+                            </td>
+                            <td className="fw-bold align-middle text-end text-primary bg-light-subtle pr-2 fs-14">
+                              {formatCurrency(totals.grandTotal)}
+                            </td>
+                            <td className="bg-light-subtle"></td>
+                          </tr>
+                        )}
+                        {creationType !== 'direct' && (
+                          <tr>
+                            <td colSpan={4} className="text-end fw-bold align-middle bg-light-subtle py-2">
+                              Grand Total:
+                            </td>
+                            <td className="fw-bold align-middle text-end text-primary bg-light-subtle pr-2 fs-14">
+                              {formatCurrency(totals.grandTotal)}
+                            </td>
+                            <td className="bg-light-subtle"></td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </Table>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
 
 
-        </>
-      )}
+            </>
+          )}
         </Modal.Body>
         <Modal.Footer className="border-top py-2 bg-light">
           <Button variant="light" onClick={onHide} disabled={submitting}>
             Cancel
           </Button>
-          <Button 
-            variant="primary" 
-            type="submit" 
+          <Button
+            variant="primary"
+            type="submit"
             disabled={
-              submitting || 
-              loadingOptions || 
-              !creationType || 
+              submitting ||
+              loadingOptions ||
+              !creationType ||
               ((creationType === 'from_raised_po' || creationType === 'from_requisition') && !raisedForPoId) ||
               (creationType === 'direct' ? lineItems.length === 0 : lineItems.filter((li) => li.checked).length === 0) ||
               !termsAndConditionsId ||

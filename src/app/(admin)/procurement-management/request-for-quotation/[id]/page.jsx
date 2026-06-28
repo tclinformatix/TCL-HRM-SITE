@@ -22,6 +22,24 @@ import { rfqApi } from '../utils/rfqApi'
 import RfqStatusHistoryModal from '../components/RfqStatusHistoryModal'
 import { useRfqDetailTableConfig } from '../hooks/useRfqDetailTableConfig'
 
+const DetailCodeLink = ({ href, children, title }) => {
+  if (!href) {
+    return <span className="text-dark fw-semibold font-monospace">{children || '—'}</span>
+  }
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none"
+      title={title}
+    >
+      {children || '—'}
+    </a>
+  )
+}
+
 const RfqDetailsPage = () => {
   const { id } = useParams()
   const router = useRouter()
@@ -339,6 +357,10 @@ const RfqDetailsPage = () => {
   const canEdit = lineItemCan.update && isEditable
   const canPublish = record?.can_publish && can.publish
   const canCancel = record?.can_cancel && can.cancel
+  const sourceDocumentCode = record?.raised_requisition_for_po_code || (record?.po_id ? record?.po_no : record?.requisition_no)
+  const sourceDocumentHref = record?.raised_requisition_for_po_pk
+    ? `/requisition-management/requisition-details/${record.raised_requisition_for_po_pk}`
+    : ''
 
   const items = useMemo(() => {
     if (!record) return []
@@ -526,7 +548,7 @@ const RfqDetailsPage = () => {
                             value={
                               record.po_id
                                 ? `Purchase Order: ${record.po_no || '—'}`
-                                : `Requisition: ${record.requisition_no || '—'}`
+                                : `Requisition: ${sourceDocumentCode || '—'}`
                             }
                             disabled
                           />
@@ -632,9 +654,12 @@ const RfqDetailsPage = () => {
 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Source Document</span>
-                        <span className="text-dark fw-semibold font-monospace">
-                          {record.po_id ? record.po_no || '—' : record.requisition_no || '—'}
-                        </span>
+                        <DetailCodeLink
+                          href={sourceDocumentHref}
+                          title="Click to view Requisition Details"
+                        >
+                          {sourceDocumentCode || '—'}
+                        </DetailCodeLink>
                       </Col>
 
                       <Col xl={3} lg={4} sm={6}>

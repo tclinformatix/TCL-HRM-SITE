@@ -797,13 +797,13 @@ const PurchaseOrderDetailsPage = () => {
                         <span className="text-muted d-block small">Source Requisition</span>
                         {record.requisition_id ? (
                           <a
-                            href={`/requisition-management/requisition-details/${record.requisition_id}?from=raised`}
+                            href={`/requisition-management/requisition-details/${record.requisition_detail?.requisition_id}?from=raised`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="requisition-no-link text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none"
                             title="Click to view Requisition Details"
                           >
-                            {record.requisition_no || '—'}
+                            {record.requisition_detail?.requisition_no || '—'}
                           </a>
                         ) : (
                           <span className="text-dark fw-semibold font-monospace">{record.requisition_no || '—'}</span>
