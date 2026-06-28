@@ -404,7 +404,7 @@ const RaisedRequisitionDetailsPage = () => {
                           placeholder="Enter remarks here..."
                         />
                       ) : (
-                        <p className="text-dark fw-medium bg-light p-3 rounded mb-0 mt-1 border text-break">
+                        <p className="text-dark fw-medium bg-light p-3 rounded mb-0 mt-1 border text-break" style={{ whiteSpace: 'pre-wrap' }}>
                           {record.remarks || <span className="text-muted italic">No remarks provided.</span>}
                         </p>
                       )}
