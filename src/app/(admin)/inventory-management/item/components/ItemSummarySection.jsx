@@ -3,7 +3,7 @@ import { Card, CardBody, Col, Row, Nav } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { itemApi } from '../utils/itemApi'
 
-const ItemSummarySection = ({ companyId }) => {
+const ItemSummarySection = ({ companyId, onCategorySelect }) => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   
@@ -13,6 +13,7 @@ const ItemSummarySection = ({ companyId }) => {
   const [reorders, setReorders] = useState([])
 
   const [activeAlertTab, setActiveAlertTab] = useState('low-stock')
+  const [hoveredId, setHoveredId] = useState(null)
 
   useEffect(() => {
     if (!companyId) return
@@ -182,16 +183,32 @@ const ItemSummarySection = ({ companyId }) => {
                   {topCategories.map((cat) => {
                     const progressVal = cat.total_items ? ((cat.total_items / maxCategoryItems) * 100) : 0
                     return (
-                      <div key={cat.category_id}>
+                      <div
+                        key={cat.category_id}
+                        onClick={() => onCategorySelect?.(cat.category_id)}
+                        style={{
+                          cursor: 'pointer',
+                          transition: 'background-color 0.2s ease',
+                          borderRadius: '6px',
+                        }}
+                        onMouseEnter={() => setHoveredId(cat.category_id)}
+                        onMouseLeave={() => setHoveredId(null)}
+                        className={`p-2 ${hoveredId === cat.category_id ? 'bg-light' : ''}`}
+                      >
                         <div className="d-flex justify-content-between fs-12 fw-medium mb-1">
-                          <span className="text-truncate" style={{ maxWidth: '70%' }}>{cat.category_name}</span>
+                          <span
+                            className={`text-truncate ${hoveredId === cat.category_id ? 'text-primary fw-semibold' : 'text-dark'}`}
+                            style={{ maxWidth: '70%', transition: 'color 0.2s ease' }}
+                          >
+                            {cat.category_name}
+                          </span>
                           <span className="text-muted">{cat.total_items} items ({cat.active_items} active)</span>
                         </div>
                         <div className="progress" style={{ height: 6 }}>
                           <div
-                            className="progress-bar bg-primary"
+                            className={`progress-bar ${hoveredId === cat.category_id ? 'bg-primary' : 'bg-primary bg-opacity-75'}`}
                             role="progressbar"
-                            style={{ width: `${progressVal}%` }}
+                            style={{ width: `${progressVal}%`, transition: 'all 0.2s ease' }}
                             aria-valuenow={progressVal}
                             aria-valuemin="0"
                             aria-valuemax="100"

@@ -359,7 +359,12 @@ const ItemsPage = () => {
               </div>
             )}
 
-            {showSummary && <ItemSummarySection companyId={company} />}
+            {showSummary && (
+              <ItemSummarySection
+                companyId={company}
+                onCategorySelect={(categoryId) => handleFilterChange('category_id', categoryId)}
+              />
+            )}
 
             <SmartTableSection
               data={items}
