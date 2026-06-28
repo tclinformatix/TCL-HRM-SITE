@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Row, Form, Badge, Spinner, Modal } from 'react-bootstrap'
+import { useCallback, useEffect, useState } from 'react'
+import { Col, Row, Form, Badge, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -16,10 +16,10 @@ import DetailsPageHeader from '@/components/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
 import { materialIssueApi } from '../utils/materialIssueApi'
 import LineItemsTable from '../components/LineItemsTable'
-import LineEditorModal from '../components/LineEditorModal'
 
 const MaterialIssueDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -30,7 +30,7 @@ const MaterialIssueDetailsPage = () => {
 
   // Permission settings
   const { loading: permissionsLoading, can } = useModulePermissions('material-issue', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse'
   ])
 
   const [details, setDetails] = useState(null)
@@ -301,32 +301,15 @@ const MaterialIssueDetailsPage = () => {
         deleteMessage="Are you sure you want to permanently delete this material issue?"
         deleteItemName={details?.issue_no}
         extraActions={
-          <>
-            {details?.can_submit && can.submit && (
-              <AppButton
-                variant="success"
-                size="sm"
-                className="d-inline-flex align-items-center text-nowrap gap-1"
-                onClick={handleSubmitApproval}
-                disabled={submitting}
-              >
-                {submitting && <Spinner animation="border" size="sm" />}
-                <span>Submit</span>
-              </AppButton>
-            )}
-            {details?.can_reverse && (
-              <AppButton
-                variant="soft-danger"
-                size="sm"
-                className="d-inline-flex align-items-center text-nowrap gap-1"
-                onClick={handleReverse}
-                disabled={submitting}
-              >
-                {submitting && <Spinner animation="border" size="sm" />}
-                <span>Reverse</span>
-              </AppButton>
-            )}
-          </>
+          <SubmitReverseButtons
+            canSubmit={can.submit}
+            canSubmitDetail={details?.can_submit}
+            canReverse={can.reverse}
+            canReverseDetail={details?.can_reverse}
+            onSubmit={handleSubmitApproval}
+            onReverse={handleReverse}
+            submitting={submitting}
+          />
         }
       />
 

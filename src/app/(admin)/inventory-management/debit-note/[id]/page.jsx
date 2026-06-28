@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Col, Row, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -13,9 +13,8 @@ import DetailsPageHeader from '@/components/DetailsPageHeader'
 import { showToast } from '@/utils/toast'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import DebitNoteLineItemsTable from '../components/DebitNoteLineItemsTable'
-import AppButton from '@/components/AppButton'
-import { Spinner } from 'react-bootstrap'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
 const DebitNoteDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -106,17 +105,12 @@ const DebitNoteDetailsPage = () => {
         subTitle={details?.grn_no ? `GRN: ${details.grn_no}` : ''}
         onBack={handleBack}
         extraActions={
-          details?.can_submit && can.submit && (
-            <AppButton
-              variant="success"
-              size="sm"
-              className="d-inline-flex align-items-center text-nowrap gap-1"
-              onClick={handleSubmitApproval}
-              disabled={submitting}>
-              {submitting && <Spinner animation="border" size="sm" className="me-1" />}
-              <span>Submit</span>
-            </AppButton>
-          )
+          <SubmitReverseButtons
+            canSubmit={can.submit}
+            canSubmitDetail={details?.can_submit}
+            onSubmit={handleSubmitApproval}
+            submitting={submitting}
+          />
         }
         canHistory={can.auditView}
         historyFetchData={() => debitNoteApi.getHistory(debitNoteId)}

@@ -1,13 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Row, Form, Spinner, Badge } from 'react-bootstrap'
+import { Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import ModuleStateGuard from '@/components/ModuleStateGuard'
-import AppButton from '@/components/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
@@ -18,6 +16,7 @@ import { showToast } from '@/utils/toast'
 import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
 const GrnDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -255,29 +254,17 @@ const GrnDetailsPage = () => {
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
         extraActions={
-          <>
-            {details?.can_submit && can.submit && (
-              <AppButton
-                variant="success"
-                size="sm"
-                className="d-inline-flex align-items-center text-nowrap gap-1"
-                onClick={handleSubmitApproval}
-                disabled={submitting}>
-                {submitting && <Spinner animation="border" size="sm" className="me-1" />}
-                <span>Submit</span>
-              </AppButton>
-            )}
-            {details?.can_reverse && can.reverse && (
-              <AppButton
-                variant="soft-danger"
-                size="sm"
-                className="d-inline-flex align-items-center text-nowrap gap-1"
-                onClick={reverseModal.show}>
-                <IconifyIcon icon="solar:restart-broken" className="fs-16" />
-                <span>Reverse GRN</span>
-              </AppButton>
-            )}
-          </>
+          <SubmitReverseButtons
+            canSubmit={can.submit}
+            canSubmitDetail={details?.can_submit}
+            canReverse={can.reverse}
+            canReverseDetail={details?.can_reverse}
+            onSubmit={handleSubmitApproval}
+            onReverse={reverseModal.show}
+            submitting={submitting}
+            reverseLabel="Reverse GRN"
+            reverseIcon="solar:restart-broken"
+          />
         }
         canDelete={can.delete}
         canHistory={can.auditView}

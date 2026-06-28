@@ -1,12 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Col, Row, Form, Badge, Spinner } from 'react-bootstrap'
+import { Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import ModuleStateGuard from '@/components/ModuleStateGuard'
-import AppButton from '@/components/AppButton'
 
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -16,6 +15,7 @@ import DetailsPageHeader from '@/components/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
 import { openingStockApi } from '../utils/opening-stockApi'
 import LineItemsTable from '../components/LineItemsTable'
@@ -263,32 +263,15 @@ const OpeningStockDetailsPage = () => {
           deleteMessage="Are you sure you want to permanently delete this opening stock record?"
           deleteItemName={details?.opening_no}
           extraActions={
-            <>
-              {details?.can_submit && can.submit && (
-                <AppButton
-                  variant="success"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
-                  onClick={handleSubmitApproval}
-                  disabled={submitting}
-                >
-                  {submitting && <Spinner animation="border" size="sm" />}
-                  <span>Submit</span>
-                </AppButton>
-              )}
-              {details?.can_reverse && can.reverse && (
-                <AppButton
-                  variant="soft-danger"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
-                  onClick={handleReverse}
-                  disabled={submitting}
-                >
-                  {submitting && <Spinner animation="border" size="sm" />}
-                  <span>Reverse</span>
-                </AppButton>
-              )}
-            </>
+            <SubmitReverseButtons
+              canSubmit={can.submit}
+              canSubmitDetail={details?.can_submit}
+              canReverse={can.reverse}
+              canReverseDetail={details?.can_reverse}
+              onSubmit={handleSubmitApproval}
+              onReverse={handleReverse}
+              submitting={submitting}
+            />
           }
         />
 

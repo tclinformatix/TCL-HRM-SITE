@@ -1,12 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Row, Spinner, Badge } from 'react-bootstrap'
+import { Col, Row, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import ModuleStateGuard from '@/components/ModuleStateGuard'
-import AppButton from '@/components/AppButton'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { qcApi } from '../utils/qcApi'
@@ -15,6 +14,7 @@ import { showToast } from '@/utils/toast'
 import { QcLineItemsSection } from '../components/QcLineItemsSection'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
 const QcDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -270,17 +270,12 @@ const QcDetailsPage = () => {
         subTitle={details?.grn_no ? `GRN: ${details.grn_no}` : ''}
         onBack={handleBack}
         extraActions={
-          details?.can_submit && can.submit && (
-            <AppButton
-              variant="success"
-              size="sm"
-              className="d-inline-flex align-items-center text-nowrap gap-1"
-              onClick={handleSubmitApproval}
-              disabled={submitting}>
-              {submitting && <Spinner animation="border" size="sm" className="me-1" />}
-              <span>Submit</span>
-            </AppButton>
-          )
+          <SubmitReverseButtons
+            canSubmit={can.submit}
+            canSubmitDetail={details?.can_submit}
+            onSubmit={handleSubmitApproval}
+            submitting={submitting}
+          />
         }
         canHistory={can.auditView}
         historyFetchData={() => qcApi.getHistory(qcId)}
