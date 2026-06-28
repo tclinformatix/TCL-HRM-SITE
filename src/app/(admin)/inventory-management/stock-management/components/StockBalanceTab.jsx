@@ -1,118 +1,74 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
-import { toPositiveInt } from '@/utils/query'
-import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
-import useUrlFilter from '@/hooks/useUrlFilter'
+import { useEffect, useMemo } from 'react'
 import useOpt from '@/hooks/useOpt'
+import useFetchList from '@/hooks/useFetchList'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
 import { stockManagementApi } from '../utils/stock-managementApi'
 import StockBalanceFilters from './StockBalanceFilters'
 import SmartTableSection from '@/components/SmartTableSection'
 import { useStockBalanceTableConfig } from '../hooks/useStockBalanceTableConfig'
 
-const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, showAlert, onItemSelect }) => {
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
+const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onItemSelect }) => {
+  // Utility options using declaratively configured hook
+  const {
+    statuses,
+    warehouses,
+    items,
+  } = useModuleUtils(stockManagementApi.getBalanceUtils, {
+    statuses: { default: {}, key: 'stock_statuses', deps: [companyId] },
+    warehouses: { default: [], deps: [companyId] },
+    items: { default: [], deps: [companyId] },
+  }, {
+    skipMount: true,
+    companyId,
+    setCompanyId: onCompanyChange,
+    errorMessage: 'Failed to load stock balance options.',
+  })
 
-  const company = companyId
+  // Data List, Pagination, Loading & Fetch using global hook
+  const {
+    dataList: balanceList,
+    pagination,
+    loading: tableLoading,
+    fetchList,
+  } = useFetchList(stockManagementApi.fetchBalance, {
+    errorMessage: 'Failed to fetch stock balance records.',
+  })
 
-  // URL States
-  const item = searchParams.get('item') || ''
-  const warehouse = searchParams.get('warehouse') || ''
-  const stockStatus = searchParams.get('stock_status') || 'AVAILABLE' // default to AVAILABLE as requested in guide
-  const hasStock = searchParams.get('has_stock') || ''
-  const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
-  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
+  // Filters and URL state using global hook
+  const {
+    pageNo,
+    pageSize,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+    handleClearFilters,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: companyId,
+    setSelectedCompany: onCompanyChange,
+    filterKeys: ['item', 'warehouse', 'stock_status', 'has_stock'],
+  })
 
-  // Data States
-  const [balanceList, setBalanceList] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
+  // Merge active filters with default stock status filter
+  const filters = useMemo(() => ({
+    item: activeFilters.item || '',
+    warehouse: activeFilters.warehouse || '',
+    stock_status: activeFilters.stock_status || 'AVAILABLE',
+    has_stock: activeFilters.has_stock || '',
+  }), [activeFilters])
 
-  // Filter Option States
-  const [statuses, setStatuses] = useState({})
-  const [warehouses, setWarehouses] = useState([])
-  const [items, setItems] = useState([])
-
-  const fetchBalanceList = useCallback(async (companyId, pageNum, size, filters = {}) => {
-    if (!companyId) return
-    setTableLoading(true)
-    try {
-      const data = await stockManagementApi.fetchBalance(companyId, size, pageNum, filters)
-      setBalanceList(data.results || [])
-      setPagination({
-        currentPage: data.pagination?.current_page ?? 1,
-        totalPage: data.pagination?.total_pages ?? 1,
-        previousPage: data.pagination?.has_previous ? pageNum - 1 : null,
-        nextPage: data.pagination?.has_next ? pageNum + 1 : null,
-        totalRecords: data.pagination?.total_count ?? 0,
-      })
-    } catch (err) {
-      showAlert(err.message || 'Failed to fetch Stock Balance records.', 'danger')
-    } finally {
-      setTableLoading(false)
-    }
-  }, [showAlert])
-
-  const loadOptions = useCallback(async (companyId) => {
-    if (!companyId) {
-      setStatuses({})
-      setWarehouses([])
-      setItems([])
-      return
-    }
-
-    try {
-      const utils = await stockManagementApi.getBalanceUtils(companyId)
-      setStatuses(utils?.stock_statuses || {})
-      setWarehouses(Array.isArray(utils?.warehouses) ? utils.warehouses : [])
-      setItems(Array.isArray(utils?.items) ? utils.items : [])
-    } catch (err) {
-      showAlert(err.message || 'Failed to load stock balance options.', 'danger')
-    }
-  }, [showAlert])
-
-  // Load dropdown options when companyId changes
+  // Fetch data list when parameters/filters change
   useEffect(() => {
-    if (company) {
-      loadOptions(company)
+    if (companyId) {
+      fetchList(companyId, pageNo, pageSize, filters)
     }
-  }, [company, loadOptions])
+  }, [companyId, pageNo, pageSize, filters, fetchList])
 
-  const activeFilters = useMemo(() => {
-    const filters = {}
-    if (item) filters.item = item
-    if (warehouse) filters.warehouse = warehouse
-    if (stockStatus) filters.stock_status = stockStatus
-    if (hasStock) filters.has_stock = hasStock
-    return filters
-  }, [item, warehouse, stockStatus, hasStock])
-
-  // Fetch data list when parameters change
-  useEffect(() => {
-    if (!company) return
-    fetchBalanceList(company, page, pageSize, activeFilters)
-  }, [company, page, pageSize, activeFilters, fetchBalanceList])
-
-  const handleFilterChange = useCallback(
-    (key, value) => {
-      patchUrl({ [key]: value, page: '1' })
-    },
-    [patchUrl]
-  )
-
-  const handleResetFilter = useCallback(() => {
-    patchUrl({}, ['item', 'warehouse', 'stock_status', 'has_stock', 'page'])
-  }, [patchUrl])
-
-  const statusOptions = useMemo(() => {
-    return Object.entries(statuses || {}).map(([key, value]) => ({
-      value: key,
-      label: value,
-    }))
-  }, [statuses])
-
+  // Mapping options for dropdown components
+  const statusOptions = useOpt(statuses)
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
   const itemOptions = useOpt(items, 'id', (i) => i.sku ? `${i.sku} - ${i.name}` : i.name)
 
@@ -122,19 +78,14 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, show
     <div className="p-3">
       <StockBalanceFilters
         companyOptions={companyOptions}
-        company={company}
-        onCompanyChange={onCompanyChange}
+        company={companyId}
+        onCompanyChange={handleCompanyChange}
         warehouseOptions={warehouseOptions}
         itemOptions={itemOptions}
         statusOptions={statusOptions}
-        filters={{
-          item,
-          warehouse,
-          stock_status: stockStatus,
-          has_stock: hasStock,
-        }}
+        filters={filters}
         onFilterChange={handleFilterChange}
-        onClearFilters={handleResetFilter}
+        onClearFilters={handleClearFilters}
       />
 
       <SmartTableSection
@@ -147,7 +98,7 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, show
         pageSize={pageSize}
         onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
         onPageChange={(p) => patchUrl({ page: String(p) })}
-        company={company}
+        company={companyId}
         onRowClick={(row) => {
           if (onItemSelect) {
             onItemSelect(row.item)
@@ -161,3 +112,4 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, show
 }
 
 export default StockBalanceTab
+
