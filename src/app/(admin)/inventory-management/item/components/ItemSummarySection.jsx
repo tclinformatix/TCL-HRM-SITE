@@ -93,11 +93,45 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
   const specialPct = total ? ((special / total) * 100).toFixed(1) : '0.0'
 
   return (
-    <div className="fade-in">
+    <div
+      className="fade-in-slide-down"
+      style={{
+        animation: 'fadeInSlideDown 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+      }}
+    >
+      <style>{`
+        @keyframes fadeInSlideDown {
+          from {
+            opacity: 0;
+            transform: translateY(-10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .summary-card {
+          transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .summary-card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 12px 24px rgba(0, 0, 0, 0.06) !important;
+        }
+        .alert-item-row {
+          transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+        }
+        .alert-item-row:hover {
+          transform: translateX(4px);
+        }
+        .category-row-wrapper {
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+      `}</style>
+
       <Row className="mb-4">
         {/* Total Items Card */}
         <Col xs={12} sm={6} lg={3} className="mb-3">
-          <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(59, 130, 246, 0.02) 100%)' }}>
+          <Card className="shadow-sm border-0 h-100 summary-card" style={{ background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(59, 130, 246, 0.02) 100%)' }}>
             <CardBody className="d-flex align-items-center gap-3 p-3">
               <div className="rounded-3 p-3 bg-soft-primary text-primary d-flex align-items-center justify-content-center">
                 <IconifyIcon icon="solar:box-broken" className="fs-24" />
@@ -115,7 +149,7 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
 
         {/* Stock Items Card */}
         <Col xs={12} sm={6} lg={3} className="mb-3">
-          <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(16, 185, 129, 0.02) 100%)' }}>
+          <Card className="shadow-sm border-0 h-100 summary-card" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(16, 185, 129, 0.02) 100%)' }}>
             <CardBody className="d-flex align-items-center gap-3 p-3">
               <div className="rounded-3 p-3 bg-soft-success text-success d-flex align-items-center justify-content-center">
                 <IconifyIcon icon="solar:archive-check-broken" className="fs-24" />
@@ -133,7 +167,7 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
 
         {/* Service Items Card */}
         <Col xs={12} sm={6} lg={3} className="mb-3">
-          <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0.02) 100%)' }}>
+          <Card className="shadow-sm border-0 h-100 summary-card" style={{ background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0.02) 100%)' }}>
             <CardBody className="d-flex align-items-center gap-3 p-3">
               <div className="rounded-3 p-3 bg-soft-warning text-warning d-flex align-items-center justify-content-center">
                 <IconifyIcon icon="solar:bolt-circle-broken" className="fs-24" />
@@ -151,7 +185,7 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
 
         {/* Producible & Tool Items Card */}
         <Col xs={12} sm={6} lg={3} className="mb-3">
-          <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(99, 102, 241, 0.02) 100%)' }}>
+          <Card className="shadow-sm border-0 h-100 summary-card" style={{ background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(99, 102, 241, 0.02) 100%)' }}>
             <CardBody className="d-flex align-items-center gap-3 p-3">
               <div className="rounded-3 p-3 bg-soft-indigo text-indigo d-flex align-items-center justify-content-center">
                 <IconifyIcon icon="solar:shield-check-broken" className="fs-24" />
@@ -188,21 +222,27 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
                         onClick={() => onCategorySelect?.(cat.category_id)}
                         style={{
                           cursor: 'pointer',
-                          transition: 'background-color 0.2s ease',
                           borderRadius: '6px',
                         }}
                         onMouseEnter={() => setHoveredId(cat.category_id)}
                         onMouseLeave={() => setHoveredId(null)}
-                        className={`p-2 ${hoveredId === cat.category_id ? 'bg-light' : ''}`}
+                        className={`p-2 category-row-wrapper ${hoveredId === cat.category_id ? 'bg-light shadow-xs' : ''}`}
                       >
-                        <div className="d-flex justify-content-between fs-12 fw-medium mb-1">
-                          <span
-                            className={`text-truncate ${hoveredId === cat.category_id ? 'text-primary fw-semibold' : 'text-dark'}`}
-                            style={{ maxWidth: '70%', transition: 'color 0.2s ease' }}
-                          >
-                            {cat.category_name}
-                          </span>
-                          <span className="text-muted">{cat.total_items} items ({cat.active_items} active)</span>
+                        <div className="d-flex justify-content-between align-items-center fs-12 fw-medium mb-1">
+                          <div className="d-flex align-items-center gap-2 text-truncate" style={{ maxWidth: '70%' }}>
+                            {hoveredId === cat.category_id ? (
+                              <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="text-primary fs-14" />
+                            ) : (
+                              <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="text-muted fs-14 opacity-25" />
+                            )}
+                            <span
+                              className={`text-truncate ${hoveredId === cat.category_id ? 'text-primary fw-semibold' : 'text-dark'}`}
+                              style={{ transition: 'color 0.2s ease' }}
+                            >
+                              {cat.category_name}
+                            </span>
+                          </div>
+                          <span className="text-muted fs-11">{cat.total_items} items ({cat.active_items} active)</span>
                         </div>
                         <div className="progress" style={{ height: 6 }}>
                           <div
