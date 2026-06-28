@@ -13,6 +13,8 @@ import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import TableView from '@/components/TableView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
@@ -38,7 +40,7 @@ const PhysicalCountDetailPage = () => {
 
   // Permission settings
   const { loading: permissionsLoading, can } = useModulePermissions('physical-count', [
-    'view', 'create', 'update', 'delete', 'audit-view'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
   // Custom permission mapping since page has a specific view state condition
@@ -51,6 +53,14 @@ const PhysicalCountDetailPage = () => {
   const [showSnapshotConfirm, setShowSnapshotConfirm] = useState(false)
   const [showGenerateModal, setShowGenerateModal] = useState(false)
   const recordHistoryModal = useModal()
+  const [selectedLine, setSelectedLine] = useState(null)
+  const lineHistoryModal = useModal()
+  const lineModelHistoryModal = useModal()
+
+  const handleStartLineHistory = (line) => {
+    setSelectedLine(line)
+    lineHistoryModal.show()
+  }
 
   // Generate modal form inputs
   const [selectedCostCenter, setSelectedCostCenter] = useState('')
@@ -214,6 +224,20 @@ const PhysicalCountDetailPage = () => {
     },
   ], [formatAmount])
 
+  const actions = useMemo(() => {
+    const actList = []
+    if (can.auditView) {
+      actList.push({
+        key: 'history',
+        label: 'View Line History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        onClick: handleStartLineHistory,
+      })
+    }
+    return actList
+  }, [can.auditView])
+
   const getStatusBadge = (statusValue, displayValue) => {
     let bgVariant = 'secondary'
     if (statusValue === 'DRAFT') {
@@ -322,12 +346,19 @@ const PhysicalCountDetailPage = () => {
                       {details?.line_items?.length || 0} {(details?.line_items?.length || 0) === 1 ? 'item' : 'items'}
                     </span>
                   </div>
+                  <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
+                    <ModelHistoryButton
+                      show={can.auditViewModel}
+                      onClick={lineModelHistoryModal.show}
+                    />
+                  </div>
                 </div>
               </CardHeader>
               <CardBody className="p-0">
                 <TableView
                   data={details?.line_items || []}
                   columns={columns}
+                  actions={actions}
                   loading={false}
                   emptyText="No line items found."
                   showSerial={false}
@@ -400,6 +431,23 @@ const PhysicalCountDetailPage = () => {
         onHide={recordHistoryModal.hide}
         fetchData={() => physicalCountApi.getHistory(countId)}
         modelName={`Physical Count: ${details?.count_no || ''}`}
+      />
+
+      <RecordHistoryModal
+        show={lineHistoryModal.open}
+        onHide={() => {
+          lineHistoryModal.hide()
+          setSelectedLine(null)
+        }}
+        fetchData={() => physicalCountApi.getLineHistory(selectedLine?.id)}
+        modelName={selectedLine ? `Line Item: ${selectedLine.item_name || ''}` : ''}
+      />
+
+      <HistoryViewModal
+        show={lineModelHistoryModal.open}
+        onHide={lineModelHistoryModal.hide}
+        fetchData={physicalCountApi.getLineModelHistory}
+        modelName="Physical Count Line Items"
       />
       </ModuleStateGuard>
     </PageAccessGuard>
