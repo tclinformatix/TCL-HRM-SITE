@@ -796,17 +796,15 @@ const PurchaseOrderDetailsPage = () => {
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">Source Requisition</span>
                         {record.requisition_id ? (
-                          <span
-                            className="requisition-no-link text-primary fw-semibold cursor-pointer font-monospace fs-14"
-                            onClick={() =>
-                              router.push(
-                                `/requisition-management/requisition-details/${record.requisition_id}?from=raised`
-                              )
-                            }
+                          <a
+                            href={`/requisition-management/requisition-details/${record.requisition_id}?from=raised`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="requisition-no-link text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none"
                             title="Click to view Requisition Details"
                           >
                             {record.requisition_no || '—'}
-                          </span>
+                          </a>
                         ) : (
                           <span className="text-dark fw-semibold font-monospace">{record.requisition_no || '—'}</span>
                         )}

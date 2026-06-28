@@ -16,6 +16,29 @@ const Field = ({ label, children }) => (
   </div>
 )
 
+const CodeLink = ({ href, children, title }) => {
+  if (!href) {
+    return <span className="font-monospace text-dark fw-semibold">{children || '—'}</span>
+  }
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none"
+      title={title}
+    >
+      {children || '—'}
+    </a>
+  )
+}
+
+const getRelationId = (value) => {
+  if (!value) return ''
+  return typeof value === 'object' ? value.id || value.value || '' : value
+}
+
 const ComparativeStatementInfoHeader = ({
   record,
   can,
@@ -45,7 +68,13 @@ const ComparativeStatementInfoHeader = ({
     purchase_order_no,
     po_no,
     requisition_no,
+    rfq,
+    requisition,
+    po,
   } = record || {}
+  const rfqId = getRelationId(rfq)
+  const requisitionId = getRelationId(requisition)
+  const poId = getRelationId(po)
 
   const getStatusBadge = (statusValue) => {
     const text = record?.status_display || statusValue || '—'
@@ -133,17 +162,32 @@ const ComparativeStatementInfoHeader = ({
         <Row className="gy-3">
           <Col xl={3} lg={4} sm={6}>
             <Field label="RFQ Number">
-              <span className="font-monospace text-dark fw-semibold">{rfq_no || '—'}</span>
+              <CodeLink
+                href={rfqId ? `/procurement-management/request-for-quotation/${rfqId}` : ''}
+                title="Click to view RFQ Details"
+              >
+                {rfq_no || '—'}
+              </CodeLink>
             </Field>
           </Col>
           <Col xl={3} lg={4} sm={6}>
             <Field label="Requisition Number">
-              <span className="font-monospace text-dark fw-semibold">{requisition_no || '—'}</span>
+              <CodeLink
+                href={requisitionId ? `/requisition-management/requisition-details/${requisitionId}` : ''}
+                title="Click to view Requisition Details"
+              >
+                {requisition_no || '—'}
+              </CodeLink>
             </Field>
           </Col>
           <Col xl={3} lg={4} sm={6}>
             <Field label="PO Number">
-              <span className="font-monospace text-dark fw-semibold">{purchase_order_no || po_no || 'N/A'}</span>
+              <CodeLink
+                href={poId ? `/procurement-management/purchase-order/${poId}` : ''}
+                title="Click to view Purchase Order Details"
+              >
+                {purchase_order_no || po_no || 'N/A'}
+              </CodeLink>
             </Field>
           </Col>
           <Col xl={3} lg={4} sm={6}>
