@@ -224,4 +224,24 @@ export const stockTransferApi = {
     )
     return handleApiError(response)
   },
+
+  getLineHistory: async (linePk) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/transfer/stock-transfer/${linePk}/get-line-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getLineModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/transfer/stock-transfer/get-line-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
 }

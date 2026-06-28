@@ -30,7 +30,7 @@ const StockTransferDetailsPage = () => {
 
   // Permission settings
   const { loading: permissionsLoading, can } = useModulePermissions('stock-transfer', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'submit', 'reverse'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse'
   ])
 
   const [details, setDetails] = useState(null)
@@ -402,6 +402,8 @@ const StockTransferDetailsPage = () => {
               sourceWarehouseId={details?.source_warehouse}
               destinationWarehouseId={details?.destination_warehouse}
               transferId={details?.id}
+              canAuditView={can.auditView}
+              canAuditViewModel={can.auditViewModel}
             />
           </div>
         </Col>

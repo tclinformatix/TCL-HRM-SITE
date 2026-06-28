@@ -20,6 +20,8 @@ export const useLineItemsTable = ({
   editingBatchOptions,
   submittingId,
   deletingId,
+  canAuditView = false,
+  onLineHistory,
   handleSaveEdit,
   handleCancelEdit,
   handleStartEdit,
@@ -270,53 +272,70 @@ export const useLineItemsTable = ({
   ])
 
   const actions = useMemo(() => {
-    const showActions = isDraft && canUpdate
-    if (!showActions) return []
-    return [
-      {
-        key: 'edit-save',
-        label: 'Save',
-        icon: 'solar:check-circle-broken',
-        variant: 'soft-success',
-        visibleWhen: (record) => editingLineId === record.id,
-        loading: (record) => submittingId === record.id,
-        onClick: (record) => handleSaveEdit(record.id),
-      },
-      {
-        key: 'edit-cancel',
-        label: 'Cancel',
-        icon: 'solar:close-circle-broken',
+    const actList = []
+
+    if (isDraft && canUpdate) {
+      actList.push(
+        {
+          key: 'edit-save',
+          label: 'Save',
+          icon: 'solar:check-circle-broken',
+          variant: 'soft-success',
+          visibleWhen: (record) => editingLineId === record.id,
+          loading: (record) => submittingId === record.id,
+          onClick: (record) => handleSaveEdit(record.id),
+        },
+        {
+          key: 'edit-cancel',
+          label: 'Cancel',
+          icon: 'solar:close-circle-broken',
+          variant: 'soft-secondary',
+          visibleWhen: (record) => editingLineId === record.id,
+          disabled: (record) => submittingId === record.id,
+          onClick: handleCancelEdit,
+        },
+        {
+          key: 'edit-start',
+          label: 'Edit',
+          icon: 'solar:pen-2-broken',
+          variant: 'soft-warning',
+          visibleWhen: (record) => editingLineId !== record.id,
+          disabled: (record) => editingLineId !== null && editingLineId !== record.id,
+          onClick: handleStartEdit,
+        },
+        {
+          key: 'delete-confirm',
+          label: 'Delete',
+          icon: 'solar:trash-bin-trash-broken',
+          variant: 'soft-danger',
+          visibleWhen: (record) => editingLineId !== record.id,
+          disabled: (record) => (deletingId === record.id) || (editingLineId !== null),
+          loading: (record) => deletingId === record.id,
+          onClick: handleDeleteClick,
+        }
+      )
+    }
+
+    if (canAuditView) {
+      actList.push({
+        key: 'history',
+        label: 'View Line History',
+        icon: 'solar:history-broken',
         variant: 'soft-secondary',
-        visibleWhen: (record) => editingLineId === record.id,
-        disabled: (record) => submittingId === record.id,
-        onClick: handleCancelEdit,
-      },
-      {
-        key: 'edit-start',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
         visibleWhen: (record) => editingLineId !== record.id,
-        disabled: (record) => editingLineId !== null && editingLineId !== record.id,
-        onClick: handleStartEdit,
-      },
-      {
-        key: 'delete-confirm',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visibleWhen: (record) => editingLineId !== record.id,
-        disabled: (record) => (deletingId === record.id) || (editingLineId !== null),
-        loading: (record) => deletingId === record.id,
-        onClick: handleDeleteClick,
-      },
-    ]
+        onClick: onLineHistory,
+      })
+    }
+
+    return actList
   }, [
     isDraft,
     canUpdate,
     editingLineId,
     submittingId,
     deletingId,
+    canAuditView,
+    onLineHistory,
     handleSaveEdit,
     handleCancelEdit,
     handleStartEdit,
