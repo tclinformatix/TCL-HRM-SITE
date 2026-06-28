@@ -21,6 +21,24 @@ import { supplierQuotationApi } from '../utils/supplierQuotationApi'
 import { useSupplierQuotationDetailTableConfig } from '../hooks/useSupplierQuotationDetailTableConfig'
 import AddSupplierQuotationLineItemModal from '../components/AddSupplierQuotationLineItemModal'
 
+const DetailCodeLink = ({ href, children, title }) => {
+  if (!href) {
+    return <span className="text-dark fw-semibold font-monospace">{children || '—'}</span>
+  }
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none"
+      title={title}
+    >
+      {children || '—'}
+    </a>
+  )
+}
+
 const SupplierQuotationDetailsPage = () => {
   const { id } = useParams()
   const router = useRouter()
@@ -338,6 +356,7 @@ const SupplierQuotationDetailsPage = () => {
   const canSubmit = record?.can_submit && can.submit
   const canCancel = record?.can_cancel && can.cancel
   const canUpdateQuotation = can.update && (isPending || isViewed)
+  const rfqId = typeof record?.rfq === 'object' ? record?.rfq?.id || record?.rfq?.value : record?.rfq
 
   const items = useMemo(() => {
     if (!record) return []
@@ -661,7 +680,12 @@ const SupplierQuotationDetailsPage = () => {
 
                       <Col xl={3} lg={4} sm={6}>
                         <span className="text-muted d-block small">RFQ Number</span>
-                        <span className="text-dark fw-semibold font-monospace">{record.rfq_no || '—'}</span>
+                        <DetailCodeLink
+                          href={rfqId ? `/procurement-management/request-for-quotation/${rfqId}` : ''}
+                          title="Click to view RFQ Details"
+                        >
+                          {record.rfq_no || '—'}
+                        </DetailCodeLink>
                       </Col>
 
                       <Col xl={3} lg={4} sm={6}>
