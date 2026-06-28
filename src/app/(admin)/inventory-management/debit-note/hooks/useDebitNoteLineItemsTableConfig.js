@@ -2,7 +2,7 @@
 
 import { useMemo, useCallback } from 'react'
 
-export const useDebitNoteLineItemsTableConfig = () => {
+export const useDebitNoteLineItemsTableConfig = ({ canAuditView = false, onLineHistory } = {}) => {
   const formatAmount = useCallback((val) => {
     const num = Number(val || 0)
     return num.toLocaleString('en-US', {
@@ -100,5 +100,19 @@ export const useDebitNoteLineItemsTableConfig = () => {
     },
   ], [formatAmount])
 
-  return { columns }
+  const actions = useMemo(
+    () => [
+      {
+        key: 'history',
+        label: 'View Line History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visibleWhen: () => canAuditView,
+        onClick: onLineHistory,
+      },
+    ],
+    [canAuditView, onLineHistory]
+  )
+
+  return { columns, actions }
 }

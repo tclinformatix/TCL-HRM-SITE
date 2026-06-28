@@ -27,7 +27,7 @@ const DebitNoteDetailsPage = () => {
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
   const { loading: permissionsLoading, can } = useModulePermissions('debit-note', [
-    'view', 'update', 'delete', 'audit-view', 'submit'
+    'view', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'
   ])
 
   const [details, setDetails] = useState(null)
@@ -157,7 +157,11 @@ const DebitNoteDetailsPage = () => {
               )}
             </DetailsCard>
 
-            <DebitNoteLineItemsTable lineItems={details?.line_items || []} />
+            <DebitNoteLineItemsTable
+              lineItems={details?.line_items || []}
+              canAuditView={can.auditView}
+              canAuditViewModel={can.auditViewModel}
+            />
           </div>
         </Col>
 

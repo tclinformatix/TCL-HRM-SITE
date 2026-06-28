@@ -105,4 +105,24 @@ export const debitNoteApi = {
     )
     return handleApiError(response)
   },
+
+  getLineHistory: async (linePk) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/debit-note/${linePk}/get-debit-note-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getLineModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/debit-note/get-debit-note-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
 }
