@@ -148,16 +148,12 @@ const NotificationCard = ({ userNotification, onMarkAsRead, onSelect, isSelected
             return;
         }
 
-<<<<<<< HEAD
-        window.location.href = notification.link;
-=======
         let targetLink = notification.link;
         if (!targetLink.startsWith('http') && !targetLink.startsWith('//') && !targetLink.startsWith('/')) {
             targetLink = `/${targetLink}`;
         }
 
         window.open(targetLink, '_blank');
->>>>>>> afb28af33b549844567012826cf4746edf7c4e56
     };
 
     const handleMarkAsRead = async (e) => {
