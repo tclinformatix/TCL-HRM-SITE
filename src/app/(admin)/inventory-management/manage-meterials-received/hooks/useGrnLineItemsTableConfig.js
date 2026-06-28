@@ -265,11 +265,11 @@ export const useGrnLineItemsTableConfig = ({
         label: 'Delete Line Item',
         icon: 'solar:trash-bin-trash-broken',
         variant: 'soft-danger',
-        visibleWhen: (row) => editingLineItemId !== row.id && isDraft && can.update && can.delete,
+        visibleWhen: (row) => editingLineItemId !== row.id && isDraft && can.update ,
         onClick: onDeleteLine,
       },
     ],
-    [editingLineItemId, isDraft, can.update, can.delete, onStartEditLine, onDeleteLine, submitting],
+    [editingLineItemId, isDraft, can.update, onStartEditLine, onDeleteLine, submitting],
   )
 
   return { columns, actions }

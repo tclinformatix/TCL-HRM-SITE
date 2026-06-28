@@ -956,6 +956,13 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
       },
       {
+        key: 'serial',
+        label: 'Serial',
+        url: '/inventory-management/serial',
+        parentKey: 'inventory-management',
+        // hideInMenu: true,
+      },
+      {
         key: 'warehouse-management',
         label: 'Warehouse Management',
         url: '/inventory-management/warehouse-management',

@@ -22,6 +22,7 @@ import useTabState from '@/hooks/useTabState'
 import ItemSuppliersTab from '../components/ItemSuppliersTab'
 import ItemUomsTab from '../components/ItemUomsTab'
 import ItemUomConversionsTab from '../components/ItemUomConversionsTab'
+import ItemSerialsTab from '../components/ItemSerialsTab'
 
 const ItemDetailsPage = () => {
   const params = useParams()
@@ -37,8 +38,17 @@ const ItemDetailsPage = () => {
   ])
   const { loading: uomPermLoading, can: canUom } = useModulePermissions('unit-of-measurement', ['view'])
   const { loading: uomConvPermLoading, can: canUomConv } = useModulePermissions('uom-conversion', ['view'])
+  const { loading: serialPermLoading, can: canSerial } = useModulePermissions('serial', ['view'])
 
-  const allPermissionsLoading = permissionsLoading || uomPermLoading || uomConvPermLoading
+  const [details, setDetails] = useState(null)
+  const [suppliers, setSuppliers] = useState([])
+  const [pageLoading, setPageLoading] = useState(true)
+  const [suppliersLoading, setSuppliersLoading] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [apiError, setApiError] = useState(null)
+
+  const allPermissionsLoading = permissionsLoading || uomPermLoading || uomConvPermLoading || serialPermLoading
 
   const uiPermissions = useMemo(() => {
     return {
@@ -51,25 +61,21 @@ const ItemDetailsPage = () => {
       uomConversion: {
         canView: canUomConv.view,
       },
+      serial: {
+        canView: canSerial.view && details?.is_serial_tracked,
+      },
     }
-  }, [can.view, canUom.view, canUomConv.view])
+  }, [can.view, canUom.view, canUomConv.view, canSerial.view, details?.is_serial_tracked])
 
   const firstAuthorizedTab = useMemo(() => {
     if (uiPermissions.suppliers.canView) return 'suppliers'
     if (uiPermissions.uom.canView) return 'uom'
     if (uiPermissions.uomConversion.canView) return 'uomConversion'
+    if (uiPermissions.serial.canView) return 'serial'
     return 'suppliers'
   }, [uiPermissions])
 
   const [activeTab, setActiveTab] = useTabState('tab', firstAuthorizedTab)
-
-  const [details, setDetails] = useState(null)
-  const [suppliers, setSuppliers] = useState([])
-  const [pageLoading, setPageLoading] = useState(true)
-  const [suppliersLoading, setSuppliersLoading] = useState(false)
-  const [isEditing, setIsEditing] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [apiError, setApiError] = useState(null)
 
   // Options states
   const [categoryOptionsList, setCategoryOptionsList] = useState([])
@@ -1074,6 +1080,21 @@ const ItemDetailsPage = () => {
                         </Nav.Link>
                       </Nav.Item>
                     )}
+                    {uiPermissions.serial.canView && (
+                      <Nav.Item>
+                        <Nav.Link
+                          eventKey="serial"
+                          className={`px-3 py-1.5 fs-13 fw-semibold rounded-pill transition-all d-inline-flex align-items-center gap-2 border-0 ${
+                            activeTab === 'serial'
+                              ? 'bg-white text-primary shadow-sm'
+                              : 'text-secondary bg-transparent hover-bg-white-subtle'
+                          }`}
+                        >
+                          <IconifyIcon icon="solar:barcode-broken" className="fs-16" />
+                          Serial Numbers
+                        </Nav.Link>
+                      </Nav.Item>
+                    )}
                   </Nav>
                 </CardHeader>
 
@@ -1101,6 +1122,12 @@ const ItemDetailsPage = () => {
                   {uiPermissions.uomConversion.canView && (
                     <Tab.Pane eventKey="uomConversion" mountOnEnter unmountOnExit>
                       <ItemUomConversionsTab companyId={details?.company} />
+                    </Tab.Pane>
+                  )}
+
+                  {uiPermissions.serial.canView && (
+                    <Tab.Pane eventKey="serial" mountOnEnter unmountOnExit>
+                      <ItemSerialsTab companyId={details?.company} itemId={itemId} />
                     </Tab.Pane>
                   )}
                 </Tab.Content>
