@@ -10,7 +10,8 @@ import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useNotificationContext } from '@/context/useNotificationContext';
 import { useAppNotifications } from '@/context/AppNotificationContext';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import { getAbsoluteUrl } from '@/utils/url';
 
 const getToken = () => {
     if (typeof window !== 'undefined') {
@@ -39,7 +40,6 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const { notification, read, time_ago, id } = userNotification;
   const style = getNotificationStyle(notification.notification_type);
   const { showNotification } = useNotificationContext();
-  const router = useRouter();
 
   const handleDownloadLink = async (url) => {
     try {
@@ -106,16 +106,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
       return;
     }
 
-    let targetLink = notification.link;
-    if (!targetLink.startsWith('http') && !targetLink.startsWith('//') && !targetLink.startsWith('/')) {
-      targetLink = `/${targetLink}`;
-    }
-
-    if (targetLink.startsWith('http') || targetLink.startsWith('//')) {
-      window.location.href = targetLink;
-    } else {
-      router.push(targetLink);
-    }
+    window.location.href = getAbsoluteUrl(notification.link);
   };
 
   return (
