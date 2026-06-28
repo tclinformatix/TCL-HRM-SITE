@@ -1,12 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardHeader, Col, Row, Form, Badge, Tab, Nav } from 'react-bootstrap'
+import { Card, Col, Row, Form, Badge, Tab } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import ModuleStateGuard from '@/components/ModuleStateGuard'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -24,6 +23,7 @@ import ItemUomsTab from '../components/ItemUomsTab'
 import ItemUomConversionsTab from '../components/ItemUomConversionsTab'
 import ItemSerialsTab from '../components/ItemSerialsTab'
 import ItemBatchesTab from '../components/ItemBatchesTab'
+import CardTabs from '@/components/CardTabs'
 
 const ItemDetailsPage = () => {
   const params = useParams()
@@ -82,6 +82,40 @@ const ItemDetailsPage = () => {
   }, [uiPermissions])
 
   const [activeTab, setActiveTab] = useTabState('tab', firstAuthorizedTab)
+
+  const tabsConfig = useMemo(() => [
+    {
+      eventKey: 'suppliers',
+      label: 'Linked Suppliers',
+      icon: 'solar:users-group-two-rounded-broken',
+      badge: suppliers.length,
+      visible: uiPermissions.suppliers.canView,
+    },
+    {
+      eventKey: 'uom',
+      label: 'Unit of Measurement',
+      icon: 'solar:scale-broken',
+      visible: uiPermissions.uom.canView,
+    },
+    {
+      eventKey: 'uomConversion',
+      label: 'UOM Conversion',
+      icon: 'solar:transfer-horizontal-broken',
+      visible: uiPermissions.uomConversion.canView,
+    },
+    {
+      eventKey: 'serial',
+      label: 'Serial Numbers',
+      icon: 'solar:barcode-broken',
+      visible: uiPermissions.serial.canView,
+    },
+    {
+      eventKey: 'batch',
+      label: 'Batches',
+      icon: 'solar:box-broken',
+      visible: uiPermissions.batch.canView,
+    },
+  ], [suppliers.length, uiPermissions])
 
   // Options states
   const [categoryOptionsList, setCategoryOptionsList] = useState([])
@@ -1031,93 +1065,7 @@ const ItemDetailsPage = () => {
           <Col xl={12}>
             <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'suppliers')}>
               <Card className="mb-0 overflow-hidden shadow-sm border-0">
-                <CardHeader className="p-3 border-bottom bg-white d-flex align-items-center justify-content-between">
-                  <Nav className="nav-segment bg-light rounded-pill p-1 border-0 d-inline-flex gap-1">
-                    {uiPermissions.suppliers.canView && (
-                      <Nav.Item>
-                        <Nav.Link
-                          eventKey="suppliers"
-                          className={`px-3 py-1.5 fs-13 fw-semibold rounded-pill transition-all d-inline-flex align-items-center gap-2 border-0 ${
-                            activeTab === 'suppliers'
-                              ? 'bg-white text-primary shadow-sm'
-                              : 'text-secondary bg-transparent hover-bg-white-subtle'
-                          }`}
-                        >
-                          <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16" />
-                          Linked Suppliers
-                          <Badge
-                            bg={activeTab === 'suppliers' ? 'primary' : 'secondary'}
-                            className={`ms-1 rounded-pill px-2 py-0.5 fs-10 ${
-                              activeTab === 'suppliers' ? 'bg-primary text-white' : 'bg-secondary-subtle text-dark'
-                            }`}
-                          >
-                            {suppliers.length}
-                          </Badge>
-                        </Nav.Link>
-                      </Nav.Item>
-                    )}
-                    {uiPermissions.uom.canView && (
-                      <Nav.Item>
-                        <Nav.Link
-                          eventKey="uom"
-                          className={`px-3 py-1.5 fs-13 fw-semibold rounded-pill transition-all d-inline-flex align-items-center gap-2 border-0 ${
-                            activeTab === 'uom'
-                              ? 'bg-white text-primary shadow-sm'
-                              : 'text-secondary bg-transparent hover-bg-white-subtle'
-                          }`}
-                        >
-                          <IconifyIcon icon="solar:scale-broken" className="fs-16" />
-                          Unit of Measurement
-                        </Nav.Link>
-                      </Nav.Item>
-                    )}
-                    {uiPermissions.uomConversion.canView && (
-                      <Nav.Item>
-                        <Nav.Link
-                          eventKey="uomConversion"
-                          className={`px-3 py-1.5 fs-13 fw-semibold rounded-pill transition-all d-inline-flex align-items-center gap-2 border-0 ${
-                            activeTab === 'uomConversion'
-                              ? 'bg-white text-primary shadow-sm'
-                              : 'text-secondary bg-transparent hover-bg-white-subtle'
-                          }`}
-                        >
-                          <IconifyIcon icon="solar:transfer-horizontal-broken" className="fs-16" />
-                          UOM Conversion
-                        </Nav.Link>
-                      </Nav.Item>
-                    )}
-                    {uiPermissions.serial.canView && (
-                      <Nav.Item>
-                        <Nav.Link
-                          eventKey="serial"
-                          className={`px-3 py-1.5 fs-13 fw-semibold rounded-pill transition-all d-inline-flex align-items-center gap-2 border-0 ${
-                            activeTab === 'serial'
-                              ? 'bg-white text-primary shadow-sm'
-                              : 'text-secondary bg-transparent hover-bg-white-subtle'
-                          }`}
-                        >
-                          <IconifyIcon icon="solar:barcode-broken" className="fs-16" />
-                          Serial Numbers
-                        </Nav.Link>
-                      </Nav.Item>
-                    )}
-                    {uiPermissions.batch.canView && (
-                      <Nav.Item>
-                        <Nav.Link
-                          eventKey="batch"
-                          className={`px-3 py-1.5 fs-13 fw-semibold rounded-pill transition-all d-inline-flex align-items-center gap-2 border-0 ${
-                            activeTab === 'batch'
-                              ? 'bg-white text-primary shadow-sm'
-                              : 'text-secondary bg-transparent hover-bg-white-subtle'
-                          }`}
-                        >
-                          <IconifyIcon icon="solar:box-broken" className="fs-16" />
-                          Batches
-                        </Nav.Link>
-                      </Nav.Item>
-                    )}
-                  </Nav>
-                </CardHeader>
+                <CardTabs tabs={tabsConfig} activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'suppliers')} />
 
                 <Tab.Content>
                   {uiPermissions.suppliers.canView && (
