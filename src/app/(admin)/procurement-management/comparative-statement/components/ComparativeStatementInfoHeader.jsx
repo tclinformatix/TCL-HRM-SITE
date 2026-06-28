@@ -1,4 +1,5 @@
-import { Badge, Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
+import { useState } from 'react'
+import { Badge, Card, CardBody, Col, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import BackButton from '@/components/BackButton'
@@ -74,7 +75,12 @@ const ComparativeStatementInfoHeader = ({
   } = record || {}
   const rfqId = getRelationId(rfq)
   const requisitionId = getRelationId(requisition)
-  const poId = getRelationId(po)
+  const poList = Array.isArray(po)
+    ? po
+    : getRelationId(po)
+      ? [{ po: getRelationId(po), po_no: purchase_order_no || po_no }]
+      : []
+  const [showPoModal, setShowPoModal] = useState(false)
 
   const getStatusBadge = (statusValue) => {
     const text = record?.status_display || statusValue || '—'
@@ -181,13 +187,23 @@ const ComparativeStatementInfoHeader = ({
             </Field>
           </Col>
           <Col xl={3} lg={4} sm={6}>
-            <Field label="PO Number">
-              <CodeLink
-                href={poId ? `/procurement-management/purchase-order/${poId}` : ''}
-                title="Click to view Purchase Order Details"
-              >
-                {purchase_order_no || po_no || 'N/A'}
-              </CodeLink>
+            <small className="d-block text-muted mb-1" style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em' }}>
+              NUMBER OF POs
+            </small>
+            <Field>
+              <span className="d-inline-flex align-items-center gap-2">
+                <span className="font-monospace text-dark fw-semibold">{poList.length}</span>
+                <button
+                  type="button"
+                  className="btn btn-link text-primary p-0 border-0 shadow-none d-inline-flex align-items-center"
+                  onClick={() => setShowPoModal(true)}
+                  disabled={poList.length === 0}
+                  title="View Purchase Orders"
+                  aria-label="View Purchase Orders"
+                >
+                  <IconifyIcon icon="solar:eye-broken" className="fs-16" />
+                </button>
+              </span>
             </Field>
           </Col>
           <Col xl={3} lg={4} sm={6}>
@@ -207,7 +223,7 @@ const ComparativeStatementInfoHeader = ({
               <span className="text-dark font-monospace">{fmtDate(last_updated_at) || '—'}</span>
             </Field>
           </Col>
-          
+
           <Col xs={12}>
             <Field label="Recommendation Notes">
               <span className="text-dark" style={{ whiteSpace: 'pre-wrap' }}>
@@ -280,6 +296,38 @@ const ComparativeStatementInfoHeader = ({
             </div>
           </div>
         )}
+
+        <Modal show={showPoModal} onHide={() => setShowPoModal(false)} centered>
+          <Modal.Header closeButton>
+            <Modal.Title className="fs-18 fw-semibold d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:bill-list-broken" className="fs-18" />
+              Purchase Orders
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            {poList.length > 0 ? (
+              <ol className="mb-0 ps-3">
+                {poList.map((item, index) => {
+                  const itemPoId = item?.po || item?.id || item?.value
+                  const itemPoNo = item?.po_no || item?.purchase_order_no || item?.label || `PO ${index + 1}`
+
+                  return (
+                    <li key={itemPoId || itemPoNo || index} className="mb-2 ps-1">
+                      <CodeLink
+                        href={itemPoId ? `/procurement-management/purchase-order/${itemPoId}` : ''}
+                        title="Click to view Purchase Order Details"
+                      >
+                        {itemPoNo}
+                      </CodeLink>
+                    </li>
+                  )
+                })}
+              </ol>
+            ) : (
+              <span className="text-muted">No purchase orders found.</span>
+            )}
+          </Modal.Body>
+        </Modal>
       </CardBody>
     </Card>
   )

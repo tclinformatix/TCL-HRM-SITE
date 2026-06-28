@@ -19,6 +19,24 @@ import { showToast } from '@/utils/toast'
 import { raisedRequisitionApi } from '../utils/raisedRequisitionApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
 
+const DetailCodeLink = ({ href, children, title, className = '' }) => {
+  if (!href) {
+    return <span className={`text-dark fw-semibold font-monospace ${className}`}>{children || '—'}</span>
+  }
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none ${className}`}
+      title={title}
+    >
+      {children || '—'}
+    </a>
+  )
+}
+
 const RaisedRequisitionDetailsPage = () => {
   const { id } = useParams()
   const router = useRouter()
@@ -178,6 +196,12 @@ const RaisedRequisitionDetailsPage = () => {
   const isEditable = record?.status === 'PENDING'
   const canEdit = can.update && isEditable
   const canDelete = can.delete && isEditable
+  const requisitionId = record?.requisition_info?.id
+  const projectId =
+    record?.requisition_info?.project_code ||
+    record?.requisition_info?.project_id ||
+    record?.project_code ||
+    record?.project_id
 
   const items = useMemo(() => {
     if (!record) return []
@@ -348,26 +372,23 @@ const RaisedRequisitionDetailsPage = () => {
                   <Row className="gy-3">
                     <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Requisition No</span>
-                      {record.requisition_info?.id ? (
-                        <span
-                          className="requisition-no-link text-primary fw-semibold cursor-pointer font-monospace fs-14"
-                          onClick={() =>
-                            router.push(
-                              `/requisition-management/requisition-details/${record.requisition_info.id}?from=raised`
-                            )
-                          }
-                          title="Click to view Requisition Details"
-                        >
-                          {record.requisition_no_display || '—'}
-                        </span>
-                      ) : (
-                        <span className="text-dark fw-semibold font-monospace">{record.requisition_no_display || '—'}</span>
-                      )}
+                      <DetailCodeLink
+                        href={requisitionId ? `/requisition-management/requisition-details/${requisitionId}?from=raised` : ''}
+                        title="Click to view Requisition Details"
+                        className="requisition-no-link"
+                      >
+                        {record.requisition_no_display || '—'}
+                      </DetailCodeLink>
                     </Col>
 
                     <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Project Code</span>
-                      <span className="text-dark fw-medium font-monospace">{record.requisition_info?.project_code || '—'}</span>
+                      <DetailCodeLink
+                        href={projectId ? `/project-management/project-works/${projectId}` : ''}
+                        title="Click to view Project Details"
+                      >
+                        {record.requisition_info?.project_code || '—'}
+                      </DetailCodeLink>
                     </Col>
 
                     <Col xl={3} lg={4} sm={6}>

@@ -911,7 +911,7 @@ const PurchaseOrderDetailsPage = () => {
 
                       <Col xs={12}>
                         <span className="text-muted d-block small mb-1">Remarks</span>
-                        <p className="text-dark fw-medium bg-light p-3 rounded mb-0 mt-1 border text-break">
+                        <p className="text-dark fw-medium bg-light p-3 rounded mb-0 mt-1 border text-break" style={{ whiteSpace: 'pre-wrap' }}>
                           {record.remarks || <span className="text-muted italic">No remarks provided.</span>}
                         </p>
                       </Col>
