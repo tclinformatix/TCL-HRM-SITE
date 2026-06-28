@@ -359,7 +359,7 @@ const ItemsPage = () => {
               </div>
             )}
 
-            {showSummary && <ItemSummarySection />}
+            {showSummary && <ItemSummarySection companyId={company} />}
 
             <SmartTableSection
               data={items}

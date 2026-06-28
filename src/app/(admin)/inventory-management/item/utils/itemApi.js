@@ -181,4 +181,33 @@ export const itemApi = {
     })
     return handleApiError(response)
   },
+
+  // Analytics endpoints
+  getLowStock: async (companyId) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-analytics/analytics/low-stock/?company_id=${companyId}`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  getReorderSuggestions: async (companyId) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-analytics/analytics/reorder-suggestions/?company_id=${companyId}`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  getCategorySummary: async (companyId) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-analytics/analytics/category-summary/?company_id=${companyId}`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  getItemTypeDistribution: async (companyId) => {
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item-analytics/analytics/item-type-distribution/?company_id=${companyId}`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 }

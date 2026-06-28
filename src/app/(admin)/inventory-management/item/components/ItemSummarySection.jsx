@@ -1,175 +1,285 @@
-import React from 'react'
-import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import React, { useState, useEffect, useMemo } from 'react'
+import { Card, CardBody, Col, Row, Nav } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { itemApi } from '../utils/itemApi'
 
-const ItemSummarySection = () => {
+const ItemSummarySection = ({ companyId }) => {
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  
+  const [distribution, setDistribution] = useState(null)
+  const [categories, setCategories] = useState([])
+  const [lowStock, setLowStock] = useState([])
+  const [reorders, setReorders] = useState([])
+
+  const [activeAlertTab, setActiveAlertTab] = useState('low-stock')
+
+  useEffect(() => {
+    if (!companyId) return
+
+    const fetchAnalytics = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const [distRes, catRes, lowRes, reorderRes] = await Promise.all([
+          itemApi.getItemTypeDistribution(companyId).catch(() => null),
+          itemApi.getCategorySummary(companyId).catch(() => []),
+          itemApi.getLowStock(companyId).catch(() => []),
+          itemApi.getReorderSuggestions(companyId).catch(() => []),
+        ])
+
+        setDistribution(distRes)
+        setCategories(catRes || [])
+        setLowStock(lowRes || [])
+        setReorders(reorderRes || [])
+      } catch (err) {
+        setError(err.message || 'Failed to fetch item summary analytics.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchAnalytics()
+  }, [companyId])
+
+  // Get top 5 categories sorted by total_items descending
+  const topCategories = useMemo(() => {
+    if (!categories.length) return []
+    return [...categories]
+      .sort((a, b) => (b.total_items || 0) - (a.total_items || 0))
+      .slice(0, 5)
+  }, [categories])
+
+  // Sum of total items in top categories for computing sub-percentages
+  const maxCategoryItems = useMemo(() => {
+    if (!topCategories.length) return 1
+    return Math.max(...topCategories.map((c) => c.total_items || 0), 1)
+  }, [topCategories])
+
+  if (!companyId) {
+    return (
+      <div className="alert alert-info text-center fs-13 py-3 mb-4" role="alert">
+        Please select a company to view summary analytics.
+      </div>
+    )
+  }
+
+  if (loading) {
+    return (
+      <div className="d-flex justify-content-center align-items-center py-5 mb-4">
+        <div className="spinner-border text-primary spinner-border-sm me-2" role="status" />
+        <span className="fs-13 text-muted fw-medium">Loading Summary Analytics...</span>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="alert alert-danger fs-13 py-2 px-3 mb-4" role="alert">
+        <IconifyIcon icon="solar:danger-broken" className="fs-16 me-1 align-middle" />
+        {error}
+      </div>
+    )
+  }
+
+  const total = distribution?.total_items || 0
+  const stock = distribution?.stock_items || 0
+  const service = distribution?.service_items || 0
+  const special = (distribution?.producible_items || 0) + (distribution?.tool_items || 0)
+
+  const stockPct = total ? ((stock / total) * 100).toFixed(1) : '0.0'
+  const servicePct = total ? ((service / total) * 100).toFixed(1) : '0.0'
+  const specialPct = total ? ((special / total) * 100).toFixed(1) : '0.0'
+
   return (
-    <Row className="mb-4">
-      {/* Total Items Card */}
-      <Col xs={12} sm={6} lg={3} className="mb-3">
-        <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(59, 130, 246, 0.02) 100%)' }}>
-          <CardBody className="d-flex align-items-center gap-3 p-3">
-            <div className="rounded-3 p-3 bg-soft-primary text-primary d-flex align-items-center justify-content-center">
-              <IconifyIcon icon="solar:box-broken" className="fs-24" />
-            </div>
-            <div>
-              <span className="text-muted fs-12 d-block fw-medium">Total Items</span>
-              <span className="fs-20 fw-bold d-block text-dark mt-1">1,248</span>
-              <span className="text-success fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
-                <IconifyIcon icon="solar:arrow-up-linear" /> +12% this month
-              </span>
-            </div>
-          </CardBody>
-        </Card>
-      </Col>
-
-      {/* Stock Items Card */}
-      <Col xs={12} sm={6} lg={3} className="mb-3">
-        <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(16, 185, 129, 0.02) 100%)' }}>
-          <CardBody className="d-flex align-items-center gap-3 p-3">
-            <div className="rounded-3 p-3 bg-soft-success text-success d-flex align-items-center justify-content-center">
-              <IconifyIcon icon="solar:archive-check-broken" className="fs-24" />
-            </div>
-            <div>
-              <span className="text-muted fs-12 d-block fw-medium">Stock Items</span>
-              <span className="fs-20 fw-bold d-block text-dark mt-1">842</span>
-              <span className="text-success fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
-                <IconifyIcon icon="solar:arrow-up-linear" /> 67.4% of total
-              </span>
-            </div>
-          </CardBody>
-        </Card>
-      </Col>
-
-      {/* Service Items Card */}
-      <Col xs={12} sm={6} lg={3} className="mb-3">
-        <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0.02) 100%)' }}>
-          <CardBody className="d-flex align-items-center gap-3 p-3">
-            <div className="rounded-3 p-3 bg-soft-warning text-warning d-flex align-items-center justify-content-center">
-              <IconifyIcon icon="solar:bolt-circle-broken" className="fs-24" />
-            </div>
-            <div>
-              <span className="text-muted fs-12 d-block fw-medium">Service Items</span>
-              <span className="fs-20 fw-bold d-block text-dark mt-1">406</span>
-              <span className="text-muted fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
-                32.6% of total
-              </span>
-            </div>
-          </CardBody>
-        </Card>
-      </Col>
-
-      {/* Active Items Card */}
-      <Col xs={12} sm={6} lg={3} className="mb-3">
-        <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(99, 102, 241, 0.02) 100%)' }}>
-          <CardBody className="d-flex align-items-center gap-3 p-3">
-            <div className="rounded-3 p-3 bg-soft-indigo text-indigo d-flex align-items-center justify-content-center">
-              <IconifyIcon icon="solar:shield-check-broken" className="fs-24" />
-            </div>
-            <div>
-              <span className="text-muted fs-12 d-block fw-medium">Active Status</span>
-              <span className="fs-20 fw-bold d-block text-dark mt-1">1,192</span>
-              <span className="text-success fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
-                95.5% active rate
-              </span>
-            </div>
-          </CardBody>
-        </Card>
-      </Col>
-
-      {/* Secondary Row: Quick Distribution stats and alerts */}
-      <Col xs={12} md={6} className="mb-3">
-        <Card className="shadow-sm border-0 h-100">
-          <CardBody className="p-3">
-            <h6 className="fs-14 fw-bold text-dark mb-3 d-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:pie-chart-2-broken" className="text-primary" /> Category Distribution
-            </h6>
-            <div className="d-flex flex-column gap-2">
-              <div>
-                <div className="d-flex justify-content-between fs-12 fw-medium mb-1">
-                  <span>Raw Materials</span>
-                  <span className="text-muted">45% (561 items)</span>
-                </div>
-                <div className="progress" style={{ height: 6 }}>
-                  <div className="progress-bar bg-primary" role="progressbar" style={{ width: '45%' }} aria-valuenow="45" aria-valuemin="0" aria-valuemax="100"></div>
-                </div>
+    <div className="fade-in">
+      <Row className="mb-4">
+        {/* Total Items Card */}
+        <Col xs={12} sm={6} lg={3} className="mb-3">
+          <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(59, 130, 246, 0.02) 100%)' }}>
+            <CardBody className="d-flex align-items-center gap-3 p-3">
+              <div className="rounded-3 p-3 bg-soft-primary text-primary d-flex align-items-center justify-content-center">
+                <IconifyIcon icon="solar:box-broken" className="fs-24" />
               </div>
               <div>
-                <div className="d-flex justify-content-between fs-12 fw-medium mb-1">
-                  <span>Spare Parts</span>
-                  <span className="text-muted">25% (312 items)</span>
-                </div>
-                <div className="progress" style={{ height: 6 }}>
-                  <div className="progress-bar bg-success" role="progressbar" style={{ width: '25%' }} aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
-                </div>
+                <span className="text-muted fs-12 d-block fw-medium">Total Items</span>
+                <span className="fs-20 fw-bold d-block text-dark mt-1">{total.toLocaleString()}</span>
+                <span className="text-primary fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
+                  Active Catalogue
+                </span>
+              </div>
+            </CardBody>
+          </Card>
+        </Col>
+
+        {/* Stock Items Card */}
+        <Col xs={12} sm={6} lg={3} className="mb-3">
+          <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(16, 185, 129, 0.02) 100%)' }}>
+            <CardBody className="d-flex align-items-center gap-3 p-3">
+              <div className="rounded-3 p-3 bg-soft-success text-success d-flex align-items-center justify-content-center">
+                <IconifyIcon icon="solar:archive-check-broken" className="fs-24" />
               </div>
               <div>
-                <div className="d-flex justify-content-between fs-12 fw-medium mb-1">
-                  <span>Finished Goods</span>
-                  <span className="text-muted">18% (225 items)</span>
-                </div>
-                <div className="progress" style={{ height: 6 }}>
-                  <div className="progress-bar bg-warning" role="progressbar" style={{ width: '18%' }} aria-valuenow="18" aria-valuemin="0" aria-valuemax="100"></div>
-                </div>
+                <span className="text-muted fs-12 d-block fw-medium">Stock Items</span>
+                <span className="fs-20 fw-bold d-block text-dark mt-1">{stock.toLocaleString()}</span>
+                <span className="text-success fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
+                  {stockPct}% of total
+                </span>
+              </div>
+            </CardBody>
+          </Card>
+        </Col>
+
+        {/* Service Items Card */}
+        <Col xs={12} sm={6} lg={3} className="mb-3">
+          <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0.02) 100%)' }}>
+            <CardBody className="d-flex align-items-center gap-3 p-3">
+              <div className="rounded-3 p-3 bg-soft-warning text-warning d-flex align-items-center justify-content-center">
+                <IconifyIcon icon="solar:bolt-circle-broken" className="fs-24" />
               </div>
               <div>
-                <div className="d-flex justify-content-between fs-12 fw-medium mb-1">
-                  <span>Office Supplies</span>
-                  <span className="text-muted">12% (150 items)</span>
-                </div>
-                <div className="progress" style={{ height: 6 }}>
-                  <div className="progress-bar bg-info" role="progressbar" style={{ width: '12%' }} aria-valuenow="12" aria-valuemin="0" aria-valuemax="100"></div>
-                </div>
+                <span className="text-muted fs-12 d-block fw-medium">Service Items</span>
+                <span className="fs-20 fw-bold d-block text-dark mt-1">{service.toLocaleString()}</span>
+                <span className="text-warning fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
+                  {servicePct}% of total
+                </span>
               </div>
-            </div>
-          </CardBody>
-        </Card>
-      </Col>
+            </CardBody>
+          </Card>
+        </Col>
 
-      <Col xs={12} md={6} className="mb-3">
-        <Card className="shadow-sm border-0 h-100">
-          <CardBody className="p-3">
-            <h6 className="fs-14 fw-bold text-dark mb-3 d-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:bell-broken" className="text-danger" /> Critical Stock Alerts
-            </h6>
-            <div className="d-flex flex-column gap-2">
-              <div className="p-2 rounded bg-soft-danger d-flex align-items-center justify-content-between">
-                <div className="d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:danger-broken" className="text-danger fs-18" />
-                  <div>
-                    <span className="fs-12 fw-bold text-dark d-block">Steel Rebar 12mm</span>
-                    <span className="fs-10 text-muted">Stock Level: 15 tons (Min: 50 tons)</span>
-                  </div>
+        {/* Producible & Tool Items Card */}
+        <Col xs={12} sm={6} lg={3} className="mb-3">
+          <Card className="shadow-sm border-0 h-100" style={{ background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(99, 102, 241, 0.02) 100%)' }}>
+            <CardBody className="d-flex align-items-center gap-3 p-3">
+              <div className="rounded-3 p-3 bg-soft-indigo text-indigo d-flex align-items-center justify-content-center">
+                <IconifyIcon icon="solar:shield-check-broken" className="fs-24" />
+              </div>
+              <div>
+                <span className="text-muted fs-12 d-block fw-medium">Producible & Tools</span>
+                <span className="fs-20 fw-bold d-block text-dark mt-1">{special.toLocaleString()}</span>
+                <span className="text-indigo fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
+                  {specialPct}% of total
+                </span>
+              </div>
+            </CardBody>
+          </Card>
+        </Col>
+      </Row>
+
+      <Row className="mb-4">
+        {/* Category Summary Distribution */}
+        <Col xs={12} md={6} className="mb-3">
+          <Card className="shadow-sm border-0 h-100">
+            <CardBody className="p-3">
+              <h6 className="fs-14 fw-bold text-dark mb-3 d-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:pie-chart-2-broken" className="text-primary fs-18" /> Top Categories
+              </h6>
+              {topCategories.length === 0 ? (
+                <div className="text-center text-muted fs-12 py-4">No categories summary found.</div>
+              ) : (
+                <div className="d-flex flex-column gap-3">
+                  {topCategories.map((cat) => {
+                    const progressVal = cat.total_items ? ((cat.total_items / maxCategoryItems) * 100) : 0
+                    return (
+                      <div key={cat.category_id}>
+                        <div className="d-flex justify-content-between fs-12 fw-medium mb-1">
+                          <span className="text-truncate" style={{ maxWidth: '70%' }}>{cat.category_name}</span>
+                          <span className="text-muted">{cat.total_items} items ({cat.active_items} active)</span>
+                        </div>
+                        <div className="progress" style={{ height: 6 }}>
+                          <div
+                            className="progress-bar bg-primary"
+                            role="progressbar"
+                            style={{ width: `${progressVal}%` }}
+                            aria-valuenow={progressVal}
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
-                <span className="badge bg-danger text-white fs-10">Critical</span>
+              )}
+            </CardBody>
+          </Card>
+        </Col>
+
+        {/* Stock Alerts Center */}
+        <Col xs={12} md={6} className="mb-3">
+          <Card className="shadow-sm border-0 h-100">
+            <CardBody className="p-3 d-flex flex-column">
+              <div className="d-flex justify-content-between align-items-center mb-3">
+                <h6 className="fs-14 fw-bold text-dark m-0 d-flex align-items-center gap-1">
+                  <IconifyIcon icon="solar:bell-broken" className="text-danger fs-18" /> Stock Alert Center
+                </h6>
+                <Nav variant="pills" className="fs-11 gap-1" activeKey={activeAlertTab} onSelect={(k) => setActiveAlertTab(k)}>
+                  <Nav.Item>
+                    <Nav.Link eventKey="low-stock" className="py-1 px-2 rounded-2">
+                      Low Stock ({lowStock.length})
+                    </Nav.Link>
+                  </Nav.Item>
+                  <Nav.Item>
+                    <Nav.Link eventKey="reorders" className="py-1 px-2 rounded-2">
+                      Reorder Suggestions ({reorders.length})
+                    </Nav.Link>
+                  </Nav.Item>
+                </Nav>
               </div>
 
-              <div className="p-2 rounded bg-soft-warning d-flex align-items-center justify-content-between">
-                <div className="d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:danger-broken" className="text-warning fs-18" />
-                  <div>
-                    <span className="fs-12 fw-bold text-dark d-block">Portland Cement Grade 43</span>
-                    <span className="fs-10 text-muted">Stock Level: 120 bags (Min: 200 bags)</span>
-                  </div>
-                </div>
-                <span className="badge bg-warning text-dark fs-10">Low Stock</span>
+              <div className="flex-grow-1 overflow-auto" style={{ maxHeight: 240 }}>
+                {activeAlertTab === 'low-stock' ? (
+                  lowStock.length === 0 ? (
+                    <div className="text-center text-muted fs-12 py-5">No low stock items detected.</div>
+                  ) : (
+                    <div className="d-flex flex-column gap-2">
+                      {lowStock.slice(0, 5).map((item) => (
+                        <div key={item.item_id} className="p-2 rounded bg-soft-danger d-flex align-items-center justify-content-between border-start border-danger border-3">
+                          <div>
+                            <span className="fs-12 fw-bold text-dark d-block text-truncate" style={{ maxWidth: 280 }}>
+                              {item.name} ({item.sku})
+                            </span>
+                            <span className="fs-10 text-muted">
+                              Available: {item.available_qty} {item.base_uom_symbol} | Min Level: {item.min_stock_level} {item.base_uom_symbol}
+                            </span>
+                          </div>
+                          <span className="badge bg-danger text-white fs-10 py-1 px-2">
+                            Shortfall: {item.shortfall}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                ) : (
+                  reorders.length === 0 ? (
+                    <div className="text-center text-muted fs-12 py-5">No reorder suggestions available.</div>
+                  ) : (
+                    <div className="d-flex flex-column gap-2">
+                      {reorders.slice(0, 5).map((item) => (
+                        <div key={item.item_id} className="p-2 rounded bg-soft-warning d-flex align-items-center justify-content-between border-start border-warning border-3">
+                          <div>
+                            <span className="fs-12 fw-bold text-dark d-block text-truncate" style={{ maxWidth: 280 }}>
+                              {item.name} ({item.sku})
+                            </span>
+                            <span className="fs-10 text-muted">
+                              Available: {item.available_qty} {item.base_uom_symbol} | Reorder Qty: {item.reorder_qty}
+                            </span>
+                          </div>
+                          <span className="badge bg-warning text-dark fs-10 py-1 px-2">
+                            Suggest Order: {item.suggested_order_qty}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
               </div>
-
-              <div className="p-2 rounded bg-soft-warning d-flex align-items-center justify-content-between">
-                <div className="d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:danger-broken" className="text-warning fs-18" />
-                  <div>
-                    <span className="fs-12 fw-bold text-dark d-block">Safety Helmets (Yellow)</span>
-                    <span className="fs-10 text-muted">Stock Level: 45 units (Min: 80 units)</span>
-                  </div>
-                </div>
-                <span className="badge bg-warning text-dark fs-10">Low Stock</span>
-              </div>
-            </div>
-          </CardBody>
-        </Card>
-      </Col>
-    </Row>
+            </CardBody>
+          </Card>
+        </Col>
+      </Row>
+    </div>
   )
 }
 
