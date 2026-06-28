@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { toPositiveInt } from '@/utils/query'
-import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import ModuleStateGuard from '@/components/ModuleStateGuard'
@@ -17,170 +15,89 @@ import { uomConversionApi } from './utils/uomConversionApi'
 import UomConversionFilters from './components/UomConversionFilters'
 import UomConversionTableSection from './components/UomConversionTableSection'
 import { useUomConversionTableConfig } from './hooks/useUomConversionTableConfig'
-import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
+import useFetchList from '@/hooks/useFetchList'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useModuleUtils from '@/hooks/useModuleUtils'
 import CreateUomConversionModal from './modals/CreateUomConversionModal'
 
 const UomConversionPage = () => {
-  const [apiError, setApiError] = useState(null)
   const router = useRouter()
   const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
+  const [submitting, setSubmitting] = useState(false)
 
+  // 1. Permission checks
   const { loading: permissionsLoading, can } = useModulePermissions('uom-conversion', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
-  const fromUom = searchParams.get('from_uom') || ''
-  const toUom = searchParams.get('to_uom') || ''
-  const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
-  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
+  // Selected company state
+  const [company, setCompany] = useState(() => searchParams.get('company') || '')
 
-  const [companies, setCompanies] = useState([])
-  const [company, setCompany] = useState('')
-  const [uoms, setUoms] = useState([])
-  const [conversionTypes, setConversionTypes] = useState({})
-  const [variableTypes, setVariableTypes] = useState({})
-  const [operatorTypes, setOperatorTypes] = useState({})
-  const [allowedFunctions, setAllowedFunctions] = useState({})
-  const [conversions, setConversions] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
-  const [initLoading, setInitLoading] = useState(true)
+  // 2. Utils fetch hook for lookup dropdowns
+  const {
+    initLoading,
+    refetch: refetchUtils,
+    companies = [],
+    uoms = [],
+    conversionTypes = {},
+    variableTypes = {},
+    operatorTypes = {},
+    allowedFunctions = {},
+  } = useModuleUtils(
+    uomConversionApi.getUtils,
+    {
+      companies: [],
+      uoms: { default: [], deps: [company], key: 'uom' },
+      conversionTypes: { default: {}, deps: [company], key: 'conversion_type' },
+      variableTypes: { default: {}, deps: [company], key: 'variable_types' },
+      operatorTypes: { default: {}, deps: [company], key: 'operator_types' },
+      allowedFunctions: { default: {}, deps: [company], key: 'allowed_functions' },
+    },
+    { companyId: company, setCompanyId: setCompany }
+  )
 
+  // 3. Fetch list hook
+  const {
+    dataList: conversions,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchConversions,
+  } = useFetchList(uomConversionApi.list, {
+    errorMessage: 'Failed to fetch UOM conversions.',
+  })
+
+  // 4. URL filters sync hook
+  const {
+    pageNo,
+    pageSize,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+    handleClearFilters: handleResetFilter,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: ['from_uom', 'to_uom'],
+  })
+
+  // Selection & modal states
   const [selectedConversion, setSelectedConversion] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-
   const createModal = useModal()
   const deleteConfirmModal = useModal()
   const modelHistoryModal = useModal()
   const recordHistoryModal = useModal()
 
-  const fetchConversions = useCallback(async (companyId, pageNum, size, filters = {}) => {
-    if (!companyId) return
-    setTableLoading(true)
-    try {
-      const data = await uomConversionApi.list(companyId, size, pageNum, filters)
-      setConversions(data.results || [])
-      setPagination({
-        currentPage: data.current_page ?? 1,
-        totalPage: data.total_pages ?? 1,
-        previousPage: data.previous,
-        nextPage: data.next,
-        totalRecords: data.count ?? 0,
-      })
-    } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to fetch UOM conversions.', 'danger')
-      }
-    } finally {
-      setTableLoading(false)
-    }
-  }, [])
-
-  const loadOptions = useCallback(async (companyId) => {
-    if (!companyId) {
-      setUoms([])
-      setConversionTypes({})
-      setVariableTypes({})
-      setOperatorTypes({})
-      setAllowedFunctions({})
-      return
-    }
-
-    try {
-      const data = await uomConversionApi.getUtils(companyId)
-      setUoms(Array.isArray(data?.uom) ? data.uom : [])
-      setConversionTypes(data?.conversion_type || {})
-      setVariableTypes(data?.variable_types || {})
-      setOperatorTypes(data?.operator_types || {})
-      setAllowedFunctions(data?.allowed_functions || {})
-    } catch (err) {
-      if (err.status === 404 || err.status === 500) {
-        setApiError(err)
-      } else {
-        showToast(err.message || 'Failed to load options.', 'danger')
-      }
-    }
-  }, [])
-
-  // Load companies and initial state
+  // Fetch list whenever company, pagination or active filter parameters change
   useEffect(() => {
-    ; (async () => {
-      try {
-        const data = await uomConversionApi.getUtils()
-        const companyList = data.companies || []
-        setCompanies(companyList)
-
-        if (companyList.length > 0) {
-          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
-          let targetCompanyId = urlCompanyId
-
-          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
-            targetCompanyId = companyList[0].id.toString()
-          }
-
-          setCompany(targetCompanyId)
-          await loadOptions(targetCompanyId)
-
-          if (!urlCompanyId) {
-            patchUrl('company', targetCompanyId)
-          }
-        }
-      } catch (err) {
-        if (err.status === 404 || err.status === 500) {
-          setApiError(err)
-        } else {
-          showToast(err.message || 'Failed to load companies.', 'danger')
-        }
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, [])
-
-  const activeFilters = useMemo(() => {
-    const filters = {}
-    if (fromUom) filters.from_uom = fromUom
-    if (toUom) filters.to_uom = toUom
-    return filters
-  }, [fromUom, toUom])
-
-  // Fetch list with debouncing when parameters change
-  useEffect(() => {
-    if (!company || initLoading) return
-
-    const debounce = setTimeout(() => {
-      fetchConversions(company, page, pageSize, activeFilters)
-    }, 350)
-
-    return () => clearTimeout(debounce)
-  }, [company, page, pageSize, activeFilters, fetchConversions, initLoading])
-
-  const handleCompanyChange = useCallback(
-    async (id) => {
-      setCompany(id)
-      setConversions([])
-      setPagination(EMPTY_PAGINATION)
-      await loadOptions(id)
-      patchUrl({ company: id }, ['from_uom', 'to_uom', 'page'])
-    },
-    [patchUrl, loadOptions],
-  )
-
-  const handleFilterChange = useCallback(
-    (key, value) => {
-      patchUrl({ [key]: value, page: '1' })
-    },
-    [patchUrl],
-  )
-
-  const handleResetFilter = useCallback(async () => {
-    patchUrl({}, ['from_uom', 'to_uom', 'page'])
-  }, [patchUrl])
+    if (company && !initLoading) {
+      fetchConversions(company, pageNo, pageSize, activeFilters)
+    }
+  }, [company, pageNo, pageSize, activeFilters, fetchConversions, initLoading])
 
   // Form Submission for Create UOM Conversion
   const handleCreateConversion = async (data) => {
@@ -192,7 +109,7 @@ const UomConversionPage = () => {
       if (res && res.id) {
         router.push(`/inventory-management/uom-conversion/${res.id}?company=${company}`)
       } else {
-        fetchConversions(company, page, pageSize, activeFilters)
+        fetchConversions(company, pageNo, pageSize, activeFilters)
       }
     } catch (err) {
       showToast(err.message || 'Failed to create UOM conversion.', 'danger')
@@ -210,7 +127,7 @@ const UomConversionPage = () => {
       showToast('UOM Conversion deleted successfully.', 'success')
       deleteConfirmModal.hide()
       setSelectedConversion(null)
-      fetchConversions(company, page, pageSize, activeFilters)
+      fetchConversions(company, pageNo, pageSize, activeFilters)
     } catch (err) {
       showToast(err.message || 'Failed to delete UOM conversion.', 'danger')
     } finally {
@@ -254,87 +171,81 @@ const UomConversionPage = () => {
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
       >
         <PageTitle title="UOM Conversion Management" />
-      <Row>
-        <Col xl={12}>
-          <UomConversionFilters
-            companyOptions={companyOptions}
-            company={company}
-            onCompanyChange={handleCompanyChange}
-            uomOptions={uomOptions}
-            filters={{
-              from_uom: fromUom,
-              to_uom: toUom,
-            }}
-            onFilterChange={handleFilterChange}
-            onClearFilters={handleResetFilter}
-            canCreate={can.create}
-            onCreateClick={createModal.show}
-            canAuditViewModel={can.auditViewModel}
-            onOpenHistory={modelHistoryModal.show}
-          />
+        <Row>
+          <Col xl={12}>
+            <UomConversionFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              uomOptions={uomOptions}
+              filters={activeFilters}
+              onFilterChange={handleFilterChange}
+              onClearFilters={handleResetFilter}
+              canCreate={can.create}
+              onCreateClick={createModal.show}
+              canAuditViewModel={can.auditViewModel}
+              onOpenHistory={modelHistoryModal.show}
+            />
 
-          <UomConversionTableSection
-            data={conversions}
-            columns={columns}
-            actions={actions}
-            pagination={pagination}
-            tableLoading={tableLoading}
-            pageSize={pageSize}
-            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-            onPageChange={(p) => patchUrl({ page: String(p) })}
-            company={company}
-            onRowClick={(row) => router.push(`/inventory-management/uom-conversion/${row.id}?company=${company}`)}
-          />
-        </Col>
-      </Row>
+            <UomConversionTableSection
+              data={conversions}
+              columns={columns}
+              actions={actions}
+              pagination={pagination}
+              tableLoading={tableLoading}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              company={company}
+              onRowClick={(row) => router.push(`/inventory-management/uom-conversion/${row.id}?company=${company}`)}
+            />
+          </Col>
+        </Row>
 
-      <CreateUomConversionModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        onSubmit={handleCreateConversion}
-        company={company}
-        uomOptions={uomOptions}
-        conversionTypeOptions={conversionTypeOptions}
-        variableTypes={variableTypes}
-        operatorTypes={operatorTypes}
-        allowedFunctions={allowedFunctions}
-        submitting={submitting}
-        initialFilters={{
-          from_uom: fromUom,
-          to_uom: toUom,
-        }}
-      />
+        <CreateUomConversionModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          onSubmit={handleCreateConversion}
+          company={company}
+          uomOptions={uomOptions}
+          conversionTypeOptions={conversionTypeOptions}
+          variableTypes={variableTypes}
+          operatorTypes={operatorTypes}
+          allowedFunctions={allowedFunctions}
+          submitting={submitting}
+          initialFilters={activeFilters}
+        />
 
-      <ActionConfirmModal
-        show={deleteConfirmModal.open}
-        onHide={() => {
-          deleteConfirmModal.hide()
-          setSelectedConversion(null)
-        }}
-        onConfirm={handleDeleteConversion}
-        actionName="Delete"
-        variant="danger"
-        icon="solar:trash-bin-trash-broken"
-        message="Are you sure you want to delete this UOM conversion?"
-        itemName={selectedConversion ? `${selectedConversion.from_uom_name} to ${selectedConversion.to_uom_name}` : ''}
-        submitting={submitting}
-      />
+        <ActionConfirmModal
+          show={deleteConfirmModal.open}
+          onHide={() => {
+            deleteConfirmModal.hide()
+            setSelectedConversion(null)
+          }}
+          onConfirm={handleDeleteConversion}
+          actionName="Delete"
+          variant="danger"
+          icon="solar:trash-bin-trash-broken"
+          message="Are you sure you want to delete this UOM conversion?"
+          itemName={selectedConversion ? `${selectedConversion.from_uom_name} to ${selectedConversion.to_uom_name}` : ''}
+          submitting={submitting}
+        />
 
-      <HistoryViewModal
-        show={modelHistoryModal.open}
-        onHide={modelHistoryModal.hide}
-        fetchData={uomConversionApi.getModelHistory}
-      />
+        <HistoryViewModal
+          show={modelHistoryModal.open}
+          onHide={modelHistoryModal.hide}
+          fetchData={uomConversionApi.getModelHistory}
+        />
 
-      <RecordHistoryModal
-        show={recordHistoryModal.open}
-        onHide={() => {
-          recordHistoryModal.hide()
-          setSelectedConversion(null)
-        }}
-        fetchData={() => uomConversionApi.getHistory(selectedConversion?.id)}
-        modelName={selectedConversion ? `UOM Conversion: ${selectedConversion.from_uom_name} to ${selectedConversion.to_uom_name}` : ''}
-      />
+        <RecordHistoryModal
+          show={recordHistoryModal.open}
+          onHide={() => {
+            recordHistoryModal.hide()
+            setSelectedConversion(null)
+          }}
+          fetchData={() => uomConversionApi.getHistory(selectedConversion?.id)}
+          modelName={selectedConversion ? `UOM Conversion: ${selectedConversion.from_uom_name} to ${selectedConversion.to_uom_name}` : ''}
+        />
       </ModuleStateGuard>
     </PageAccessGuard>
   )
