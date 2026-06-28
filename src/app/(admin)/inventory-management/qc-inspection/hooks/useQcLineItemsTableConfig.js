@@ -7,6 +7,8 @@ export const useQcLineItemsTableConfig = ({
   setLineItemsData = () => {},
   dispositionOptions = [],
   submitting = false,
+  canAuditView = false,
+  onLineHistory,
 }) => {
   const handleCellChange = (lineId, field, value) => {
     setLineItemsData((prev) => {
@@ -277,5 +279,19 @@ export const useQcLineItemsTableConfig = ({
     [isEditing, dispositionOptions, submitting]
   )
 
-  return { columns }
+  const actions = useMemo(
+    () => [
+      {
+        key: 'history',
+        label: 'View Line History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visibleWhen: () => !isEditing && canAuditView,
+        onClick: onLineHistory,
+      },
+    ],
+    [isEditing, canAuditView, onLineHistory]
+  )
+
+  return { columns, actions }
 }

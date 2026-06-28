@@ -27,7 +27,7 @@ const QcDetailsPage = () => {
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
   const { loading: permissionsLoading, can } = useModulePermissions('qc-inspection', [
-    'view', 'update', 'delete', 'audit-view', 'submit'
+    'view', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'
   ])
 
   const [details, setDetails] = useState(null)
@@ -328,6 +328,8 @@ const QcDetailsPage = () => {
               searchText={searchText}
               setSearchText={setSearchText}
               canUpdate={can.update}
+              canAuditView={can.auditView}
+              canAuditViewModel={can.auditViewModel}
               status={details?.status}
               handleSubmitEdit={handleSubmitEdit}
               handleCancelEdit={handleCancelEdit}

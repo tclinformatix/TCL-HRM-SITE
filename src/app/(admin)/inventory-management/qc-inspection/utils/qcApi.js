@@ -129,4 +129,24 @@ export const qcApi = {
     )
     return handleApiError(response)
   },
+
+  getLineHistory: async (linePk) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/quality-control/qc/${linePk}/get-qc-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getLineModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/quality-control/qc/get-qc-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
 }

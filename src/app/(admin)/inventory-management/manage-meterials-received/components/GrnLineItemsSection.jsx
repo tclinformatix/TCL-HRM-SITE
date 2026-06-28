@@ -144,9 +144,7 @@ export const GrnLineItemsSection = ({
           <ModelHistoryButton
             show={can?.auditView}
             onClick={lineModelHistoryModal.show}
-          >
-            Line History 
-          </ModelHistoryButton>
+          />
         </CardHeader>
         <CardBody className="p-0">
           <Form onSubmit={handleSaveLineItem}>
