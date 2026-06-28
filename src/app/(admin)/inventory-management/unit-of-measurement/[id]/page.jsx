@@ -5,10 +5,8 @@ import { Col, Row, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { uomApi } from '../utils/uomApi'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
@@ -23,19 +21,9 @@ const UomDetailsPage = () => {
 
 
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'unit-of-measurement': ['view', 'update', 'delete', 'audit-view'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('unit-of-measurement', 'view'),
-      update: hasPermission('unit-of-measurement', 'update'),
-      delete: hasPermission('unit-of-measurement', 'delete'),
-      auditView: hasPermission('unit-of-measurement', 'audit-view'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('unit-of-measurement', [
+    'view', 'update', 'delete', 'audit-view'
+  ])
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -126,36 +114,17 @@ const UomDetailsPage = () => {
     router.push(`/inventory-management/unit-of-measurement?company=${defaultCompany}`)
   }, [details?.company, router, searchParams])
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="unit-of-measurement" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
         subName="Inventory Management"
         title="UOM Details"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="unit-of-measurement" requiredAction="view">
-      <PageTitle title={isEditing ? 'Edit UOM' : 'UOM Details'} />
+      >
+        <PageTitle title={isEditing ? 'Edit UOM' : 'UOM Details'} />
 
       <DetailsPageHeader
         title={details?.name || 'UOM Details'}
@@ -219,8 +188,7 @@ const UomDetailsPage = () => {
         <DetailsField label="Conversions (As From) Count" value={details?.conversions_as_from_count ?? 0} fontMonospace />
         <DetailsField label="Conversions (As To) Count" value={details?.conversions_as_to_count ?? 0} fontMonospace />
       </DetailsCard>
-
-
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

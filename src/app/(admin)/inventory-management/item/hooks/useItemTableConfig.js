@@ -220,5 +220,5 @@ export const useItemTableConfig = ({
     [can.create, can.delete, can.auditView, onView, onClone, onDelete, onHistory],
   )
 
-  return { columns, actions }
+  return { columns, actions, searchPlaceholder: 'search by name, sku...' }
 }

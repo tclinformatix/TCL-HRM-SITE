@@ -11,16 +11,17 @@ const TableSearch = React.forwardRef(({
   placeholder = 'Search...',
   disabled = false,
   width = 320,
+  bgClass = 'bg-light',
   ...props
 }, ref) => {
   return (
     <div style={{ width }} ref={ref} {...props}>
       <InputGroup>
-        <InputGroup.Text className="bg-light border-end-0">
+        <InputGroup.Text className={`${bgClass} border-end-0`}>
           <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
         </InputGroup.Text>
         <Form.Control
-          className="border-start-0 bg-light"
+          className={`border-start-0 ${bgClass}`}
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange?.(e.target.value)}

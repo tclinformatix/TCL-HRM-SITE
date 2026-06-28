@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
@@ -165,18 +165,18 @@ const ItemFilters = ({
         </Col>
         <Col xs={12} md={6} className="d-flex justify-content-end gap-2 pb-1">
           {company && (
-            <Button
-              variant={isSelectionMode ? 'soft-danger' : 'soft-primary'}
+            <AppButton
+              variant={isSelectionMode ? 'danger' : 'outline-primary'}
               size="sm"
               onClick={onToggleSelectionMode}
               style={{ height: 38 }}
               className="d-inline-flex align-items-center gap-1">
               <IconifyIcon icon={isSelectionMode ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'} className="fs-16" />
               {isSelectionMode ? 'Cancel Selection' : 'Select Items'}
-            </Button>
+            </AppButton>
           )}
           {canCreate && (
-            <Button
+            <AppButton
               variant="primary"
               size="sm"
               onClick={onCreateClick}
@@ -185,9 +185,9 @@ const ItemFilters = ({
               disabled={!company}>
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
               Create Item
-            </Button>
+            </AppButton>
           )}
-          <Button
+          <AppButton
             variant="outline-secondary"
             size="sm"
             onClick={onClearFilters}
@@ -195,7 +195,7 @@ const ItemFilters = ({
             className="d-inline-flex align-items-center gap-1"
             disabled={!company}>
             <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
+          </AppButton>
           <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
         </Col>
       </Row>

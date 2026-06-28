@@ -5,26 +5,33 @@ import TableView from '@/components/TableView'
 import TableSearch from '@/components/TableSearch'
 import PaginationBar from '@/components/PaginationBar'
 
-const UomTableSection = ({
+const SmartTableSection = ({
   data = [],
   columns = [],
   actions = [],
+  searchPlaceholder = 'Search...',
   pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
   tableLoading = false,
   searchText = '',
-  onSearchChange = () => {},
+  onSearchChange,
   pageSize = 20,
   onPageSizeChange = () => {},
   onPageChange = () => {},
   company = '',
   onRowClick = () => {},
+  emptyText = 'No records found.',
+  selectCompanyText = 'Select a company to load records.',
+  searchWidth = 320,
+  showSerial = true,
+  striped = false,
+  bordered = true,
 }) => {
   return (
     <Card>
       <CardHeader className="py-2 border-bottom">
         <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <small className="text-muted">
-            {company && !tableLoading && (
+            {company && (
               <>
                 Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
                 <span className="fw-semibold text-dark">{pagination.totalPage}</span> -{' '}
@@ -34,7 +41,15 @@ const UomTableSection = ({
             )}
           </small>
 
-          <TableSearch value={searchText} onChange={onSearchChange} placeholder="Search by name, symbol..." disabled={!company} width={320} />
+          {onSearchChange && (
+            <TableSearch
+              value={searchText}
+              onChange={onSearchChange}
+              placeholder={searchPlaceholder}
+              disabled={!company}
+              width={searchWidth}
+            />
+          )}
         </div>
       </CardHeader>
 
@@ -44,14 +59,22 @@ const UomTableSection = ({
           columns={columns}
           actions={actions}
           loading={tableLoading}
-          emptyText={!company ? 'Select A Company To Load UOMs.' : 'No UOMs Found.'}
+          emptyText={!company ? selectCompanyText : emptyText}
           onRowClick={onRowClick}
           rowClassName="entity-list-row"
+          showSerial={showSerial}
+          striped={striped}
+          bordered={bordered}
         />
 
         {company && !tableLoading && data.length > 0 && (
           <div className="mt-3">
-            <PaginationBar info={pagination} onPage={onPageChange} pageSize={pageSize} onPageSizeChange={onPageSizeChange} />
+            <PaginationBar
+              info={pagination}
+              onPage={onPageChange}
+              pageSize={pageSize}
+              onPageSizeChange={onPageSizeChange}
+            />
           </div>
         )}
       </CardBody>
@@ -59,4 +82,4 @@ const UomTableSection = ({
   )
 }
 
-export default UomTableSection
+export default SmartTableSection

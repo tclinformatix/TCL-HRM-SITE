@@ -11,18 +11,7 @@ const API_BASE_URL = BaseURL;
 const PUBLIC_MENU_ITEMS = [
     'analytics', // Dashboard analytics is public
     'settings',  // Settings page is also public
-    // TEMP (dev): expose Financial Reports without a role grant.
-    // Remove this for production once the `accounting-reports` feature
-    // permission is assigned to the appropriate roles.
     'accounting-reports', //Remove 'accounting-reports' from PUBLIC_MENU_ITEMS in useMenuPermissions.js. in production
-    // TEMP (dev): expose Bank Management without a role grant. Remove for production
-    // once the `bank-management` feature permission is assigned to the appropriate roles.
-    'bank-management',
-    'cheque-management',
-    'electronic-banking',
-    'cash-management',
-    'bank-reconciliation',
-    'payment-management',
 ];
 
 export const useMenuPermissions = () => {

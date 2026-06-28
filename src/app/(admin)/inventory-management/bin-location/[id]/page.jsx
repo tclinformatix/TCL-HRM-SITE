@@ -5,10 +5,8 @@ import { Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { binLocationApi } from '../utils/binLocationApi'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
@@ -23,19 +21,9 @@ const BinLocationDetailsPage = () => {
 
 
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'bin-location': ['view', 'update', 'delete', 'audit-view'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('bin-location', 'view'),
-      update: hasPermission('bin-location', 'update'),
-      delete: hasPermission('bin-location', 'delete'),
-      auditView: hasPermission('bin-location', 'audit-view'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('bin-location', [
+    'view', 'update', 'delete', 'audit-view'
+  ])
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -126,36 +114,17 @@ const BinLocationDetailsPage = () => {
     router.push(`/inventory-management/bin-location?company=${defaultCompany}`)
   }, [details?.company, router, searchParams])
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="bin-location" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
         subName="Inventory Management"
         title="Bin Location Details"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="bin-location" requiredAction="view">
-      <PageTitle title={isEditing ? 'Edit Bin Location' : 'Bin Location Details'} />
+      >
+        <PageTitle title={isEditing ? 'Edit Bin Location' : 'Bin Location Details'} />
 
       <DetailsPageHeader
         title={details?.name || 'Bin Location Details'}
@@ -237,8 +206,7 @@ const BinLocationDetailsPage = () => {
           </Badge>
         </DetailsField>
       </DetailsCard>
-
-
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

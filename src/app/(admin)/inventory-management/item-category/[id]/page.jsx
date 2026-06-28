@@ -3,16 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import SmartTableSection from '@/components/SmartTableSection'
 import PageAccessGuard from '@/components/PageAccessGuard'
-import ItemSubCategoryTableSection from '../../item-sub-category/components/ItemSubCategoryTableSection'
-import ItemTableSection from '../../item/components/ItemTableSection'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { itemCategoryApi } from '../utils/itemCategoryApi'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
@@ -21,6 +17,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import useOpt from '@/hooks/useOpt'
 import { useItemSubCategoryTableConfig } from '../../item-sub-category/hooks/useItemSubCategoryTableConfig'
 import { useItemTableConfig } from '../../item/hooks/useItemTableConfig'
+import useModulePermissions from '@/hooks/useModulePermissions'
 
 const ItemCategoryDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -31,19 +28,7 @@ const ItemCategoryDetailsPage = () => {
 
 
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'item-category': ['view', 'update', 'delete', 'audit-view'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('item-category', 'view'),
-      update: hasPermission('item-category', 'update'),
-      delete: hasPermission('item-category', 'delete'),
-      auditView: hasPermission('item-category', 'audit-view'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('item-category')
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -311,36 +296,17 @@ const ItemCategoryDetailsPage = () => {
     [rawItemColumns],
   )
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="item-category" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
         subName="Inventory Management"
         title="Item Category Details"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="item-category" requiredAction="view">
-      <PageTitle title={isEditing ? 'Edit Item Category' : 'Item Category Details'} />
+      >
+        <PageTitle title={isEditing ? 'Edit Item Category' : 'Item Category Details'} />
 
       <DetailsPageHeader
         title={details?.name || 'Item Category'}
@@ -506,10 +472,11 @@ const ItemCategoryDetailsPage = () => {
                 </AppButton>
               )}
             </div>
-            <ItemSubCategoryTableSection
+            <SmartTableSection
               data={paginatedSubcategories}
               columns={subCategoryColumns}
               actions={subCategoryActions}
+              searchPlaceholder="search by name..."
               pagination={subPagination}
               tableLoading={subcategoriesLoading}
               searchText={subSearchText}
@@ -522,6 +489,8 @@ const ItemCategoryDetailsPage = () => {
               onPageChange={setSubPage}
               company={details?.company || searchParams.get('company') || '1'}
               onRowClick={(row) => router.push(`/inventory-management/item-sub-category/${row.id}?company=${details?.company || searchParams.get('company') || ''}`)}
+              emptyText="No Item Subcategories Found."
+              selectCompanyText="Select A Company To Load Item Subcategories."
             />
           </Col>
 
@@ -544,10 +513,11 @@ const ItemCategoryDetailsPage = () => {
                 </AppButton>
               )}
             </div>
-            <ItemTableSection
+            <SmartTableSection
               data={paginatedItems}
               columns={itemColumns}
               actions={itemActions}
+              searchPlaceholder="search by name, sku..."
               pagination={itemPagination}
               tableLoading={itemsLoading}
               searchText={itemSearchText}
@@ -560,12 +530,14 @@ const ItemCategoryDetailsPage = () => {
               onPageChange={setItemPage}
               company={details?.company || searchParams.get('company') || '1'}
               onRowClick={(row) => router.push(`/inventory-management/item/${row.id}?company=${details?.company || searchParams.get('company') || ''}`)}
+              emptyText="No Items Found."
+              selectCompanyText="Select A Company To Load Items."
             />
           </Col>
         </Row>
       )}
 
-
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

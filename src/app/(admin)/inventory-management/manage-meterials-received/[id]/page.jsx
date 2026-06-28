@@ -5,15 +5,13 @@ import { Col, Row, Form, Spinner, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { grnApi } from '../utils/grnApi'
 import { showToast } from '@/utils/toast'
@@ -30,21 +28,9 @@ const GrnDetailsPage = () => {
 
   const reverseModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'manage-meterials-received': ['view', 'update', 'delete', 'audit-view', 'submit', 'reverse'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('manage-meterials-received', 'view'),
-      update: hasPermission('manage-meterials-received', 'update'),
-      delete: hasPermission('manage-meterials-received', 'delete'),
-      auditView: hasPermission('manage-meterials-received', 'audit-view'),
-      submit: hasPermission('manage-meterials-received', 'submit'),
-      reverse: hasPermission('manage-meterials-received', 'reverse'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('manage-meterials-received', [
+    'view', 'update', 'delete', 'audit-view', 'submit', 'reverse'
+  ])
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -242,41 +228,20 @@ const GrnDetailsPage = () => {
   }, [details?.transport_cost_currency, currencies])
 
   const isDraft = details?.status === 'DRAFT'
-
-
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
-        subName="Inventory Management"
-        title="Materials Received Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
   const statusLabel = details?.status_display || details?.status
   const showSignatoryCard = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
   return (
     <PageAccessGuard featureName="manage-meterials-received" requiredAction="view">
-      <PageTitle title={isEditing ? 'Edit Materials Received' : 'Materials Received Details'} />
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
+        subName="Inventory Management"
+        title="Materials Received Details"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
+        <PageTitle title={isEditing ? 'Edit Materials Received' : 'Materials Received Details'} />
 
       <DetailsPageHeader
         title={details?.grn_no || 'Materials Received Details'}
@@ -538,7 +503,7 @@ const GrnDetailsPage = () => {
         </Form.Control.Feedback>
       </ActionConfirmModal>
 
-
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

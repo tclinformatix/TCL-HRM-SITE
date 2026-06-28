@@ -122,12 +122,12 @@ export const useQcTableConfig = ({ can, onView, onHistory }) => {
         label: 'View History',
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
-        visible: () => can.auditView,
+        visible: () => can.canAuditView,
         onClick: onHistory,
       },
     ],
-    [can.auditView, onView, onHistory]
+    [can.canAuditView, onView, onHistory]
   )
 
-  return { columns, actions }
+  return { columns, actions, searchPlaceholder: 'search by qc no, grn no...' }
 }

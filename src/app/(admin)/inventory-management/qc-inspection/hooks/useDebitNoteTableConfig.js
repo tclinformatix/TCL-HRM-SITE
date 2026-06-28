@@ -129,5 +129,5 @@ export const useDebitNoteTableConfig = ({ can, onView, onHistory }) => {
     }
   ], [can.auditView, onView, onHistory])
 
-  return { columns, actions }
+  return { columns, actions, searchPlaceholder: 'search by debit note no, qc no...' }
 }

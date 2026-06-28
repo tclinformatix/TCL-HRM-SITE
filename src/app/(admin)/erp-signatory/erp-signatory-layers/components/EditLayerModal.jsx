@@ -102,7 +102,7 @@ const EditLayerModal = ({
                   value={layer_number || ''}
                   onChange={(e) => onChange({ layer_number: e.target.value })}
                   placeholder="e.g. 1"
-                  disabled={submitting}
+                  disabled
                 />
                 <Form.Text className="text-muted">Layer 1 approves first.</Form.Text>
               </Form.Group>

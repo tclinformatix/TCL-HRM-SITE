@@ -9,7 +9,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import { useApprovedRequisitionsTableConfig } from './hooks/useApprovedRequisitionsTableConfig'
+import { useRequisitionTableConfig } from '../hooks/useRequisitionTableConfig'
 
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -382,12 +382,18 @@ const ApprovedRequisitionsPage = () => {
     [pagination.currentPage, urlFilters, fetchApprovedRequisitions, raiseForPoModal, router, company],
   )
 
-  // ── Table Configuration Columns & Actions ──────────────────────────────────
-  const { columns, actions } = useApprovedRequisitionsTableConfig({
+  const { columns, actions } = useRequisitionTableConfig({
     can,
-    setSelected,
-    recordHistory,
-    raiseForPoModal,
+    onSubmit: () => {},
+    onDelete: () => {},
+    onHistory: (r) => {
+      setSelected(r)
+      recordHistory.show()
+    },
+    onRaiseForPo: (r) => {
+      setSelected(r)
+      raiseForPoModal.show()
+    },
   })
 
   const combinedPermissionsLoading = permissionsLoading || raisedPermissionsLoading

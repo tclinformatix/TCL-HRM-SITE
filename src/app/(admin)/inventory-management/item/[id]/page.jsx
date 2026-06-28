@@ -5,7 +5,7 @@ import { Card, CardBody, CardHeader, Col, Row, Form, Badge } from 'react-bootstr
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
@@ -13,15 +13,13 @@ import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import TableView from '@/components/TableView'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { itemApi } from '../utils/itemApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import SupplierLinkModal from '../modals/SupplierLinkModal'
 import { useItemSupplierTableConfig } from '../hooks/useItemSupplierTableConfig'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
 
 const ItemDetailsPage = () => {
   const params = useParams()
@@ -32,20 +30,9 @@ const ItemDetailsPage = () => {
   const supplierModal = useModal()
   const deleteSupplierConfirm = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    item: ['view', 'create', 'update', 'delete', 'audit-view'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('item', 'view'),
-      create: hasPermission('item', 'create'),
-      update: hasPermission('item', 'update'),
-      delete: hasPermission('item', 'delete'),
-      auditView: hasPermission('item', 'audit-view'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('item', [
+    'view', 'create', 'update', 'delete', 'audit-view'
+  ])
 
   const [details, setDetails] = useState(null)
   const [suppliers, setSuppliers] = useState([])
@@ -418,33 +405,17 @@ const ItemDetailsPage = () => {
     deleteSupplierConfirm,
   })
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            loadDetails()
-            fetchSuppliers()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent subName="Inventory Management" title="Item Details" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
-    )
-  }
-
   return (
     <PageAccessGuard featureName="item" requiredAction="view">
-      <PageTitle title={isEditing ? 'Edit Item' : 'Item Details'} />
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || pageLoading}
+        subName="Inventory Management"
+        title="Item Details"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
+        <PageTitle title={isEditing ? 'Edit Item' : 'Item Details'} />
 
       {/* Header and main actions */}
       <DetailsPageHeader
@@ -1079,8 +1050,7 @@ const ItemDetailsPage = () => {
         itemName={selectedSupplierLink?.supplier_name}
         submitting={submitting}
       />
-
-
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

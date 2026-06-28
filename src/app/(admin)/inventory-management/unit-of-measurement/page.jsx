@@ -7,17 +7,15 @@ import { toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import NotFound from '@/app/not-found'
-import ErrorPage from '@/app/error'
+import ModuleStateGuard from '@/components/ModuleStateGuard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { uomApi } from './utils/uomApi'
 import UomFilters from './components/UomFilters'
-import UomTableSection from './components/UomTableSection'
+import SmartTableSection from '@/components/SmartTableSection'
 import { useUomTableConfig } from './hooks/useUomTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
@@ -30,21 +28,9 @@ const UomPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'unit-of-measurement': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('unit-of-measurement', 'view'),
-      create: hasPermission('unit-of-measurement', 'create'),
-      update: hasPermission('unit-of-measurement', 'update'),
-      delete: hasPermission('unit-of-measurement', 'delete'),
-      auditView: hasPermission('unit-of-measurement', 'audit-view'),
-      auditViewModel: hasPermission('unit-of-measurement', 'audit-view-model'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('unit-of-measurement', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+  ])
 
   const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
   const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
@@ -207,7 +193,7 @@ const UomPage = () => {
   // Options arrays constructed via useOpt
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
-  const { columns, actions } = useUomTableConfig({
+  const { columns, actions, searchPlaceholder } = useUomTableConfig({
     can,
     onView: (row) => {
       router.push(`/inventory-management/unit-of-measurement/${row.id}?company=${company}`)
@@ -222,36 +208,17 @@ const UomPage = () => {
     },
   })
 
-  if (apiError) {
-    if (apiError.status === 404) {
-      return <NotFound />
-    }
-    if (apiError.status === 500) {
-      return (
-        <ErrorPage
-          error={apiError}
-          reset={() => {
-            setApiError(null)
-            window.location.reload()
-          }}
-        />
-      )
-    }
-  }
-
-  if (permissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName="unit-of-measurement" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
         subName="Inventory Management"
         title="UOM"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="unit-of-measurement" requiredAction="view">
-      <PageTitle title="Unit of Measurement" />
+      >
+        <PageTitle title="Unit of Measurement" />
       <Row>
         <Col xl={12}>
           <UomFilters
@@ -266,10 +233,11 @@ const UomPage = () => {
             onOpenHistory={modelHistoryModal.show}
           />
 
-          <UomTableSection
+          <SmartTableSection
             data={uoms}
             columns={columns}
             actions={actions}
+            searchPlaceholder={searchPlaceholder}
             pagination={pagination}
             tableLoading={tableLoading}
             searchText={searchText}
@@ -279,6 +247,8 @@ const UomPage = () => {
             onPageChange={(p) => patchUrl({ page: String(p) })}
             company={company}
             onRowClick={(row) => router.push(`/inventory-management/unit-of-measurement/${row.id}?company=${company}`)}
+            emptyText="No Unit of Measurement Records Found."
+            selectCompanyText="Select A Company To Load Unit of Measurement Records."
           />
         </Col>
       </Row>
@@ -321,6 +291,7 @@ const UomPage = () => {
         fetchData={() => uomApi.getHistory(selectedUom?.id)}
         modelName={`UOM: ${selectedUom?.name}`}
       />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

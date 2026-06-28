@@ -15,7 +15,7 @@ export default function Error({ error, reset }) {
   }, [error])
 
   return (
-    <div className="error-page-wrapper d-flex align-items-center justify-content-center min-vh-100 bg-light-subtle py-5">
+    <div className="error-page-wrapper d-flex align-items-center justify-content-center bg-light-subtle py-5" style={{ minHeight: 'calc(100vh - 160px)' }}>
       <div className="container">
         <div className="row justify-content-center">
           <div className="col-xl-6 col-lg-8 col-md-10 text-center">

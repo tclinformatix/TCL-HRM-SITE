@@ -1,0 +1,94 @@
+'use client'
+
+import { useState, useCallback, useRef } from 'react'
+import { EMPTY_PAGINATION } from '@/utils/pagination'
+import { showToast } from '@/utils/toast'
+
+/**
+ * Custom hook to manage fetching paginated list data.
+ *
+ * @param {Function} fetchApiFn - The API function to call (e.g. `api.list(companyId, size, pageNum, activeFilters)`)
+ * @param {Object} [options]
+ * @param {string} [options.errorMessage='Failed to fetch records.'] - Fallback toast message in case of error
+ * @param {Function} [options.onError] - Custom error handler callback. If not provided, it falls back to default 404/500 handler.
+ * @param {Function} [options.mapData] - Custom data mapper: (apiResponse) => Array
+ * @param {Function} [options.mapPagination] - Custom pagination mapper: (apiResponse, pageNum) => Object
+ */
+export function useFetchList(fetchApiFn, options = {}) {
+  const {
+    errorMessage = 'Failed to fetch records.',
+    onError,
+    mapData = (data) => data?.results || [],
+    mapPagination = (data, pageNum) => ({
+      currentPage: data?.pagination?.current_page ?? 1,
+      totalPage: data?.pagination?.total_pages ?? 1,
+      previousPage: data?.pagination?.has_previous ? pageNum - 1 : null,
+      nextPage: data?.pagination?.has_next ? pageNum + 1 : null,
+      totalRecords: data?.pagination?.total_count ?? 0,
+    }),
+  } = options
+
+  // Use refs to make the fetchList reference 100% stable and avoid infinite rendering loops
+  const fetchApiFnRef = useRef(fetchApiFn)
+  fetchApiFnRef.current = fetchApiFn
+
+  const onErrorRef = useRef(onError)
+  onErrorRef.current = onError
+
+  const mapDataRef = useRef(mapData)
+  mapDataRef.current = mapData
+
+  const mapPaginationRef = useRef(mapPagination)
+  mapPaginationRef.current = mapPagination
+
+  const errorMessageRef = useRef(errorMessage)
+  errorMessageRef.current = errorMessage
+
+  const [dataList, setDataList] = useState([])
+  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
+  const [loading, setLoading] = useState(false)
+  const [apiError, setApiError] = useState(null)
+
+  const fetchList = useCallback(
+    async (companyId, pageNum, size, activeFilters) => {
+      if (!companyId) {
+        setDataList([])
+        setPagination(EMPTY_PAGINATION)
+        return
+      }
+      setLoading(true)
+      try {
+        const data = await fetchApiFnRef.current(companyId, size, pageNum, activeFilters)
+        setDataList(mapDataRef.current(data))
+        setPagination(mapPaginationRef.current(data, pageNum))
+      } catch (err) {
+        if (onErrorRef.current) {
+          onErrorRef.current(err)
+        } else {
+          if (err.status === 404 || err.status === 500) {
+            setApiError(err)
+          } else {
+            showToast(err.message || errorMessageRef.current, 'danger')
+          }
+        }
+      } finally {
+        setLoading(false)
+      }
+    },
+    []
+  )
+
+  return {
+    dataList,
+    setDataList,
+    pagination,
+    setPagination,
+    loading,
+    setLoading,
+    apiError,
+    setApiError,
+    fetchList,
+  }
+}
+
+export default useFetchList

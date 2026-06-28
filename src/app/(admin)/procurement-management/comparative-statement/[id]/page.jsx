@@ -348,7 +348,7 @@ const ComparativeStatementDetailsPage = () => {
                     signatory_details={record.signatory_details ?? {}}
                     signatory_history={record.signatory_history ?? {}}
                     objectId={record.id}
-                    modelName="comparativestatement"
+                    modelName="supplierquotationcomparison"
                     status={record.comparison_status}
                     uiPermissions={{
                       ...can,
