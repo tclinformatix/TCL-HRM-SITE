@@ -6,6 +6,7 @@ export const useBatchTableConfig = ({
   onEdit,
   onDelete,
   onHistory,
+  hideItemColumn = false,
 }) => {
   const columns = useMemo(
     () => [
@@ -19,19 +20,23 @@ export const useBatchTableConfig = ({
           </div>
         ),
       },
-      {
-        key: 'item_name',
-        label: 'Item',
-        width: 250,
-        render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
-            {record.item_sku ? (
-              <span className="fw-semibold text-dark d-block font-monospace fs-12">{record.item_sku}</span>
-            ) : null}
-            <span className="text-muted fs-12">{record.item_name || value || '—'}</span>
-          </div>
-        ),
-      },
+      ...(!hideItemColumn
+        ? [
+            {
+              key: 'item_name',
+              label: 'Item',
+              width: 250,
+              render: (value, record) => (
+                <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+                  {record.item_sku ? (
+                    <span className="fw-semibold text-dark d-block font-monospace fs-12">{record.item_sku}</span>
+                  ) : null}
+                  <span className="text-muted fs-12">{record.item_name || value || '—'}</span>
+                </div>
+              ),
+            },
+          ]
+        : []),
       {
         key: 'manufacture_date',
         label: 'Manufacture Date',
@@ -62,7 +67,7 @@ export const useBatchTableConfig = ({
         ),
       },
     ],
-    []
+    [hideItemColumn]
   )
 
   const actions = useMemo(

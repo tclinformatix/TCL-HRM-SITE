@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import { showToast } from '@/utils/toast'
 
 const CreateBatchModal = ({
   show,
@@ -43,6 +44,13 @@ const CreateBatchModal = ({
     e.preventDefault()
     if (!formData.item || !formData.batch_number.trim()) {
       return
+    }
+
+    if (formData.manufacture_date && formData.expiry_date) {
+      if (new Date(formData.expiry_date) < new Date(formData.manufacture_date)) {
+        showToast('Expiry date cannot be earlier than manufacture date.', 'warning')
+        return
+      }
     }
 
     onSubmit({

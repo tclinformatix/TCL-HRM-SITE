@@ -23,6 +23,7 @@ import ItemSuppliersTab from '../components/ItemSuppliersTab'
 import ItemUomsTab from '../components/ItemUomsTab'
 import ItemUomConversionsTab from '../components/ItemUomConversionsTab'
 import ItemSerialsTab from '../components/ItemSerialsTab'
+import ItemBatchesTab from '../components/ItemBatchesTab'
 
 const ItemDetailsPage = () => {
   const params = useParams()
@@ -39,6 +40,7 @@ const ItemDetailsPage = () => {
   const { loading: uomPermLoading, can: canUom } = useModulePermissions('unit-of-measurement', ['view'])
   const { loading: uomConvPermLoading, can: canUomConv } = useModulePermissions('uom-conversion', ['view'])
   const { loading: serialPermLoading, can: canSerial } = useModulePermissions('serial', ['view'])
+  const { loading: batchPermLoading, can: canBatch } = useModulePermissions('batch', ['view'])
 
   const [details, setDetails] = useState(null)
   const [suppliers, setSuppliers] = useState([])
@@ -48,7 +50,7 @@ const ItemDetailsPage = () => {
   const [submitting, setSubmitting] = useState(false)
   const [apiError, setApiError] = useState(null)
 
-  const allPermissionsLoading = permissionsLoading || uomPermLoading || uomConvPermLoading || serialPermLoading
+  const allPermissionsLoading = permissionsLoading || uomPermLoading || uomConvPermLoading || serialPermLoading || batchPermLoading
 
   const uiPermissions = useMemo(() => {
     return {
@@ -64,14 +66,18 @@ const ItemDetailsPage = () => {
       serial: {
         canView: canSerial.view && details?.is_serial_tracked,
       },
+      batch: {
+        canView: canBatch.view && details?.is_batch_tracked,
+      },
     }
-  }, [can.view, canUom.view, canUomConv.view, canSerial.view, details?.is_serial_tracked])
+  }, [can.view, canUom.view, canUomConv.view, canSerial.view, canBatch.view, details?.is_serial_tracked, details?.is_batch_tracked])
 
   const firstAuthorizedTab = useMemo(() => {
     if (uiPermissions.suppliers.canView) return 'suppliers'
     if (uiPermissions.uom.canView) return 'uom'
     if (uiPermissions.uomConversion.canView) return 'uomConversion'
     if (uiPermissions.serial.canView) return 'serial'
+    if (uiPermissions.batch.canView) return 'batch'
     return 'suppliers'
   }, [uiPermissions])
 
@@ -1095,6 +1101,21 @@ const ItemDetailsPage = () => {
                         </Nav.Link>
                       </Nav.Item>
                     )}
+                    {uiPermissions.batch.canView && (
+                      <Nav.Item>
+                        <Nav.Link
+                          eventKey="batch"
+                          className={`px-3 py-1.5 fs-13 fw-semibold rounded-pill transition-all d-inline-flex align-items-center gap-2 border-0 ${
+                            activeTab === 'batch'
+                              ? 'bg-white text-primary shadow-sm'
+                              : 'text-secondary bg-transparent hover-bg-white-subtle'
+                          }`}
+                        >
+                          <IconifyIcon icon="solar:box-broken" className="fs-16" />
+                          Batches
+                        </Nav.Link>
+                      </Nav.Item>
+                    )}
                   </Nav>
                 </CardHeader>
 
@@ -1128,6 +1149,12 @@ const ItemDetailsPage = () => {
                   {uiPermissions.serial.canView && (
                     <Tab.Pane eventKey="serial" mountOnEnter unmountOnExit>
                       <ItemSerialsTab companyId={details?.company} itemId={itemId} />
+                    </Tab.Pane>
+                  )}
+
+                  {uiPermissions.batch.canView && (
+                    <Tab.Pane eventKey="batch" mountOnEnter unmountOnExit>
+                      <ItemBatchesTab companyId={details?.company} itemId={itemId} />
                     </Tab.Pane>
                   )}
                 </Tab.Content>
