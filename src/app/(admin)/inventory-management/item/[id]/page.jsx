@@ -1,18 +1,16 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, CardHeader, Col, Row, Form, Badge } from 'react-bootstrap'
+import { Card, CardHeader, Col, Row, Form, Badge, Tab, Nav } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import ModuleStateGuard from '@/components/ModuleStateGuard'
-import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import TableView from '@/components/TableView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { itemApi } from '../utils/itemApi'
@@ -20,6 +18,10 @@ import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import SupplierLinkModal from '../modals/SupplierLinkModal'
 import { useItemSupplierTableConfig } from '../hooks/useItemSupplierTableConfig'
+import useTabState from '@/hooks/useTabState'
+import ItemSuppliersTab from '../components/ItemSuppliersTab'
+import ItemUomsTab from '../components/ItemUomsTab'
+import ItemUomConversionsTab from '../components/ItemUomConversionsTab'
 
 const ItemDetailsPage = () => {
   const params = useParams()
@@ -33,6 +35,33 @@ const ItemDetailsPage = () => {
   const { loading: permissionsLoading, can } = useModulePermissions('item', [
     'view', 'create', 'update', 'delete', 'audit-view'
   ])
+  const { loading: uomPermLoading, can: canUom } = useModulePermissions('unit-of-measurement', ['view'])
+  const { loading: uomConvPermLoading, can: canUomConv } = useModulePermissions('uom-conversion', ['view'])
+
+  const allPermissionsLoading = permissionsLoading || uomPermLoading || uomConvPermLoading
+
+  const uiPermissions = useMemo(() => {
+    return {
+      suppliers: {
+        canView: can.view,
+      },
+      uom: {
+        canView: canUom.view,
+      },
+      uomConversion: {
+        canView: canUomConv.view,
+      },
+    }
+  }, [can.view, canUom.view, canUomConv.view])
+
+  const firstAuthorizedTab = useMemo(() => {
+    if (uiPermissions.suppliers.canView) return 'suppliers'
+    if (uiPermissions.uom.canView) return 'uom'
+    if (uiPermissions.uomConversion.canView) return 'uomConversion'
+    return 'suppliers'
+  }, [uiPermissions])
+
+  const [activeTab, setActiveTab] = useTabState('tab', firstAuthorizedTab)
 
   const [details, setDetails] = useState(null)
   const [suppliers, setSuppliers] = useState([])
@@ -410,10 +439,10 @@ const ItemDetailsPage = () => {
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
-        initLoading={permissionsLoading || pageLoading}
+        initLoading={allPermissionsLoading || pageLoading}
         subName="Inventory Management"
         title="Item Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+        message={allPermissionsLoading ? 'Checking Permissions...' : 'Loading...'}
       >
         <PageTitle title={isEditing ? 'Edit Item' : 'Item Details'} />
 
@@ -984,38 +1013,111 @@ const ItemDetailsPage = () => {
         )}
       </DetailsCard>
 
-      {/* Linked Suppliers Section */}
+      {/* Tabbed Section */}
       {!isEditing && (
         <Row className="gy-3 mt-1">
           <Col xl={12}>
-            <Card>
-              <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between">
-                <h6 className="mb-0">Linked Suppliers</h6>
-                {(can.create || can.update) && (
-                  <AppButton
-                    variant="soft-primary"
-                    size="sm"
-                    className="d-inline-flex align-items-center gap-1"
-                    onClick={() => {
-                      setSelectedSupplierLink(null)
-                      supplierModal.show()
-                    }}>
-                    <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-                    Link Supplier
-                  </AppButton>
-                )}
-              </CardHeader>
-              <CardBody className="p-3">
-                <TableView
-                  data={suppliers}
-                  columns={supplierColumns}
-                  actions={supplierActions}
-                  loading={suppliersLoading}
-                  emptyText="No suppliers linked to this item."
-                  bordered
-                />
-              </CardBody>
-            </Card>
+            <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'suppliers')}>
+              <Card className="mb-0 overflow-hidden shadow-sm border-0">
+                <CardHeader className="p-3 border-bottom bg-white d-flex align-items-center justify-content-between">
+                  <Nav className="nav-segment bg-light rounded-pill p-1 border-0 d-inline-flex gap-1">
+                    {uiPermissions.suppliers.canView && (
+                      <Nav.Item>
+                        <Nav.Link
+                          eventKey="suppliers"
+                          className={`px-3 py-1.5 fs-13 fw-semibold rounded-pill transition-all d-inline-flex align-items-center gap-2 border-0 ${
+                            activeTab === 'suppliers'
+                              ? 'bg-white text-primary shadow-sm'
+                              : 'text-secondary bg-transparent hover-bg-white-subtle'
+                          }`}
+                        >
+                          <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16" />
+                          Linked Suppliers
+                          <Badge
+                            bg={activeTab === 'suppliers' ? 'primary' : 'secondary'}
+                            className={`ms-1 rounded-pill px-2 py-0.5 fs-10 ${
+                              activeTab === 'suppliers' ? 'bg-primary text-white' : 'bg-secondary-subtle text-dark'
+                            }`}
+                          >
+                            {suppliers.length}
+                          </Badge>
+                        </Nav.Link>
+                      </Nav.Item>
+                    )}
+                    {uiPermissions.uom.canView && (
+                      <Nav.Item>
+                        <Nav.Link
+                          eventKey="uom"
+                          className={`px-3 py-1.5 fs-13 fw-semibold rounded-pill transition-all d-inline-flex align-items-center gap-2 border-0 ${
+                            activeTab === 'uom'
+                              ? 'bg-white text-primary shadow-sm'
+                              : 'text-secondary bg-transparent hover-bg-white-subtle'
+                          }`}
+                        >
+                          <IconifyIcon icon="solar:scale-broken" className="fs-16" />
+                          Unit of Measurement
+                        </Nav.Link>
+                      </Nav.Item>
+                    )}
+                    {uiPermissions.uomConversion.canView && (
+                      <Nav.Item>
+                        <Nav.Link
+                          eventKey="uomConversion"
+                          className={`px-3 py-1.5 fs-13 fw-semibold rounded-pill transition-all d-inline-flex align-items-center gap-2 border-0 ${
+                            activeTab === 'uomConversion'
+                              ? 'bg-white text-primary shadow-sm'
+                              : 'text-secondary bg-transparent hover-bg-white-subtle'
+                          }`}
+                        >
+                          <IconifyIcon icon="solar:transfer-horizontal-broken" className="fs-16" />
+                          UOM Conversion
+                        </Nav.Link>
+                      </Nav.Item>
+                    )}
+                  </Nav>
+                </CardHeader>
+
+                <Tab.Content>
+                  {uiPermissions.suppliers.canView && (
+                    <Tab.Pane eventKey="suppliers" mountOnEnter unmountOnExit>
+                      <ItemSuppliersTab
+                        can={can}
+                        suppliers={suppliers}
+                        suppliersLoading={suppliersLoading}
+                        supplierColumns={supplierColumns}
+                        supplierActions={supplierActions}
+                        setSelectedSupplierLink={setSelectedSupplierLink}
+                        supplierModal={supplierModal}
+                      />
+                    </Tab.Pane>
+                  )}
+
+                  {uiPermissions.uom.canView && (
+                    <Tab.Pane eventKey="uom" mountOnEnter unmountOnExit>
+                      <ItemUomsTab companyId={details?.company} />
+                    </Tab.Pane>
+                  )}
+
+                  {uiPermissions.uomConversion.canView && (
+                    <Tab.Pane eventKey="uomConversion" mountOnEnter unmountOnExit>
+                      <ItemUomConversionsTab companyId={details?.company} />
+                    </Tab.Pane>
+                  )}
+                </Tab.Content>
+              </Card>
+            </Tab.Container>
+            <style>{`
+              .nav-segment {
+                background-color: #f1f3f5 !important;
+              }
+              .hover-bg-white-subtle:hover {
+                background-color: rgba(255, 255, 255, 0.6) !important;
+                color: var(--bs-primary, #0d6efd) !important;
+              }
+              .transition-all {
+                transition: all 0.25s ease-in-out;
+              }
+            `}</style>
           </Col>
         </Row>
       )}
