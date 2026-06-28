@@ -157,8 +157,8 @@ export default function ComparisonGridTable({
                 className="text-center">
                 <div className="d-flex flex-column align-items-center justify-content-center p-1">
                   <span
-                    className="text-primary fw-bold fs-12 text-uppercase text-truncate"
-                    style={{ maxWidth: '180px', letterSpacing: '0.03em' }}
+                    className="text-primary fw-bold fs-12 text-uppercase text-wrap"
+                    style={{ maxWidth: '300px', letterSpacing: '0.03em' }}
                     title={q.supplier_name}>
                     {q.supplier_name}
                   </span>
@@ -172,7 +172,7 @@ export default function ComparisonGridTable({
           <tr>
             {suppliers.map((q) => (
               <Fragment key={`sub_hdr_${q.id}`}>
-                <th style={{ ...thStyle, fontSize: '0.72rem', minWidth: '95px' }} className="text-end">
+                <th style={{ ...thStyle, fontSize: '0.72rem', minWidth: '50px' }} className="text-end">
                   Rate
                 </th>
                 <th style={{ ...thStyle, fontSize: '0.72rem' }} className="text-end">
@@ -187,7 +187,7 @@ export default function ComparisonGridTable({
                 <th style={{ ...thStyle, fontSize: '0.72rem' }} className="text-end">
                   Total
                 </th>
-                <th style={{ ...thStyle, fontSize: '0.72rem', minWidth: '85px' }} className="text-center">
+                <th style={{ ...thStyle, fontSize: '0.72rem', minWidth: '50px' }} className="text-center">
                   Status
                 </th>
               </Fragment>
@@ -218,7 +218,7 @@ export default function ComparisonGridTable({
                   const isAwarded =
                     row.current_award &&
                     String(row.current_award.awarded_to_supplier_id || row.current_award.supplier_id || '') ===
-                      String(q.supplier_id)
+                    String(q.supplier_id)
 
                   let cellBg = {}
                   let textClass = 'text-dark'
@@ -257,9 +257,9 @@ export default function ComparisonGridTable({
                       <td style={cellBg} className="text-end text-muted font-monospace fs-12">
                         {details.disc > 0
                           ? details.disc.toLocaleString('en-US', {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })
                           : '—'}
                       </td>
                       <td style={cellBg} className={`text-end font-monospace ${textClass}`}>
