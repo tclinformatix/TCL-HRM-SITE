@@ -132,7 +132,7 @@ const BinLocationPage = () => {
 
   // Options arrays constructed via useOpt
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const warehouseOptions = useOpt(warehouses, 'id', 'name')
+  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
 
   const { columns, actions, searchPlaceholder } = useBinLocationTableConfig({
     can,
