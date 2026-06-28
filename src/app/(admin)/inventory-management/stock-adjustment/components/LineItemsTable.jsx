@@ -9,6 +9,10 @@ import TableView from '@/components/TableView'
 import PaginationBar from '@/components/PaginationBar'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import LineEditorModal from './LineEditorModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
+import { useModal } from '@/hooks/useModalView'
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -23,9 +27,19 @@ const LineItemsTable = ({
   adjustmentId = '',
   onRefresh,
   onLinesCountChange,
+  canAuditView = false,
+  canAuditViewModel = false,
 }) => {
   const [searchText, setSearchText] = useState('')
   const [lines, setLines] = useState(data)
+  const [selectedLine, setSelectedLine] = useState(null)
+  const lineHistoryModal = useModal()
+  const lineModelHistoryModal = useModal()
+
+  const handleStartLineHistory = (line) => {
+    setSelectedLine(line)
+    lineHistoryModal.show()
+  }
   const [bins, setBins] = useState([])
   const [uoms, setUoms] = useState([])
   const [directions, setDirections] = useState({ IN: 'Write-on', OUT: 'Write-off' })
@@ -273,6 +287,8 @@ const LineItemsTable = ({
     directionOptions,
     submittingId,
     deletingId,
+    canAuditView,
+    onLineHistory: handleStartLineHistory,
     handleSaveEdit,
     handleCancelEdit,
     handleStartEdit,
@@ -336,6 +352,10 @@ const LineItemsTable = ({
                   <span>Add Item</span>
                 </AppButton>
               )}
+              <ModelHistoryButton
+                show={canAuditViewModel}
+                onClick={lineModelHistoryModal.show}
+              />
             </div>
           </div>
         </CardHeader>
@@ -392,6 +412,23 @@ const LineItemsTable = ({
         variant="danger"
         message="Are you sure you want to delete this line item from the adjustment list?"
         submitting={deletingId !== null}
+      />
+
+      <RecordHistoryModal
+        show={lineHistoryModal.open}
+        onHide={() => {
+          lineHistoryModal.hide()
+          setSelectedLine(null)
+        }}
+        fetchData={() => stockAdjustmentApi.getLineHistory(selectedLine?.id)}
+        modelName={selectedLine ? `Line Item: ${selectedLine.item_name || ''}` : ''}
+      />
+
+      <HistoryViewModal
+        show={lineModelHistoryModal.open}
+        onHide={lineModelHistoryModal.hide}
+        fetchData={stockAdjustmentApi.getLineModelHistory}
+        modelName="Stock Adjustment Line Items"
       />
     </>
   )
