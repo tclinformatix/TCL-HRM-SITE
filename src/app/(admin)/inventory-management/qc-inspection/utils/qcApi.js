@@ -132,7 +132,7 @@ export const qcApi = {
 
   getLineHistory: async (linePk) => {
     const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/${linePk}/get-qc-history/`,
+      `${API_BASE_URL}/api/inventory-management/quality-control/qc/${linePk}/get-line-history/`,
       {
         headers: getHeaders(),
       }
@@ -142,7 +142,7 @@ export const qcApi = {
 
   getLineModelHistory: async () => {
     const response = await fetch(
-      `${API_BASE_URL}/api/inventory-management/quality-control/qc/get-qc-model-history/`,
+      `${API_BASE_URL}/api/inventory-management/quality-control/qc/get-line-model-history/`,
       {
         headers: getHeaders(),
       }
