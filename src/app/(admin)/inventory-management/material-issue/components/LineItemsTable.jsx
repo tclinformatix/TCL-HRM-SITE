@@ -10,6 +10,10 @@ import PaginationBar from '@/components/PaginationBar'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import LineEditorModal from './LineEditorModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
+import { useModal } from '@/hooks/useModalView'
 import { materialIssueApi } from '../utils/materialIssueApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -24,9 +28,19 @@ const LineItemsTable = ({
   requisitionId = '',
   warehouseId = '',
   issueId = '',
+  canAuditView = false,
+  canAuditViewModel = false,
 }) => {
   const [searchText, setSearchText] = useState('')
   const [lines, setLines] = useState(data)
+  const [selectedLine, setSelectedLine] = useState(null)
+  const lineHistoryModal = useModal()
+  const lineModelHistoryModal = useModal()
+
+  const handleStartLineHistory = (line) => {
+    setSelectedLine(line)
+    lineHistoryModal.show()
+  }
   const [items, setItems] = useState([])
   const [bins, setBins] = useState([])
   const [uoms, setUoms] = useState([])
@@ -312,6 +326,8 @@ const LineItemsTable = ({
     editingBatchOptions,
     submittingId,
     deletingId,
+    canAuditView,
+    onLineHistory: handleStartLineHistory,
     handleSaveEdit,
     handleCancelEdit,
     handleStartEdit,
@@ -366,15 +382,19 @@ const LineItemsTable = ({
               />
               {isDraft && canUpdate && (
                 <AppButton
-                  variant="primary"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1 shadow-sm border-0"
-                  onClick={() => setShowLineModal(true)}
+                variant="primary"
+                size="sm"
+                className="d-inline-flex align-items-center text-nowrap gap-1 shadow-sm border-0"
+                onClick={() => setShowLineModal(true)}
                 >
                   <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
                   <span>Add Item</span>
                 </AppButton>
               )}
+              <ModelHistoryButton
+                show={canAuditViewModel}
+                onClick={lineModelHistoryModal.show}
+              />
             </div>
           </div>
         </CardHeader>
@@ -433,6 +453,23 @@ const LineItemsTable = ({
         variant="danger"
         message="Are you sure you want to delete this line item from the transfer list?"
         submitting={deletingId !== null}
+      />
+
+      <RecordHistoryModal
+        show={lineHistoryModal.open}
+        onHide={() => {
+          lineHistoryModal.hide()
+          setSelectedLine(null)
+        }}
+        fetchData={() => materialIssueApi.getLineHistory(selectedLine?.id)}
+        modelName={selectedLine ? `Line Item: ${selectedLine.item_name || ''}` : ''}
+      />
+
+      <HistoryViewModal
+        show={lineModelHistoryModal.open}
+        onHide={lineModelHistoryModal.hide}
+        fetchData={materialIssueApi.getLineModelHistory}
+        modelName="Material Issue Line Items"
       />
     </>
   )

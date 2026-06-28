@@ -229,4 +229,24 @@ export const materialIssueApi = {
     )
     return handleApiError(response)
   },
+
+  getLineHistory: async (linePk) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/issue/material-issue/${linePk}/get-line-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getLineModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/issue/material-issue/get-line-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
 }

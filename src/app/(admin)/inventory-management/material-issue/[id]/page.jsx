@@ -30,7 +30,7 @@ const MaterialIssueDetailsPage = () => {
 
   // Permission settings
   const { loading: permissionsLoading, can } = useModulePermissions('material-issue', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'submit'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'
   ])
 
   const [details, setDetails] = useState(null)
@@ -489,6 +489,8 @@ const MaterialIssueDetailsPage = () => {
               requisitionId={details?.requisition}
               warehouseId={details?.warehouse}
               issueId={details?.id}
+              canAuditView={can.auditView}
+              canAuditViewModel={can.auditViewModel}
             />
           </div>
         </Col>
