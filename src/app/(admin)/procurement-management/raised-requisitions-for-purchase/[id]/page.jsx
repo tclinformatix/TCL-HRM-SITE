@@ -235,7 +235,7 @@ const RaisedRequisitionDetailsPage = () => {
               <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
                 {!editMode && (
                   <>
-                    {canRaiseRfq && record?.can_raise_for_rfq && (
+                    {canRaiseRfq && record?.can_raise_for_rfq && record?.status === 'PENDING_APPROVAL' && (
                       <Button
                         variant="primary"
                         size="sm"
