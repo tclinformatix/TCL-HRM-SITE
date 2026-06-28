@@ -23,6 +23,7 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import ItemSummarySection from './components/ItemSummarySection'
 
 const ItemsPage = () => {
   const router = useRouter()
@@ -101,6 +102,7 @@ const ItemsPage = () => {
   // Selection states
   const [selectedIds, setSelectedIds] = useState([])
   const [isSelectionMode, setIsSelectionMode] = useState(false)
+  const [showSummary, setShowSummary] = useState(false)
 
   // Local modals and clone state
   const createModal = useModal()
@@ -343,6 +345,21 @@ const ItemsPage = () => {
                 setSelectedIds([])
               }}
             />
+
+            {company && (
+              <div className="d-flex justify-content-end mb-3">
+                <AppButton
+                  variant="link"
+                  size="sm"
+                  onClick={() => setShowSummary(!showSummary)}
+                  className="text-decoration-none d-inline-flex align-items-center gap-1 text-primary p-0 fs-13 fw-semibold">
+                  <IconifyIcon icon={showSummary ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
+                  {showSummary ? 'Hide Summary' : 'Show Summary'}
+                </AppButton>
+              </div>
+            )}
+
+            {showSummary && <ItemSummarySection />}
 
             <SmartTableSection
               data={items}
