@@ -54,10 +54,8 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onIt
 
   // Merge active filters with default stock status filter
   const filters = useMemo(() => ({
-    item: activeFilters.item || '',
-    warehouse: activeFilters.warehouse || '',
+    ...activeFilters,
     stock_status: activeFilters.stock_status || 'AVAILABLE',
-    has_stock: activeFilters.has_stock || '',
   }), [activeFilters])
 
   // Fetch data list when parameters/filters change
