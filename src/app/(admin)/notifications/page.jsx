@@ -8,6 +8,7 @@ import BaseURL from '@/components/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useAppNotifications } from '@/context/AppNotificationContext';
 import { useNotificationContext } from '@/context/useNotificationContext';
+import { getAbsoluteUrl } from '@/utils/url';
 
 const getToken = () => {
     if (typeof window !== 'undefined') {
@@ -137,23 +138,16 @@ const NotificationCard = ({ userNotification, onMarkAsRead, onSelect, isSelected
         }
     };
 
-    const handleCardClick = async () => {
+    const handleCardClick = async (e) => {
         if (!read) {
             try { await onMarkAsRead([id]); } catch (e) { console.error(e); }
         }
         if (!notification.link) return;
 
         if (notification.link.includes('download-temp')) {
+            e.preventDefault();
             await handleDownloadLink(notification.link);
-            return;
         }
-
-        let targetLink = notification.link;
-        if (!targetLink.startsWith('http') && !targetLink.startsWith('//') && !targetLink.startsWith('/')) {
-            targetLink = `/${targetLink}`;
-        }
-
-        window.open(targetLink, '_blank');
     };
 
     const handleMarkAsRead = async (e) => {
@@ -194,13 +188,22 @@ const NotificationCard = ({ userNotification, onMarkAsRead, onSelect, isSelected
                             </div>
                             <small className="text-muted">{time_ago} ago</small>
                         </div>
-                        <h5
-                            className={`mb-2 ${notification.link ? 'text-primary cursor-pointer' : ''} ${!read ? 'fw-bold' : ''}`}
-                            onClick={handleCardClick}
-                            style={{ cursor: notification.link ? 'pointer' : 'default' }}
-                        >
-                            {notification.title}
-                            {notification.link && <IconifyIcon icon="ri:external-link-line" className="ms-1 fs-14" />}
+                        <h5 className={`mb-2 ${!read ? 'fw-bold' : ''}`}>
+                            {notification.link ? (
+                                <a
+                                    href={getAbsoluteUrl(notification.link)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={handleCardClick}
+                                    className="text-primary text-decoration-none"
+                                    style={{ cursor: 'pointer' }}
+                                >
+                                    {notification.title}
+                                    <IconifyIcon icon="ri:external-link-line" className="ms-1 fs-14" />
+                                </a>
+                            ) : (
+                                notification.title
+                            )}
                         </h5>
                         <p className="text-muted mb-2">{notification.description}</p>
                         <div className="d-flex justify-content-between align-items-center">
