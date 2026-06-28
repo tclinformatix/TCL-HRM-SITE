@@ -348,20 +348,14 @@ const ItemsPage = () => {
 
             {company && (
               <div className="d-flex justify-content-end mb-3">
-                <AppButton
-                  variant={showSummary ? 'primary' : 'outline-primary'}
-                  size="sm"
+                <button
+                  type="button"
                   onClick={() => setShowSummary(!showSummary)}
-                  className="d-inline-flex align-items-center gap-2 px-3 py-2 shadow-sm rounded-pill fw-semibold"
-                  style={{
-                    transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                    fontSize: '12px',
-                    letterSpacing: '0.3px',
-                  }}
+                  className="btn btn-link text-decoration-none d-inline-flex align-items-center gap-1.5 text-primary p-0 fs-13 fw-semibold shadow-none border-0 gap-1"
                 >
                   <IconifyIcon icon={showSummary ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
-                  {showSummary ? 'Hide Analytics Summary' : 'Show Analytics Summary'}
-                </AppButton>
+                  {showSummary ? 'Hide Analytics' : 'Show Analytics'}
+                </button>
               </div>
             )}
 

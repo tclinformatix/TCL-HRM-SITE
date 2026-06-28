@@ -103,7 +103,7 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
         @keyframes fadeInSlideDown {
           from {
             opacity: 0;
-            transform: translateY(-10px);
+            transform: translateY(-12px);
           }
           to {
             opacity: 1;
@@ -111,37 +111,134 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
           }
         }
         .summary-card {
-          transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+          border: 1px solid rgba(226, 232, 240, 0.8) !important;
+          border-radius: 14px !important;
+          background: rgba(255, 255, 255, 0.7) !important;
+          backdrop-filter: blur(10px) !important;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+          position: relative;
+          overflow: hidden;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.01) !important;
         }
+        .summary-card::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 4px;
+          height: 100%;
+          transition: all 0.3s ease;
+        }
+        .card-total::before { background: #3b82f6; }
+        .card-stock::before { background: #10b981; }
+        .card-service::before { background: #f59e0b; }
+        .card-special::before { background: #6366f1; }
+
         .summary-card:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 12px 24px rgba(0, 0, 0, 0.06) !important;
+          transform: translateY(-4px);
+          box-shadow: 0 16px 24px -5px rgba(0, 0, 0, 0.05), 0 8px 12px -5px rgba(0, 0, 0, 0.02) !important;
         }
+        
+        .card-total:hover { border-color: rgba(59, 130, 246, 0.35) !important; }
+        .card-stock:hover { border-color: rgba(16, 185, 129, 0.35) !important; }
+        .card-service:hover { border-color: rgba(245, 158, 11, 0.35) !important; }
+        .card-special:hover { border-color: rgba(99, 102, 241, 0.35) !important; }
+
+        .progress-premium {
+          background-color: rgba(226, 232, 240, 0.5);
+          border-radius: 8px;
+          overflow: hidden;
+          box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .category-row-wrapper {
+          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+          border: 1px solid transparent;
+        }
+        .category-row-wrapper:hover {
+          border-color: rgba(59, 130, 246, 0.15) !important;
+          background: rgba(59, 130, 246, 0.02) !important;
+          transform: scale(1.008);
+        }
+
+        .nav-pills-premium .nav-link {
+          color: #64748b;
+          font-weight: 600;
+          transition: all 0.25s ease;
+          border: 1px solid transparent;
+        }
+        .nav-pills-premium .nav-link.active {
+          background-color: rgba(59, 130, 246, 0.08) !important;
+          color: #2563eb !important;
+          border-color: rgba(59, 130, 246, 0.15) !important;
+        }
+        
         .alert-item-row {
-          transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          border: none !important;
+          background: rgba(255, 255, 255, 0.6) !important;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+          padding: 14px 18px !important;
         }
         .alert-item-row:hover {
-          transform: translateX(4px);
+          transform: translateX(5px);
+          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04) !important;
         }
-        .category-row-wrapper {
-          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        .alert-item-low {
+          border-left: 4px solid #ef4444 !important;
+        }
+        .alert-item-reorder {
+          border-left: 4px solid #f59e0b !important;
+        }
+        .alert-item-low:hover {
+          background: rgba(239, 68, 68, 0.02) !important;
+        }
+        .alert-item-reorder:hover {
+          background: rgba(245, 158, 11, 0.02) !important;
+        }
+        .progress-bar-gradient {
+          background: linear-gradient(90deg, #6366f1 0%, #3b82f6 100%) !important;
+          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .alert-pill-premium {
+          font-size: 10px;
+          font-weight: 600;
+          letter-spacing: 0.2px;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        }
+        @keyframes tilt-shaking {
+          0% { transform: rotate(0deg); }
+          25% { transform: rotate(5deg); }
+          50% { transform: rotate(0deg); }
+          75% { transform: rotate(-5deg); }
+          100% { transform: rotate(0deg); }
+        }
+        .animate-bell {
+          animation: tilt-shaking 0.6s ease-in-out infinite alternate;
+        }
+        @keyframes slideRight {
+          from { transform: translateX(-4px); opacity: 0; }
+          to { transform: translateX(0); opacity: 1; }
+        }
+        .anim-slide-right {
+          animation: slideRight 0.2s ease-out forwards;
         }
       `}</style>
 
       <Row className="mb-4">
         {/* Total Items Card */}
         <Col xs={12} sm={6} lg={3} className="mb-3">
-          <Card className="shadow-sm border-0 h-100 summary-card" style={{ background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(59, 130, 246, 0.02) 100%)' }}>
+          <Card className="summary-card card-total h-100 border-0">
             <CardBody className="d-flex align-items-center gap-3 p-3">
-              <div className="rounded-3 p-3 bg-soft-primary text-primary d-flex align-items-center justify-content-center">
-                <IconifyIcon icon="solar:box-broken" className="fs-24" />
+              <div className="rounded-3 p-2.5 bg-soft-primary text-primary d-flex align-items-center justify-content-center">
+                <IconifyIcon icon="solar:box-broken" className="fs-22" />
               </div>
-              <div>
-                <span className="text-muted fs-12 d-block fw-medium">Total Items</span>
-                <span className="fs-20 fw-bold d-block text-dark mt-1">{total.toLocaleString()}</span>
-                <span className="text-primary fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
-                  Active Catalogue
-                </span>
+              <div className="flex-grow-1">
+                <span className="text-muted fs-11 d-block fw-semibold text-uppercase tracking-wider">Total Items</span>
+                <span className="fs-22 fw-bold d-block text-dark mt-0.5">{total.toLocaleString()}</span>
+                <div className="progress progress-premium mt-1.5" style={{ height: 4 }}>
+                  <div className="progress-bar bg-primary" style={{ width: '100%' }} />
+                </div>
               </div>
             </CardBody>
           </Card>
@@ -149,17 +246,17 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
 
         {/* Stock Items Card */}
         <Col xs={12} sm={6} lg={3} className="mb-3">
-          <Card className="shadow-sm border-0 h-100 summary-card" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(16, 185, 129, 0.02) 100%)' }}>
+          <Card className="summary-card card-stock h-100 border-0">
             <CardBody className="d-flex align-items-center gap-3 p-3">
-              <div className="rounded-3 p-3 bg-soft-success text-success d-flex align-items-center justify-content-center">
-                <IconifyIcon icon="solar:archive-check-broken" className="fs-24" />
+              <div className="rounded-3 p-2.5 bg-soft-success text-success d-flex align-items-center justify-content-center">
+                <IconifyIcon icon="solar:archive-check-broken" className="fs-22" />
               </div>
-              <div>
-                <span className="text-muted fs-12 d-block fw-medium">Stock Items</span>
-                <span className="fs-20 fw-bold d-block text-dark mt-1">{stock.toLocaleString()}</span>
-                <span className="text-success fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
-                  {stockPct}% of total
-                </span>
+              <div className="flex-grow-1">
+                <span className="text-muted fs-11 d-block fw-semibold text-uppercase tracking-wider">Stock Items</span>
+                <span className="fs-22 fw-bold d-block text-dark mt-0.5">{stock.toLocaleString()}</span>
+                <div className="progress progress-premium mt-1.5" style={{ height: 4 }}>
+                  <div className="progress-bar bg-success" style={{ width: `${stockPct}%` }} />
+                </div>
               </div>
             </CardBody>
           </Card>
@@ -167,17 +264,17 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
 
         {/* Service Items Card */}
         <Col xs={12} sm={6} lg={3} className="mb-3">
-          <Card className="shadow-sm border-0 h-100 summary-card" style={{ background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0.02) 100%)' }}>
+          <Card className="summary-card card-service h-100 border-0">
             <CardBody className="d-flex align-items-center gap-3 p-3">
-              <div className="rounded-3 p-3 bg-soft-warning text-warning d-flex align-items-center justify-content-center">
-                <IconifyIcon icon="solar:bolt-circle-broken" className="fs-24" />
+              <div className="rounded-3 p-2.5 bg-soft-warning text-warning d-flex align-items-center justify-content-center">
+                <IconifyIcon icon="solar:bolt-circle-broken" className="fs-22" />
               </div>
-              <div>
-                <span className="text-muted fs-12 d-block fw-medium">Service Items</span>
-                <span className="fs-20 fw-bold d-block text-dark mt-1">{service.toLocaleString()}</span>
-                <span className="text-warning fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
-                  {servicePct}% of total
-                </span>
+              <div className="flex-grow-1">
+                <span className="text-muted fs-11 d-block fw-semibold text-uppercase tracking-wider">Service Items</span>
+                <span className="fs-22 fw-bold d-block text-dark mt-0.5">{service.toLocaleString()}</span>
+                <div className="progress progress-premium mt-1.5" style={{ height: 4 }}>
+                  <div className="progress-bar bg-warning" style={{ width: `${servicePct}%` }} />
+                </div>
               </div>
             </CardBody>
           </Card>
@@ -185,17 +282,17 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
 
         {/* Producible & Tool Items Card */}
         <Col xs={12} sm={6} lg={3} className="mb-3">
-          <Card className="shadow-sm border-0 h-100 summary-card" style={{ background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(99, 102, 241, 0.02) 100%)' }}>
+          <Card className="summary-card card-special h-100 border-0">
             <CardBody className="d-flex align-items-center gap-3 p-3">
-              <div className="rounded-3 p-3 bg-soft-indigo text-indigo d-flex align-items-center justify-content-center">
-                <IconifyIcon icon="solar:shield-check-broken" className="fs-24" />
+              <div className="rounded-3 p-2.5 bg-soft-indigo text-indigo d-flex align-items-center justify-content-center">
+                <IconifyIcon icon="solar:shield-check-broken" className="fs-22" />
               </div>
-              <div>
-                <span className="text-muted fs-12 d-block fw-medium">Producible & Tools</span>
-                <span className="fs-20 fw-bold d-block text-dark mt-1">{special.toLocaleString()}</span>
-                <span className="text-indigo fs-11 fw-semibold d-flex align-items-center gap-1 mt-1">
-                  {specialPct}% of total
-                </span>
+              <div className="flex-grow-1">
+                <span className="text-muted fs-11 d-block fw-semibold text-uppercase tracking-wider">Producible & Tools</span>
+                <span className="fs-22 fw-bold d-block text-dark mt-0.5">{special.toLocaleString()}</span>
+                <div className="progress progress-premium mt-1.5" style={{ height: 4 }}>
+                  <div className="progress-bar bg-indigo" style={{ width: `${specialPct}%` }} />
+                </div>
               </div>
             </CardBody>
           </Card>
@@ -205,15 +302,15 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
       <Row className="mb-4">
         {/* Category Summary Distribution */}
         <Col xs={12} md={6} className="mb-3">
-          <Card className="shadow-sm border-0 h-100">
+          <Card className="shadow-sm border-0 h-100" style={{ borderRadius: '14px', background: 'rgba(255, 255, 255, 0.8)' }}>
             <CardBody className="p-3">
-              <h6 className="fs-14 fw-bold text-dark mb-3 d-flex align-items-center gap-1">
+              <h6 className="fs-14 fw-bold text-dark mb-3 d-flex align-items-center gap-1.5">
                 <IconifyIcon icon="solar:pie-chart-2-broken" className="text-primary fs-18" /> Top Categories
               </h6>
               {topCategories.length === 0 ? (
                 <div className="text-center text-muted fs-12 py-4">No categories summary found.</div>
               ) : (
-                <div className="d-flex flex-column gap-3">
+                <div className="d-flex flex-column gap-2">
                   {topCategories.map((cat) => {
                     const progressVal = cat.total_items ? ((cat.total_items / maxCategoryItems) * 100) : 0
                     return (
@@ -222,7 +319,7 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
                         onClick={() => onCategorySelect?.(cat.category_id)}
                         style={{
                           cursor: 'pointer',
-                          borderRadius: '6px',
+                          borderRadius: '8px',
                         }}
                         onMouseEnter={() => setHoveredId(cat.category_id)}
                         onMouseLeave={() => setHoveredId(null)}
@@ -231,7 +328,7 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
                         <div className="d-flex justify-content-between align-items-center fs-12 fw-medium mb-1">
                           <div className="d-flex align-items-center gap-2 text-truncate" style={{ maxWidth: '70%' }}>
                             {hoveredId === cat.category_id ? (
-                              <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="text-primary fs-14" />
+                              <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="text-primary fs-14 anim-slide-right" />
                             ) : (
                               <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="text-muted fs-14 opacity-25" />
                             )}
@@ -244,11 +341,11 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
                           </div>
                           <span className="text-muted fs-11">{cat.total_items} items ({cat.active_items} active)</span>
                         </div>
-                        <div className="progress" style={{ height: 6 }}>
+                        <div className="progress progress-premium" style={{ height: 6 }}>
                           <div
-                            className={`progress-bar ${hoveredId === cat.category_id ? 'bg-primary' : 'bg-primary bg-opacity-75'}`}
+                            className="progress-bar progress-bar-gradient"
                             role="progressbar"
-                            style={{ width: `${progressVal}%`, transition: 'all 0.2s ease' }}
+                            style={{ width: `${progressVal}%` }}
                             aria-valuenow={progressVal}
                             aria-valuemin="0"
                             aria-valuemax="100"
@@ -265,43 +362,43 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
 
         {/* Stock Alerts Center */}
         <Col xs={12} md={6} className="mb-3">
-          <Card className="shadow-sm border-0 h-100">
+          <Card className="shadow-sm border-0 h-100" style={{ borderRadius: '14px', background: 'rgba(255, 255, 255, 0.8)' }}>
             <CardBody className="p-3 d-flex flex-column">
               <div className="d-flex justify-content-between align-items-center mb-3">
-                <h6 className="fs-14 fw-bold text-dark m-0 d-flex align-items-center gap-1">
-                  <IconifyIcon icon="solar:bell-broken" className="text-danger fs-18" /> Stock Alert Center
+                <h6 className="fs-14 fw-bold text-dark m-0 d-flex align-items-center gap-1.5">
+                  <IconifyIcon icon="solar:bell-broken" className="text-danger fs-18 animate-bell" /> Stock Alert Center
                 </h6>
-                <Nav variant="pills" className="fs-11 gap-1" activeKey={activeAlertTab} onSelect={(k) => setActiveAlertTab(k)}>
+                <Nav variant="pills" className="fs-11 gap-1 nav-pills-premium" activeKey={activeAlertTab} onSelect={(k) => setActiveAlertTab(k)}>
                   <Nav.Item>
-                    <Nav.Link eventKey="low-stock" className="py-1 px-2 rounded-2">
+                    <Nav.Link eventKey="low-stock" className="py-1 px-2.5 rounded-2">
                       Low Stock ({lowStock.length})
                     </Nav.Link>
                   </Nav.Item>
                   <Nav.Item>
-                    <Nav.Link eventKey="reorders" className="py-1 px-2 rounded-2">
-                      Reorder Suggestions ({reorders.length})
+                    <Nav.Link eventKey="reorders" className="py-1 px-2.5 rounded-2">
+                      Reorders ({reorders.length})
                     </Nav.Link>
                   </Nav.Item>
                 </Nav>
               </div>
 
-              <div className="flex-grow-1 overflow-auto" style={{ maxHeight: 240 }}>
+              <div className="flex-grow-1" style={{ maxHeight: 240, overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
                 {activeAlertTab === 'low-stock' ? (
                   lowStock.length === 0 ? (
                     <div className="text-center text-muted fs-12 py-5">No low stock items detected.</div>
                   ) : (
-                    <div className="d-flex flex-column gap-2">
+                    <div className="d-flex flex-column gap-3">
                       {lowStock.slice(0, 5).map((item) => (
-                        <div key={item.item_id} className="p-2 rounded bg-soft-danger d-flex align-items-center justify-content-between border-start border-danger border-3">
+                        <div key={item.item_id} className="rounded bg-white d-flex align-items-center justify-content-between alert-item-row alert-item-low">
                           <div>
                             <span className="fs-12 fw-bold text-dark d-block text-truncate" style={{ maxWidth: 280 }}>
-                              {item.name} ({item.sku})
+                              {item.name}
                             </span>
-                            <span className="fs-10 text-muted">
-                              Available: {item.available_qty} {item.base_uom_symbol} | Min Level: {item.min_stock_level} {item.base_uom_symbol}
+                            <span className="fs-10 text-muted d-block mt-0.5">
+                              SKU: <strong className="text-dark">{item.sku}</strong> | Available: {item.available_qty} {item.base_uom_symbol} | Min Level: {item.min_stock_level} {item.base_uom_symbol}
                             </span>
                           </div>
-                          <span className="badge bg-danger text-white fs-10 py-1 px-2">
+                          <span className="badge rounded-pill bg-soft-danger text-danger px-2.5 py-1.5 fw-semibold border border-danger-subtle alert-pill-premium">
                             Shortfall: {item.shortfall}
                           </span>
                         </div>
@@ -312,18 +409,18 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
                   reorders.length === 0 ? (
                     <div className="text-center text-muted fs-12 py-5">No reorder suggestions available.</div>
                   ) : (
-                    <div className="d-flex flex-column gap-2">
+                    <div className="d-flex flex-column gap-3">
                       {reorders.slice(0, 5).map((item) => (
-                        <div key={item.item_id} className="p-2 rounded bg-soft-warning d-flex align-items-center justify-content-between border-start border-warning border-3">
+                        <div key={item.item_id} className="rounded bg-white d-flex align-items-center justify-content-between alert-item-row alert-item-reorder">
                           <div>
                             <span className="fs-12 fw-bold text-dark d-block text-truncate" style={{ maxWidth: 280 }}>
-                              {item.name} ({item.sku})
+                              {item.name}
                             </span>
-                            <span className="fs-10 text-muted">
-                              Available: {item.available_qty} {item.base_uom_symbol} | Reorder Qty: {item.reorder_qty}
+                            <span className="fs-10 text-muted d-block mt-0.5">
+                              SKU: <strong className="text-dark">{item.sku}</strong> | Available: {item.available_qty} {item.base_uom_symbol} | Reorder Qty: {item.reorder_qty}
                             </span>
                           </div>
-                          <span className="badge bg-warning text-dark fs-10 py-1 px-2">
+                          <span className="badge rounded-pill bg-soft-warning text-warning px-2.5 py-1.5 fw-semibold border border-warning-subtle alert-pill-premium">
                             Suggest Order: {item.suggested_order_qty}
                           </span>
                         </div>
