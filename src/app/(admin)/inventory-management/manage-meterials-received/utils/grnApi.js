@@ -163,4 +163,24 @@ export const grnApi = {
     )
     return handleApiError(response)
   },
+
+  getLineHistory: async (linePk) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/${linePk}/get-line-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  getLineModelHistory: async () => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/get-line-model-history/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
 }

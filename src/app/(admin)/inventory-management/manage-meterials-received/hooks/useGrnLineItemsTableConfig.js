@@ -10,6 +10,7 @@ export const useGrnLineItemsTableConfig = ({
   submitting,
   onStartEditLine,
   onDeleteLine,
+  onLineHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -268,8 +269,16 @@ export const useGrnLineItemsTableConfig = ({
         visibleWhen: (row) => editingLineItemId !== row.id && isDraft && can.update ,
         onClick: onDeleteLine,
       },
+      {
+        key: 'history',
+        label: 'View Line History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visibleWhen: (row) => editingLineItemId !== row.id && can.auditView,
+        onClick: onLineHistory,
+      },
     ],
-    [editingLineItemId, isDraft, can.update, onStartEditLine, onDeleteLine, submitting],
+    [editingLineItemId, isDraft, can.update, can.auditView, onStartEditLine, onDeleteLine, onLineHistory, submitting],
   )
 
   return { columns, actions }

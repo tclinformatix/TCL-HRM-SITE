@@ -2,6 +2,9 @@ import React, { useState, useMemo } from 'react'
 import { Card, CardHeader, CardBody, Form } from 'react-bootstrap'
 import TableView from '@/components/TableView'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { grnApi } from '../utils/grnApi'
@@ -18,6 +21,8 @@ export const GrnLineItemsSection = ({
   const [selectedLine, setSelectedLine] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const deleteLineModal = useModal()
+  const lineHistoryModal = useModal()
+  const lineModelHistoryModal = useModal()
 
   const [lineFormData, setLineFormData] = useState({
     received_quantity: '',
@@ -93,6 +98,11 @@ export const GrnLineItemsSection = ({
     }
   }
 
+  const handleStartLineHistory = (line) => {
+    setSelectedLine(line)
+    lineHistoryModal.show()
+  }
+
   const { columns: lineItemColumns, actions: lineItemActions } = useGrnLineItemsTableConfig({
     isDraft,
     can,
@@ -102,6 +112,7 @@ export const GrnLineItemsSection = ({
     submitting,
     onStartEditLine: handleStartEditLine,
     onDeleteLine: handleStartDeleteLine,
+    onLineHistory: handleStartLineHistory,
   })
 
   const tableActions = useMemo(() => {
@@ -128,8 +139,14 @@ export const GrnLineItemsSection = ({
   return (
     <>
       <Card>
-        <CardHeader className="py-2 border-bottom">
+        <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between">
           <h6 className="mb-0">Line Items</h6>
+          <ModelHistoryButton
+            show={can?.auditView}
+            onClick={lineModelHistoryModal.show}
+          >
+            Line History 
+          </ModelHistoryButton>
         </CardHeader>
         <CardBody className="p-0">
           <Form onSubmit={handleSaveLineItem}>
@@ -156,6 +173,23 @@ export const GrnLineItemsSection = ({
         variant="danger"
         message="Are you sure you want to delete this line item from the GRN?"
         submitting={submitting}
+      />
+
+      <RecordHistoryModal
+        show={lineHistoryModal.open}
+        onHide={() => {
+          lineHistoryModal.hide()
+          setSelectedLine(null)
+        }}
+        fetchData={() => grnApi.getLineHistory(selectedLine?.id)}
+        modelName={`Line Item: ${selectedLine?.item_name || ''}`}
+      />
+
+      <HistoryViewModal
+        show={lineModelHistoryModal.open}
+        onHide={lineModelHistoryModal.hide}
+        fetchData={grnApi.getLineModelHistory}
+        modelName="GRN Line Items"
       />
     </>
   )
