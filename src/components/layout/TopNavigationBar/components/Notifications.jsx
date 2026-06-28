@@ -106,10 +106,15 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
       return;
     }
 
-    if (notification.link.startsWith('http') || notification.link.startsWith('//')) {
-      window.location.href = notification.link;
+    let targetLink = notification.link;
+    if (!targetLink.startsWith('http') && !targetLink.startsWith('//') && !targetLink.startsWith('/')) {
+      targetLink = `/${targetLink}`;
+    }
+
+    if (targetLink.startsWith('http') || targetLink.startsWith('//')) {
+      window.location.href = targetLink;
     } else {
-      router.push(notification.link);
+      router.push(targetLink);
     }
   };
 
