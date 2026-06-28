@@ -963,6 +963,12 @@ export const MENU_ITEMS = [
         // hideInMenu: true,
       },
       {
+        key: 'batch',
+        label: 'Batch',
+        url: '/inventory-management/batch',
+        parentKey: 'inventory-management',
+      },
+      {
         key: 'warehouse-management',
         label: 'Warehouse Management',
         url: '/inventory-management/warehouse-management',
