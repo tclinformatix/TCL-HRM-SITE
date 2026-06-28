@@ -1,75 +1,320 @@
 'use client'
 
-import { Suspense, useState, useEffect, useRef } from 'react'
-import { Card, CardBody, Col, Row, Tab, Nav } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Col, Row } from 'react-bootstrap'
+import { useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import ModuleStateGuard from '@/components/ModuleStateGuard'
-import LoadingComponent from '@/components/LoadingComponent'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import useTabState from '@/hooks/useTabState'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useOpt from '@/hooks/useOpt'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useModal } from '@/hooks/useModalView'
 import { itemApi } from './utils/itemApi'
-import ItemListTab from './components/ItemListTab'
-import ItemAnalyticsTab from './components/ItemAnalyticsTab'
+import ItemFilters from './components/ItemFilters'
+import SmartTableSection from '@/components/SmartTableSection'
+import { useItemTableConfig } from './hooks/useItemTableConfig'
+import { showToast } from '@/utils/toast'
+import useOpt from '@/hooks/useOpt'
+import CreateItemModal from './modals/CreateItemModal'
+import CloneItemModal from './modals/CloneItemModal'
+import AppButton from '@/components/AppButton'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import useFetchList from '@/hooks/useFetchList'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 
 const ItemsPage = () => {
+  const router = useRouter()
   const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
+  const [submitting, setSubmitting] = useState(false)
 
+  // Load parent item permissions
   const { loading: permissionsLoading, can } = useModulePermissions('item', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
   // Selected company state
-  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
+  const [company, setCompany] = useState(() => searchParams.get('company') || '')
 
-  // Utils fetch for initial mount and companies list
+  // Utils fetch for initial mount and options lookup
   const {
     initLoading,
+    refetch: refetchUtils,
     companies = [],
+    categories = [],
+    sub_categories = [],
+    uoms = [],
+    warehouses = [],
+    tax_codes = [],
+    valuation_method = {},
   } = useModuleUtils(
     itemApi.getUtils,
     {
       companies: [],
+      categories: { default: [], deps: [company] },
+      sub_categories: { default: [], deps: [company] },
+      uoms: { default: [], key: 'uom', deps: [company] },
+      warehouses: { default: [], deps: [company] },
+      tax_codes: { default: [], deps: [company] },
+      valuation_method: { default: {}, deps: [company] },
     },
-    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
+    { companyId: company, setCompanyId: setCompany }
   )
 
-  // Tab State (list, analytics)
-  const [activeTab, setActiveTab] = useTabState('tab', 'list')
+  // Data List, Pagination, Loading & Fetch using global hook
+  const {
+    dataList: items,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchItems,
+  } = useFetchList(itemApi.list, {
+    errorMessage: 'Failed to fetch items.',
+    mapPagination: (data) => ({
+      currentPage: data?.current_page ?? 1,
+      totalPage: data?.total_pages ?? 1,
+      previousPage: data?.previous,
+      nextPage: data?.next,
+      totalRecords: data?.count ?? 0,
+    }),
+  })
 
-  // Clear tab-specific filters when the active tab changes (except company/tab)
-  const lastTabRef = useRef(activeTab)
+  // Filters and URL state using global hook
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+    handleClearFilters: handleResetFilter,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: ['category_id', 'sub_category_id', 'is_active', 'is_stock_item', 'is_service', 'is_producible', 'is_tool'],
+  })
+
+  // Selection states
+  const [selectedIds, setSelectedIds] = useState([])
+  const [isSelectionMode, setIsSelectionMode] = useState(false)
+
+  // Local modals and clone state
+  const createModal = useModal()
+  const cloneModal = useModal()
+  const [selectedItem, setSelectedItem] = useState(null)
+
+  // Bulk operation triggers
+  const bulkActivateConfirmModal = useModal()
+  const bulkDeactivateConfirmModal = useModal()
+
+  // Row actions using global hook
+  const recordActions = useRecordActions({
+    modelName: 'Item',
+    basePath: '/inventory-management/item',
+    selectedCompany: company,
+    deleteApiFn: itemApi.delete,
+    historyApiFn: itemApi.getHistory,
+    modelHistoryApiFn: itemApi.getModelHistory,
+    onDeleteSuccess: () => {
+      refetchUtils()
+      fetchItems(company, pageNo, pageSize, activeFilters)
+    },
+  })
+
+  // Fetch list when parameters change
   useEffect(() => {
-    if (lastTabRef.current !== activeTab) {
-      lastTabRef.current = activeTab
-      patchUrl({}, ['category_id', 'sub_category_id', 'is_active', 'is_stock_item', 'is_service', 'is_producible', 'is_tool', 'search', 'page', 'page_size'])
+    if (company && !initLoading) {
+      fetchItems(company, pageNo, pageSize, activeFilters)
     }
-  }, [activeTab, patchUrl])
+  }, [company, pageNo, pageSize, activeFilters, fetchItems, initLoading])
 
-  // Sync selectedCompany state back to URL query parameter if not in sync
+  // Auto-open create modal if create=true is in URL
   useEffect(() => {
-    const urlCompanyId = searchParams.get('company')
-    if (urlCompanyId !== selectedCompany && selectedCompany) {
-      patchUrl('company', selectedCompany)
+    if (!initLoading && searchParams.get('create') === 'true') {
+      createModal.show()
+      patchUrl({}, ['create'])
     }
-  }, [selectedCompany, searchParams, patchUrl])
+  }, [initLoading, searchParams, createModal, patchUrl])
 
-  const companyOptions = useOpt(companies, 'id', 'company_name')
+  // Bulk operations selection
+  const isAllSelected = useMemo(() => {
+    return items.length > 0 && items.every((i) => selectedIds.includes(i.id))
+  }, [items, selectedIds])
 
-  const handleCompanyChange = (value) => {
-    setSelectedCompany(value)
-    patchUrl({ company: value }, ['page', 'page_size', 'category_id', 'sub_category_id', 'is_active', 'is_stock_item', 'is_service', 'is_producible', 'is_tool', 'search'])
+  const handleSelectAll = useCallback(
+    (checked) => {
+      if (checked) {
+        const allIdsOnPage = items.map((i) => i.id)
+        setSelectedIds((prev) => Array.from(new Set([...prev, ...allIdsOnPage])))
+      } else {
+        const allIdsOnPage = items.map((i) => i.id)
+        setSelectedIds((prev) => prev.filter((id) => !allIdsOnPage.includes(id)))
+      }
+    },
+    [items],
+  )
+
+  const handleSelectRow = useCallback((id, checked) => {
+    if (checked) {
+      setSelectedIds((prev) => [...prev, id])
+    } else {
+      setSelectedIds((prev) => prev.filter((x) => x !== id))
+    }
+  }, [])
+
+  // Create Form submission
+  const handleCreateItem = async (data) => {
+    setSubmitting(true)
+    try {
+      const res = await itemApi.create(data)
+      showToast('Item created successfully.', 'success')
+      createModal.hide()
+      if (res && res.id) {
+        router.push(`/inventory-management/item/${res.id}?company=${company}`)
+      } else {
+        refetchUtils()
+        fetchItems(company, pageNo, pageSize, activeFilters)
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to create item.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
   }
+
+  // Clone Form submission
+  const handleCloneItem = async (data) => {
+    if (!selectedItem?.id) return
+    setSubmitting(true)
+    try {
+      await itemApi.clone(selectedItem.id, data)
+      showToast('Item cloned successfully.', 'success')
+      cloneModal.hide()
+      setSelectedItem(null)
+      fetchItems(company, pageNo, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to clone item.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  // Bulk status updates
+  const handleBulkActivate = async () => {
+    if (selectedIds.length === 0) return
+    setSubmitting(true)
+    try {
+      await itemApi.bulkActivate(selectedIds)
+      showToast(`${selectedIds.length} items activated successfully.`, 'success')
+      bulkActivateConfirmModal.hide()
+      setSelectedIds([])
+      fetchItems(company, pageNo, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to activate items.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleBulkDeactivate = async () => {
+    if (selectedIds.length === 0) return
+    setSubmitting(true)
+    try {
+      await itemApi.bulkDeactivate(selectedIds)
+      showToast(`${selectedIds.length} items deactivated successfully.`, 'success')
+      bulkDeactivateConfirmModal.hide()
+      setSelectedIds([])
+      fetchItems(company, pageNo, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to deactivate items.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  // Option Mappings via useOpt
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const categoryOptions = useOpt(categories, 'id', 'name')
+  const subCategoryOptions = useOpt(sub_categories, 'id', 'name')
+  const uomOptions = useOpt(uoms, 'id', (u) => `${u.name} (${u.symbol})`)
+  const warehouseOptions = useOpt(warehouses, 'id', 'name')
+  const taxCodeOptions = useOpt(tax_codes, 'id', 'name')
+
+  // Valuation Methods array mapped dynamically
+  const valuationMethodOptionsList = useMemo(() => {
+    return Object.entries(valuation_method || {}).map(([value, label]) => ({
+      value,
+      label,
+    }))
+  }, [valuation_method])
+
+  // Table Configuration
+  const { columns, actions, searchPlaceholder } = useItemTableConfig({
+    can,
+    selectedIds,
+    onSelectRow: handleSelectRow,
+    isAllSelected,
+    onSelectAll: handleSelectAll,
+    onView: recordActions.handleView,
+    onClone: (row) => {
+      setSelectedItem(row)
+      cloneModal.show()
+    },
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
+  })
+
+  // Bulk Operations Actions in Filter section
+  const bulkActionsSection = useMemo(() => {
+    if (!isSelectionMode) return null
+    const hasSelection = selectedIds.length > 0
+    return (
+      <div className="d-flex align-items-center gap-2">
+        <span className="text-muted fs-12 fw-semibold">
+          {hasSelection ? `${selectedIds.length} selected` : 'Select items below'}
+        </span>
+        {can.update && (
+          <>
+            <AppButton
+              variant="success"
+              size="sm"
+              onClick={bulkActivateConfirmModal.show}
+              disabled={!hasSelection}
+              className="d-inline-flex align-items-center gap-1"
+              style={{ height: 32 }}>
+              <IconifyIcon icon="solar:check-read-broken" className="fs-16" /> Activate
+            </AppButton>
+            <AppButton
+              variant="danger"
+              size="sm"
+              disabled={!hasSelection}
+              onClick={bulkDeactivateConfirmModal.show}
+              className="d-inline-flex align-items-center gap-1"
+              style={{ height: 32 }}>
+              <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Deactivate
+            </AppButton>
+          </>
+        )}
+      </div>
+    )
+  }, [selectedIds, can.update, isSelectionMode, bulkActivateConfirmModal.show, bulkDeactivateConfirmModal.show])
+
+  const filteredColumns = useMemo(() => {
+    if (!isSelectionMode) {
+      return columns.filter((col) => col.key !== 'checkbox')
+    }
+    return columns
+  }, [columns, isSelectionMode])
 
   return (
     <PageAccessGuard featureName="item" requiredAction="view">
       <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
         initLoading={permissionsLoading || initLoading}
         subName="Inventory Management"
         title="Items"
@@ -78,51 +323,99 @@ const ItemsPage = () => {
         <PageTitle title="Items" />
         <Row>
           <Col xl={12}>
-            <Card>
-              <CardBody className="p-0">
-                <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'list')}>
-                  <div className="border-bottom px-3 pt-2">
-                    <Nav variant="tabs" className="border-bottom-0">
-                      <Nav.Item>
-                        <Nav.Link eventKey="list" className="d-inline-flex align-items-center gap-1">
-                          <IconifyIcon icon="solar:bill-list-broken" /> Items List
-                        </Nav.Link>
-                      </Nav.Item>
-                      <Nav.Item>
-                        <Nav.Link eventKey="analytics" className="d-inline-flex align-items-center gap-1">
-                          <IconifyIcon icon="solar:chart-square-broken" /> Item Analytics
-                        </Nav.Link>
-                      </Nav.Item>
-                    </Nav>
-                  </div>
+            <ItemFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              categoryOptions={categoryOptions}
+              subcategoryOptions={subCategoryOptions}
+              filters={activeFilters}
+              onFilterChange={handleFilterChange}
+              onClearFilters={handleResetFilter}
+              canCreate={can.create}
+              onCreateClick={createModal.show}
+              canAuditViewModel={can.auditViewModel}
+              onOpenHistory={recordActions.modelHistoryModal.show}
+              bulkActionsSection={bulkActionsSection}
+              isSelectionMode={isSelectionMode}
+              onToggleSelectionMode={() => {
+                setIsSelectionMode(!isSelectionMode)
+                setSelectedIds([])
+              }}
+            />
 
-                  <Tab.Content>
-                    <Tab.Pane eventKey="list" mountOnEnter unmountOnExit>
-                      <Suspense fallback={<LoadingComponent subName="Inventory" title="Items List" message="Loading..." />}>
-                        <ItemListTab
-                          companyId={selectedCompany}
-                          companyOptions={companyOptions}
-                          onCompanyChange={handleCompanyChange}
-                          can={can}
-                        />
-                      </Suspense>
-                    </Tab.Pane>
-
-                    <Tab.Pane eventKey="analytics" mountOnEnter unmountOnExit>
-                      <Suspense fallback={<LoadingComponent subName="Inventory" title="Item Analytics" message="Loading..." />}>
-                        <ItemAnalyticsTab
-                          companyId={selectedCompany}
-                          companyOptions={companyOptions}
-                          onCompanyChange={handleCompanyChange}
-                        />
-                      </Suspense>
-                    </Tab.Pane>
-                  </Tab.Content>
-                </Tab.Container>
-              </CardBody>
-            </Card>
+            <SmartTableSection
+              data={items}
+              columns={filteredColumns}
+              actions={actions}
+              searchPlaceholder={searchPlaceholder}
+              pagination={pagination}
+              tableLoading={tableLoading}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              company={company}
+              onRowClick={recordActions.handleView}
+              emptyText="No Items Found."
+              selectCompanyText="Select A Company To Load Items."
+            />
           </Col>
         </Row>
+
+        <CreateItemModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          onSubmit={handleCreateItem}
+          company={company}
+          categoryOptions={categoryOptions}
+          rawSubCategories={sub_categories}
+          subCategoryOptions={subCategoryOptions}
+          uomOptions={uomOptions}
+          valuationMethodOptions={valuationMethodOptionsList}
+          warehouseOptions={warehouseOptions}
+          taxCodeOptions={taxCodeOptions}
+          submitting={submitting}
+          initialFilters={activeFilters}
+        />
+
+        <CloneItemModal
+          show={cloneModal.open}
+          onHide={() => {
+            cloneModal.hide()
+            setSelectedItem(null)
+          }}
+          onSubmit={handleCloneItem}
+          item={selectedItem}
+          submitting={submitting}
+        />
+
+        {/* Bulk Activate Action Confirmation */}
+        <ActionConfirmModal
+          show={bulkActivateConfirmModal.open}
+          onHide={bulkActivateConfirmModal.hide}
+          onConfirm={handleBulkActivate}
+          actionName="Activate"
+          variant="success"
+          icon="solar:check-read-broken"
+          message={`Are you sure you want to activate the ${selectedIds.length} selected items?`}
+          submitting={submitting}
+        />
+
+        {/* Bulk Deactivate Action Confirmation */}
+        <ActionConfirmModal
+          show={bulkDeactivateConfirmModal.open}
+          onHide={bulkDeactivateConfirmModal.hide}
+          onConfirm={handleBulkDeactivate}
+          actionName="Deactivate"
+          variant="danger"
+          icon="solar:close-circle-broken"
+          message={`Are you sure you want to deactivate the ${selectedIds.length} selected items?`}
+          submitting={submitting}
+        />
+
+        <ModuleActionModals recordActions={recordActions} />
       </ModuleStateGuard>
     </PageAccessGuard>
   )
