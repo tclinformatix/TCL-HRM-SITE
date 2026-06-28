@@ -206,7 +206,7 @@ const ComparativeStatementInfoHeader = ({
         {supplier_summary && supplier_summary.length > 0 && (
           <div className="mt-3 pt-3 border-top">
             <small className="d-block text-muted mb-2 text-uppercase fw-bold" style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>
-              Award Summary by Supplier
+              {`Awarded  ${supplier_summary.length === 1 ? 'supplier' : 'suppliers'} Summary`}
             </small>
             <div className="d-flex flex-wrap gap-2">
               {supplier_summary.map((summary) => (
