@@ -484,10 +484,10 @@ const ItemCategoryDetailsPage = () => {
                 <AppButton
                   variant="soft-primary"
                   size="sm"
+                  icon="solar:add-circle-broken"
                   className="d-inline-flex align-items-center gap-1"
                   onClick={handleCreateItemRedirect}>
-                  <IconifyIcon icon="solar:add-circle-broken" className="fs-14" />
-                  <span>Create Item</span>
+                  Create Item
                 </AppButton>
               )}
             </div>

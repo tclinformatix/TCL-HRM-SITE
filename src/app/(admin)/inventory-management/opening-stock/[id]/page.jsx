@@ -213,17 +213,7 @@ const OpeningStockDetailsPage = () => {
           saveDisabled={!formData.cost_center_id || !formData.warehouse_id || !formData.equity_account_id || !formData.opening_date}
           canDelete={can.delete && isDraft}
           onDeleteSuccess={handleDeleteSuccess}
-          extraActions={
-            <SubmitReverseButtons
-              record={details}
-              can={can}
-              api={openingStockApi}
-              modelName="Opening Stock"
-              onSuccess={loadDetails}
-              submitting={submitting}
-              requireReversalReason={true}
-            />
-          }
+          onWorkflowSuccess={loadDetails}
         />
 
         <Row className="gy-3">

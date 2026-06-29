@@ -200,17 +200,7 @@ const StockAdjustmentDetailsPage = () => {
         saveDisabled={!formData.warehouse_id || !formData.reason || !formData.adjustment_date}
         canDelete={can.delete && isDraft}
         onDeleteSuccess={handleDeleteSuccess}
-        extraActions={
-          <SubmitReverseButtons
-            record={details}
-            can={can}
-            api={stockAdjustmentApi}
-            modelName="Stock Adjustment"
-            onSuccess={loadDetails}
-            submitting={submitting}
-            requireReversalReason={true}
-          />
-        }
+        onWorkflowSuccess={loadDetails}
       />
 
       <Row className="gy-3">

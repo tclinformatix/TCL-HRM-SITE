@@ -39,13 +39,13 @@ export default function SubmitReverseButtons({
   onReverse,
   submitting = false,
   reverseLabel = 'Reverse',
-  reverseIcon,
+  reverseIcon = 'solar:restart-broken',
 
   // Self-contained flow parameters
   api,
   modelName = '',
   onSuccess,
-  requireReversalReason = false
+  requireReversalReason = true
 }) {
   const [activeAction, setActiveAction] = useState(null) // 'submit', 'reverse'
   const [localSubmitting, setLocalSubmitting] = useState(false)

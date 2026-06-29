@@ -14,7 +14,6 @@ import { showToast } from '@/utils/toast'
 import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
-import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
 const GrnDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -213,19 +212,7 @@ const GrnDetailsPage = () => {
         onCancelEdit={handleCancelEdit}
         canDelete={isDraft && can.delete}
         onDeleteSuccess={handleDeleteSuccess}
-        extraActions={
-          <SubmitReverseButtons
-            record={details}
-            can={can}
-            api={grnApi}
-            modelName="Materials Received"
-            onSuccess={loadDetails}
-            submitting={submitting}
-            reverseLabel="Reverse GRN"
-            reverseIcon="solar:restart-broken"
-            requireReversalReason={true}
-          />
-        }
+        onWorkflowSuccess={loadDetails}
       />
 
       <Row className="g-3">
@@ -240,9 +227,6 @@ const GrnDetailsPage = () => {
                     <DetailsFormField
                       label="Challan Number"
                       required
-                      xl={3}
-                      lg={4}
-                      sm={6}
                       type="text"
                       value={formData.challan_no}
                       onChange={(e) => handleFormChange('challan_no', e.target.value)}
@@ -251,9 +235,6 @@ const GrnDetailsPage = () => {
                     <DetailsFormField
                       label="Receive Date"
                       required
-                      xl={3}
-                      lg={4}
-                      sm={6}
                       type="date"
                       value={formData.receive_date}
                       onChange={(e) => handleFormChange('receive_date', e.target.value)}
@@ -282,9 +263,6 @@ const GrnDetailsPage = () => {
 
                     <DetailsFormField
                       label="Exchange Rate"
-                      xl={3}
-                      lg={4}
-                      sm={6}
                       type="number"
                       step="0.000001"
                       value={formData.transport_cost_exchange_rate}

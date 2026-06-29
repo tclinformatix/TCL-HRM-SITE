@@ -5,6 +5,8 @@ import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EditDeleteHistoryButtons from '@/components/EditDeleteHistoryButtons'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import SubmitReverseButtons from '@/components/SubmitReverseButtons'
+import SubmitResubmitReverseButtons from '@/components/SubmitResubmitReverseButtons'
 
 /**
  * A highly reusable Page Header component for Details/Overview pages.
@@ -30,6 +32,14 @@ const DetailsPageHeader = ({
   onCancelEdit,
   extraActions,
   saveDisabled = false,
+
+  // Workflow props
+  enableWorkflow,
+  workflowType = 'submit-reverse', // 'submit-reverse' (SubmitReverseButtons) or 'submit-resubmit' (SubmitResubmitReverseButtons)
+  onWorkflowSuccess,
+  requireReversalReason = true,
+  reverseLabel,
+  reverseIcon,
 
   // Save changes confirmation props
   confirmSave = true,
@@ -57,6 +67,7 @@ const DetailsPageHeader = ({
   size = 'sm',
   className = '',
 }) => {
+  const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
   // Resolve fallbacks dynamically using record, can, and modelName if provided
   const recordName = record?.name || record?.title || record?.po_no || record?.transfer_no || record?.adjustment_no || record?.count_no || record?.received_no || record?.grn_no || record?.inspection_no || record?.issue_no || record?.note_no || record?.debit_note_no || record?.opening_stock_no || record?.reference_no || record?.requisition_no || record?.no || record?.code || ''
   
@@ -124,6 +135,32 @@ const DetailsPageHeader = ({
             <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
               {!isEditing ? (
                 <>
+                  {/* Standard Workflow Buttons */}
+                  {resolvedEnableWorkflow && (
+                    workflowType === 'submit-reverse' ? (
+                      <SubmitReverseButtons
+                        record={record}
+                        can={can}
+                        api={api}
+                        modelName={modelName}
+                        onSuccess={onWorkflowSuccess}
+                        requireReversalReason={requireReversalReason}
+                        reverseLabel={reverseLabel}
+                        reverseIcon={reverseIcon}
+                      />
+                    ) : (
+                      <SubmitResubmitReverseButtons
+                        record={record}
+                        can={can}
+                        api={api}
+                        modelName={modelName}
+                        onSuccess={onWorkflowSuccess}
+                        requireReversalReason={requireReversalReason}
+                        reverseLabel={reverseLabel}
+                      />
+                    )
+                  )}
+
                   {/* Render custom page-specific action buttons (e.g. Submit, Reverse GRN) */}
                   {extraActions}
 

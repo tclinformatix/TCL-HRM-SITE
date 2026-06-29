@@ -42,7 +42,8 @@ export default function SubmitResubmitReverseButtons({
   reverseVariant = 'danger',
   reverseMessage,
   reverseSuccessMessage,
-  requireReversalReason = false, // If true, prompts for a reason
+  requireReversalReason = true, // If true, prompts for a reason
+  reverseIcon = 'solar:restart-broken',
 
   className = '',
 }) {
@@ -176,6 +177,7 @@ export default function SubmitResubmitReverseButtons({
           size="sm"
           onClick={() => setActiveAction('reverse')}
           disabled={submitting}
+          icon={reverseIcon}
         >
           {reverseLabel}
         </AppButton>

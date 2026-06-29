@@ -13,7 +13,6 @@ import DetailsPageHeader from '@/components/DetailsPageHeader'
 import { showToast } from '@/utils/toast'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import DebitNoteLineItemsTable from '../components/DebitNoteLineItemsTable'
-import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
 const DebitNoteDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -88,15 +87,7 @@ const DebitNoteDetailsPage = () => {
         modelName="Debit Note"
         subTitle={details?.grn_no ? `GRN: ${details.grn_no}` : ''}
         onBack={handleBack}
-        extraActions={
-          <SubmitReverseButtons
-            record={details}
-            can={can}
-            api={debitNoteApi}
-            modelName="Debit Note"
-            onSuccess={loadDetails}
-          />
-        }
+        onWorkflowSuccess={loadDetails}
       />
 
       <Row className="g-3">

@@ -68,6 +68,7 @@ When `record`, `can`, and `api` are provided to `DetailsPageHeader`:
 - **Edit/Update**: Automatically resolves permission checks via `can.update` (or custom overrides) and maps saving inline.
 - **Delete**: Automatically locates and resolves standard CRUD methods like `api.delete` or model-specific variants (`api.deleteCategory`, etc.), executing with a standard prompt modal and triggering `onDeleteSuccess` when completed.
 - **History**: Automatically resolves log fetching methods like `api.getHistory` or `api.getHistoryList`, mounting and rendering the status history modal dynamically.
+- **Workflow / Submit & Reverse**: If `onWorkflowSuccess` callback is passed (or `enableWorkflow` is set to `true`), `DetailsPageHeader` automatically renders the appropriate workflow buttons (`SubmitReverseButtons` or `SubmitResubmitReverseButtons`) matching the `workflowType` config (defaults to `'submit-reverse'`, set to `'submit-resubmit'` for pages with resubmission workflows). This completely eliminates the need to import and configure the workflow button components manually in each page.
 
 ---
 

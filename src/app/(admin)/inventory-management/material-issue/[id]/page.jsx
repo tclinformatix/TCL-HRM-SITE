@@ -238,17 +238,7 @@ const MaterialIssueDetailsPage = () => {
         saveDisabled={!formData.warehouse_id || !formData.issue_date}
         canDelete={can.delete && isDraft}
         onDeleteSuccess={handleDeleteSuccess}
-        extraActions={
-          <SubmitReverseButtons
-            record={details}
-            can={can}
-            api={materialIssueApi}
-            modelName="Material Issue"
-            onSuccess={loadDetails}
-            submitting={submitting}
-            requireReversalReason={true}
-          />
-        }
+        onWorkflowSuccess={loadDetails}
       />
 
       <Row className="gy-3">
