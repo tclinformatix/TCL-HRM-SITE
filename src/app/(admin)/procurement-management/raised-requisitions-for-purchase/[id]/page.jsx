@@ -1,15 +1,14 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Table, Badge, Spinner, Form } from 'react-bootstrap'
+import { Col, Row, Table, Badge, Form } from 'react-bootstrap'
 import Button from '@/components/AppButton'
-import ModelHistoryButton from '@/components/ModelHistoryButton'
-import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -18,6 +17,8 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { raisedRequisitionApi } from '../utils/raisedRequisitionApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
+import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 
 const DetailCodeLink = ({ href, children, title, className = '' }) => {
   if (!href) {
@@ -88,6 +89,7 @@ const RaisedRequisitionDetailsPage = () => {
   const deleteModal = useModal()
   const historyModal = useModal()
   const raiseRfqModal = useModal()
+  const editConfirmModal = useModal()
 
   // Fetch details
   const fetchDetails = useCallback(async () => {
@@ -233,142 +235,87 @@ const RaisedRequisitionDetailsPage = () => {
         {/* Title area */}
         <PageTitle title="Raised Requisition Details" />
 
-        {/* Toolbar Header Row */}
-        <Row className="mb-3">
-          <Col xl={12}>
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <BackButton
-                  onClick={() => {
-                    const fromPage = searchParams.get('from')
-                    if (fromPage === 'approved-requisitions') {
-                      router.push(`/requisition-management/approved-requisitions?company=${companyId}`)
-                    } else {
-                      router.push(`/procurement-management/raised-requisitions-for-purchase?company_id=${companyId}`)
-                    }
-                  }}
-                />
-                <div>
-                  <h5 className="mb-0 font-monospace">
-                    {record?.requisition_no_display || 'Raised Requisition'}
-                  </h5>
-                  <div className="mt-1">{getStatusBadge(record?.status)}</div>
-                </div>
-              </div>
-
-              <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {!editMode && (
-                  <>
-                    {canRaiseRfq && record?.can_raise_for_rfq && record?.status === 'PENDING_APPROVAL' && (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={raiseRfqModal.show}
-                      >
-                        <IconifyIcon icon="solar:document-add-broken" className="me-1" />
-                        Raise RFQ
-                      </Button>
-                    )}
-                    {can.createPo && (
-                      <Button
-                        variant="success"
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={() => {
-                          const reqLabel = record?.requisition_no_display || record?.requisition_no || ''
-                          router.push(
-                            `/procurement-management/purchase-order?company_id=${companyId}&create=true&mode=from_raised_po&source_id=${id}&source_label=${encodeURIComponent(reqLabel)}`
-                          )
-                        }}
-                      >
-                        <IconifyIcon icon="solar:document-add-broken" className="me-1" />
-                        Create Purchase Order
-                      </Button>
-                    )}
-                    {canEdit && (
-                      <Button
-                        variant="warning"
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={() => {
-                          setRemarks(record?.remarks || '')
-                          setModalError('')
-                          setEditMode(true)
-                        }}
-                      >
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit
-                      </Button>
-                    )}
-                    {canDelete && (
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={deleteModal.show}
-                      >
-                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
-                        Delete
-                      </Button>
-                    )}
-                    <ModelHistoryButton
-                      show={can.auditView}
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={historyModal.show}
-                    />
-                  </>
-                )}
-
-                {editMode && (
-                  <>
-                    <Button
-                      variant="light"
-                      size="sm"
-                      onClick={() => {
-                        setEditMode(false)
-                        setRemarks(record?.remarks || '')
-                        setModalError('')
-                      }}
-                      disabled={submitting}
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={handleSaveRemarksInline}
-                      disabled={submitting}
-                    >
-                      {submitting ? (
-                        <Spinner animation="border" size="sm" className="me-1" />
-                      ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                      )}
-                      Save Changes
-                    </Button>
-                  </>
-                )}
-              </div>
+        <DetailsPageHeader
+          title={
+            <div className="d-flex align-items-center gap-2">
+              <span className="font-monospace">{record?.requisition_no_display || 'Raised Requisition'}</span>
+              {getStatusBadge(record?.status)}
             </div>
-          </Col>
-        </Row>
-
-
+          }
+          subTitle={record?.requisition_info?.project_name ? `Project: ${record.requisition_info.project_name}` : ''}
+          onBack={() => {
+            const fromPage = searchParams.get('from')
+            if (fromPage === 'approved-requisitions') {
+              router.push(`/requisition-management/approved-requisitions?company=${companyId}`)
+            } else {
+              router.push(`/procurement-management/raised-requisitions-for-purchase?company_id=${companyId}`)
+            }
+          }}
+          isEditing={editMode}
+          setIsEditing={setEditMode}
+          canUpdate={canEdit}
+          editLabel="Edit"
+          submitting={submitting}
+          onSubmitEdit={editConfirmModal.show}
+          onCancelEdit={() => {
+            setEditMode(false)
+            setRemarks(record?.remarks || '')
+          }}
+          canHistory={can.auditView}
+          historyFetchData={() => raisedRequisitionApi.getStatusHistory(id)}
+          historyModelName={`Raised Requisition: ${record?.requisition_no_display || ''}`}
+          extraActions={
+            <>
+              {canRaiseRfq && record?.can_raise_for_rfq && record?.status === 'PENDING_APPROVAL' && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap gap-1"
+                  onClick={raiseRfqModal.show}
+                >
+                  <IconifyIcon icon="solar:document-add-broken" className="fs-16" />
+                  <span>Raise RFQ</span>
+                </Button>
+              )}
+              {can.createPo && (
+                <Button
+                  variant="success"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap gap-1"
+                  onClick={() => {
+                    const reqLabel = record?.requisition_no_display || record?.requisition_no || ''
+                    router.push(
+                      `/procurement-management/purchase-order?company_id=${companyId}&create=true&mode=from_raised_po&source_id=${id}&source_label=${encodeURIComponent(reqLabel)}`
+                    )
+                  }}
+                >
+                  <IconifyIcon icon="solar:document-add-broken" className="fs-16" />
+                  <span>Create Purchase Order</span>
+                </Button>
+              )}
+              {canDelete && (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap gap-1"
+                  onClick={deleteModal.show}
+                >
+                  <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" />
+                  <span>Delete</span>
+                </Button>
+              )}
+            </>
+          }
+        />
 
         {record && (
           <Row className="gy-3">
-            {/* Info Cards */}
+            {/* Overview Card */}
             <Col lg={12}>
-              <Card className="border shadow-none h-100">
-                <CardBody className="p-3">
-                  <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:info-circle-broken" className="text-primary fs-20" />
-                    Overview
-                  </h5>
-
+              <DetailsCard
+                title="Overview"
+                isEditing={editMode}
+                editContent={
                   <Row className="gy-3">
                     <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Requisition No</span>
@@ -396,7 +343,6 @@ const RaisedRequisitionDetailsPage = () => {
                       <span className="text-dark fw-medium">{record.requisition_info?.project_name || '—'}</span>
                     </Col>
 
-
                     <Col xl={3} lg={4} sm={6}>
                       <span className="text-muted d-block small">Created By</span>
                       <span className="text-dark fw-medium">
@@ -415,8 +361,8 @@ const RaisedRequisitionDetailsPage = () => {
                     </Col>
 
                     <Col xs={12}>
-                      <span className="text-muted d-block small mb-1">Remarks</span>
-                      {editMode ? (
+                      <Form.Group>
+                        <Form.Label className="fw-semibold small">Remarks</Form.Label>
                         <Form.Control
                           as="textarea"
                           rows={4}
@@ -424,15 +370,42 @@ const RaisedRequisitionDetailsPage = () => {
                           onChange={(e) => setRemarks(e.target.value)}
                           placeholder="Enter remarks here..."
                         />
-                      ) : (
-                        <p className="text-dark fw-medium bg-light p-3 rounded mb-0 mt-1 border text-break" style={{ whiteSpace: 'pre-wrap' }}>
-                          {record.remarks || <span className="text-muted italic">No remarks provided.</span>}
-                        </p>
-                      )}
+                      </Form.Group>
                     </Col>
                   </Row>
-                </CardBody>
-              </Card>
+                }
+              >
+                <DetailsField label="Requisition No">
+                  <DetailCodeLink
+                    href={requisitionId ? `/requisition-management/requisition-details/${requisitionId}?from=raised` : ''}
+                    title="Click to view Requisition Details"
+                    className="requisition-no-link"
+                  >
+                    {record.requisition_no_display || '—'}
+                  </DetailCodeLink>
+                </DetailsField>
+                <DetailsField label="Project Code">
+                  <DetailCodeLink
+                    href={projectId ? `/project-management/project-works/${projectId}` : ''}
+                    title="Click to view Project Details"
+                  >
+                    {record.requisition_info?.project_code || '—'}
+                  </DetailCodeLink>
+                </DetailsField>
+                <DetailsField label="Project Name" value={record.requisition_info?.project_name} />
+                <DetailsField label="Created By">
+                  <span className="text-dark fw-medium">
+                    {record.created_by_name || '—'}
+                    {record.created_by && <small className="text-muted ms-1 font-monospace">({record.created_by})</small>}
+                  </span>
+                </DetailsField>
+                <DetailsField label="Created At" value={record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'} fontMonospace />
+                <DetailsField label="Remarks" xl={12} lg={12} sm={12}>
+                  <p className="text-dark fw-medium bg-light p-3 rounded mb-0 border text-break" style={{ whiteSpace: 'pre-wrap' }}>
+                    {record.remarks || <span className="text-muted italic">No remarks provided.</span>}
+                  </p>
+                </DetailsField>
+              </DetailsCard>
             </Col>
 
 
@@ -576,6 +549,20 @@ const RaisedRequisitionDetailsPage = () => {
           fetchData={() => raisedRequisitionApi.getStatusHistory(id)}
           onHide={historyModal.hide}
           modelName="Raised Requisition"
+        />
+
+        <ActionConfirmModal
+          show={editConfirmModal.open}
+          onHide={editConfirmModal.hide}
+          actionName="Save Changes"
+          variant="primary"
+          icon="solar:diskette-broken"
+          message="Are you sure you want to save the changes made to the Raised Requisition details?"
+          onConfirm={async () => {
+            editConfirmModal.hide()
+            await handleSaveRemarksInline()
+          }}
+          submitting={submitting}
         />
 
         <CreateRfqModal

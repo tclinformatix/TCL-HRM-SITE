@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Card, CardBody, Col, Row, Badge, Spinner, Form } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
-import BackButton from '@/components/BackButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -21,6 +20,8 @@ import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
 import RfqStatusHistoryModal from '../components/RfqStatusHistoryModal'
 import { useRfqDetailTableConfig } from '../hooks/useRfqDetailTableConfig'
+import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 
 const DetailCodeLink = ({ href, children, title }) => {
   if (!href) {
@@ -114,6 +115,7 @@ const RfqDetailsPage = () => {
   const cancelModal = useModal()
   const lineItemHistoryModal = useModal()
   const lineItemModelHistoryModal = useModal()
+  const editConfirmModal = useModal()
 
   const [historyLineItemId, setHistoryLineItemId] = useState(null)
   const [editingLineId, setEditingLineId] = useState(null)
@@ -399,357 +401,266 @@ const RfqDetailsPage = () => {
         {/* Title area */}
         <PageTitle title="RFQ Details" />
 
-        {/* Toolbar Header Row */}
-        <Row className="mb-3">
-          <Col xl={12}>
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <BackButton
-                  onClick={() => {
-                    const fromPage = searchParams.get('from')
-                    const sourceId = searchParams.get('source_id')
-                    if (fromPage === 'po' && sourceId) {
-                      router.push(`/procurement-management/purchase-order/${sourceId}?company_id=${companyId}`)
-                    } else if (fromPage === 'raised' && sourceId) {
-                      router.push(`/procurement-management/raised-requisitions-for-purchase/${sourceId}?company_id=${companyId}`)
-                    } else {
-                      router.push(`/procurement-management/request-for-quotation?company_id=${companyId}`)
-                    }
-                  }}
-                />
-                <div>
-                  <h5 className="mb-0 font-monospace">
-                    {record?.rfq_no || 'RFQ'}
-                  </h5>
-                  <div className="mt-1">{getStatusBadge(record?.status)}</div>
-                </div>
-              </div>
-
-              <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {!editMode && (
-                  <>
-                    {canEdit && (
-                      <Button
-                        variant="warning"
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={handleStartEdit}
-                      >
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit Details
-                      </Button>
-                    )}
-                    {canPublish && (
-                      <Button
-                        variant="success"
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={publishModal.show}
-                      >
-                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                        Publish
-                      </Button>
-                    )}
-                    {canCancel && (
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        className="d-inline-flex align-items-center text-nowrap"
-                        onClick={cancelModal.show}
-                      >
-                        <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-                        Cancel
-                      </Button>
-                    )}
-                    {can.auditView && (
-                      <>
-                        <Button
-                          variant="info"
-                          size="sm"
-                          className="d-inline-flex align-items-center text-nowrap"
-                          onClick={statusHistoryModal.show}
-                        >
-                          <IconifyIcon icon="solar:document-bold-duotone" className="me-1" />
-                          Status History
-                        </Button>
-                        <ModelHistoryButton
-                          show={can.auditView}
-                          size="sm"
-                          className="d-inline-flex align-items-center text-nowrap"
-                          onClick={historyModal.show}
-                        />
-                      </>
-                    )}
-                  </>
-                )}
-
-                {editMode && (
-                  <>
-                    <Button
-                      variant="light"
-                      size="sm"
-                      onClick={() => {
-                        setEditMode(false)
-                      }}
-                      disabled={submitting}
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={handleSaveAllChanges}
-                      disabled={submitting || !editDeadline || !editDeliveryLocation.trim() || editSelectedSupplierIds.length === 0}
-                    >
-                      {submitting ? (
-                        <Spinner animation="border" size="sm" className="me-1" />
-                      ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                      )}
-                      Save Changes
-                    </Button>
-                  </>
-                )}
-              </div>
+        <DetailsPageHeader
+          title={
+            <div className="d-flex align-items-center gap-2">
+              <span className="font-monospace">{record?.rfq_no || 'RFQ'}</span>
+              {getStatusBadge(record?.status)}
             </div>
-          </Col>
-        </Row>
+          }
+          subTitle={record?.po_id ? `Source PO: ${record.po_no || '—'}` : `Source Requisition: ${sourceDocumentCode || '—'}`}
+          onBack={() => {
+            const fromPage = searchParams.get('from')
+            const sourceId = searchParams.get('source_id')
+            if (fromPage === 'po' && sourceId) {
+              router.push(`/procurement-management/purchase-order/${sourceId}?company_id=${companyId}`)
+            } else if (fromPage === 'raised' && sourceId) {
+              router.push(`/procurement-management/raised-requisitions-for-purchase/${sourceId}?company_id=${companyId}`)
+            } else {
+              router.push(`/procurement-management/request-for-quotation?company_id=${companyId}`)
+            }
+          }}
+          isEditing={editMode}
+          setIsEditing={setEditMode}
+          canUpdate={canEdit}
+          editLabel="Edit Details"
+          submitting={submitting}
+          onSubmitEdit={editConfirmModal.show}
+          onCancelEdit={() => {
+            setEditMode(false)
+          }}
+          canHistory={can.auditView}
+          historyFetchData={() => rfqApi.getHistory(id)}
+          historyModelName={`RFQ: ${record?.rfq_no || ''}`}
+          extraActions={
+            <>
+              {canPublish && (
+                <Button
+                  variant="success"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap gap-1"
+                  onClick={publishModal.show}
+                >
+                  <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                  <span>Publish</span>
+                </Button>
+              )}
+              {canCancel && (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap gap-1"
+                  onClick={cancelModal.show}
+                >
+                  <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                  <span>Cancel</span>
+                </Button>
+              )}
+              {can.auditView && (
+                <Button
+                  variant="info"
+                  size="sm"
+                  className="d-inline-flex align-items-center text-nowrap gap-1"
+                  onClick={statusHistoryModal.show}
+                >
+                  <IconifyIcon icon="solar:document-bold-duotone" className="fs-16" />
+                  <span>Status History</span>
+                </Button>
+              )}
+            </>
+          }
+        />
 
         {record && (
           <Row className="gy-3">
-            {/* Info Cards */}
+
+
+            {/* Overview Card */}
             <Col xs={12}>
-              <Card className="border shadow-none h-100">
-                <CardBody className="p-3">
-                  <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:info-circle-broken" className="text-primary fs-20" />
-                    RFQ Overview
-                  </h5>
-
-                  {editMode ? (
-                    <Row className="gy-3">
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold text-muted small">RFQ Number</Form.Label>
-                          <Form.Control
-                            type="text"
-                            value={record.rfq_no || ''}
-                            disabled
-                          />
-                        </Form.Group>
-                      </Col>
-
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold text-muted small">Source Type / Document</Form.Label>
-                          <Form.Control
-                            type="text"
-                            value={
-                              record.po_id
-                                ? `Purchase Order: ${record.po_no || '—'}`
-                                : `Requisition: ${sourceDocumentCode || '—'}`
-                            }
-                            disabled
-                          />
-                        </Form.Group>
-                      </Col>
-
-                      {/* Updatable Fields */}
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold small">Deadline <span className="text-danger">*</span></Form.Label>
-                          <Form.Control
-                            type="date"
-                            value={editDeadline}
-                            onChange={(e) => setEditDeadline(e.target.value)}
-                            required
-                            min={new Date().toISOString().split('T')[0]}
-                          />
-                        </Form.Group>
-                      </Col>
-
-                      {record?.po_id && (
-                        <>
-                          <Col xl={3} lg={4} sm={6}>
-                            <Form.Group>
-                              <Form.Label className="fw-semibold small">Item Required Delivery Date <span className="text-danger">*</span></Form.Label>
-                              <Form.Control
-                                type="date"
-                                value={editItemRequiredDeliveryDate}
-                                onChange={(e) => setEditItemRequiredDeliveryDate(e.target.value)}
-                                required
-                                min={new Date().toISOString().split('T')[0]}
-                              />
-                            </Form.Group>
-                          </Col>
-
-                          <Col xl={3} lg={4} sm={6}>
-                            <Form.Group>
-                              <UniversalSearchableDropdown
-                                options={termsOptions}
-                                value={editTermsAndConditionsId}
-                                label="Terms & Conditions Template"
-                                onChange={(e) => setEditTermsAndConditionsId(e.target.value)}
-                                placeholder="Select Template..."
-                                showIcon={false}
-                                required
-                              />
-                            </Form.Group>
-                          </Col>
-                        </>
-                      )}
-
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold small">Delivery Location <span className="text-danger">*</span></Form.Label>
-                          <Form.Control
-                            type="text"
-                            value={editDeliveryLocation}
-                            onChange={(e) => setEditDeliveryLocation(e.target.value)}
-                            required
-                          />
-                        </Form.Group>
-                      </Col>
-
-                      <Col xs={12}>
-                        <SearchableCheckboxList
-                          items={supplierItems}
-                          selectedIds={editSelectedSupplierIds}
-                          onToggle={toggleSupplier}
-                          onSelectAll={handleSelectAllSuppliers}
-                          placeholder="Search suppliers by name or code..."
-                          disabled={submitting}
-                          label="Selected Suppliers"
-                          required
-                          emptyText="No suppliers available"
-                          labelText={`Selected: ${editSelectedSupplierIds.length} supplier${editSelectedSupplierIds.length !== 1 ? 's' : ''}`}
+              <DetailsCard
+                title="RFQ Overview"
+                isEditing={editMode}
+                editContent={
+                  <Row className="gy-3">
+                    <Col xl={3} lg={4} sm={6}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold text-muted small">RFQ Number</Form.Label>
+                        <Form.Control
+                          type="text"
+                          value={record.rfq_no || ''}
+                          disabled
                         />
-                      </Col>
+                      </Form.Group>
+                    </Col>
 
-                      <Col xs={12}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold small">Notes</Form.Label>
-                          <Form.Control
-                            as="textarea"
-                            rows={3}
-                            value={editNotes}
-                            onChange={(e) => setEditNotes(e.target.value)}
-                            placeholder="Enter notes..."
-                          />
-                        </Form.Group>
-                      </Col>
-                    </Row>
-                  ) : (
-                    <Row className="gy-3">
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">RFQ Number</span>
-                        <span className="text-dark fw-semibold font-monospace">{record.rfq_no || '—'}</span>
-                      </Col>
+                    <Col xl={3} lg={4} sm={6}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold text-muted small">Source Type / Document</Form.Label>
+                        <Form.Control
+                          type="text"
+                          value={
+                            record.po_id
+                              ? `Purchase Order: ${record.po_no || '—'}`
+                              : `Requisition: ${sourceDocumentCode || '—'}`
+                          }
+                          disabled
+                        />
+                      </Form.Group>
+                    </Col>
 
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Source Type</span>
-                        <span className="text-dark fw-medium">{record.po_id ? 'Purchase Order' : 'Requisition'}</span>
-                      </Col>
+                    {/* Updatable Fields */}
+                    <Col xl={3} lg={4} sm={6}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold small">Deadline <span className="text-danger">*</span></Form.Label>
+                        <Form.Control
+                          type="date"
+                          value={editDeadline}
+                          onChange={(e) => setEditDeadline(e.target.value)}
+                          required
+                          min={new Date().toISOString().split('T')[0]}
+                        />
+                      </Form.Group>
+                    </Col>
 
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Source Document</span>
-                        <DetailCodeLink
-                          href={sourceDocumentHref}
-                          title="Click to view Requisition Details"
-                        >
-                          {sourceDocumentCode || '—'}
-                        </DetailCodeLink>
-                      </Col>
+                    {record?.po_id && (
+                      <>
+                        <Col xl={3} lg={4} sm={6}>
+                          <Form.Group>
+                            <Form.Label className="fw-semibold small">Item Required Delivery Date <span className="text-danger">*</span></Form.Label>
+                            <Form.Control
+                              type="date"
+                              value={editItemRequiredDeliveryDate}
+                              onChange={(e) => setEditItemRequiredDeliveryDate(e.target.value)}
+                              required
+                              min={new Date().toISOString().split('T')[0]}
+                            />
+                          </Form.Group>
+                        </Col>
 
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Deadline</span>
-                        <span className="text-dark fw-medium font-monospace">
-                          {record.deadline ? new Date(record.deadline).toLocaleDateString('en-GB') : '—'}
-                        </span>
-                      </Col>
+                        <Col xl={3} lg={4} sm={6}>
+                          <Form.Group>
+                            <UniversalSearchableDropdown
+                              options={termsOptions}
+                              value={editTermsAndConditionsId}
+                              label="Terms & Conditions Template"
+                              onChange={(e) => setEditTermsAndConditionsId(e.target.value)}
+                              placeholder="Select Template..."
+                              showIcon={false}
+                              required
+                            />
+                          </Form.Group>
+                        </Col>
+                      </>
+                    )}
 
-                      {record.po_id && (
-                        <>
-                          <Col xl={3} lg={4} sm={6}>
-                            <span className="text-muted d-block small">Item Required Delivery Date</span>
-                            <span className="text-dark fw-medium font-monospace">
-                              {record.item_required_delivery_date
-                                ? new Date(record.item_required_delivery_date).toLocaleDateString('en-GB')
-                                : '—'}
-                            </span>
-                          </Col>
+                    <Col xl={3} lg={4} sm={6}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold small">Delivery Location <span className="text-danger">*</span></Form.Label>
+                        <Form.Control
+                          type="text"
+                          value={editDeliveryLocation}
+                          onChange={(e) => setEditDeliveryLocation(e.target.value)}
+                          required
+                        />
+                      </Form.Group>
+                    </Col>
 
-                          <Col xl={3} lg={4} sm={6}>
-                            <span className="text-muted d-block small">Terms & Conditions ID</span>
-                            <span className="text-dark fw-medium font-monospace">{record.terms_and_conditions_id || '—'}</span>
-                          </Col>
-                        </>
-                      )}
+                    <Col xs={12}>
+                      <SearchableCheckboxList
+                        items={supplierItems}
+                        selectedIds={editSelectedSupplierIds}
+                        onToggle={toggleSupplier}
+                        onSelectAll={handleSelectAllSuppliers}
+                        placeholder="Search suppliers by name or code..."
+                        disabled={submitting}
+                        label="Selected Suppliers"
+                        required
+                        emptyText="No suppliers available"
+                        labelText={`Selected: ${editSelectedSupplierIds.length} supplier${editSelectedSupplierIds.length !== 1 ? 's' : ''}`}
+                      />
+                    </Col>
 
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Delivery Location</span>
-                        <span className="text-dark fw-medium">{record.delivery_location || '—'}</span>
-                      </Col>
-
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Created By</span>
-                        <span className="text-dark fw-medium">
-                          {record.created_by_name || '—'} <span className="text-muted small font-monospace">({record.created_by || '—'})</span>
-                        </span>
-                      </Col>
-
-                      <Col xl={3} lg={4} sm={6}>
-                        <span className="text-muted d-block small">Created At</span>
-                        <span className="text-dark fw-medium font-monospace">
-                          {record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}
-                        </span>
-                      </Col>
-
-                      {record.last_updated_by && (
-                        <>
-                          <Col xl={3} lg={4} sm={6}>
-                            <span className="text-muted d-block small">Last Updated By</span>
-                            <span className="text-dark fw-medium">
-                              {record.last_updated_by_name || '—'} <span className="text-muted small font-monospace">({record.last_updated_by || '—'})</span>
-                            </span>
-                          </Col>
-
-                          <Col xl={3} lg={4} sm={6}>
-                            <span className="text-muted d-block small">Last Updated At</span>
-                            <span className="text-dark fw-medium font-monospace">
-                              {record.last_updated_at ? new Date(record.last_updated_at).toLocaleString('en-GB') : '—'}
-                            </span>
-                          </Col>
-                        </>
-                      )}
-
-                      <Col xs={12}>
-                        <span className="text-muted d-block small">Notes</span>
-                        <span className="text-dark fw-medium">{record.notes || '—'}</span>
-                      </Col>
-
-                      {/* Selected Suppliers */}
-                      <Col xs={12}>
-                        <span className="text-muted d-block small mb-1">Selected Suppliers</span>
-                        <div className="d-flex flex-wrap gap-2">
-                          {Array.isArray(record.selected_suppliers_info) && record.selected_suppliers_info.length > 0 ? (
-                            record.selected_suppliers_info.map((s) => (
-                              <Badge key={s.id} bg="primary-subtle" className="text-primary border border-primary-subtle fs-12 py-1 px-2">
-                                <IconifyIcon icon="solar:user-broken" className="me-1 align-middle" />
-                                <span className="align-middle">{s.supplier_name}</span>
-                                {s.supplier_code && <span className="align-middle text-muted small ms-1 font-monospace">({s.supplier_code})</span>}
-                              </Badge>
-                            ))
-                          ) : (
-                            <span className="text-muted small">No suppliers selected.</span>
-                          )}
-                        </div>
-                      </Col>
-                    </Row>
-                  )}
-                </CardBody>
-              </Card>
+                    <Col xs={12}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold small">Notes</Form.Label>
+                        <Form.Control
+                          as="textarea"
+                          rows={3}
+                          value={editNotes}
+                          onChange={(e) => setEditNotes(e.target.value)}
+                          placeholder="Enter notes..."
+                        />
+                      </Form.Group>
+                    </Col>
+                  </Row>
+                }
+              >
+                <DetailsField label="RFQ Number" value={record.rfq_no} fontMonospace />
+                <DetailsField label="Source Type" value={record.po_id ? 'Purchase Order' : 'Requisition'} />
+                <DetailsField label="Source Document">
+                  <DetailCodeLink href={sourceDocumentHref} title="Click to view Requisition Details">
+                    {sourceDocumentCode || '—'}
+                  </DetailCodeLink>
+                </DetailsField>
+                <DetailsField
+                  label="Deadline"
+                  value={record.deadline ? new Date(record.deadline).toLocaleDateString('en-GB') : '—'}
+                  fontMonospace
+                />
+                {record.po_id && (
+                  <>
+                    <DetailsField
+                      label="Item Required Delivery Date"
+                      value={record.item_required_delivery_date ? new Date(record.item_required_delivery_date).toLocaleDateString('en-GB') : '—'}
+                      fontMonospace
+                    />
+                    <DetailsField label="Terms & Conditions ID" value={record.terms_and_conditions_id} fontMonospace />
+                  </>
+                )}
+                <DetailsField label="Delivery Location" value={record.delivery_location} />
+                <DetailsField label="Created By">
+                  <span className="text-dark fw-medium">
+                    {record.created_by_name || '—'}{' '}
+                    <span className="text-muted small font-monospace">({record.created_by || '—'})</span>
+                  </span>
+                </DetailsField>
+                <DetailsField
+                  label="Created At"
+                  value={record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}
+                  fontMonospace
+                />
+                {record.last_updated_by && (
+                  <>
+                    <DetailsField label="Last Updated By">
+                      <span className="text-dark fw-medium">
+                        {record.last_updated_by_name || '—'}{' '}
+                        <span className="text-muted small font-monospace">({record.last_updated_by || '—'})</span>
+                      </span>
+                    </DetailsField>
+                    <DetailsField
+                      label="Last Updated At"
+                      value={record.last_updated_at ? new Date(record.last_updated_at).toLocaleString('en-GB') : '—'}
+                      fontMonospace
+                    />
+                  </>
+                )}
+                <DetailsField label="Notes" value={record.notes} xl={12} lg={12} sm={12} />
+                <DetailsField label="Selected Suppliers" xl={12} lg={12} sm={12}>
+                  <div className="d-flex flex-wrap gap-2">
+                    {Array.isArray(record.selected_suppliers_info) && record.selected_suppliers_info.length > 0 ? (
+                      record.selected_suppliers_info.map((s) => (
+                        <Badge key={s.id} bg="primary-subtle" className="text-primary border border-primary-subtle fs-12 py-1 px-2">
+                          <IconifyIcon icon="solar:user-broken" className="me-1 align-middle" />
+                          <span className="align-middle">{s.supplier_name}</span>
+                          {s.supplier_code && <span className="align-middle text-muted small ms-1 font-monospace">({s.supplier_code})</span>}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-muted small">No suppliers selected.</span>
+                    )}
+                  </div>
+                </DetailsField>
+              </DetailsCard>
             </Col>
 
             {/* Line Items Table Section */}
@@ -808,6 +719,20 @@ const RfqDetailsPage = () => {
           icon="solar:close-circle-broken"
           message="Are you sure you want to cancel this Request For Quotation? This action cannot be undone."
           submitting={actionLoading}
+        />
+
+        <ActionConfirmModal
+          show={editConfirmModal.open}
+          onHide={editConfirmModal.hide}
+          actionName="Save Changes"
+          variant="primary"
+          icon="solar:diskette-broken"
+          message="Are you sure you want to save the changes made to the Request For Quotation details?"
+          onConfirm={async () => {
+            editConfirmModal.hide()
+            await handleSaveAllChanges()
+          }}
+          submitting={submitting}
         />
 
         {/* Status History Modal */}

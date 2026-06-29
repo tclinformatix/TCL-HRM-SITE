@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Spinner, Form, Modal } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Spinner, Form, Modal, Badge } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
@@ -17,7 +17,64 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import { comparativeStatementApi } from '../utils/comparativeStatementApi'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-import ComparativeStatementInfoHeader from '../components/ComparativeStatementInfoHeader'
+import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+
+const CodeLink = ({ href, children, title }) => {
+  if (!href) {
+    return <span className="font-monospace text-dark fw-semibold">{children || '—'}</span>
+  }
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none"
+      title={title}
+    >
+      {children || '—'}
+    </a>
+  )
+}
+
+const getRelationId = (value) => {
+  if (!value) return ''
+  return typeof value === 'object' ? value.id || value.value || '' : value
+}
+
+const fmtDate = (dateStr) => {
+  if (!dateStr) return null
+  try {
+    return new Date(dateStr).toLocaleString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  } catch (e) {
+    return dateStr
+  }
+}
+
+const getStatusBadge = (statusValue, record) => {
+  const text = record?.status_display || statusValue || '—'
+  let bgVariant = 'secondary'
+
+  if (statusValue === 'SUBMITTED') bgVariant = 'info'
+  else if (statusValue === 'APPROVED') bgVariant = 'success'
+  else if (statusValue === 'CANCELLED' || statusValue === 'REJECTED') bgVariant = 'danger'
+  else if (statusValue === 'PENDING' || statusValue === 'PENDING_APPROVAL') bgVariant = 'warning'
+  else if (statusValue === 'VIEWED') bgVariant = 'info'
+  else if (statusValue === 'DRAFT') bgVariant = 'secondary'
+
+  return (
+    <Badge bg={bgVariant} className="fw-semibold">
+      {text}
+    </Badge>
+  )
+}
 
 const ComparativeStatementDetailsPage = () => {
   const { id } = useParams()
@@ -58,6 +115,7 @@ const ComparativeStatementDetailsPage = () => {
   const [submitting, setSubmitting] = useState(false)
   const [exportingPdf, setExportingPdf] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
+  const [showPoModal, setShowPoModal] = useState(false)
 
   // Modals state
   const recordHistory = useModal()
@@ -130,8 +188,6 @@ const ComparativeStatementDetailsPage = () => {
       setActionLoading(false)
     }
   }, [id, reDraftModal, fetchDetails])
-
-  // Resubmit action handler
 
   // Award All Lines to Supplier handler
   const handleAwardAllSubmit = async (e) => {
@@ -215,6 +271,18 @@ const ComparativeStatementDetailsPage = () => {
     }))
   }, [record])
 
+  const poList = useMemo(() => {
+    if (!record) return []
+    const po = record.po
+    const purchase_order_no = record.purchase_order_no
+    const po_no = record.po_no
+    return Array.isArray(po)
+      ? po
+      : getRelationId(po)
+        ? [{ po: getRelationId(po), po_no: purchase_order_no || po_no }]
+        : []
+  }, [record])
+
   if (permissionsLoading || loading) {
     return (
       <LoadingComponent
@@ -225,6 +293,9 @@ const ComparativeStatementDetailsPage = () => {
     )
   }
 
+  const rfqId = record ? getRelationId(record.rfq) : ''
+  const requisitionId = record ? getRelationId(record.requisition) : ''
+
   return (
     <PageAccessGuard featureName="comparative-statement" requiredAction="view">
       <>
@@ -233,20 +304,186 @@ const ComparativeStatementDetailsPage = () => {
 
         {record && (
           <>
-            <ComparativeStatementInfoHeader
-              record={record}
-              can={can}
+            <DetailsPageHeader
+              title={
+                <div className="d-flex align-items-center gap-2">
+                  <span className="font-monospace">{record?.comparison_no || 'CS'}</span>
+                  {getStatusBadge(record?.comparison_status, record)}
+                </div>
+              }
               onBack={() => {
                 router.push(`/procurement-management/comparative-statement?company_id=${companyId}`)
               }}
-              onSubmit={submitModal.show}
-              onReDraft={reDraftModal.show}
-              onHistory={recordHistory.show}
-              onExportPdf={handleExportPdf}
-              exportingPdf={exportingPdf}
+              canHistory={can.auditView}
+              historyFetchData={() => (comparativeStatementApi.getHistory ? comparativeStatementApi.getHistory(id) : Promise.resolve([]))}
+              historyModelName={`Comparative Statement: ${record?.comparison_no || ''}`}
+              extraActions={
+                <>
+                  {record?.can_submit && can.submit && (
+                    <Button
+                      variant="success"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={submitModal.show}
+                    >
+                      <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                      <span>Submit</span>
+                    </Button>
+                  )}
+                  {record?.can_re_draft && can.reDraft && (
+                    <Button
+                      variant="warning"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={reDraftModal.show}
+                    >
+                      <IconifyIcon icon="solar:restart-broken" className="fs-16" />
+                      <span>Re-Draft</span>
+                    </Button>
+                  )}
+                  {can.export && (
+                    <Button
+                      variant="success"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={handleExportPdf}
+                      disabled={exportingPdf}
+                    >
+                      {exportingPdf ? (
+                        <Spinner size="sm" />
+                      ) : (
+                        <IconifyIcon icon="solar:file-download-broken" className="fs-16" />
+                      )}
+                      <span>Export PDF</span>
+                    </Button>
+                  )}
+                </>
+              }
             />
 
             <Row className="gy-3">
+              {/* Overview Card */}
+              <Col xs={12}>
+                <DetailsCard title="CS Overview">
+                  <DetailsField label="RFQ Number">
+                    <CodeLink
+                      href={rfqId ? `/procurement-management/request-for-quotation/${rfqId}` : ''}
+                      title="Click to view RFQ Details"
+                    >
+                      {record.rfq_no || '—'}
+                    </CodeLink>
+                  </DetailsField>
+                  <DetailsField label="Requisition Number">
+                    <CodeLink
+                      href={requisitionId ? `/requisition-management/requisition-details/${requisitionId}` : ''}
+                      title="Click to view Requisition Details"
+                    >
+                      {record.requisition_no || '—'}
+                    </CodeLink>
+                  </DetailsField>
+                  <DetailsField label="Number of POs">
+                    <span className="d-inline-flex align-items-center gap-2">
+                      <span className="font-monospace text-dark fw-semibold">{poList.length}</span>
+                      <button
+                        type="button"
+                        className="btn btn-link text-primary p-0 border-0 shadow-none d-inline-flex align-items-center"
+                        onClick={() => setShowPoModal(true)}
+                        disabled={poList.length === 0}
+                        title="View Purchase Orders"
+                        aria-label="View Purchase Orders"
+                      >
+                        <IconifyIcon icon="solar:eye-broken" className="fs-16" />
+                      </button>
+                    </span>
+                  </DetailsField>
+                  <DetailsField label="Created By">
+                    <span className="text-dark">
+                      {record.created_by_name || '—'}{' '}
+                      {record.created_by ? <span className="text-muted small font-monospace">({record.created_by})</span> : ''}
+                    </span>
+                  </DetailsField>
+                  <DetailsField
+                    label="Created At"
+                    value={record.created_at ? fmtDate(record.created_at) : '—'}
+                    fontMonospace
+                  />
+                  <DetailsField
+                    label="Last Updated At"
+                    value={record.last_updated_at ? fmtDate(record.last_updated_at) : '—'}
+                    fontMonospace
+                  />
+                  <DetailsField label="Recommendation Notes" xl={12} lg={12} sm={12}>
+                    <p className="text-dark fw-medium bg-light p-3 rounded mb-0 border text-break" style={{ whiteSpace: 'pre-wrap' }}>
+                      {record.recommendation_notes || <span className="text-muted italic">No recommendation notes.</span>}
+                    </p>
+                  </DetailsField>
+                  {record.rejection_reason && (
+                    <DetailsField label="Rejection Reason" xl={12} lg={12} sm={12}>
+                      <p className="text-danger fw-semibold bg-danger-subtle p-3 rounded mb-0 border border-danger-subtle text-break">
+                        {record.rejection_reason}
+                      </p>
+                    </DetailsField>
+                  )}
+
+                  {/* Summary footer */}
+                  <hr className="my-3 col-12" />
+                  <div className="d-flex flex-wrap gap-4 align-items-center fs-13 col-12">
+                    <div>
+                      <span className="text-muted me-2">Compared Quotations:</span>
+                      <Badge bg="light" text="dark" className="border px-2.5 py-1.5 fw-semibold fs-12">
+                        {record.compared_quotations_count ?? 0}
+                      </Badge>
+                    </div>
+                    <div>
+                      <span className="text-muted me-2">Awards:</span>
+                      <Badge bg="success-subtle" className="text-success border border-success-subtle px-2.5 py-1.5 fw-semibold fs-12">
+                        {record.awards_count ?? 0}
+                      </Badge>
+                    </div>
+                    <div>
+                      <span className="text-muted me-2">Unawarded:</span>
+                      <Badge bg="warning-subtle" className="text-warning border border-warning-subtle px-2.5 py-1.5 fw-semibold fs-12">
+                        {record.unawarded_count ?? 0}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {record.supplier_summary && record.supplier_summary.length > 0 && (
+                    <div className="mt-3 pt-3 border-top col-12">
+                      <small className="d-block text-muted mb-2 text-uppercase fw-bold" style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>
+                        {`Awarded  ${record.supplier_summary.length === 1 ? 'supplier' : 'suppliers'} Summary`}
+                      </small>
+                      <div className="d-flex flex-wrap gap-2">
+                        {record.supplier_summary.map((summary) => (
+                          <div
+                            key={summary.supplier_id}
+                            className="d-flex align-items-center bg-white border border-light-subtle rounded-pill p-1 ps-2 pe-1 shadow-sm gap-2"
+                          >
+                            <span className="d-flex align-items-center justify-content-center bg-success-subtle text-success rounded-circle" style={{ width: '24px', height: '24px', minWidth: '24px' }}>
+                              <IconifyIcon icon="solar:cup-first-bold-duotone" className="fs-14" />
+                            </span>
+                            <span className="fw-semibold text-dark fs-13 text-truncate" style={{ maxWidth: '180px' }} title={summary.supplier_name}>
+                              {summary.supplier_name}
+                            </span>
+                            <Badge bg="light" text="dark" className="border font-monospace fs-10 px-2 py-1 rounded-pill">
+                              {summary.total_awarded_lines} {summary.total_awarded_lines === 1 ? 'item' : 'items'}
+                            </Badge>
+                            {(summary.purchase_order_no || summary.po_no || summary.purchase_order) && (
+                              <Badge bg="info-subtle" className="text-info border border-info-subtle font-monospace fs-10 px-2 py-1 rounded-pill">
+                                PO: {summary.purchase_order_no || summary.po_no || summary.purchase_order}
+                              </Badge>
+                            )}
+                            <Badge bg="success-subtle" className="text-success font-monospace fs-12 px-3 py-1.5 border border-success-subtle rounded-pill fw-bold">
+                              {Number(summary.awarded_grand_total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </DetailsCard>
+              </Col>
+
               {/* Separate Row: Compared Quotations Stat Cards */}
               {record.compared_quotations_info?.length > 0 && (
                 <Col xs={12} className="mt-3">
@@ -290,7 +527,6 @@ const ComparativeStatementDetailsPage = () => {
                                       maximumFractionDigits: 2,
                                     })}
                                   </h3>
-
                                 </div>
                                 <div
                                   className={`avatar-md bg-${variant}-subtle text-${variant} rounded-3 d-flex align-items-center justify-content-center`}
@@ -493,6 +729,39 @@ const ComparativeStatementDetailsPage = () => {
               </Button>
             </Modal.Footer>
           </Form>
+        </Modal>
+
+        {/* Purchase Orders List Modal */}
+        <Modal show={showPoModal} onHide={() => setShowPoModal(false)} centered>
+          <Modal.Header closeButton>
+            <Modal.Title className="fs-18 fw-semibold d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:bill-list-broken" className="fs-18" />
+              Purchase Orders
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            {poList.length > 0 ? (
+              <ol className="mb-0 ps-3">
+                {poList.map((item, index) => {
+                  const itemPoId = item?.po || item?.id || item?.value
+                  const itemPoNo = item?.po_no || item?.purchase_order_no || item?.label || `PO ${index + 1}`
+
+                  return (
+                    <li key={itemPoId || itemPoNo || index} className="mb-2 ps-1">
+                      <CodeLink
+                        href={itemPoId ? `/procurement-management/purchase-order/${itemPoId}` : ''}
+                        title="Click to view Purchase Order Details"
+                      >
+                        {itemPoNo}
+                      </CodeLink>
+                    </li>
+                  )
+                })}
+              </ol>
+            ) : (
+              <span className="text-muted">No purchase orders found.</span>
+            )}
+          </Modal.Body>
         </Modal>
       </>
     </PageAccessGuard>
