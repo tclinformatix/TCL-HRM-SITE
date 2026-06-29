@@ -1,5 +1,5 @@
 // utils/profileApi.js
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const getAuthHeaders = () => {

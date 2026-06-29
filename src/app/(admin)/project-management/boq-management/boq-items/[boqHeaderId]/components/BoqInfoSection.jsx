@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Badge, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useModal } from '@/hooks/useModalView';
 import { boqHeaderApi } from '../utils/boqDetailApi';

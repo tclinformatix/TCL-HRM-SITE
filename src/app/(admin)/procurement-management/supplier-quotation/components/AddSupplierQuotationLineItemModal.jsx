@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
-import Button from '@/components/AppButton'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import Button from '@/components/ui/AppButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { showToast } from '@/utils/toast'
 

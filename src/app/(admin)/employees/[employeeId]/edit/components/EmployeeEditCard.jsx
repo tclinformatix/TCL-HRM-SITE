@@ -4,7 +4,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Card, CardBody, Col, Row, Badge, Alert } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 
 const EmployeeEditCard = ({
     formData,

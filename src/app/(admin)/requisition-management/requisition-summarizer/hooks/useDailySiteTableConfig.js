@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import { Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 

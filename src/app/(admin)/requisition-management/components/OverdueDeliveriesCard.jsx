@@ -3,7 +3,7 @@
 import { ProgressBar } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatAmount } from '@/utils/numberFormatter'
-import AnalyticsCard from '@/components/AnalyticsCard'
+import AnalyticsCard from '@/components/ui/AnalyticsCard'
 
 /**
  * OverdueDeliveriesCard

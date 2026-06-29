@@ -2,13 +2,13 @@ import { useState, useEffect } from 'react';
 import {
     Spinner, Col, Row, Badge, Card, CardHeader, CardBody, Alert
 } from 'react-bootstrap';
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { accountingConfigApi } from '../utils/accountingConfigApi';
 import AccountingConfigModal from '../modals/AccountingConfigModal';
 import DeleteConfirmModal from '../../../../../components/modals/DeleteConfirmModal';
 import HistoryViewModal from '../../../../../components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ModelHistoryButton';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import formatDate from '@/utils/formatDate';
 
 const AccountingConfigTab = ({ uiPermissions, showAlert, companyId }) => {

@@ -2,12 +2,12 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/PageAccessGuard';
-import PageTitle from '@/components/PageTitle';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const SalaryIncrementSignatoryPage = () => {

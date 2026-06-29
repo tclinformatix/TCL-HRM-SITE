@@ -3,20 +3,20 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Alert, Badge, Card, CardBody, CardHeader, Col, Collapse, Form, InputGroup, Row, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import PageTitle from '@/components/PageTitle';
-import PageAccessGuard from '@/components/PageAccessGuard';
-import LoadingComponent from '@/components/LoadingComponent';
-import PaginationBar from '@/components/PaginationBar';
+import PageTitle from '@/components/ui/PageTitle';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import PaginationBar from '@/components/table/PaginationBar';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ModelHistoryButton';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal } from '@/hooks/useModalView';
 import { boqBudgetingApi, boqBudgetingLineApi } from '../utils/budgetApi';

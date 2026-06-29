@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Badge, Spinner } from 'react-bootstrap';
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 /**

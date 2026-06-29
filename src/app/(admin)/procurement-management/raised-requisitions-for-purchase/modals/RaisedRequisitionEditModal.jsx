@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Modal, Form } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import Button from '@/components/ui/AppButton'
 
 const RaisedRequisitionEditModal = ({
   show = false,

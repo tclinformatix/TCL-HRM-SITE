@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import AppButton from '@/components/ui/AppButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 const dropdownStyle = `
   .asset-dropdown-truncate .form-control > div:first-child {

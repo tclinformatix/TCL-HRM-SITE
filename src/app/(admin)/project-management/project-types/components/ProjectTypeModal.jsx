@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { Modal, Form, Alert, Row, Col, Badge, Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { projectTypeApi } from '../utils/projectTypeApi';
 import { useRouter } from 'next/navigation';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
 
 // ─── Constants ────────────────────────────────────────────────────────────────

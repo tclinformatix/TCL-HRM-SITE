@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import AppButton from '@/components/ui/AppButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { detailsApi } from '../utils/detailsApi'
 import { requisitionApi } from '../../../requisition-list/utils/requisitionApi'
 import { PRIORITY_OPTIONS } from '../../../requisition-list/utils/helper'

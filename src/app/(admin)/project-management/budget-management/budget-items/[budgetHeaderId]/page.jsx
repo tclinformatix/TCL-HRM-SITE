@@ -3,11 +3,11 @@
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import PageTitle from '@/components/PageTitle';
-import PageAccessGuard from '@/components/PageAccessGuard';
-import LoadingComponent from '@/components/LoadingComponent';
+import PageTitle from '@/components/ui/PageTitle';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { projectApi } from '../../../project/utils/projectApi';
 import { boqBudgetingApi } from '../../utils/budgetApi';

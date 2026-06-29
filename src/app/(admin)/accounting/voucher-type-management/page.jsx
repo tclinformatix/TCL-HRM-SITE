@@ -1,18 +1,18 @@
 'use client';
 
-import PageTitle from '@/components/PageTitle';
+import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
     Card, CardBody, Col, Row, Nav, Spinner
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/PageAccessGuard';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import BackToSetupLink from '../accounting-configuration/shared/BackToSetupLink';
 
 // Import tab components
 import JournalTab from './components/JournalTab';
-import LoadingComponent from '@/components/LoadingComponent';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import { showToast } from '@/utils/toast';
 
 const JournalTypeManagementPage = () => {

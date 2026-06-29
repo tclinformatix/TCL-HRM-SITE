@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Form, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import Button from '@/components/AppButton'
+import Button from '@/components/ui/AppButton'
 import { formatAmount } from '@/utils/numberFormatter'
 import { VOUCHER_STATUS_COLORS } from '../utils/reconciliationApi'
 

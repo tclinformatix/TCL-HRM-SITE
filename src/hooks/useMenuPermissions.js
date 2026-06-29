@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;

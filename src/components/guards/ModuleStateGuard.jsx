@@ -3,7 +3,7 @@
 import React from 'react'
 import NotFound from '@/app/not-found'
 import ErrorPage from '@/app/error'
-import LoadingComponent from '@/components/LoadingComponent'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 
 /**
  * Standard guard component for managing initial loading and API error states inside inventory/ERP modules.

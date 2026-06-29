@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Modal, Spinner, Badge } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 
 const REQUIREMENT_LEVELS = {

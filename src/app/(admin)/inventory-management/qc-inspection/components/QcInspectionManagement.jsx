@@ -4,15 +4,15 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Tab, Nav } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import LoadingComponent from '@/components/LoadingComponent'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import useTabState from '@/hooks/useTabState'
 import QcTab from './QcTab'
 import DebitNoteTab from './DebitNoteTab'
 import { qcApi } from '../utils/qcApi'
-import BackButton from '@/components/BackButton'
-import AccessDeniedView from '@/components/AccessDeniedView'
+import BackButton from '@/components/ui/BackButton'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 const QcInspectionManagement = ({ uiPermissions, showAlert }) => {
   const searchParams = useSearchParams()

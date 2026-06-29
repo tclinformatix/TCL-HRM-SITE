@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import BackButton from '@/components/BackButton';
+import BackButton from '@/components/ui/BackButton';
 
 /**
  * Shared button shown on standalone accounting modules

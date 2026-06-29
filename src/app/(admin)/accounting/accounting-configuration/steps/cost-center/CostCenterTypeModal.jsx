@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Modal, Form, Table, Spinner, Alert, InputGroup } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { costCenterApi } from '../../utils/costCenterApi';
 import { toArray } from '../../shared/normalize';

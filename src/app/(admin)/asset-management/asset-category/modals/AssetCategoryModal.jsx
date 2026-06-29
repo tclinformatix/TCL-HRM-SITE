@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { showToast } from '@/utils/toast'
 import { assetCategoryApi } from '../utils/assetCategoryApi'

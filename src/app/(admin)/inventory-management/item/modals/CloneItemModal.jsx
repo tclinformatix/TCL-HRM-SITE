@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 
 const CloneItemModal = ({ show, onHide, onSubmit, item, submitting = false }) => {
   const [formData, setFormData] = useState({

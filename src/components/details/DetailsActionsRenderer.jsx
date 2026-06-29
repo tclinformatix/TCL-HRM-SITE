@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback } from 'react'
 import { Form, Modal } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'

@@ -1,7 +1,7 @@
 import React from 'react'
 import { Card, CardBody, Row, Col, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 const PurchaseOrderOverviewCard = ({
   record,

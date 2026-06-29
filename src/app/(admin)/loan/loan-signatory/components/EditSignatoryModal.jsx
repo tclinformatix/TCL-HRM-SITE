@@ -2,7 +2,7 @@
 
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { Modal, Row, Col, Spinner, Alert, Form } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 
 /**
  * EditSignatoryModal Component

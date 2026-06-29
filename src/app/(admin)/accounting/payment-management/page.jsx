@@ -2,8 +2,8 @@
 
 import { Suspense } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
+import PageTitle from '@/components/ui/PageTitle'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import PaymentManagement from './components/PaymentManagement'
 import { usePageSetup } from './utils/usePageSetup'
 

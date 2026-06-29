@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Tab, Nav } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import LoadingComponent from '@/components/LoadingComponent'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
 import BankTab from './BankTab'
@@ -12,9 +12,9 @@ import BankAccountTab from './BankAccountTab'
 import { bankApi } from '../utils/bankApi'
 import { toArray } from '../utils/helper'
 
-import BackButton from '@/components/BackButton'
+import BackButton from '@/components/ui/BackButton'
 
-import AccessDeniedView from '@/components/AccessDeniedView'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 /**
  * Bank Management shell — two tabs (Banks | Bank Accounts) sharing the selected

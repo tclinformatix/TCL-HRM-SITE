@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react'
 import { CardHeader } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import SmartTableSection from '@/components/SmartTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { uomApi } from '@/app/(admin)/inventory-management/unit-of-measurement/utils/uomApi'
@@ -17,7 +17,7 @@ import CreateUomModal from '@/app/(admin)/inventory-management/unit-of-measureme
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import AccessDeniedView from '@/components/AccessDeniedView'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 const ItemUomsTab = ({ companyId }) => {
   const router = useRouter()

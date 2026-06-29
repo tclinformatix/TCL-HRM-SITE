@@ -4,13 +4,13 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import { Card, CardBody } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import LoadingComponent from '@/components/LoadingComponent'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import EmptyState from '../../../../accounting-configuration/shared/EmptyState'
 import LedgerTable from './LedgerTable'
 import { reportApi } from '../../../utils/reportApi'
 import { fmt } from '../../../utils/helper'
 import { showToast } from '@/utils/toast'
-import BackButton from '@/components/BackButton'
+import BackButton from '@/components/ui/BackButton'
 
 const LedgerTab = () => {
   const router = useRouter()

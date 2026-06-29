@@ -1,4 +1,4 @@
-import SettingsPage from '@/components/SettingsPage';
+import SettingsPage from '@/components/views/SettingsPage';
 
 export const metadata = {
     title: 'Settings'

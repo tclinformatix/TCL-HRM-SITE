@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import { Modal, Form, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { paymentApi } from '../utils/paymentApi'

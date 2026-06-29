@@ -1,10 +1,10 @@
 'use client'
 
 import { Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/TableView'
-import PaginationBar from '@/components/PaginationBar'
+import TableView from '@/components/table/TableView'
+import PaginationBar from '@/components/table/PaginationBar'
 
 const AssetFuelLogTableSection = ({
   data = [],

@@ -2,14 +2,14 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Badge, Card, CardBody, CardHeader, Collapse, Form, InputGroup, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon                  from '@/components/wrappers/IconifyIcon';
-import PaginationBar                from '@/components/PaginationBar';
+import PaginationBar                from '@/components/table/PaginationBar';
 import BudgetItemsTable             from './BudgetItemsTable';
-import UniversalSearchableDropdown  from '@/components/UniversalSearchableDropdown';
+import UniversalSearchableDropdown  from '@/components/form/UniversalSearchableDropdown';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal   from '@/components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ModelHistoryButton';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import DeleteConfirmModal  from '@/components/modals/DeleteConfirmModal';
 import ActionConfirmModal  from '@/components/modals/ActionConfirmModal';
 import BudgetItemModal     from './BudgetItemModal';

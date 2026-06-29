@@ -2,9 +2,9 @@
 
 import { Suspense } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
-import PageAccessGuard from '@/components/PageAccessGuard'
+import PageTitle from '@/components/ui/PageTitle'
+import LoadingComponent from '@/components/ui/LoadingComponent'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import CashDashboard from './components/CashDashboard'
 import { usePageSetup } from './utils/usePageSetup'
 

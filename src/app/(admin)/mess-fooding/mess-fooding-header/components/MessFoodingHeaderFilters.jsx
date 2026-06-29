@@ -1,7 +1,7 @@
 import React from 'react'
 import { Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import AppButton from '@/components/ui/AppButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/FilterContainer'
 

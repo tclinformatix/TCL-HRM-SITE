@@ -1,6 +1,6 @@
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import { Badge, Card, CardBody, CardHeader, Col, Modal, Row, Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 
 const ViewLayerModal = ({ show, onHide, layer, loading }) => (
     <Modal show={show} onHide={onHide} size="lg" centered>

@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect } from 'react'
 import { Card, CardBody, CardHeader, InputGroup, Form, Badge, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/TableView'
-import PaginationBar from '@/components/PaginationBar'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import TableView from '@/components/table/TableView'
+import PaginationBar from '@/components/table/PaginationBar'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 const TableStyles = () => (
   <style jsx global>{`

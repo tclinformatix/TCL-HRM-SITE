@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Modal, Spinner, Badge, Row, Col, Table } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatAmount } from '@/utils/numberFormatter'
 import { toArray } from '../../accounting-configuration/shared/normalize'

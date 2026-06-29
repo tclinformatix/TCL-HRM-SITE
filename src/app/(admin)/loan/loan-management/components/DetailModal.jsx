@@ -2,7 +2,7 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Modal, Card, CardBody, CardHeader, Row, Col, Table, Badge, ProgressBar } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 
 /**
  * DetailModal Component

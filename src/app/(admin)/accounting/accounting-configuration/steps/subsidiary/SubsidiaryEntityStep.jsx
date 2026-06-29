@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Badge } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import DataTablePanel from '../../shared/DataTablePanel';

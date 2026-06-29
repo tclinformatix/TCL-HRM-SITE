@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/PageAccessGuard'
-import PageTitle from '@/components/PageTitle'
-import ModuleStateGuard from '@/components/ModuleStateGuard'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import PageTitle from '@/components/ui/PageTitle'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { warehouseApi } from '../utils/warehouseApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
-import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 
 const WarehouseDetailsPage = () => {
   const [apiError, setApiError] = useState(null)

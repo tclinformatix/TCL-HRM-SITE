@@ -2,7 +2,7 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Modal, Alert, Card, CardBody, Row, Col, Table, Badge, Form, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 
 /**
  * ApprovalRejectModal Component

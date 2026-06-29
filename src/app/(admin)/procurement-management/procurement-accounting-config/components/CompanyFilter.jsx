@@ -1,7 +1,7 @@
 import React from 'react'
 import { Col, Row } from 'react-bootstrap'
 import FilterContainer from '@/components/FilterContainer'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 const CompanyFilter = ({
   company,

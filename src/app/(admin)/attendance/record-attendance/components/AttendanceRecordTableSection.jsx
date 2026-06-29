@@ -2,10 +2,10 @@
 
 import React from 'react'
 import { Card, CardHeader, CardTitle, CardBody, CardFooter, Spinner, Badge, Dropdown, InputGroup, Form } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/TableView'
-import PaginationBar from '@/components/PaginationBar'
+import TableView from '@/components/table/TableView'
+import PaginationBar from '@/components/table/PaginationBar'
 
 const AttendanceRecordTableSection = ({
   // Data & Config

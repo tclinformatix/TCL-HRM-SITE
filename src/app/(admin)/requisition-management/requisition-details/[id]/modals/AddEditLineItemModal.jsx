@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import { detailsApi } from '../utils/detailsApi'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 const FALLBACK_ITEM_TYPES = [
   { value: 'RAW_MATERIAL', label: 'Raw Material' },

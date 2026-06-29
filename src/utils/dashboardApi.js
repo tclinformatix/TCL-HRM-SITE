@@ -1,5 +1,5 @@
 // services/dashboardApi.js
-import BaseURL from "@/components/BaseURL";
+import BaseURL from "@/components/utils/BaseURL";
 const API_BASE_URL = BaseURL;
 import { secureTokenManager } from '@/utils/secureTokenManager';
 

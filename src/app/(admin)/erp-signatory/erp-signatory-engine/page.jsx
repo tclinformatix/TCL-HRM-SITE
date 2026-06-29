@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { usePagePermissions } from "@/hooks/usePermissions";
-import PageAccessGuard from "@/components/PageAccessGuard";
-import PageTitle from "@/components/PageTitle";
-import LoadingComponent from "@/components/LoadingComponent";
+import PageAccessGuard from "@/components/guards/PageAccessGuard";
+import PageTitle from "@/components/ui/PageTitle";
+import LoadingComponent from "@/components/ui/LoadingComponent";
 import { signatoryEngineApi } from "./utils/signatoryEngineApi";
 import HistoryViewModal from "@/components/modals/HistoryViewModal";
 import RecordHistoryModal from "@/components/modals/RecordHistoryModal";

@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import { InputGroup, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 

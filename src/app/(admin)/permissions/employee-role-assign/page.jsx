@@ -1,16 +1,16 @@
 'use client';
 
-import PageTitle from '@/components/PageTitle';
+import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Table, Tabs, Tab, OverlayTrigger, Tooltip, ListGroup } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/PageAccessGuard';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import useCompanyFilter from '@/hooks/useCompanyFilter';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 
 const UserRoleAssignmentPage = () => {
     const API_BASE_URL = BaseURL;

@@ -4,7 +4,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, fmt, STATUS_COLORS } from '../utils/helper'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 
 /**
  * Add received cheques to a deposit slip. Candidates = incoming cheques in

@@ -2,7 +2,7 @@
 
 import { useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import LoadingComponent from '@/components/LoadingComponent'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 
 const PhysicalCountRedirect = () => {
   const router = useRouter()

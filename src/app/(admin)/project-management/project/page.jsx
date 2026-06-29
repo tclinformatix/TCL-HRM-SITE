@@ -1,10 +1,10 @@
 'use client';
 
-import PageTitle from '@/components/PageTitle';
+import PageTitle from '@/components/ui/PageTitle';
 import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import PageAccessGuard from '@/components/PageAccessGuard';
-import LoadingComponent from '@/components/LoadingComponent';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';

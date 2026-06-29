@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Row, Col, Form } from 'react-bootstrap'
-import LoadingComponent from '@/components/LoadingComponent'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import PaymentTableSection from './PaymentTableSection'
 import { paymentApi } from '../utils/paymentApi'

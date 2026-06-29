@@ -1,6 +1,6 @@
 // helpers/employeeData.js
 
-import BaseURL from '@/components/BaseURL'
+import BaseURL from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
 const API_BASE_URL = BaseURL

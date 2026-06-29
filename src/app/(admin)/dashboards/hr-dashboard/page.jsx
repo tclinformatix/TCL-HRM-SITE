@@ -3,13 +3,13 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Badge, Form, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Modal, InputGroup, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
-import PageTitle from '@/components/PageTitle';
+import AppButton from '@/components/ui/AppButton';
+import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { getAllEmployees } from '@/helpers/employeeData'; // Add this import if not already present
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/PageAccessGuard';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { Doughnut } from 'react-chartjs-2';
 import {
     Chart as ChartJS,

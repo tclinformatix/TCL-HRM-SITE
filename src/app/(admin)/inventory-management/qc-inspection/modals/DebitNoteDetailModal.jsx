@@ -2,8 +2,8 @@
 
 import React from 'react'
 import { Modal, Row, Col, Badge, Table } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import AppButton from '@/components/ui/AppButton'
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 
 const DebitNoteDetailModal = ({ show, onHide, debitNote }) => {
   if (!debitNote) return null

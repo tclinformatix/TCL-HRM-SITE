@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Badge, Form } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 export const useSerialTableConfig = ({
   can,

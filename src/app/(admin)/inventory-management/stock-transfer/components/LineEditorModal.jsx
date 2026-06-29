@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import AppButton from '@/components/ui/AppButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { stockTransferApi } from '../utils/stockTransferApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'

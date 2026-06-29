@@ -5,7 +5,7 @@ import JournalModal from '../modals/JournalModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import LoadingComponent from '@/components/LoadingComponent';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import { useVoucherTypeTableConfig } from '../hooks/useVoucherTypeTableConfig';
 import VoucherTypeTableSection from './VoucherTypeTableSection';
 import useUrlFilter from '@/hooks/useUrlFilter';

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Badge } from 'react-bootstrap';
 import { formatCeil3Decimals } from '@/utils/numberFormatter';
-import CopyButton from '@/components/CopyButton'
+import CopyButton from '@/components/ui/CopyButton'
 
 const formatQuantity = (value) => formatCeil3Decimals(value);
 const formatAmount = (value) => formatCeil3Decimals(value);

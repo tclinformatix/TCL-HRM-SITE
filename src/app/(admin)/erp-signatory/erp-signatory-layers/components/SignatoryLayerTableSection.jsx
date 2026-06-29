@@ -1,9 +1,9 @@
 "use client";
 
 import { Card, CardBody, CardHeader } from "react-bootstrap";
-import TableSearch from "@/components/TableSearch";
-import TableView from "@/components/TableView";
-import PaginationBar from "@/components/PaginationBar";
+import TableSearch from "@/components/table/TableSearch";
+import TableView from "@/components/table/TableView";
+import PaginationBar from "@/components/table/PaginationBar";
 
 const SignatoryLayerTableSection = ({
     selectedCompany = null,

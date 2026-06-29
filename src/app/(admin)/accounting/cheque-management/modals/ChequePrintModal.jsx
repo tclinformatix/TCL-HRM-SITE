@@ -1,13 +1,13 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Modal, Spinner, Alert, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import ChequePreview from '../components/ChequePreview'
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
 import { toArray } from '../utils/helper'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 
 /**
  * Preview + first print of a cheque. Shows the overlay fields positioned on a

@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { Alert, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import { PRIORITY_OPTIONS } from '../utils/helper'
 import { requisitionApi } from '../utils/requisitionApi'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 const EMPTY_FORM = {
   project: '',

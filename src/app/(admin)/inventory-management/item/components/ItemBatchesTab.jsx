@@ -1,10 +1,10 @@
 'use client'
 
 import { CardHeader } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import AccessDeniedView from '@/components/AccessDeniedView'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import BatchManager from '@/app/(admin)/inventory-management/batch/components/BatchManager'
 
 const ItemBatchesTab = ({ companyId, itemId }) => {

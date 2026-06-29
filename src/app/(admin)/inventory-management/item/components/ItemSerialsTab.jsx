@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { CardHeader } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import SmartTableSection from '@/components/SmartTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { serialApi } from '@/app/(admin)/inventory-management/serial/utils/serialApi'
@@ -18,7 +18,7 @@ import UpdateSerialModal from '@/app/(admin)/inventory-management/serial/modals/
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import AccessDeniedView from '@/components/AccessDeniedView'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 const ItemSerialsTab = ({ companyId, itemId }) => {
   const [submitting, setSubmitting] = useState(false)

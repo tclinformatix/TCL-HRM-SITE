@@ -1,12 +1,12 @@
 'use client';
 
-import PageTitle from '@/components/PageTitle';
+import PageTitle from '@/components/ui/PageTitle';
 import AddEmployee from './components/AddEmployee';
 import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/PageAccessGuard';
-import BaseURL from '@/components/BaseURL';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const EmployeeAddPage = () => {

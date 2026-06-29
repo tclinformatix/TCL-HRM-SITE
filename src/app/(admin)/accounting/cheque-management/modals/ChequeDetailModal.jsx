@@ -6,7 +6,7 @@ import { chequeApi } from '../utils/chequeApi'
 import { chequePrintApi } from '../utils/chequePrintApi'
 import { toArray, fmt, STATUS_COLORS } from '../utils/helper'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 
 const Field = ({ label, children }) => (
   <div className="mb-2">

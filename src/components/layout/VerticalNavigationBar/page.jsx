@@ -9,7 +9,7 @@ import { useMenuPermissionContext } from '@/context/MenuPermissionContext';
 import { Spinner } from 'react-bootstrap';
 
 // Import LogoBox dynamically as a client component since it now uses hooks
-const LogoBox = dynamic(() => import('@/components/LogoBox'), {
+const LogoBox = dynamic(() => import('@/components/ui/LogoBox'), {
   ssr: false,
   loading: () => (
     <div className="logo-box">

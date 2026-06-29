@@ -2,18 +2,18 @@ import { useState, useEffect } from 'react';
 import {
     InputGroup, Form, Col, Row, Card, CardHeader, CardBody
 } from 'react-bootstrap';
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import TableView from '@/components/TableView';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import TableView from '@/components/table/TableView';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { accountingUtilityApi, fiscalPeriodApi } from '../utils/accountingConfigApi';
 import FiscalPeriodModal from '../modals/FiscalPeriodModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import ModelHistoryButton from '@/components/ModelHistoryButton';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { useFiscalPeriodTableConfig } from '../hooks/useFiscalPeriodTableConfig';
-import PaginationBar from '@/components/PaginationBar';
+import PaginationBar from '@/components/table/PaginationBar';
 
 const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
     // State Management

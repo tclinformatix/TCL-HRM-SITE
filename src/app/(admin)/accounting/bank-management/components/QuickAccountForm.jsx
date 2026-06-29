@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Form, Row, Col, Alert } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AssetAccountPicker from './AssetAccountPicker'
 import { accountApi } from '../../chart-of-accounts/utils/accountApi'

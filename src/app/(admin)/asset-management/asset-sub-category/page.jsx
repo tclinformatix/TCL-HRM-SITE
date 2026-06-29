@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Col, Row } from 'react-bootstrap'
-import PageAccessGuard from '@/components/PageAccessGuard'
-import PageTitle from '@/components/PageTitle'
-import LoadingComponent from '@/components/LoadingComponent'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import PageTitle from '@/components/ui/PageTitle'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'

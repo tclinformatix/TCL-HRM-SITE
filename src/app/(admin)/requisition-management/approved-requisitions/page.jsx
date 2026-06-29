@@ -1,10 +1,10 @@
 'use client'
 
-import PageTitle from '@/components/PageTitle'
+import PageTitle from '@/components/ui/PageTitle'
 import { Col, Row } from 'react-bootstrap'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import PageAccessGuard from '@/components/PageAccessGuard'
-import LoadingComponent from '@/components/LoadingComponent'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'

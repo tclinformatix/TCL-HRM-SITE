@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Modal, Spinner, Badge, Table } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import { showToast } from '@/utils/toast'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { rfqApi } from '../utils/rfqApi'

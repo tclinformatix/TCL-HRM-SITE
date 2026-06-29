@@ -1,5 +1,5 @@
 import { Col, Row } from 'react-bootstrap';
-import IconifyIcon from './wrappers/IconifyIcon';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Link from 'next/link';
 const PageTitle = ({
   title

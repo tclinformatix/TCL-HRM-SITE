@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { treasuryConfigApi, TREASURY_FIELD_GROUPS } from '../../utils/moduleGLApi';
 

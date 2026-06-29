@@ -2,9 +2,9 @@
 
 import React from 'react';
 import { Card, CardBody, CardHeader, Form, InputGroup, Badge } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
-import TableView from '@/components/TableView';
-import PaginationBar from '@/components/PaginationBar';
+import AppButton from '@/components/ui/AppButton';
+import TableView from '@/components/table/TableView';
+import PaginationBar from '@/components/table/PaginationBar';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const BoqItemTableSection = ({

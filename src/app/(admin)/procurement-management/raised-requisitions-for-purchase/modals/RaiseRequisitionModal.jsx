@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Modal, Form, Spinner } from 'react-bootstrap'
 import { showToast } from '@/utils/toast'
-import Button from '@/components/AppButton'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import Button from '@/components/ui/AppButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { raisedRequisitionApi } from '../utils/raisedRequisitionApi'
 
 const RaiseRequisitionModal = ({

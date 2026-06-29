@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap';
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
-import InfoAlert from '@/components/InfoAlert';
+import InfoAlert from '@/components/ui/InfoAlert';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants

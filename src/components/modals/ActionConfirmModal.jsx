@@ -3,7 +3,7 @@ import { Modal } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { toIngForm } from '@/utils/verbConjugation'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 
 const ActionConfirmModal = ({
   show,

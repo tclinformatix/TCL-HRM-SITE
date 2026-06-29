@@ -1,6 +1,6 @@
 'use client';
 
-import PageTitle from '@/components/PageTitle';
+import PageTitle from '@/components/ui/PageTitle';
 import EmployeeEditCard from './components/EmployeeEditCard';
 import EditEmployee from './components/EditEmployee';
 import { Col, Row, Alert } from 'react-bootstrap';
@@ -13,8 +13,8 @@ import {
 } from '@/helpers/employeeData';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/PageAccessGuard';
-import BaseURL from '@/components/BaseURL';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const EmployeeEditPage = () => {

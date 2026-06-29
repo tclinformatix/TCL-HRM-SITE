@@ -2,19 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
-import SmartTableSection from '@/components/SmartTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/PageAccessGuard'
-import PageTitle from '@/components/PageTitle'
-import ModuleStateGuard from '@/components/ModuleStateGuard'
-import AppButton from '@/components/AppButton'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import PageTitle from '@/components/ui/PageTitle'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { itemSubcategoryApi } from '../utils/itemSubcategoryApi'
 import { showToast } from '@/utils/toast'
 import { useItemTableConfig } from '../../item/hooks/useItemTableConfig'
-import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 
 const ItemSubCategoryDetailsPage = () => {
   const [apiError, setApiError] = useState(null)

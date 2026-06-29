@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react'
 import { Form } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 export const useLineItemsTable = ({
   isDraft,

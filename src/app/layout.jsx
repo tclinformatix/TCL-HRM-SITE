@@ -5,9 +5,9 @@ import Image from 'next/image';
 import NextTopLoader from 'nextjs-toploader';
 import '@/assets/scss/app.scss';
 import { DEFAULT_PAGE_TITLE } from '@/context/constants';
-import MenuAPIInitializer from '@/components/MenuAPIInitializer';
-import DynamicFaviconLoader from '@/components/DynamicFaviconLoader';
-import SessionChecker from '@/components/SessionChecker';
+import MenuAPIInitializer from '@/components/guards/MenuAPIInitializer';
+import DynamicFaviconLoader from '@/components/utils/DynamicFaviconLoader';
+import SessionChecker from '@/components/guards/SessionChecker';
 
 const figtree = Figtree({
   subsets: ['latin'],

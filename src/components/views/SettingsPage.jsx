@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, Col, Container, Row } from 'react-bootstrap';
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import { toSentenceCase } from '@/utils/change-casing';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';

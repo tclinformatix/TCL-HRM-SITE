@@ -3,9 +3,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Col, Row, Badge } from 'react-bootstrap';
-import PageTitle from '@/components/PageTitle';
-import PageAccessGuard from '@/components/PageAccessGuard';
-import LoadingComponent from '@/components/LoadingComponent';
+import PageTitle from '@/components/ui/PageTitle';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
@@ -16,7 +16,7 @@ import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 import { showToast } from '@/utils/toast';
 import formatDateText from '@/utils/formatDateText';
-import CopyButton from '@/components/CopyButton'
+import CopyButton from '@/components/ui/CopyButton'
 
 import { projectWorkApi } from './utils/projectWorkApi';
 import { boqApi } from '../boq-management/utils/boqApi';

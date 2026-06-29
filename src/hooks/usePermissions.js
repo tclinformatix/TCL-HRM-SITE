@@ -1,6 +1,6 @@
 'use client';
 
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
 

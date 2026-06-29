@@ -2,7 +2,7 @@
 
 import logoDark from '@/assets/images/logo-dark.png'
 import LogoLight from '@/assets/images/logo-light.png'
-import TextFormInput from '@/components/from/TextFormInput'
+import TextFormInput from '@/components/form/TextFormInput'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import Image from 'next/image'
 import Link from 'next/link'

@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
-import ModelHistoryButton from '@/components/ModelHistoryButton'
-import AppButton from '@/components/AppButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import AppButton from '@/components/ui/AppButton'
 
 /**
  * Shared filter card for the Bank Management tabs.

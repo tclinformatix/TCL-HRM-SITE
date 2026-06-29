@@ -1,15 +1,15 @@
 'use client'
 
-import PageTitle from '@/components/PageTitle'
+import PageTitle from '@/components/ui/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import Image from 'next/image'
 import { Card, CardBody, CardHeader, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { usePagePermissions } from '@/hooks/usePermissions'
-import PageAccessGuard from '@/components/PageAccessGuard'
-import BaseURL from '@/components/BaseURL'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import BaseURL from '@/components/utils/BaseURL'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
 // Searchable Employee Dropdown Component

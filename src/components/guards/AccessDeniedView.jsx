@@ -1,6 +1,6 @@
 import React from 'react'
 import { Card, CardBody } from 'react-bootstrap'
-import AppButton from './AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const AccessDeniedView = ({ tabName, featureName, card = false, onBack }) => {

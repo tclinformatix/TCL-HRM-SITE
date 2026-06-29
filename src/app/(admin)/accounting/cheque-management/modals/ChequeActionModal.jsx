@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Modal, Form, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { chequeApi } from '../utils/chequeApi'
 import { BOUNCE_REASONS, fmt } from '../utils/helper'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 
 /**
  * One modal for the cheque transitions that need extra input:

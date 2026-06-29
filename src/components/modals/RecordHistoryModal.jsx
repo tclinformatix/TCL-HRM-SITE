@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Modal, Alert, Spinner, Badge, Collapse } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import formatTime from '@/utils/formatTime'
 import formatDateText from '@/utils/formatDateText'

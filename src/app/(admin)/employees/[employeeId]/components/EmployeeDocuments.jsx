@@ -1,6 +1,6 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, CardHeader, CardTitle, Alert } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import Link from 'next/link';
 
 const EmployeeDocuments = ({ employee }) => {

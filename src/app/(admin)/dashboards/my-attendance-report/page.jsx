@@ -2,13 +2,13 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Badge, Form, Modal, Table, Spinner, Dropdown } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
-import PageTitle from '@/components/PageTitle';
+import AppButton from '@/components/ui/AppButton';
+import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 import { useBranding } from '@/context/BrandingContext';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/PageAccessGuard';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { Line, Bar, Doughnut } from 'react-chartjs-2';
 import {
     Chart as ChartJS,

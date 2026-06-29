@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from 'react';
 import { useMenuPermissions } from '@/hooks/useMenuPermissions';
-import MenuAPIInitializer from '@/components/MenuAPIInitializer';
+import MenuAPIInitializer from '@/components/guards/MenuAPIInitializer';
 
 const MenuPermissionContext = createContext();
 

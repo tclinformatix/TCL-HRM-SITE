@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Modal, Form, Spinner, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/TableView'
+import TableView from '@/components/table/TableView'
 import { bankApi } from '../utils/bankApi'
 import { fmt, toArray } from '../utils/helper'
 import { useAccountHistoryTableConfig } from '../hooks/useAccountHistoryTableConfig'

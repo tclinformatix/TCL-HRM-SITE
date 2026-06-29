@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import SmartTableSection from '@/components/SmartTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useDebitNoteTableConfig } from '../hooks/useDebitNoteTableConfig'
 
 const DebitNoteTable = ({

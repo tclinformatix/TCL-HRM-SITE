@@ -1,6 +1,6 @@
 'use client'
 
-import PageTitle from '@/components/PageTitle'
+import PageTitle from '@/components/ui/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 // employee `fetch-all` removed: attendance list provides employee_name/designation
 import Link from 'next/link'
@@ -24,18 +24,18 @@ import {
   Tooltip,
   Collapse,
 } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import Button from '@/components/ui/AppButton'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams, usePathname } from 'next/navigation'
 import { usePagePermissions } from '@/hooks/usePermissions'
-import PageAccessGuard from '@/components/PageAccessGuard'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import dynamic from 'next/dynamic'
-import BaseURL from '@/components/BaseURL'
+import BaseURL from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
-import PaginationBar from '@/components/PaginationBar'
-import TableView from '@/components/TableView'
+import PaginationBar from '@/components/table/PaginationBar'
+import TableView from '@/components/table/TableView'
 import AttendanceRecordFilters from './components/AttendanceRecordFilters'
 import AttendanceRecordTableSection from './components/AttendanceRecordTableSection'
 import AttendanceStatistics from './components/AttendanceStatistics'

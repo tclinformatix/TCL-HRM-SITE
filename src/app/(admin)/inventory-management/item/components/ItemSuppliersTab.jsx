@@ -1,8 +1,8 @@
 'use client'
 
 import { CardBody, CardHeader } from 'react-bootstrap'
-import TableView from '@/components/TableView'
-import AppButton from '@/components/AppButton'
+import TableView from '@/components/table/TableView'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const ItemSuppliersTab = ({

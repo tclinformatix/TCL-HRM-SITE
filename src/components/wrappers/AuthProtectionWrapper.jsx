@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, Suspense } from 'react';
 import { authUtils } from '@/utils/api';
-import FallbackLoading from '../FallbackLoading';
+import FallbackLoading from '@/components/ui/FallbackLoading';
 
 const AuthProtectionWrapper = ({ children }) => {
   const { push } = useRouter();

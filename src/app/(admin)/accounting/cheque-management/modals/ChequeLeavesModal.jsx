@@ -3,7 +3,7 @@ import { Modal, Spinner, Badge, Table } from 'react-bootstrap'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray } from '../utils/helper'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 
 const LEAF_COLORS = { AVAILABLE: 'success', USED: 'secondary', VOID: 'danger' }
 

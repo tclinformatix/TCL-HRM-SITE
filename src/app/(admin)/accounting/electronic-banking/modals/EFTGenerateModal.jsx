@@ -1,11 +1,11 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Modal, Spinner, Alert, Table, Badge, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatAmount } from '@/utils/numberFormatter'
 import { toArray } from '../../accounting-configuration/shared/normalize'
 import useOpt from '@/hooks/useOpt'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { eftApi } from '../utils/eftApi'
 
 /** Generate an EFT file from approved/released payments on a bank account. */

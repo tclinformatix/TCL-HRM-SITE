@@ -2,7 +2,7 @@
 
 import { useMemo, useCallback } from 'react'
 import { Form, Badge } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { formatNumber } from '@/utils/numberFormatter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 

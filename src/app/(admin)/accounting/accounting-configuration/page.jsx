@@ -1,17 +1,17 @@
 'use client';
 
-import PageTitle from '@/components/PageTitle';
+import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, Col, Row } from 'react-bootstrap';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
-import LoadingComponent from '@/components/LoadingComponent';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import { showToast } from '@/utils/toast';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import useOpt from '@/hooks/useOpt';
 import useUrlFilter from '@/hooks/useUrlFilter';
-import PageAccessGuard from '@/components/PageAccessGuard';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
 
 import { accountingUtilityApi } from './utils/accountingConfigApi';
 import { useSetupStatus } from './hooks/useSetupStatus';

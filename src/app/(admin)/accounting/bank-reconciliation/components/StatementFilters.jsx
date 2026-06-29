@@ -1,8 +1,8 @@
 import React from 'react'
 import { Row, Col } from 'react-bootstrap'
 import FilterContainer from '@/components/FilterContainer'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import Button from '@/components/AppButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const StatementFilters = ({

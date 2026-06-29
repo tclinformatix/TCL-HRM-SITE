@@ -4,11 +4,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardBody, CardHeader, Col, Row, ProgressBar, Alert, Spinner, Table, Badge } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import dynamic from 'next/dynamic';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { boqBudgetingApi } from '../../../utils/budgetApi';
 import ComposedAnalysisChart from './ComposedAnalysisChart';
 import ItemAnalysisModal from './ItemAnalysisModal';
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 
 const getItemVersionData = (item, versionId) => {
     return (item.versions || []).find(v => String(v.version_id) === String(versionId));

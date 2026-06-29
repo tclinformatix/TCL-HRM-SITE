@@ -1,5 +1,5 @@
 import { MENU_ITEMS } from '@/assets/data/menu-items';
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 
 const TEMP_API_URL = BaseURL;
 

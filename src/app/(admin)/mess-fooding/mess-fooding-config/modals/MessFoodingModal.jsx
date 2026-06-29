@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import AppButton from '@/components/ui/AppButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useTimedState from '@/hooks/useTimedState'
 import { messFoodingApi } from '../utils/messFoodingApi'
 

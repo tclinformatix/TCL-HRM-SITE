@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { Form, Spinner } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmt, toOpt } from '../../../voucher-management/utils/helper'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { voucherLineApi } from '../../../voucher-management/utils/voucherApi'
 
 /**

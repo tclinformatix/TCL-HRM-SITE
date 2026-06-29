@@ -1,9 +1,9 @@
 import { Badge, Card, CardBody, Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
-import ModelHistoryButton from '@/components/ModelHistoryButton'
-import BackButton from '@/components/BackButton'
+import AppButton from '@/components/ui/AppButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import BackButton from '@/components/ui/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import RichActionDropdown from '@/components/RichActionDropdown'
+import RichActionDropdown from '@/components/ui/RichActionDropdown'
 import {
   STATUS_COLORS,
   PRIORITY_COLORS,

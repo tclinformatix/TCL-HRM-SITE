@@ -3,14 +3,14 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import { Row, Col, Card, CardBody, Badge, Table, Form, Alert, Nav, Tab } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatNumber } from '@/utils/numberFormatter'
 import { stockManagementApi } from '../utils/stock-managementApi'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
 import useOpt from '@/hooks/useOpt'
-import TableView from '@/components/TableView'
+import TableView from '@/components/table/TableView'
 import { useStockAnalyticsTableConfig } from '../hooks/useStockAnalyticsTableConfig'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })

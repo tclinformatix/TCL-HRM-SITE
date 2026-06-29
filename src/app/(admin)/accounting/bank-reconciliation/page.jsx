@@ -2,9 +2,9 @@
 
 import { Suspense } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/PageTitle'
-import PageAccessGuard from '@/components/PageAccessGuard'
-import LoadingComponent from '@/components/LoadingComponent'
+import PageTitle from '@/components/ui/PageTitle'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import ReconciliationManagement from './components/ReconciliationManagement'
 import { usePageSetup } from './utils/usePageSetup'
 

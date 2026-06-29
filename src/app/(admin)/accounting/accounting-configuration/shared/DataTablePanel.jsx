@@ -1,8 +1,8 @@
 import { Table, Spinner, InputGroup, Form, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import EmptyState from './EmptyState';
-import PaginationBar from '@/components/PaginationBar';
+import PaginationBar from '@/components/table/PaginationBar';
 
 /**
  * Standard list layout shared by data-driven steps (tax codes, sub-ledger

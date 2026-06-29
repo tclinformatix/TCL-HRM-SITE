@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { Modal, Form, Row, Col, Alert } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AssetAccountPicker from '../components/AssetAccountPicker'
 import QuickAccountForm from '../components/QuickAccountForm'

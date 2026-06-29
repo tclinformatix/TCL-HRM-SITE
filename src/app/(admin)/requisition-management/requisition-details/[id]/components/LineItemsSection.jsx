@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from 'react'
 import { Badge, Card, CardBody, Form, InputGroup, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import RichActionDropdown from '@/components/RichActionDropdown'
+import RichActionDropdown from '@/components/ui/RichActionDropdown'
 import { fmt } from '../../../requisition-list/utils/helper'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

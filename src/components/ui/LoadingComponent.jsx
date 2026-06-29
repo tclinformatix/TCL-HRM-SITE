@@ -1,4 +1,4 @@
-import PageTitle from "@/components/PageTitle";
+import PageTitle from "@/components/ui/PageTitle";
 import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap';
 
 

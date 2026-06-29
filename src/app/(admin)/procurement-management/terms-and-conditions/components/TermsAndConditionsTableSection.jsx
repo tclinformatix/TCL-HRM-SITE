@@ -1,9 +1,9 @@
 'use client'
 
 import { Card, CardBody, CardHeader } from 'react-bootstrap'
-import TableView from '@/components/TableView'
-import TableSearch from '@/components/TableSearch'
-import PaginationBar from '@/components/PaginationBar'
+import TableView from '@/components/table/TableView'
+import TableSearch from '@/components/table/TableSearch'
+import PaginationBar from '@/components/table/PaginationBar'
 
 const TermsAndConditionsTableSection = ({
   data = [],

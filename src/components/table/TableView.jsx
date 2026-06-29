@@ -1,10 +1,10 @@
 'use client'
 
 import { memo } from 'react'
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import { Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import CopyButton from '@/components/CopyButton'
+import CopyButton from '@/components/ui/CopyButton'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ActionButton

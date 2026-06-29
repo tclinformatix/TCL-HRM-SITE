@@ -7,7 +7,7 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import { stockManagementApi } from '../utils/stock-managementApi'
 import StockLedgerFilters from './StockLedgerFilters'
-import SmartTableSection from '@/components/SmartTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useStockLedgerTableConfig } from '../hooks/useStockLedgerTableConfig'
 
 const StockLedgerTab = ({ companyId, companyOptions = [], onCompanyChange, onItemSelect }) => {

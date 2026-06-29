@@ -3,7 +3,7 @@
 import { Row, Col, ProgressBar, Badge, Collapse } from 'react-bootstrap'
 import { useState, useEffect } from 'react'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AnalyticsCard from '@/components/AnalyticsCard'
+import AnalyticsCard from '@/components/ui/AnalyticsCard'
 
 /**
  * RaisedRequisitionStats

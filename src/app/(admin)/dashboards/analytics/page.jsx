@@ -2,19 +2,19 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Badge, ListGroup, Form, Modal, Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
-import PageTitle from '@/components/PageTitle';
+import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 import Image from 'next/image';
 import { useBranding } from '@/context/BrandingContext';
 import { getEmployeeWorkSchedule } from '@/helpers/employeeData';
 import EmployeeWorkSchedule from '../../employees/[employeeId]/components/EmployeeWorkSchedule';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/PageAccessGuard';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import formatTimeHours from '@/utils/formatTimeHours';
 import formatTime from '@/utils/formatTime';
 

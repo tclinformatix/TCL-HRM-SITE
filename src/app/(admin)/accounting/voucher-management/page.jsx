@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/PageTitle'
-import PageAccessGuard from '@/components/PageAccessGuard'
-import LoadingComponent from '@/components/LoadingComponent'
+import PageTitle from '@/components/ui/PageTitle'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 

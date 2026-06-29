@@ -1,9 +1,9 @@
 import { Row, Col } from 'react-bootstrap'
 import FilterContainer from '@/components/FilterContainer'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/AppButton'
-import ModelHistoryButton from '@/components/ModelHistoryButton'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import AppButton from '@/components/ui/AppButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 const CashFilterSection = ({
   companyId,

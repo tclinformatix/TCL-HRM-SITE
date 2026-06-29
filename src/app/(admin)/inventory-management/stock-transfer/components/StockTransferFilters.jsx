@@ -2,11 +2,11 @@
 
 import { useMemo } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
-import ModelHistoryButton from '@/components/ModelHistoryButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 const StockTransferFilters = ({
   filters = {},

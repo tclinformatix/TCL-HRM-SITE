@@ -13,7 +13,7 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { toPositiveInt } from '@/utils/query'
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
 import StockAdjustmentFilters from './StockAdjustmentFilters'
-import SmartTableSection from '@/components/SmartTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useStockAdjustmentTableConfig } from '../hooks/useStockAdjustmentTableConfig'
 import StockAdjustmentCreateModal from './StockAdjustmentCreateModal'
 

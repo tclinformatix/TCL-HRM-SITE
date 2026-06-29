@@ -3,9 +3,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Alert, Col, Row, Modal } from 'react-bootstrap';
-import PageTitle from '@/components/PageTitle';
-import PageAccessGuard from '@/components/PageAccessGuard';
-import LoadingComponent from '@/components/LoadingComponent';
+import PageTitle from '@/components/ui/PageTitle';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';

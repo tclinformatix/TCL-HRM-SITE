@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import { Row, Col, Card, CardBody, CardHeader, Badge, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-import LoadingComponent from '@/components/LoadingComponent'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import PaymentTrace from './PaymentTrace'
 import PaymentActionModal from '../modals/PaymentActionModal'
 import { paymentApi } from '../utils/paymentApi'

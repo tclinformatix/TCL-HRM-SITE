@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { Form, Modal } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { showToast } from '@/utils/toast'
 

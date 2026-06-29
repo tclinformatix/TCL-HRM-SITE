@@ -2,9 +2,9 @@
 
 import React from 'react';
 import { Card, CardBody, CardHeader } from 'react-bootstrap';
-import TableView from '@/components/TableView';
-import PaginationBar from '@/components/PaginationBar';
-import TableSearch from '@/components/TableSearch';
+import TableView from '@/components/table/TableView';
+import PaginationBar from '@/components/table/PaginationBar';
+import TableSearch from '@/components/table/TableSearch';
 
 const WorkTypeTableSection = ({
     company = '',

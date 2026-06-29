@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import { Card, CardBody, Row, Col, Badge, Spinner, Alert, Modal, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';

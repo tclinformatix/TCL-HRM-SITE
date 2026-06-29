@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { Badge, Card, CardBody, CardHeader, Col, Collapse, Row } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useModal } from '@/hooks/useModalView';
-import TableView from '@/components/TableView';
+import TableView from '@/components/table/TableView';
 import { boqBudgetingApi } from '../../../utils/budgetApi';
 import { useBudgetVersionTableConfig } from '../../../hooks/useBudgetVersionTableConfig';
 

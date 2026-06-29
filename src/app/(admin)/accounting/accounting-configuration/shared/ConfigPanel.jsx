@@ -1,6 +1,6 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from './StatusBadge';
-import BackButton from '@/components/BackButton';
+import BackButton from '@/components/ui/BackButton';
 
 /**
  * Standard wrapper for an individual step's working area.

@@ -1,9 +1,9 @@
 import React from 'react'
 import { Card, CardBody, CardHeader, Form, InputGroup } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/TableView'
-import PaginationBar from '@/components/PaginationBar'
+import TableView from '@/components/table/TableView'
+import PaginationBar from '@/components/table/PaginationBar'
 
 const ReconciliationTable = ({
   data = [],

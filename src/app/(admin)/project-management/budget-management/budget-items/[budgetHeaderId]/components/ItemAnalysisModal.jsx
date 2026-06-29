@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Spinner, Row, Col, Alert } from 'react-bootstrap';
 import { boqBudgetingApi } from '../../../utils/budgetApi';
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import ComposedAnalysisChart from './ComposedAnalysisChart';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';

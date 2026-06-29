@@ -1,8 +1,8 @@
 'use client';
 
-import TextFormInput from '@/components/from/TextFormInput';
+import TextFormInput from '@/components/form/TextFormInput';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import PageTitle from '@/components/PageTitle';
+import PageTitle from '@/components/ui/PageTitle';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useState } from 'react';
 import { Alert, Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Spinner } from 'react-bootstrap';

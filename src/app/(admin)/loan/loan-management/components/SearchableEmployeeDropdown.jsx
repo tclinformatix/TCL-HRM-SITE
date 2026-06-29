@@ -1,6 +1,6 @@
 'use client'
 
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useMemo } from 'react'
 
 /**

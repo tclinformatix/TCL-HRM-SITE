@@ -1,5 +1,5 @@
 // utils/api.js
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager, authManager, authenticatedFetch } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;

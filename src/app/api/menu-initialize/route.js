@@ -1,7 +1,7 @@
 // app/api/menu-initialize/route.js
 import { MENU_ITEMS } from '@/assets/data/menu-items';
 import { NextResponse } from 'next/server';
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 
 // Define public menu items that everyone can access (no permission check needed)
 const PUBLIC_MENU_ITEMS = [

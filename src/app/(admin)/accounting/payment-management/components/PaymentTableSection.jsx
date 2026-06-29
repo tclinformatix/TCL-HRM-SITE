@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import { useRouter } from 'next/navigation'
 import { Badge, Dropdown } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'

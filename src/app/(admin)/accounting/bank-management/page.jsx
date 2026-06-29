@@ -2,9 +2,9 @@
 
 import { Suspense, useMemo, useCallback } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/PageTitle'
-import AccessDeniedView from '@/components/AccessDeniedView'
-import LoadingComponent from '@/components/LoadingComponent'
+import PageTitle from '@/components/ui/PageTitle'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import BankManagement from './components/BankManagement'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'

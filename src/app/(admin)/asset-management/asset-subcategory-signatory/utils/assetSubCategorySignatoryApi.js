@@ -1,4 +1,4 @@
-import { ERP_BASE_URL } from '@/components/BaseURL'
+import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 import { isValidId } from '@/utils/query'
 

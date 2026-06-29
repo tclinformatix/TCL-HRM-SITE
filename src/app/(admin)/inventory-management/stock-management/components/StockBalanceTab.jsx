@@ -7,7 +7,7 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import { stockManagementApi } from '../utils/stock-managementApi'
 import StockBalanceFilters from './StockBalanceFilters'
-import SmartTableSection from '@/components/SmartTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useStockBalanceTableConfig } from '../hooks/useStockBalanceTableConfig'
 
 const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onItemSelect }) => {

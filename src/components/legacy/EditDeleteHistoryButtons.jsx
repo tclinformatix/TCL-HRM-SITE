@@ -1,9 +1,9 @@
 'use client'
 
 import React from 'react'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import DetailsPageActions from '@/components/DetailsPageActions'
+import DetailsPageActions from '@/components/legacy/DetailsPageActions'
 
 /**
  * EditDeleteHistoryButtons handles the rendering of the Edit, Delete, and History actions,

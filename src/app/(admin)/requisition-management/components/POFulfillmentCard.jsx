@@ -2,7 +2,7 @@
 
 import { ProgressBar, Badge } from 'react-bootstrap'
 import { formatAmount } from '@/utils/numberFormatter'
-import AnalyticsCard from '@/components/AnalyticsCard'
+import AnalyticsCard from '@/components/ui/AnalyticsCard'
 
 /**
  * POFulfillmentCard

@@ -2,7 +2,7 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Modal, Form, Row, Col, InputGroup, Spinner, Alert } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import SearchableEmployeeDropdown from './SearchableEmployeeDropdown';
 import { useState } from 'react';
 

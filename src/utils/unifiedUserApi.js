@@ -1,5 +1,5 @@
 // utils/unifiedUserApi.js
-import BaseURL from '@/components/BaseURL';
+import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 class UnifiedUserAPI {

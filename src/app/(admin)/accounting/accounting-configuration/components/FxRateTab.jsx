@@ -1,17 +1,17 @@
 import { useState, useEffect } from 'react'
 import { InputGroup, Form, Col, Row, Alert, Card, CardHeader, CardBody } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/TableView'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import TableView from '@/components/table/TableView'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { fxRateApi, currencyApi } from '../utils/accountingConfigApi'
 import FxRateModal from '../modals/FxRateModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ModelHistoryButton from '@/components/ModelHistoryButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useFxRateTableConfig } from '../hooks/useFxRateTableConfig'
-import PaginationBar from '@/components/PaginationBar'
+import PaginationBar from '@/components/table/PaginationBar'
 
 
 const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {

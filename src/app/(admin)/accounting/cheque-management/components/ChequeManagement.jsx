@@ -4,10 +4,10 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Tab, Nav, Row, Col, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import LoadingComponent from '@/components/LoadingComponent'
+import LoadingComponent from '@/components/ui/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import FilterContainer from '@/components/FilterContainer'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import ChequeTableSection from './ChequeTableSection'
 import ChequeBookTableSection from './ChequeBookTableSection'
@@ -16,7 +16,7 @@ import PrintTemplatesTab from './PrintTemplatesTab'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray } from '../utils/helper'
 
-import AccessDeniedView from '@/components/AccessDeniedView'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 /**
  * Cheque Management shell — a complete, self-contained treasury module.

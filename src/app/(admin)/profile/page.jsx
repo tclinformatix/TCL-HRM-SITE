@@ -1,4 +1,4 @@
-import MyProfilePage from '@/components/MyProfilePage';
+import MyProfilePage from '@/components/views/MyProfilePage';
 
 export const metadata = {
     title: 'My Profile'

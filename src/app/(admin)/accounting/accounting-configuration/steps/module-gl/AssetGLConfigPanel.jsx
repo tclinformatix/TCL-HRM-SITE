@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import { Alert } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DataTablePanel from '../../shared/DataTablePanel';

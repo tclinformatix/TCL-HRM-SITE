@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Spinner, Alert } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
 import { toArray } from '../utils/helper'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 
 /** Reprint a previously-printed cheque. A reason is mandatory and audit-logged. */
 const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {

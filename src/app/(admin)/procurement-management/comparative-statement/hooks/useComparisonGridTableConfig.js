@@ -1,7 +1,7 @@
 import { useMemo, useCallback } from 'react'
 import { Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 export const useComparisonGridTableConfig = ({ record, can, setActiveAwardLine, setAwardLineNotes, awardLineModal }) => {
   const renderCurrentAward = useCallback((award) => {

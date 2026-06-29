@@ -1,6 +1,6 @@
 import { Card, CardHeader, CardBody } from 'react-bootstrap'
-import TableView from '@/components/TableView'
-import PaginationBar from '@/components/PaginationBar'
+import TableView from '@/components/table/TableView'
+import PaginationBar from '@/components/table/PaginationBar'
 
 const CashTableSection = ({
   data,

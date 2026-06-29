@@ -2,12 +2,12 @@
 
 import React from 'react';
 import { Card, CardBody, CardHeader, Form, InputGroup, Col, Row } from 'react-bootstrap';
-import Button from '@/components/AppButton';
+import Button from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import TableView from '@/components/TableView';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
-import PaginationBar from '@/components/PaginationBar';
-import ModelHistoryButton from '@/components/ModelHistoryButton';
+import TableView from '@/components/table/TableView';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import PaginationBar from '@/components/table/PaginationBar';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 
 const CurrencyTableSection = ({
     data = [],

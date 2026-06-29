@@ -1,18 +1,18 @@
 'use client';
 
-import PageTitle from '@/components/PageTitle';
+import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
     Card, CardBody, CardHeader, Col, Row, Spinner, Form, InputGroup, Table, Badge, ButtonGroup, Accordion
 } from 'react-bootstrap';
-import Button from '@/components/AppButton';
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown';
+import Button from '@/components/ui/AppButton';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/PageAccessGuard';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import BackToSetupLink from '../accounting-configuration/shared/BackToSetupLink';
 import { accountApi } from './utils/accountApi';
 import { useLazyAccountTree } from './hooks/useLazyAccountTree';
@@ -21,7 +21,7 @@ import AccountTreeNode from './components/AccountTreeNode';
 import DeleteConfirmModal from '../../../../components/modals/DeleteConfirmModal';
 import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
-import ModelHistoryButton from '@/components/ModelHistoryButton';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { showToast } from '@/utils/toast';
 
 const ChartOfAccountsPage = () => {

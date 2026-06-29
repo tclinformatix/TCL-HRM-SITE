@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 export default function ComparisonGridTable({
   record,

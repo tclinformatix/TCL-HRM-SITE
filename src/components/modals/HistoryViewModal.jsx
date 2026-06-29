@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Modal, Alert, Spinner, Card, Badge, Collapse, Form, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import formatTime from '@/utils/formatTime'
 import ChangesTable from './ChangesTable'

@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import BackButton from '@/components/BackButton'
-import AppButton from '@/components/AppButton'
+import BackButton from '@/components/ui/BackButton'
+import AppButton from '@/components/ui/AppButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import DetailsActionsRenderer from '@/components/DetailsActionsRenderer'
+import DetailsActionsRenderer from '@/components/details/DetailsActionsRenderer'
 
 /**
  * A highly reusable Page Header component for Details/Overview pages.

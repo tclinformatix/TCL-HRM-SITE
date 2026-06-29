@@ -2,8 +2,8 @@
 
 import { useForm, Controller, getValues } from 'react-hook-form'
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import TextAreaFormInput from '@/components/from/TextAreaFormInput'
-import TextFormInput from '@/components/from/TextFormInput'
+import TextAreaFormInput from '@/components/form/TextAreaFormInput'
+import TextFormInput from '@/components/form/TextFormInput'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import {
   updateEmployee,
@@ -34,10 +34,10 @@ import {
 } from '@/helpers/employeeData'
 import { yupResolver } from '@hookform/resolvers/yup'
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, Badge } from 'react-bootstrap'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 import Image from 'next/image'
 import * as yup from 'yup'
-import BaseURL from '@/components/BaseURL'
+import BaseURL from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
 // Helper functions to check if each section has required data

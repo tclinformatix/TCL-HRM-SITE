@@ -2,7 +2,7 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Modal, Form, Alert, Spinner, Card, CardBody, Badge, Table } from 'react-bootstrap'
-import AppButton from '@/components/AppButton';
+import AppButton from '@/components/ui/AppButton';
 import { useState, useRef, useEffect } from 'react';
 
 /**

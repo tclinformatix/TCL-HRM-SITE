@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Modal, Form, Spinner } from 'react-bootstrap'
 import { eftApi } from '../utils/eftApi'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/AppButton'
+import AppButton from '@/components/ui/AppButton'
 
 /** acknowledge/settle (settlement_ref) or reject (reason). action = { inst, key, needs, label } */
 const EFTActionModal = ({ action, onHide, onDone, showAlert }) => {
