@@ -1,5 +1,5 @@
 import { Row, Col } from 'react-bootstrap'
-import FilterContainer from '@/components/FilterContainer'
+import FilterContainer from '@/components/ui/FilterContainer'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'

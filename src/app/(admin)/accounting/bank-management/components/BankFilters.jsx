@@ -2,7 +2,7 @@ import React, { useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import FilterContainer from '@/components/FilterContainer'
+import FilterContainer from '@/components/ui/FilterContainer'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import AppButton from '@/components/ui/AppButton'
 

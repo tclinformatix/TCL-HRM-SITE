@@ -5,7 +5,7 @@ import { Badge, Card, CardHeader, CardBody, Dropdown, Form, InputGroup, Row, Col
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/table/TableView'
 import PaginationBar from '@/components/table/PaginationBar'
-import FilterContainer from '@/components/FilterContainer'
+import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import TableSearch from '@/components/table/TableSearch'
 import { useChequeTableConfig } from '../hooks/useChequeTableConfig'

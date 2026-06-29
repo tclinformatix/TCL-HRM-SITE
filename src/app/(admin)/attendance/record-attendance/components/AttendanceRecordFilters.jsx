@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import FilterContainer from '@/components/FilterContainer';
+import FilterContainer from '@/components/ui/FilterContainer';
 
 const AttendanceRecordFilters = ({
     companyOptions = [],

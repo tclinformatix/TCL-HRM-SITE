@@ -2,7 +2,7 @@ import { Col, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import FilterContainer from '@/components/FilterContainer'
+import FilterContainer from '@/components/ui/FilterContainer'
 
 /**
  * Filter card for the GL / Financial Reporting screen.

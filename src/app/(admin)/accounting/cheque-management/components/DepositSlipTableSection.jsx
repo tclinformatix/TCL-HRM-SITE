@@ -13,7 +13,7 @@ import AppButton from '@/components/ui/AppButton'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import FilterContainer from '@/components/FilterContainer'
+import FilterContainer from '@/components/ui/FilterContainer'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
 
