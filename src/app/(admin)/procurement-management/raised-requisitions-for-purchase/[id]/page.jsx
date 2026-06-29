@@ -236,7 +236,7 @@ const RaisedRequisitionDetailsPage = () => {
         <DetailsPageHeader
           title={
             <div className="d-flex align-items-center gap-2">
-              <span className="font-monospace">{record?.requisition_no_display || 'Raised Requisition'}</span>
+              <span className="font-monospace">{record?.raise_no || 'Raised Requisition'}</span>
               {getStatusBadge(record?.status)}
             </div>
           }
