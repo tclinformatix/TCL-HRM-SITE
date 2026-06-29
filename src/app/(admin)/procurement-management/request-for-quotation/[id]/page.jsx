@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Card, CardBody, Col, Row, Badge, Form } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import AppButton from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
@@ -15,7 +15,7 @@ import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdow
 import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import TableView from '@/components/TableView'
 import { useModal } from '@/hooks/useModalView'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
 import RfqStatusHistoryModal from '../components/RfqStatusHistoryModal'
@@ -47,37 +47,29 @@ const RfqDetailsPage = () => {
   const searchParams = useSearchParams()
   const companyId = searchParams.get('company_id') || ''
 
-  const {
-    permissions: bulkPermissions,
-    loading: permissionsLoading,
-  } = useBulkPagePermissions({
-    'request-for-quotation': ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'publish'],
-    'request-for-quotation-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  }, companyId)
+  // Permissions setup
+  const { loading: rfqPermLoading, can } = useModulePermissions('request-for-quotation', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+    'submit',
+    'cancel',
+    'publish',
+  ])
 
-  const can = useMemo(
-    () => ({
-      view: bulkPermissions['request-for-quotation']?.['view'] || false,
-      update: bulkPermissions['request-for-quotation']?.['update'] || false,
-      auditView: bulkPermissions['request-for-quotation']?.['audit-view'] || false,
-      auditViewModel: bulkPermissions['request-for-quotation']?.['audit-view-model'] || false,
-      cancel: bulkPermissions['request-for-quotation']?.['cancel'] || false,
-      publish: bulkPermissions['request-for-quotation']?.['publish'] || false,
-    }),
-    [bulkPermissions]
-  )
+  const permissionsLoading = rfqPermLoading
 
-  const lineItemCan = useMemo(
-    () => ({
-      view: bulkPermissions['request-for-quotation-line-items']?.['view'] || false,
-      create: bulkPermissions['request-for-quotation-line-items']?.['create'] || false,
-      update: bulkPermissions['request-for-quotation-line-items']?.['update'] || false,
-      delete: bulkPermissions['request-for-quotation-line-items']?.['delete'] || false,
-      auditView: bulkPermissions['request-for-quotation-line-items']?.['audit-view'] || false,
-      auditViewModel: bulkPermissions['request-for-quotation-line-items']?.['audit-view-model'] || false,
-    }),
-    [bulkPermissions]
-  )
+  const lineItemCan = useMemo(() => ({
+    view: can.view,
+    create: can.update,
+    update: can.update,
+    delete: can.update,
+    auditView: can.auditView,
+    auditViewModel: can.auditViewModel,
+  }), [can])
 
   // State Management
   const [record, setRecord] = useState(null)
@@ -400,6 +392,10 @@ const RfqDetailsPage = () => {
         <PageTitle title="RFQ Details" />
 
         <DetailsPageHeader
+          record={record}
+          can={can}
+          api={rfqApi}
+          modelName="RFQ"
           title={
             <div className="d-flex align-items-center gap-2">
               <span className="font-monospace">{record?.rfq_no || 'RFQ'}</span>
@@ -429,43 +425,40 @@ const RfqDetailsPage = () => {
           onCancelEdit={() => {
             setEditMode(false)
           }}
-          canHistory={can.auditView}
-          historyFetchData={() => rfqApi.getHistory(id)}
-          historyModelName={`RFQ: ${record?.rfq_no || ''}`}
           extraActions={
             <>
               {canPublish && (
-                <Button
+                <AppButton
                   variant="success"
                   size="sm"
                   className="d-inline-flex align-items-center text-nowrap gap-1"
                   onClick={publishModal.show}
+                  icon={"solar:check-circle-broken"}
                 >
-                  <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
                   <span>Publish</span>
-                </Button>
+                </AppButton>
               )}
               {canCancel && (
-                <Button
+                <AppButton
                   variant="danger"
                   size="sm"
                   className="d-inline-flex align-items-center text-nowrap gap-1"
                   onClick={cancelModal.show}
+                  icon={"solar:close-circle-broken"}
                 >
-                  <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
                   <span>Cancel</span>
-                </Button>
+                </AppButton>
               )}
               {can.auditView && (
-                <Button
+                <AppButton
                   variant="info"
                   size="sm"
                   className="d-inline-flex align-items-center text-nowrap gap-1"
                   onClick={statusHistoryModal.show}
+                  icon={"solar:document-bold-duotone"}
                 >
-                  <IconifyIcon icon="solar:document-bold-duotone" className="fs-16" />
                   <span>Status History</span>
-                </Button>
+                </AppButton>
               )}
             </>
           }
@@ -678,9 +671,8 @@ const RfqDetailsPage = () => {
                         size="sm"
                         className="d-inline-flex align-items-center text-nowrap"
                         onClick={lineItemModelHistoryModal.show}
-                      >
-                        Model History
-                      </ModelHistoryButton>
+                      />
+                        
                     </div>
                     <TableView
                       data={items}

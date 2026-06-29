@@ -167,12 +167,10 @@ const DetailsPageHeader = ({
                       className="d-inline-flex align-items-center text-nowrap gap-1"
                       onClick={handleSaveClick}
                       disabled={submitting || saveDisabled}
+                      icon="solar:diskette-broken"
+                      loading={submitting}
+                      
                     >
-                      {submitting ? (
-                        <Spinner animation="border" size="sm" />
-                      ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
-                      )}
                       <span>Save Changes</span>
                     </AppButton>
                   )}

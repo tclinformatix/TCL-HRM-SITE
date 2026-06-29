@@ -262,7 +262,6 @@ const RaisedRequisitionDetailsPage = () => {
                   variant="success"
                   size="sm"
                   icon="solar:document-add-broken"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
                   onClick={() => {
                     const reqLabel = record?.requisition_no_display || record?.requisition_no || ''
                     router.push(
@@ -270,7 +269,6 @@ const RaisedRequisitionDetailsPage = () => {
                     )
                   }}
                 >
-                  {/* <IconifyIcon icon="solar:document-add-broken" className="fs-16" /> */}
                   <span>Create Purchase Order</span>
                 </AppButton>
               )}

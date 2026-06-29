@@ -144,3 +144,4 @@ import SubmitResubmitReverseButtons from '@/components/SubmitResubmitReverseButt
 1. **Alignment**: Keep text metadata left-aligned, status badges at the right, numeric amounts/metrics right-aligned.
 2. **Empty States**: If a field has no value, fallback to `—` automatically (handled by `DetailsField` defaults).
 3. **Save Confirmations**: Ensure details update actions are double-gated with confirmation alerts/modals (handled inside `DetailsPageHeader` defaults).
+4. **AppButton with Icons & Loading**: Always use `<AppButton>` (never default HTML/Bootstrap buttons) and pass icons via the `icon` string prop (e.g. `icon="solar:check-circle-broken"`) and loading status via `loading={submitting}` to guarantee uniform spacing, vertical text alignment, and automatic disabled spinner states. Avoid manual `<IconifyIcon>` and `<Spinner>` children nesting.

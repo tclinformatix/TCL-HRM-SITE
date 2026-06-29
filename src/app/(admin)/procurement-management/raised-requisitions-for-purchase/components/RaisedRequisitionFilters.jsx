@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import FilterContainer from '@/components/FilterContainer'
@@ -110,28 +110,25 @@ const RaisedRequisitionFilters = ({
       <Row className="mt-2">
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
           {canCreate && (
-            <Button
+            <AppButton
               variant="primary"
               size="sm"
               onClick={onCreateClick}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
               disabled={!company}
+              icon="solar:add-circle-broken"
             >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
               Raise Requisition
-            </Button>
+            </AppButton>
           )}
-          <Button
+          <AppButton
             variant="outline-secondary"
             size="sm"
             onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
             disabled={!company}
+            icon="solar:restart-broken"
           >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
+            Reset
+          </AppButton>
           <ModelHistoryButton
             show={canAuditViewModel}
             onClick={onOpenHistory}

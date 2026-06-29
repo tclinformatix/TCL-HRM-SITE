@@ -385,6 +385,36 @@ Use unified iconography from the `solar` collection to denote system operations:
 - For list actions and detail headers, prefer **soft-style button variants** (e.g., `soft-success`, `soft-primary`, `soft-secondary`, `soft-danger`) to maintain a clean aesthetic.
 - Avoid using strong solid buttons (e.g. solid `danger`, solid `success`) inline inside table actions.
 
+### Standardized Reusable Button (`AppButton`)
+Developers must always use the custom `AppButton` component (imported from `@/components/AppButton` or `@/components/AppButton` as `Button`) instead of legacy Bootstrap `<Button>` or manual layouts. It automatically handles icon centering, spacing, vertical text alignment, and loading spinners natively.
+
+* **Adding Icons**: Pass the icon string directly to the `icon` prop instead of rendering `<IconifyIcon>` as a child.
+  ```jsx
+  import AppButton from '@/components/AppButton'
+
+  // Correct ✅
+  <AppButton variant="primary" icon="solar:pen-2-broken">Edit</AppButton>
+
+  // Incorrect ❌
+  <AppButton variant="primary">
+    <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
+    <span>Edit</span>
+  </AppButton>
+  ```
+* **Loading / Submitting States**: Pass the loading state boolean to the `loading` prop. When `true`, it automatically disables the button and displays a spinner in place of the icon.
+  ```jsx
+  // Correct ✅
+  <AppButton variant="success" icon="solar:diskette-broken" loading={submitting}>
+    Save Changes
+  </AppButton>
+
+  // Incorrect ❌
+  <AppButton variant="success" disabled={submitting}>
+    {submitting ? <Spinner size="sm" /> : <IconifyIcon icon="solar:diskette-broken" />}
+    <span>Save Changes</span>
+  </AppButton>
+  ```
+
 ---
 
 ## 10. Menu & Navigation Registration

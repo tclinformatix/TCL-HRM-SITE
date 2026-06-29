@@ -10,7 +10,7 @@ import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import SearchableCheckboxList from '@/components/SearchableCheckboxList'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { termsAndConditionsApi } from '../utils/termsAndConditionsApi'
 import { showToast } from '@/utils/toast'
@@ -37,18 +37,7 @@ const TermsAndConditionsDetailsPage = () => {
 
   const recordHistory = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-    'terms-and-conditions': ['view', 'update', 'audit-view'],
-  })
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('terms-and-conditions', 'view'),
-      update: hasPermission('terms-and-conditions', 'update'),
-      auditView: hasPermission('terms-and-conditions', 'audit-view'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('terms-and-conditions')
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -220,12 +209,15 @@ const TermsAndConditionsDetailsPage = () => {
         {details && (
           <>
             <DetailsPageHeader
+              record={details}
+              can={can}
+              api={termsAndConditionsApi}
+              modelName="Terms & Conditions"
               title={isEditing ? `Edit: ${details.title}` : details.title || 'Terms & Conditions Details'}
               subTitle={details.company_name}
               onBack={handleBack}
               isEditing={isEditing}
               setIsEditing={setIsEditing}
-              canUpdate={can.update}
               editLabel="Edit Terms & Conditions"
               submitting={submitting}
               onStartEdit={handleStartEdit}
@@ -233,9 +225,7 @@ const TermsAndConditionsDetailsPage = () => {
               confirmSave={true}
               saveConfirmMessage="Are you sure you want to save the changes made to the Terms & Conditions details?"
               onCancelEdit={handleCancelEdit}
-              canHistory={can.auditView}
-              historyFetchData={() => termsAndConditionsApi.getHistory(termsId)}
-              historyModelName={`Terms & Conditions: ${details.title || ''}`}
+              onDeleteSuccess={handleBack}
             />
 
             <Row className="g-3">

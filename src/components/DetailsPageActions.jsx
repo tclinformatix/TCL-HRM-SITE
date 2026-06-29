@@ -71,8 +71,8 @@ const DetailsPageActions = ({
             className="d-inline-flex align-items-center text-nowrap gap-1"
             onClick={() => setDeleteOpen(true)}
             disabled={deleting}
+            icon="solar:trash-bin-trash-broken"
           >
-            <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
             {deleteLabel}
           </AppButton>
         )}
@@ -83,8 +83,8 @@ const DetailsPageActions = ({
             size={size}
             className="d-inline-flex align-items-center text-nowrap gap-1"
             onClick={() => setHistoryOpen(true)}
+            icon="solar:history-broken"
           >
-            <IconifyIcon icon="solar:history-broken" className="fs-16" />
             {historyLabel}
           </AppButton>
         )}

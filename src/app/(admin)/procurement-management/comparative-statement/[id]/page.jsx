@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Card, CardBody, Col, Row, Form, Modal, Badge } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -283,7 +283,7 @@ const ComparativeStatementDetailsPage = () => {
                     onSuccess={() => fetchDetails(false)}
                   />
                   {can.export && (
-                    <Button
+                    <AppButton
                       variant="success"
                       size="sm"
                       onClick={handleExportPdf}
@@ -291,7 +291,7 @@ const ComparativeStatementDetailsPage = () => {
                       icon="solar:file-download-broken"
                     >
                       Export PDF
-                    </Button>
+                    </AppButton>
                   )}
                 </>
               }
@@ -490,15 +490,14 @@ const ComparativeStatementDetailsPage = () => {
                       </h5>
                       <div className="d-flex align-items-center gap-3 flex-wrap">
                         {record?.comparison_status === 'DRAFT' && can.update && (
-                          <Button
+                          <AppButton
                             variant="primary"
                             size="sm"
-                            className="d-inline-flex align-items-center gap-1 shadow-none"
+                            icon="solar:cup-first-broken"
                             onClick={awardAllModal.show}
                             disabled={!record.compared_quotations_info?.length}>
-                            <IconifyIcon icon="solar:cup-first-broken" className="fs-16" />
                             Award All Items
-                          </Button>
+                          </AppButton>
                         )}
                       </div>
                     </div>
@@ -584,12 +583,12 @@ const ComparativeStatementDetailsPage = () => {
               </Row>
             </Modal.Body>
             <Modal.Footer>
-              <Button variant="outline-secondary" size="sm" onClick={awardAllModal.hide} disabled={submitting}>
+              <AppButton variant="outline-secondary" size="sm" onClick={awardAllModal.hide} disabled={submitting}>
                 Cancel
-              </Button>
-              <Button variant="primary" size="sm" type="submit" disabled={!awardAllSupplierId} loading={submitting}>
+              </AppButton>
+              <AppButton variant="primary" size="sm" type="submit" disabled={!awardAllSupplierId} loading={submitting}>
                 Award All Items
-              </Button>
+              </AppButton>
             </Modal.Footer>
           </Form>
         </Modal>
@@ -633,12 +632,12 @@ const ComparativeStatementDetailsPage = () => {
               )}
             </Modal.Body>
             <Modal.Footer>
-              <Button variant="outline-secondary" size="sm" onClick={awardLineModal.hide} disabled={submitting}>
+              <AppButton variant="outline-secondary" size="sm" onClick={awardLineModal.hide} disabled={submitting}>
                 Cancel
-              </Button>
-              <Button variant="primary" size="sm" type="submit" loading={submitting}>
+              </AppButton>
+              <AppButton variant="primary" size="sm" type="submit" loading={submitting}>
                 Award Line
-              </Button>
+              </AppButton>
             </Modal.Footer>
           </Form>
         </Modal>

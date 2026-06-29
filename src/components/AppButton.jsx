@@ -22,16 +22,32 @@ const AppButton = React.forwardRef(({
     if (typeof child === 'number') {
       return <span className="lh-1" style={{ transform: 'translateY(1px)' }}>{child}</span>
     }
+    if (React.isValidElement(child) && child.type === 'span') {
+      const childProps = child.props || {}
+      return (
+        <span
+          {...childProps}
+          className={clsx('lh-1', childProps.className)}
+          style={{ ...childProps.style, transform: 'translateY(1px)' }}
+        />
+      )
+    }
     return child
   })
 
   const renderedIcon = loading ? (
-    <Spinner animation="border" size="sm" as="span" role="status" aria-hidden="true" />
+    <span className="d-inline-flex align-items-center" style={{ transform: 'translateY(1px)' }}>
+      <Spinner animation="border" size="sm" as="span" role="status" aria-hidden="true" style={{ width: '1em', height: '1em' }} />
+    </span>
   ) : icon ? (
     typeof icon === 'string' ? (
-      <IconifyIcon icon={icon} className="fs-16" style={{marginBottom: '2px'}}/>
+      <span className="d-inline-flex align-items-center" style={{ transform: 'translateY(1px)' }}>
+        <IconifyIcon icon={icon} className="fs-16" />
+      </span>
     ) : (
-      icon
+      <span className="d-inline-flex align-items-center" style={{ transform: 'translateY(1px)' }}>
+        {icon}
+      </span>
     )
   ) : null
 

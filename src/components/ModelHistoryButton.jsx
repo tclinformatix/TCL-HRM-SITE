@@ -13,9 +13,9 @@ const ModelHistoryButton = ({ onClick, show = true, children, ...props }) => {
     <AppButton
       variant="soft-secondary"
       onClick={onClick}
+      icon={"solar:clipboard-check-broken"}
       {...props}
     >
-      <IconifyIcon icon="solar:clipboard-check-broken" className="fs-16" />
       {children || 'Audit History'}
     </AppButton>
   )

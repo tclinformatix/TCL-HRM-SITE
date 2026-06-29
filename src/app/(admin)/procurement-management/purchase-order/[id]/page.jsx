@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Card, CardBody, Col, Row, Badge, Form } from 'react-bootstrap'
 import dynamic from 'next/dynamic'
 import 'react-quill/dist/quill.snow.css'
-import Button from '@/components/AppButton'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -373,15 +373,14 @@ const PurchaseOrderDetailsPage = () => {
           extraActions={
             <>
               {canRaiseRfq && record?.can_raise_for_rfq && (
-                <Button
+                <AppButton
                   variant="primary"
                   size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
                   onClick={raiseRfqModal.show}
+                  icon="solar:document-add-broken"
                 >
-                  <IconifyIcon icon="solar:document-add-broken" className="fs-16" />
                   <span>Raise RFQ</span>
-                </Button>
+                </AppButton>
               )}
               <SubmitResubmitReverseButtons
                 record={record}
@@ -392,15 +391,14 @@ const PurchaseOrderDetailsPage = () => {
                 onSuccess={() => fetchDetails(false)}
               />
               {can.auditView && (
-                <Button
+                <AppButton
                   variant="info"
                   size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
                   onClick={statusHistoryModal.show}
+                  icon="solar:document-bold-duotone"
                 >
-                  <IconifyIcon icon="solar:document-bold-duotone" className="fs-16" />
                   <span>Status History</span>
-                </Button>
+                </AppButton>
               )}
             </>
           }

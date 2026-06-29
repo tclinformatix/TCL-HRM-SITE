@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Col, Row, Form, Card, CardBody, Badge } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
@@ -12,7 +12,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/TableView'
 import { useModal } from '@/hooks/useModalView'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
@@ -48,37 +48,27 @@ const SupplierQuotationDetailsPage = () => {
   const companyId = searchParams.get('company_id') || ''
 
   // Permissions setup
-  const { permissions: bulkPermissions, loading: permissionsLoading } = useBulkPagePermissions(
-    {
-      'supplier-quotation': ['view', 'audit-view', 'audit-view-model', 'submit', 'cancel', 'update'],
-      'supplier-quotation-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-    },
-    companyId,
-  )
+  const { loading: sqPermLoading, can } = useModulePermissions('supplier-quotation', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+    'submit',
+    'cancel',
+  ])
 
-  const can = useMemo(
-    () => ({
-      view: bulkPermissions['supplier-quotation']?.['view'] || false,
-      update: bulkPermissions['supplier-quotation']?.['update'] || false,
-      auditView: bulkPermissions['supplier-quotation']?.['audit-view'] || false,
-      auditViewModel: bulkPermissions['supplier-quotation']?.['audit-view-model'] || false,
-      submit: bulkPermissions['supplier-quotation']?.['submit'] || false,
-      cancel: bulkPermissions['supplier-quotation']?.['cancel'] || false,
-    }),
-    [bulkPermissions],
-  )
+  const permissionsLoading = sqPermLoading
 
-  const lineItemCan = useMemo(
-    () => ({
-      view: bulkPermissions['supplier-quotation-line-items']?.['view'] || false,
-      create: bulkPermissions['supplier-quotation-line-items']?.['create'] || false,
-      update: bulkPermissions['supplier-quotation-line-items']?.['update'] || false,
-      delete: bulkPermissions['supplier-quotation-line-items']?.['delete'] || false,
-      auditView: bulkPermissions['supplier-quotation-line-items']?.['audit-view'] || false,
-      auditViewModel: bulkPermissions['supplier-quotation-line-items']?.['audit-view-model'] || false,
-    }),
-    [bulkPermissions],
-  )
+  const lineItemCan = useMemo(() => ({
+    view: can.view,
+    create: can.update,
+    update: can.update,
+    delete: can.update,
+    auditView: can.auditView,
+    auditViewModel: can.auditViewModel,
+  }), [can])
 
   // State Management
   const [record, setRecord] = useState(null)
@@ -373,6 +363,10 @@ const SupplierQuotationDetailsPage = () => {
         <PageTitle title="Supplier Quotation Details" />
 
         <DetailsPageHeader
+          record={record}
+          can={can}
+          api={supplierQuotationApi}
+          modelName="Supplier Quotation"
           title={
             <div className="d-flex align-items-center gap-2">
               <span className="font-monospace">{record?.quotation_no || 'Supplier Quotation'}</span>
@@ -400,9 +394,6 @@ const SupplierQuotationDetailsPage = () => {
           confirmSave={true}
           saveConfirmMessage="Are you sure you want to save the changes made to the Supplier Quotation details?"
           onCancelEdit={handleCancelEditQuotation}
-          canHistory={can.auditView}
-          historyFetchData={() => supplierQuotationApi.getHistory(id)}
-          historyModelName={`Supplier Quotation: ${record?.quotation_no || ''}`}
           extraActions={
             <SubmitResubmitReverseButtons
               record={record}
@@ -587,14 +578,13 @@ const SupplierQuotationDetailsPage = () => {
                       </h5>
                       <div className="d-flex gap-2">
                         {lineItemCan.create && (isPending || isViewed) && (
-                          <Button
+                          <AppButton
                             variant="primary"
                             size="sm"
-                            className="d-inline-flex align-items-center text-nowrap"
+                            icon="solar:plus-circle-broken"
                             onClick={addLineItemModal.show}>
-                            <IconifyIcon icon="solar:plus-circle-broken" className="me-1" />
                             Add Line Item
-                          </Button>
+                          </AppButton>
                         )}
                         <ModelHistoryButton
                           show={lineItemCan.auditViewModel}
