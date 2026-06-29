@@ -2,14 +2,12 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Card, CardBody, Col, Row, Badge, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
@@ -18,7 +16,6 @@ import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
-import RfqStatusHistoryModal from '../components/RfqStatusHistoryModal'
 import { useRfqDetailTableConfig } from '../hooks/useRfqDetailTableConfig'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
@@ -98,7 +95,6 @@ const RfqDetailsPage = () => {
   }, [suppliers])
 
   const [submitting, setSubmitting] = useState(false)
-  const [actionLoading, setActionLoading] = useState(false)
 
   // Modals state
   const lineItemHistoryModal = useModal()
@@ -311,8 +307,7 @@ const RfqDetailsPage = () => {
   // Derived variables
   const isEditable = record?.status === 'DRAFT'
   const canEdit = lineItemCan.update && isEditable
-  const canPublish = record?.can_publish && can.publish
-  const canCancel = record?.can_cancel && can.cancel
+
   const sourceDocumentCode = record?.raised_requisition_for_po_code || (record?.po_id ? record?.po_no : record?.requisition_no)
   const sourceDocumentHref = record?.raised_requisition_for_po_pk
     ? `/procurement-management/raised-requisitions-for-purchase/${record.raised_requisition_for_po_pk}`
@@ -624,29 +619,6 @@ const RfqDetailsPage = () => {
           </Row>
         )}
 
-        {/* Publish Confirm Modal */}
-        <ActionConfirmModal
-          show={publishModal.open}
-          onHide={publishModal.hide}
-          onConfirm={handlePublishConfirm}
-          actionName="Publish"
-          variant="success"
-          icon="solar:check-circle-broken"
-          message="Are you sure you want to publish this Request For Quotation? Once published, suppliers will be notified."
-          submitting={actionLoading}
-        />
-
-        {/* Cancel Confirm Modal */}
-        <ActionConfirmModal
-          show={cancelModal.open}
-          onHide={cancelModal.hide}
-          onConfirm={handleCancelConfirm}
-          actionName="Cancel"
-          variant="danger"
-          icon="solar:close-circle-broken"
-          message="Are you sure you want to cancel this Request For Quotation? This action cannot be undone."
-          submitting={actionLoading}
-        />
 
         {/* Line Item History Modal */}
         <RecordHistoryModal
