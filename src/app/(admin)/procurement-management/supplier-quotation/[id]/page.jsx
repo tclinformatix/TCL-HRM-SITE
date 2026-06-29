@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Col, Row, Form, Spinner } from 'react-bootstrap'
+import { Col, Row, Form, Spinner, Card, CardBody, Badge } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
@@ -101,7 +101,6 @@ const SupplierQuotationDetailsPage = () => {
   const lineItemModelHistoryModal = useModal()
   const addLineItemModal = useModal()
   const deleteLineItemModal = useModal()
-  const editConfirmModal = useModal()
 
   const [historyLineItemId, setHistoryLineItemId] = useState(null)
   const [editingLineId, setEditingLineId] = useState(null)
@@ -428,7 +427,9 @@ const SupplierQuotationDetailsPage = () => {
           canUpdate={canUpdateQuotation}
           editLabel="Edit Quotation"
           submitting={submitting}
-          onSubmitEdit={editConfirmModal.show}
+          onSubmitEdit={handleSaveQuotationChanges}
+          confirmSave={true}
+          saveConfirmMessage="Are you sure you want to save the changes made to the Supplier Quotation details?"
           onCancelEdit={handleCancelEditQuotation}
           canHistory={can.auditView}
           historyFetchData={() => supplierQuotationApi.getHistory(id)}
@@ -827,19 +828,6 @@ const SupplierQuotationDetailsPage = () => {
           submitting={actionLoading}
         />
 
-        <ActionConfirmModal
-          show={editConfirmModal.open}
-          onHide={editConfirmModal.hide}
-          actionName="Save Changes"
-          variant="primary"
-          icon="solar:diskette-broken"
-          message="Are you sure you want to save the changes made to the Supplier Quotation details?"
-          onConfirm={async () => {
-            editConfirmModal.hide()
-            await handleSaveQuotationChanges()
-          }}
-          submitting={submitting}
-        />
 
         {/* Delete Line Item Confirm Modal */}
         <ActionConfirmModal

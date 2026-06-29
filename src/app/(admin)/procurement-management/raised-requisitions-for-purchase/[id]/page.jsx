@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Col, Row, Table, Badge, Form } from 'react-bootstrap'
+import { Col, Row, Table, Badge, Form, Card, CardBody } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
@@ -89,7 +89,6 @@ const RaisedRequisitionDetailsPage = () => {
   const deleteModal = useModal()
   const historyModal = useModal()
   const raiseRfqModal = useModal()
-  const editConfirmModal = useModal()
 
   // Fetch details
   const fetchDetails = useCallback(async () => {
@@ -256,7 +255,9 @@ const RaisedRequisitionDetailsPage = () => {
           canUpdate={canEdit}
           editLabel="Edit"
           submitting={submitting}
-          onSubmitEdit={editConfirmModal.show}
+          onSubmitEdit={handleSaveRemarksInline}
+          confirmSave={true}
+          saveConfirmMessage="Are you sure you want to save the changes made to the Raised Requisition details?"
           onCancelEdit={() => {
             setEditMode(false)
             setRemarks(record?.remarks || '')
@@ -551,19 +552,6 @@ const RaisedRequisitionDetailsPage = () => {
           modelName="Raised Requisition"
         />
 
-        <ActionConfirmModal
-          show={editConfirmModal.open}
-          onHide={editConfirmModal.hide}
-          actionName="Save Changes"
-          variant="primary"
-          icon="solar:diskette-broken"
-          message="Are you sure you want to save the changes made to the Raised Requisition details?"
-          onConfirm={async () => {
-            editConfirmModal.hide()
-            await handleSaveRemarksInline()
-          }}
-          submitting={submitting}
-        />
 
         <CreateRfqModal
           show={raiseRfqModal.open}

@@ -138,7 +138,6 @@ const PurchaseOrderDetailsPage = () => {
   const submitModal = useModal()
   const cancelModal = useModal()
   const raiseRfqModal = useModal()
-  const editConfirmModal = useModal()
 
   // Fetch details
   const fetchDetails = useCallback(async (showPageLoader = true) => {
@@ -413,7 +412,9 @@ const PurchaseOrderDetailsPage = () => {
           canUpdate={canEdit}
           editLabel="Edit details"
           submitting={submitting}
-          onSubmitEdit={editConfirmModal.show}
+          onSubmitEdit={handleSaveAllChanges}
+          confirmSave={true}
+          saveConfirmMessage="Are you sure you want to save the changes made to the Purchase Order details?"
           onCancelEdit={() => {
             setEditMode(false)
             setActionError('')
@@ -927,19 +928,6 @@ const PurchaseOrderDetailsPage = () => {
           submitting={actionLoading}
         />
 
-        <ActionConfirmModal
-          show={editConfirmModal.open}
-          onHide={editConfirmModal.hide}
-          actionName="Save Changes"
-          variant="primary"
-          icon="solar:diskette-broken"
-          message="Are you sure you want to save the changes made to the Purchase Order details?"
-          onConfirm={async () => {
-            editConfirmModal.hide()
-            await handleSaveAllChanges()
-          }}
-          submitting={submitting}
-        />
 
         <CreateRfqModal
           show={raiseRfqModal.open}

@@ -38,7 +38,6 @@ const TermsAndConditionsDetailsPage = () => {
   const termsId = params?.id
 
   const recordHistory = useModal()
-  const editConfirmModal = useModal()
 
   const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
     'terms-and-conditions': ['view', 'update', 'audit-view'],
@@ -232,7 +231,9 @@ const TermsAndConditionsDetailsPage = () => {
               editLabel="Edit Terms & Conditions"
               submitting={submitting}
               onStartEdit={handleStartEdit}
-              onSubmitEdit={() => editConfirmModal.show()}
+              onSubmitEdit={handleSubmitEdit}
+              confirmSave={true}
+              saveConfirmMessage="Are you sure you want to save the changes made to the Terms & Conditions details?"
               onCancelEdit={handleCancelEdit}
               canHistory={can.auditView}
               historyFetchData={() => termsAndConditionsApi.getHistory(termsId)}
@@ -369,19 +370,6 @@ const TermsAndConditionsDetailsPage = () => {
           modelName={`Terms & Conditions: ${details?.title || ''}`}
         />
 
-        <ActionConfirmModal
-          show={editConfirmModal.open}
-          onHide={editConfirmModal.hide}
-          onConfirm={async () => {
-            editConfirmModal.hide()
-            await handleSubmitEdit()
-          }}
-          actionName="Save Changes"
-          variant="primary"
-          icon="solar:diskette-broken"
-          message="Are you sure you want to save the changes made to the Terms & Conditions details?"
-          submitting={submitting}
-        />
 
         <style jsx global>{`
           .quill-editor-wrapper .ql-toolbar {

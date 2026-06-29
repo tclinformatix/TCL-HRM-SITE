@@ -115,7 +115,6 @@ const RfqDetailsPage = () => {
   const cancelModal = useModal()
   const lineItemHistoryModal = useModal()
   const lineItemModelHistoryModal = useModal()
-  const editConfirmModal = useModal()
 
   const [historyLineItemId, setHistoryLineItemId] = useState(null)
   const [editingLineId, setEditingLineId] = useState(null)
@@ -425,7 +424,9 @@ const RfqDetailsPage = () => {
           canUpdate={canEdit}
           editLabel="Edit Details"
           submitting={submitting}
-          onSubmitEdit={editConfirmModal.show}
+          onSubmitEdit={handleSaveAllChanges}
+          confirmSave={true}
+          saveConfirmMessage="Are you sure you want to save the changes made to the Request For Quotation details?"
           onCancelEdit={() => {
             setEditMode(false)
           }}
@@ -721,19 +722,6 @@ const RfqDetailsPage = () => {
           submitting={actionLoading}
         />
 
-        <ActionConfirmModal
-          show={editConfirmModal.open}
-          onHide={editConfirmModal.hide}
-          actionName="Save Changes"
-          variant="primary"
-          icon="solar:diskette-broken"
-          message="Are you sure you want to save the changes made to the Request For Quotation details?"
-          onConfirm={async () => {
-            editConfirmModal.hide()
-            await handleSaveAllChanges()
-          }}
-          submitting={submitting}
-        />
 
         {/* Status History Modal */}
         <RfqStatusHistoryModal
