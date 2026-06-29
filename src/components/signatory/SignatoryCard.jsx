@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
-import { Card, CardBody, CardHeader, Badge, Form, Button } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Badge, Form, Button, Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -34,6 +34,8 @@ const SignatoryCard = ({
 }) => {
   const [activeTaskId, setActiveTaskId] = useState(taskId || null)
   const [historyModalOpen, setHistoryModalOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const [isHeaderHovered, setIsHeaderHovered] = useState(false)
 
   useEffect(() => {
     if (taskId) {
@@ -128,8 +130,18 @@ const SignatoryCard = ({
 
   return (
     <>
-      <Card className="border h-100">
-        <CardHeader className="py-2 border-bottom">
+      <Card className={`border ${expanded ? 'h-100' : ''}`}>
+        <CardHeader 
+          className={`py-2 user-select-none ${expanded ? 'border-bottom' : ''}`}
+          style={{
+            cursor: 'pointer',
+            backgroundColor: isHeaderHovered ? 'rgba(13, 110, 253, 0.04)' : 'transparent',
+            transition: 'background-color 0.15s ease-in-out'
+          }}
+          onClick={() => setExpanded(prev => !prev)}
+          onMouseEnter={() => setIsHeaderHovered(true)}
+          onMouseLeave={() => setIsHeaderHovered(false)}
+        >
           <div className="d-flex align-items-center justify-content-between">
             <div className="d-flex align-items-center gap-2">
               <span className="fw-medium d-flex align-items-center gap-2">
@@ -141,35 +153,52 @@ const SignatoryCard = ({
                 size="sm" 
                 className="rounded-pill px-2 py-0 border-0 d-inline-flex align-items-center" 
                 style={{ fontSize: 10, height: 20 }}
-                onClick={() => setHistoryModalOpen(true)}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setHistoryModalOpen(true)
+                }}
               >
                 <IconifyIcon icon="solar:history-broken" className="" style={{ marginRight: '2px', marginTop: '1px' }}/>
                 History
               </Button>
             </div>
-            {totalLayers > 0 && (
-              <span className="text-muted small">
-                {resolvedLayers}/{totalLayers} layers
-              </span>
-            )}
+            <div className="d-flex align-items-center gap-2">
+              {totalLayers > 0 && (
+                <span className="text-muted small">
+                  {resolvedLayers}/{totalLayers} layers
+                </span>
+              )}
+              <IconifyIcon 
+                icon="solar:alt-arrow-down-broken" 
+                className="text-muted fs-16" 
+                style={{ 
+                  transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.2s ease-in-out'
+                }}
+              />
+            </div>
           </div>
         </CardHeader>
-        <CardBody className="d-flex flex-column gap-1">
-          {layers.length === 0 ? (
-            <span className="text-muted small">No signatories assigned.</span>
-          ) : (
-            layers.map(([seq, employees], index) => (
-              <LayerCard
-                key={seq}
-                seq={seq}
-                employees={employees}
-                uiPermissions={uiPermissions}
-                onAction={handleOpenModal}
-                actionLoading={actionLoading}
-              />
-            ))
-          )}
-        </CardBody>
+        <Collapse in={expanded}>
+          <div>
+            <CardBody className="d-flex flex-column gap-1">
+              {layers.length === 0 ? (
+                <span className="text-muted small">No signatories assigned.</span>
+              ) : (
+                layers.map(([seq, employees], index) => (
+                  <LayerCard
+                    key={seq}
+                    seq={seq}
+                    employees={employees}
+                    uiPermissions={uiPermissions}
+                    onAction={handleOpenModal}
+                    actionLoading={actionLoading}
+                  />
+                ))
+              )}
+            </CardBody>
+          </div>
+        </Collapse>
       </Card>
 
       <SignatoryHistoryModal 
