@@ -17,17 +17,17 @@ const AppButton = React.forwardRef(({
     if (typeof child === 'string') {
       const trimmed = child.trim()
       if (!trimmed) return null
-      return <span className="lh-1" style={{ transform: 'translateY(1px)' }}>{trimmed}</span>
+      return <span className="d-inline-flex align-items-center lh-1" style={{ transform: 'translateY(1px)' }}>{trimmed}</span>
     }
     if (typeof child === 'number') {
-      return <span className="lh-1" style={{ transform: 'translateY(1px)' }}>{child}</span>
+      return <span className="d-inline-flex align-items-center lh-1" style={{ transform: 'translateY(1px)' }}>{child}</span>
     }
     if (React.isValidElement(child) && child.type === 'span') {
       const childProps = child.props || {}
       return (
         <span
           {...childProps}
-          className={clsx('lh-1', childProps.className)}
+          className={clsx('d-inline-flex align-items-center lh-1', childProps.className)}
           style={{ ...childProps.style, transform: 'translateY(1px)' }}
         />
       )
@@ -36,16 +36,16 @@ const AppButton = React.forwardRef(({
   })
 
   const renderedIcon = loading ? (
-    <span className="d-inline-flex align-items-center" style={{ transform: 'translateY(1px)' }}>
+    <span className="d-inline-flex align-items-center">
       <Spinner animation="border" size="sm" as="span" role="status" aria-hidden="true" style={{ width: '1em', height: '1em' }} />
     </span>
   ) : icon ? (
     typeof icon === 'string' ? (
-      <span className="d-inline-flex align-items-center" style={{ transform: 'translateY(1px)' }}>
+      <span className="d-inline-flex align-items-center" >
         <IconifyIcon icon={icon} className="fs-16" />
       </span>
     ) : (
-      <span className="d-inline-flex align-items-center" style={{ transform: 'translateY(1px)' }}>
+      <span className="d-inline-flex align-items-center" >
         {icon}
       </span>
     )

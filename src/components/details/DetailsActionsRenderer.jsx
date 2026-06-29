@@ -3,6 +3,14 @@
 import React, { useState, useCallback } from 'react'
 import { Form, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import EditButton from '@/components/ui/EditButton'
+import DeleteButton from '@/components/ui/DeleteButton'
+import HistoryButton from '@/components/ui/HistoryButton'
+import SubmitButton from '@/components/ui/SubmitButton'
+import ResubmitButton from '@/components/ui/ResubmitButton'
+import ReverseButton from '@/components/ui/ReverseButton'
+import PublishButton from '@/components/ui/PublishButton'
+import CancelButton from '@/components/ui/CancelButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
@@ -308,76 +316,69 @@ export default function DetailsActionsRenderer({
       case 'submit':
         if (!resolvedCanSubmit || !resolvedCanSubmitDetail || !apiSubmit || isEditing) return null
         return (
-          <AppButton
+          <SubmitButton
             key="action-submit"
             variant="success"
             size={size}
             onClick={() => setShowSubmitModal(true)}
             loading={localSubmitting && activeAction === 'submit'}
             icon={submitIcon}
-          >
-            Submit
-          </AppButton>
+            label="Submit"
+          />
         )
 
       case 'resubmit':
         if (!resolvedCanResubmit || !resolvedCanResubmitDetail || !apiResubmit || isEditing) return null
         return (
-          <AppButton
+          <ResubmitButton
             key="action-resubmit"
             variant="info"
             size={size}
             onClick={() => setShowResubmitModal(true)}
             loading={localSubmitting && activeAction === 'resubmit'}
             icon={resubmitIcon}
-          >
-            Resubmit
-          </AppButton>
+            label="Resubmit"
+          />
         )
 
       case 'reverse':
         if (!resolvedCanReverse || !resolvedCanReverseDetail || !apiReverse || isEditing) return null
         return (
-          <AppButton
+          <ReverseButton
             key="action-reverse"
             variant={reverseVariant}
             size={size}
             onClick={() => setShowReverseModal(true)}
             loading={localSubmitting && activeAction === 'reverse'}
             icon={reverseIcon}
-          >
-            {reverseLabel}
-          </AppButton>
+            label={reverseLabel}
+          />
         )
 
       case 'publish':
         if (!hasPublishApi || !resolvedCanPublish || isEditing) return null
         return (
-          <AppButton
+          <PublishButton
             key="action-publish"
             variant="success"
             size={size}
             onClick={() => setShowPublishModal(true)}
             loading={localSubmitting && activeAction === 'publish'}
-            icon="solar:check-circle-broken"
-          >
-            Publish
-          </AppButton>
+            label="Publish"
+          />
         )
 
       case 'cancel':
         if (!hasCancelApi || !resolvedCanCancel || isEditing) return null
         return (
-          <AppButton
+          <CancelButton
             key="action-cancel"
             variant="soft-danger"
             size={size}
             onClick={() => setShowCancelModal(true)}
             loading={localSubmitting && activeAction === 'cancel'}
-            icon="solar:close-circle-broken"
-          >
-            Cancel
-          </AppButton>
+            label="Cancel"
+          />
         )
 
       case 'exportPdf':
@@ -392,7 +393,7 @@ export default function DetailsActionsRenderer({
             loading={exportingPdf}
             icon="solar:file-download-broken"
           >
-            Export PDF
+            <span>Export PDF</span>
           </AppButton>
         )
 
@@ -408,54 +409,48 @@ export default function DetailsActionsRenderer({
             loading={exportingExcel}
             icon="solar:file-download-broken"
           >
-            Export Excel
+            <span>Export Excel</span>
           </AppButton>
         )
 
       case 'edit':
         if (!resolvedCanUpdate || !setIsEditing || isEditing) return null
         return (
-          <AppButton
+          <EditButton
             key="action-edit"
             variant={editVariant}
             size={size}
             className="d-inline-flex align-items-center text-nowrap gap-1"
-            icon={editIcon}
             onClick={() => setIsEditing(true)}
-          >
-            <span>{editLabel}</span>
-          </AppButton>
+            label={editLabel}
+          />
         )
 
       case 'delete':
         if (!resolvedCanDelete || isEditing) return null
         return (
-          <AppButton
+          <DeleteButton
             key="action-delete"
             variant={deleteVariant}
             size={size}
             className="d-inline-flex align-items-center text-nowrap gap-1"
             onClick={() => setDeleteOpen(true)}
             disabled={deleting}
-            icon="solar:trash-bin-trash-broken"
-          >
-            {deleteLabel}
-          </AppButton>
+            label={deleteLabel}
+          />
         )
 
       case 'history':
         if (!resolvedCanHistory || !resolvedHistoryFetchData || isEditing) return null
         return (
-          <AppButton
+          <HistoryButton
             key="action-history"
             variant={historyVariant}
             size={size}
             className="d-inline-flex align-items-center text-nowrap gap-1"
             onClick={() => setHistoryOpen(true)}
-            icon="solar:history-broken"
-          >
-            {historyLabel}
-          </AppButton>
+            label={historyLabel}
+          />
         )
 
       default:

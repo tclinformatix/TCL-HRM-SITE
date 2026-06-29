@@ -2,17 +2,19 @@
 
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Col, Row } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import PageTitle from '@/components/ui/PageTitle';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import { usePagePermissions } from '@/hooks/usePermissions';
+import { useModulePermissions } from '@/hooks/useModulePermissions';
+import DetailsPageHeader from '@/components/details/DetailsPageHeader';
+import BudgetingModal from '../../components/BudgetingModal';
 import { projectApi } from '../../../project/utils/projectApi';
 import { boqBudgetingApi } from '../../utils/budgetApi';
 import { showToast } from '@/utils/toast';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 import BudgetInfoSection from './components/BudgetInfoSection';
 import BudgetSummarySection from './components/BudgetSummarySection';
@@ -27,28 +29,27 @@ const BudgetItemsPage = () => {
     const router = useRouter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permLoading, hasPermission, isSuperUser } =
-        usePagePermissions('budget-items', [
-            'view', 'create', 'update', 'delete',
-            'audit-view', 'audit-view-model',
-            'approve', 'reject', 'override',
-            'submit', 'resubmit', 'analysis', 'export',
-        ]);
+    const { loading: permLoading, can } = useModulePermissions('budget-items', [
+        'view', 'create', 'update', 'delete',
+        'audit-view', 'audit-view-model',
+        'approve', 'reject', 'override',
+        'submit', 'resubmit', 'analysis', 'export',
+    ]);
 
     const uiPermissions = useMemo(() => ({
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canAuditView: hasPermission('audit-view'),
-        canAuditViewModel: hasPermission('audit-view-model'),
-        canApprove: hasPermission('approve'),
-        canReject: hasPermission('reject'),
-        canOverride: hasPermission('override'),
-        canSubmit: hasPermission('submit'),
-        canResubmit: hasPermission('resubmit'),
-        canAnalysis: hasPermission('analysis'),
-        canExport: hasPermission('export'),
-    }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
+        canCreate: can?.create,
+        canUpdate: can?.update,
+        canDelete: can?.delete,
+        canAuditView: can?.auditView,
+        canAuditViewModel: can?.auditViewModel,
+        canApprove: can?.approve,
+        canReject: can?.reject,
+        canOverride: can?.override,
+        canSubmit: can?.submit,
+        canResubmit: can?.resubmit,
+        canAnalysis: can?.analysis,
+        canExport: can?.export,
+    }), [can]);
 
     // ── Data ──────────────────────────────────────────────────────────────────
     const [data, setData] = useState(null);
@@ -75,8 +76,8 @@ const BudgetItemsPage = () => {
 
     const [submitting, setSubmitting] = useState(false);
     const [showReviseModal, setShowReviseModal] = useState(false);
-    const [showSubmitModal, setShowSubmitModal] = useState(false);
-    const [showResubmitModal, setShowResubmitModal] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [editModalError, setEditModalError] = useState('');
     const [showAnalysis, setShowAnalysis] = useState(false);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
@@ -130,7 +131,9 @@ const BudgetItemsPage = () => {
         }
     }, [budgetHeaderId, companyId, searchParams, router, showAlert]);
 
-    useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
 
     const handleWorkflowAction = useCallback(async (action) => {
         if (!budgetHeaderId) return;
@@ -156,6 +159,66 @@ const BudgetItemsPage = () => {
         }
     }, [budgetHeaderId, fetchData, showAlert]);
 
+    const handleSaveBudgetHeader = async (formData) => {
+        setSubmitting(true); setEditModalError('');
+        try {
+            await boqBudgetingApi.update(data.id, formData);
+            setShowEditModal(false);
+            await fetchData();
+            showAlert('Budgeting header updated successfully.', 'success');
+        } catch (err) {
+            setEditModalError(err.message || 'Failed to update budgeting header.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleBack = () => {
+        const fromParam = searchParams.get('from');
+        const boqHeaderIdParam = searchParams.get('boq_header_id');
+        if (fromParam === 'boq-items') {
+            if (boqHeaderIdParam) {
+                router.push(`/project-management/boq-management/boq-items/${boqHeaderIdParam}?company_id=${resolvedCompanyId}`);
+            } else {
+                router.push(`/project-management/boq-management/boq-items?company=${resolvedCompanyId}`);
+            }
+        } else {
+            router.push(`/project-management/budget-management?company_id=${resolvedCompanyId}`);
+        }
+    };
+
+    const extraActions = useMemo(() => {
+        if (!data) return null;
+        return (
+            <>
+                {data.can_resubmit_after_approved && can?.submit && (
+                    <AppButton
+                        variant="warning"
+                        size="sm"
+                        disabled={submitting}
+                        onClick={() => setShowReviseModal(true)}
+                        icon="solar:pen-new-square-broken"
+                    >
+                        {submitting ? 'Revising...' : 'Revise'}
+                    </AppButton>
+                )}
+                {data.status_display === 'Rejected' && can?.update && (
+                    <AppButton
+                        variant="soft-warning"
+                        size="sm"
+                        disabled={submitting}
+                        onClick={() => {
+                            setEditModalError('');
+                            setShowEditModal(true);
+                        }}
+                        icon="solar:pen-2-broken"
+                    >
+                        Edit Budget
+                    </AppButton>
+                )}
+            </>
+        );
+    }, [data, can?.submit, can?.update, submitting]);
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permLoading) {
@@ -168,71 +231,41 @@ const BudgetItemsPage = () => {
             <>
                 <PageTitle title="Budget Items" />
 
-
-
                 {loading && (
                     <LoadingComponent subName="Budgeting" title="Budget Items" message="Loading…" />
                 )}
 
                 {data && !loading && (
                     <>
-                        {/* ── Page Header ────────────────────────────────────────── */}
-                        <section className="d-flex align-items-center justify-content-between mb-3 px-1">
-                            <div className="d-flex align-items-center gap-3">
-                                <AppButton variant="outline-secondary" size="sm" onClick={() => {
-                                    const fromParam = searchParams.get('from');
-                                    const boqHeaderIdParam = searchParams.get('boq_header_id');
-                                    if (fromParam === 'boq-items') {
-                                        if (boqHeaderIdParam) {
-                                            router.push(`/project-management/boq-management/boq-items/${boqHeaderIdParam}?company_id=${resolvedCompanyId}`);
-                                        } else {
-                                            router.push(`/project-management/boq-management/boq-items?company=${resolvedCompanyId}`);
-                                        }
-                                    } else {
-                                        router.push(`/project-management/budget-management?company_id=${resolvedCompanyId}`);
-                                    }
-                                }}>
-                                    <IconifyIcon icon="solar:arrow-left-broken" className="" /> Back
-                                </AppButton>
-                                <h5 className="mb-0 fw-bold">Budget: {data.title}</h5>
-                            </div>
-                            <div className="d-flex align-items-center gap-2">
-                                {(data.can_submit || data.can_resubmit || data.can_resubmit_after_approved) && (
-                                    <div className="d-flex align-items-center gap-2">
-                                        {data.can_resubmit_after_approved && uiPermissions.canSubmit && (
-                                            <AppButton variant="warning" size="sm" disabled={submitting} onClick={() => setShowReviseModal(true)}>
-                                                <IconifyIcon icon="solar:pen-new-square-broken" className="" />
-                                                {submitting ? 'Revising...' : 'Revise'}
-                                            </AppButton>
-                                        )}
-                                        {data.can_submit && uiPermissions.canSubmit && (
-                                            <AppButton variant="success" size="sm" disabled={submitting} onClick={() => setShowSubmitModal(true)}>
-                                                <IconifyIcon icon="solar:check-circle-broken" className="" />
-                                                {submitting ? 'Submitting...' : 'Submit'}
-                                            </AppButton>
-                                        )}
-                                        {data.can_resubmit && uiPermissions.canResubmit && (
-                                            <AppButton variant="primary" size="sm" disabled={submitting} onClick={() => setShowResubmitModal(true)}>
-                                                <IconifyIcon icon="solar:restart-broken" className="" />
-                                                {submitting ? 'Resubmitting...' : 'Resubmit'}
-                                            </AppButton>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        </section>
+                        <DetailsPageHeader
+                            record={{
+                                ...data,
+                                name: data?.title,
+                                code: data?.boq_header_code,
+                            }}
+                            can={can}
+                            api={{
+                                submitApproval: () => handleWorkflowAction('submit'),
+                                resubmit: () => handleWorkflowAction('resubmit'),
+                            }}
+                            modelName="Budget"
+                            onBack={handleBack}
+                            enableWorkflow={true}
+                            onWorkflowSuccess={fetchData}
+                            extraActions={extraActions}
+                            showDelete={false}
+                            showHistory={false}
+                            setIsEditing={(val) => {
+                                if (val) {
+                                    setEditModalError('');
+                                    setShowEditModal(true);
+                                }
+                            }}
+                        />
 
                         <Row>
                             <Col xl={12}>
-                                <BudgetInfoSection
-                                    data={data}
-                                    uiPermissions={uiPermissions}
-                                    router={router}
-                                    onRefresh={() => {
-                                        fetchData();
-                                        showAlert('Budgeting header updated successfully.', 'success');
-                                    }}
-                                />
+                                <BudgetInfoSection data={data} />
 
                                 <div className="d-flex justify-content-end mb-2">
                                     {uiPermissions.canAnalysis && (
@@ -283,7 +316,6 @@ const BudgetItemsPage = () => {
                                                 signatory_details={data.signatory_details}
                                                 signatory_history={data.signatory_history || {}}
                                                 objectId={data.boq_budget_latest_version_pk}
-                                                // taskId={data.id}
                                                 modelName={'boqbudgetversion'}
                                                 status={data.status_display}
                                                 uiPermissions={uiPermissions}
@@ -294,6 +326,16 @@ const BudgetItemsPage = () => {
                                 )}
                             </Col>
                         </Row>
+
+                        <BudgetingModal
+                            show={showEditModal}
+                            mode="edit"
+                            item={data}
+                            onHide={() => { setShowEditModal(false); setEditModalError(''); }}
+                            onSave={handleSaveBudgetHeader}
+                            submitting={submitting}
+                            error={editModalError}
+                        />
 
                         <ActionConfirmModal
                             show={showReviseModal}
@@ -306,36 +348,6 @@ const BudgetItemsPage = () => {
                             variant="warning"
                             icon="solar:pen-new-square-broken"
                             message="Are you sure you want to revise this budget? This will create a new draft version from the approved budget."
-                            itemName={data?.title}
-                            submitting={submitting}
-                        />
-
-                        <ActionConfirmModal
-                            show={showSubmitModal}
-                            onHide={() => setShowSubmitModal(false)}
-                            onConfirm={async () => {
-                                await handleWorkflowAction('submit');
-                                setShowSubmitModal(false);
-                            }}
-                            actionName="Submit"
-                            variant="success"
-                            icon="solar:check-circle-broken"
-                            message="Are you sure you want to submit this budget for approval?"
-                            itemName={data?.title}
-                            submitting={submitting}
-                        />
-
-                        <ActionConfirmModal
-                            show={showResubmitModal}
-                            onHide={() => setShowResubmitModal(false)}
-                            onConfirm={async () => {
-                                await handleWorkflowAction('resubmit');
-                                setShowResubmitModal(false);
-                            }}
-                            actionName="Resubmit"
-                            variant="primary"
-                            icon="solar:restart-broken"
-                            message="Are you sure you want to resubmit this budget for approval?"
                             itemName={data?.title}
                             submitting={submitting}
                         />

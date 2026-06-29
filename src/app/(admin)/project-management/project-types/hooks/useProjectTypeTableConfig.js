@@ -4,11 +4,9 @@ import { truncateText } from '@/utils/text';
 
 export const useProjectTypeTableConfig = ({
     can,
-    setSelectedProjectType,
-    setDeleteError,
-    setShowDeleteModal,
-    recordHistory,
-    openProjectTypeModal,
+    onView,
+    onDelete,
+    onHistory,
 }) => {
     const columns = useMemo(
         () => [
@@ -58,15 +56,7 @@ export const useProjectTypeTableConfig = ({
                 icon: 'solar:eye-broken',
                 variant: 'soft-info',
                 visible: true,
-                onClick: (pt) => openProjectTypeModal('view', pt),
-            },
-            {
-                key: 'edit',
-                label: 'Edit',
-                icon: 'solar:pen-2-broken',
-                variant: 'soft-warning',
-                visible: can.update,
-                onClick: (pt) => openProjectTypeModal('edit', pt),
+                onClick: onView,
             },
             {
                 key: 'delete',
@@ -74,11 +64,7 @@ export const useProjectTypeTableConfig = ({
                 icon: 'solar:trash-bin-minimalistic-broken',
                 variant: 'soft-danger',
                 visible: can.delete,
-                onClick: (pt) => {
-                    setSelectedProjectType(pt);
-                    setDeleteError('');
-                    setShowDeleteModal(true);
-                },
+                onClick: onDelete,
             },
             {
                 key: 'history',
@@ -86,13 +72,10 @@ export const useProjectTypeTableConfig = ({
                 icon: 'solar:history-broken',
                 variant: 'soft-secondary',
                 visible: can.auditView,
-                onClick: (pt) => {
-                    setSelectedProjectType(pt);
-                    recordHistory.show();
-                },
+                onClick: onHistory,
             },
         ].filter(action => action.visible !== false),
-        [can.update, can.delete, can.auditView, recordHistory, setSelectedProjectType, setDeleteError, setShowDeleteModal, openProjectTypeModal]
+        [can.delete, can.auditView, onView, onDelete, onHistory]
     );
 
     return { columns, actions };

@@ -1,13 +1,15 @@
 'use client';
 
-import { useParams, useSearchParams, useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Alert, Col, Row } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import PageTitle from '@/components/ui/PageTitle';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import { usePagePermissions } from '@/hooks/usePermissions';
+import { useModulePermissions } from '@/hooks/useModulePermissions';
+import DetailsPageHeader from '@/components/details/DetailsPageHeader';
+import ProjectModal from '../../project/components/ProjectModal';
 import { projectApi } from '../../project/utils/projectApi';
 import { showToast } from '@/utils/toast';
 
@@ -20,38 +22,36 @@ const ProjectWorksPage = () => {
     const router = useRouter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permissionsLoading, hasPermission, isSuperUser } =
-        usePagePermissions('project-works', [
-            'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
-        ]);
+    const { loading: permissionsLoading, can: canProjectWorks } = useModulePermissions('project-works', [
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+    ]);
+
+    const { loading: projectPermissionsLoading, can: canProject } = useModulePermissions('project', [
+        'view', 'update', 'delete', 'audit-view', 'audit-view-model',
+    ]);
 
     const uiPermissions = useMemo(() => ({
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canAuditView: hasPermission('audit-view'),
-        canAuditViewModel: hasPermission('audit-view-model'),
-    }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    const { loading: projectPermissionsLoading, hasPermission: projectHasPermission, isSuperUser: projectIsSuperUser } =
-        usePagePermissions('project', ['view', 'update']);
-
-    const canProject = useMemo(() => ({
-        view: projectHasPermission('view'),
-        update: projectHasPermission('update'),
-    }), [projectHasPermission, projectIsSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
+        canCreate: canProjectWorks?.create,
+        canUpdate: canProjectWorks?.update,
+        canDelete: canProjectWorks?.delete,
+        canAuditView: canProjectWorks?.auditView,
+        canAuditViewModel: canProjectWorks?.auditViewModel,
+    }), [canProjectWorks]);
 
     // ── Data ──────────────────────────────────────────────────────────────────
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
+    const [companies, setCompanies] = useState([]);
+    const [showProjectModal, setShowProjectModal] = useState(false);
+    const [modalError, setModalError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
     // ── Alert ─────────────────────────────────────────────────────────────────
     const showAlert = useCallback((message, type) => {
         showToast(message, type);
     }, []);
-
-    const [companyData, setCompanyData] = useState();
 
     // ── Tab title ─────────────────────────────────────────────────────────────
     useEffect(() => {
@@ -67,7 +67,6 @@ const ProjectWorksPage = () => {
         try {
             const data = await projectApi.getById(projectId)
             setData(data);
-            setCompanyData(data?.project_type?.company)
         } catch (err) {
             setError(err.message || 'Failed to load project data.');
         } finally {
@@ -75,7 +74,29 @@ const ProjectWorksPage = () => {
         }
     }, [projectId]);
 
-    useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => {
+        fetchData();
+        (async () => {
+            try {
+                const utils = await projectApi.getUtils({});
+                setCompanies(utils.companies || []);
+            } catch { /* silently ignore */ }
+        })();
+    }, [fetchData]);
+
+    const handleSaveProject = async (formData) => {
+        setSubmitting(true); setModalError('');
+        try {
+            await projectApi.update(data.project_code, formData);
+            setShowProjectModal(false);
+            await fetchData();
+            showAlert('Project updated successfully.', 'success');
+        } catch (err) {
+            setModalError(err.message || 'Failed to update project.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     // ── Derived ───────────────────────────────────────────────────────────────
     const breakdown = data?.statistics?.status_breakdown ?? {};
@@ -107,33 +128,61 @@ const ProjectWorksPage = () => {
                 )}
 
                 {data && !loading && (
-                    <Row>
-                        <Col xl={12}>
-                            <ProjectInfoSection
-                                data={data}
-                                canUpdate={canProject.update}
-                                router={router}
-                                onRefresh={() => {
-                                    fetchData();
-                                    showAlert('Project updated successfully.', 'success');
-                                }}
-                            />
-                            <WorksSection
-                                //works={works}
-                                uiPermissions={uiPermissions}
-                                projectCode={data.project_code}
-                                projectName={data.project_name}
-                                companyId={companyData.id}
-                                showAlert={showAlert}
-                            />
-                            <StatisticsSection
-                                breakdown={breakdown}
-                                total={total}
-                                done={done}
-                                progress={progress}
-                            />
-                        </Col>
-                    </Row>
+                    <>
+                        <DetailsPageHeader
+                            record={{
+                                ...data,
+                                name: data?.project_name,
+                                code: data?.project_code,
+                            }}
+                            can={canProject}
+                            canUpdate={canProject?.update}
+                            api={projectApi}
+                            modelName="Project"
+                            onBack={() => router.push('/project-management/project')}
+                            showDelete={canProject?.delete}
+                            showHistory={canProject?.auditViewModel}
+                            historyFetchData={() => projectApi.getHistory(data?.project_code)}
+                            setIsEditing={(val) => {
+                                if (val) {
+                                    setModalError('');
+                                    setShowProjectModal(true);
+                                }
+                            }}
+                        />
+
+                        <Row>
+                            <Col xl={12}>
+                                <ProjectInfoSection data={data} />
+                                <WorksSection
+                                    uiPermissions={uiPermissions}
+                                    projectCode={data.project_code}
+                                    projectName={data.project_name}
+                                    companyId={data?.project_type?.company?.id}
+                                    showAlert={showAlert}
+                                />
+                                <StatisticsSection
+                                    breakdown={breakdown}
+                                    total={total}
+                                    done={done}
+                                    progress={progress}
+                                />
+                            </Col>
+                        </Row>
+
+                        <ProjectModal
+                            show={showProjectModal}
+                            mode="edit"
+                            project={data}
+                            onHide={() => { setShowProjectModal(false); setModalError(''); }}
+                            onSave={handleSaveProject}
+                            submitting={submitting}
+                            error={modalError}
+                            companies={companies}
+                            preselectedCompany={data?.project_type?.company?.id}
+                            utilsLoading={false}
+                        />
+                    </>
                 )}
             </>
         </PageAccessGuard>

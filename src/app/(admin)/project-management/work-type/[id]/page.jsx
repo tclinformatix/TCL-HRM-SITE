@@ -1,17 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Card, CardBody, CardHeader, Col, Row, Form, Spinner } from 'react-bootstrap';
+import { useCallback, useEffect, useState } from 'react';
+import { Card, CardBody, CardHeader, Col, Row, Form } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import BackButton from '@/components/ui/BackButton';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
-import { useModal } from '@/hooks/useModalView';
+import { useModulePermissions } from '@/hooks/useModulePermissions';
+import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { workTypeApi } from '../utils/workTypeApi';
 import { showToast } from '@/utils/toast';
 
@@ -21,18 +17,10 @@ const WorkTypeDetailsPage = () => {
     const searchParams = useSearchParams();
     const workTypeId = params?.id;
 
-    const recordHistory = useModal();
-
     // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-        'work-type': ['view', 'update', 'audit-view'],
-    });
-
-    const can = useMemo(() => ({
-        view: hasPermission('work-type', 'view'),
-        update: hasPermission('work-type', 'update'),
-        auditView: hasPermission('work-type', 'audit-view'),
-    }), [hasPermission]);
+    const { loading: permissionsLoading, can } = useModulePermissions('work-type', [
+        'view', 'update', 'delete','audit-view',
+    ]);
 
     // ── States ─────────────────────────────────────────────────────────────────
     const [details, setDetails] = useState(null);
@@ -86,7 +74,7 @@ const WorkTypeDetailsPage = () => {
     };
 
     const handleSubmitEdit = async (e) => {
-        e.preventDefault();
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
         if (!formData.work_type.trim()) {
             showToast('Work Type name is required.', 'warning');
             return;
@@ -123,74 +111,24 @@ const WorkTypeDetailsPage = () => {
         <PageAccessGuard featureName="work-type" requiredAction="view">
             <PageTitle title={isEditing ? 'Edit Work Type' : 'Work Type Details'} />
 
-            <Row className="mb-3">
-                <Col xl={12}>
-                    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <div className="d-flex align-items-center gap-3 flex-nowrap">
-                            <BackButton onClick={handleBack} />
-                            <div>
-                                <h5 className="mb-0">{isEditing ? `Edit: ${details?.work_type}` : details?.work_type || 'Work Type Details'}</h5>
-                                <small className="text-muted font-monospace">{details?.company?.company_name}</small>
-                            </div>
-                        </div>
-
-                        <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                            {!isEditing ? (
-                                <>
-                                    {can.update && (
-                                        <AppButton
-                                            variant="soft-warning"
-                                            size="sm"
-                                            className="d-inline-flex align-items-center text-nowrap"
-                                            onClick={() => setIsEditing(true)}
-                                        >
-                                            <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                            Edit Work Type
-                                        </AppButton>
-                                    )}
-                                    {can.auditView && (
-                                        <AppButton
-                                            variant="soft-secondary"
-                                            size="sm"
-                                            className="d-inline-flex align-items-center text-nowrap"
-                                            onClick={recordHistory.show}
-                                        >
-                                            <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                                            History
-                                        </AppButton>
-                                    )}
-                                </>
-                            ) : (
-                                <>
-                                    <AppButton
-                                        variant="primary"
-                                        size="sm"
-                                        className="d-inline-flex align-items-center text-nowrap gap-1"
-                                        onClick={handleSubmitEdit}
-                                        disabled={submitting || !formData.work_type.trim()}
-                                    >
-                                        {submitting ? (
-                                            <Spinner animation="border" size="sm" />
-                                        ) : (
-                                            <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
-                                        )}
-                                        <span>Save Changes</span>
-                                    </AppButton>
-                                    <AppButton
-                                        variant="light"
-                                        size="sm"
-                                        className="d-inline-flex align-items-center text-nowrap"
-                                        onClick={handleCancelEdit}
-                                        disabled={submitting}
-                                    >
-                                        Cancel
-                                    </AppButton>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                </Col>
-            </Row>
+            <DetailsPageHeader
+                record={{
+                    ...details,
+                    name: details?.work_type,
+                }}
+                can={can}
+                api={workTypeApi}
+                modelName="Work Type"
+                isEditing={isEditing}
+                setIsEditing={setIsEditing}
+                onSubmitEdit={handleSubmitEdit}
+                onCancelEdit={handleCancelEdit}
+                onBack={handleBack}
+                showDelete={can?.delete}
+                historyFetchData={() => workTypeApi.getHistory(workTypeId)}
+                submitting={submitting}
+                saveDisabled={!formData.work_type.trim()}
+            />
 
             <Row className="g-3">
                 <Col xl={12}>
@@ -302,13 +240,6 @@ const WorkTypeDetailsPage = () => {
                     </Card>
                 </Col>
             </Row>
-
-            <RecordHistoryModal
-                show={recordHistory.open}
-                onHide={recordHistory.hide}
-                fetchData={() => workTypeApi.getHistory(workTypeId)}
-                modelName={`Work Type: ${details?.work_type || ''}`}
-            />
         </PageAccessGuard>
     );
 };

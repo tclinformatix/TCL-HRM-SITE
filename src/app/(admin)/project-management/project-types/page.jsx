@@ -20,7 +20,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal } from '@/hooks/useModalView';
 import { projectTypeApi } from './utils/projectTypeApi';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { toPositiveInt } from '@/utils/query';
 import { EMPTY_PAGINATION } from '@/utils/pagination';
 import useUrlFilter from '@/hooks/useUrlFilter';
@@ -32,6 +32,7 @@ import { showToast } from '@/utils/toast';
 // ─────────────────────────────────────────────────────────────────────────────
 const ProjectTypesPage = () => {
     const searchParams = useSearchParams();
+    const router = useRouter();
     const patchUrl = useUrlFilter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
@@ -72,7 +73,6 @@ const ProjectTypesPage = () => {
 
     // ── Selected row ──────────────────────────────────────────────────────────
     const [selectedProjectType, setSelectedProjectType] = useState(null);
-    const [modalMode, setModalMode] = useState('create');
     const [modalError, setModalError] = useState('');
     const [deleteError, setDeleteError] = useState('');
 
@@ -189,9 +189,8 @@ const ProjectTypesPage = () => {
         patchUrl({ page_size: String(size), page: '1' });
     }, [patchUrl]);
 
-    const openProjectTypeModal = useCallback((mode, projectType = null) => {
-        setModalMode(mode);
-        setSelectedProjectType(projectType);
+    const openCreateModal = useCallback(() => {
+        setSelectedProjectType(null);
         setModalError('');
         projectTypeModal.show();
     }, [projectTypeModal]);
@@ -200,22 +199,16 @@ const ProjectTypesPage = () => {
         setSubmitting(true);
         setModalError('');
         try {
-            if (modalMode === 'create') {
-                await projectTypeApi.create(data);
-                showAlert('Project type created successfully', 'success');
-            } else {
-                await projectTypeApi.update(selectedProjectType.id, data);
-                showAlert('Project type updated successfully', 'success');
-            }
+            await projectTypeApi.create(data);
+            showAlert('Project type created successfully', 'success');
             projectTypeModal.hide();
             await fetchProjectTypes(company, page, pageSize, activeFilters);
         } catch (err) {
-            setModalError(err.message || 'Failed to save project type');
+            setModalError(err.message || 'Failed to create project type');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selectedProjectType, company, page, pageSize, activeFilters,
-        projectTypeModal, fetchProjectTypes, showAlert]);
+    }, [company, page, pageSize, activeFilters, projectTypeModal, fetchProjectTypes, showAlert]);
 
     const handleDeleteConfirm = useCallback(async () => {
         if (!selectedProjectType) return;
@@ -241,11 +234,16 @@ const ProjectTypesPage = () => {
     // ── Table config hook ─────────────────────────────────────────────────────
     const { columns, actions } = useProjectTypeTableConfig({
         can,
-        setSelectedProjectType,
-        setDeleteError,
-        setShowDeleteModal: deleteModal.show,
-        recordHistory,
-        openProjectTypeModal,
+        onView: (pt) => router.push(`/project-management/project-types/${pt.id}?company=${company}`),
+        onDelete: (pt) => {
+            setSelectedProjectType(pt);
+            setDeleteError('');
+            deleteModal.show();
+        },
+        onHistory: (pt) => {
+            setSelectedProjectType(pt);
+            recordHistory.show();
+        },
     });
 
     // ── Guard ─────────────────────────────────────────────────────────────────
@@ -282,7 +280,7 @@ const ProjectTypesPage = () => {
                                     onCompanyChange={handleCompanyChange}
                                     canCreate={can.create}
                                     canAuditViewModel={can.auditViewModel}
-                                    onCreateProjectType={() => openProjectTypeModal('create')}
+                                    onCreateProjectType={openCreateModal}
                                     onOpenHistory={historyModal.show}
                                     utilsLoading={utilsLoading}
                                 />
@@ -297,7 +295,7 @@ const ProjectTypesPage = () => {
                                     pageSize={pageSize}
                                     onPageSizeChange={handlePageSizeChange}
                                     onPageChange={handlePageChange}
-                                    onRowClick={(row) => openProjectTypeModal('view', row)}
+                                    onRowClick={(row) => router.push(`/project-management/project-types/${row.id}?company=${company}`)}
                                     searchText={searchText}
                                     onSearchChange={setSearchText}
                                     onClearSearch={() => setSearchText('')}
@@ -310,7 +308,7 @@ const ProjectTypesPage = () => {
                 {/* ── Modals ──────────────────────────────────────────── */}
                 <ProjectTypeModal
                     show={projectTypeModal.open}
-                    mode={modalMode}
+                    mode="create"
                     projectType={selectedProjectType}
                     onHide={() => { projectTypeModal.hide(); setSelectedProjectType(null); }}
                     onSave={handleSaveProjectType}

@@ -1,18 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Card, CardBody, CardHeader, Col, Row, Form, Spinner } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, Col, Row, Form } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import BackButton from '@/components/ui/BackButton';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
-import { useModal } from '@/hooks/useModalView';
+import { useModulePermissions } from '@/hooks/useModulePermissions';
+import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { workBreakdownApi } from '../utils/workBreakdownApi';
 import { showToast } from '@/utils/toast';
 
@@ -22,18 +18,10 @@ const WorkBreakdownDetailsPage = () => {
     const searchParams = useSearchParams();
     const workBreakdownId = params?.id;
 
-    const recordHistory = useModal();
-
     // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-        'work-breakdown': ['view', 'update', 'audit-view'],
-    });
-
-    const can = useMemo(() => ({
-        view: hasPermission('work-breakdown', 'view'),
-        update: hasPermission('work-breakdown', 'update'),
-        auditView: hasPermission('work-breakdown', 'audit-view'),
-    }), [hasPermission]);
+    const { loading: permissionsLoading, can } = useModulePermissions('work-breakdown', [
+        'view', 'update', 'delete', 'audit-view',
+    ]);
 
     // ── States ─────────────────────────────────────────────────────────────────
     const [details, setDetails] = useState(null);
@@ -108,7 +96,7 @@ const WorkBreakdownDetailsPage = () => {
     };
 
     const handleSubmitEdit = async (e) => {
-        e.preventDefault();
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
         if (!formData.name.trim() || !formData.work_type) {
             showToast('Name and Work Type are required.', 'warning');
             return;
@@ -150,74 +138,24 @@ const WorkBreakdownDetailsPage = () => {
         <PageAccessGuard featureName="work-breakdown" requiredAction="view">
             <PageTitle title={isEditing ? 'Edit Work Breakdown' : 'Work Breakdown Details'} />
 
-            <Row className="mb-3">
-                <Col xl={12}>
-                    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <div className="d-flex align-items-center gap-3 flex-nowrap">
-                            <BackButton onClick={handleBack} />
-                            <div>
-                                <h5 className="mb-0">{isEditing ? `Edit: ${details?.name}` : details?.name || 'Work Breakdown Details'}</h5>
-                                <small className="text-muted font-monospace">{details?.work_type?.company?.company_name}</small>
-                            </div>
-                        </div>
-
-                        <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                            {!isEditing ? (
-                                <>
-                                    {can.update && (
-                                        <AppButton
-                                            variant="soft-warning"
-                                            size="sm"
-                                            className="d-inline-flex align-items-center text-nowrap"
-                                            onClick={() => setIsEditing(true)}
-                                        >
-                                            <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                            Edit Work Breakdown
-                                        </AppButton>
-                                    )}
-                                    {can.auditView && (
-                                        <AppButton
-                                            variant="soft-secondary"
-                                            size="sm"
-                                            className="d-inline-flex align-items-center text-nowrap"
-                                            onClick={recordHistory.show}
-                                        >
-                                            <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                                            History
-                                        </AppButton>
-                                    )}
-                                </>
-                            ) : (
-                                <>
-                                    <AppButton
-                                        variant="primary"
-                                        size="sm"
-                                        className="d-inline-flex align-items-center text-nowrap gap-1"
-                                        onClick={handleSubmitEdit}
-                                        disabled={submitting || !formData.name.trim() || !formData.work_type}
-                                    >
-                                        {submitting ? (
-                                            <Spinner animation="border" size="sm" />
-                                        ) : (
-                                            <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
-                                        )}
-                                        <span>Save Changes</span>
-                                    </AppButton>
-                                    <AppButton
-                                        variant="light"
-                                        size="sm"
-                                        className="d-inline-flex align-items-center text-nowrap"
-                                        onClick={handleCancelEdit}
-                                        disabled={submitting}
-                                    >
-                                        Cancel
-                                    </AppButton>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                </Col>
-            </Row>
+            <DetailsPageHeader
+                record={{
+                    ...details,
+                    name: details?.name,
+                }}
+                can={can}
+                api={workBreakdownApi}
+                modelName="Work Breakdown"
+                isEditing={isEditing}
+                setIsEditing={setIsEditing}
+                onSubmitEdit={handleSubmitEdit}
+                onCancelEdit={handleCancelEdit}
+                onBack={handleBack}
+                showDelete={can?.delete}
+                historyFetchData={() => workBreakdownApi.getHistory(workBreakdownId)}
+                submitting={submitting}
+                saveDisabled={!formData.name.trim() || !formData.work_type}
+            />
 
             <Row className="g-3">
                 <Col xl={12}>
@@ -302,13 +240,6 @@ const WorkBreakdownDetailsPage = () => {
                     </Card>
                 </Col>
             </Row>
-
-            <RecordHistoryModal
-                show={recordHistory.open}
-                onHide={recordHistory.hide}
-                fetchData={() => workBreakdownApi.getHistory(workBreakdownId)}
-                modelName={`Work Breakdown: ${details?.name || ''}`}
-            />
         </PageAccessGuard>
     );
 };
