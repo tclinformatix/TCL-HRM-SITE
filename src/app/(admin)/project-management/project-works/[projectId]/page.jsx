@@ -9,7 +9,6 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { useModulePermissions } from '@/hooks/useModulePermissions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import ProjectModal from '../../project/components/ProjectModal';
 import { projectApi } from '../../project/utils/projectApi';
 import { showToast } from '@/utils/toast';
 
@@ -43,9 +42,19 @@ const ProjectWorksPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    const [companies, setCompanies] = useState([]);
-    const [showProjectModal, setShowProjectModal] = useState(false);
-    const [modalError, setModalError] = useState('');
+    const [isEditing, setIsEditing] = useState(false);
+    const [formData, setFormData] = useState({
+        project_name: '',
+        short_name: '',
+        project_value: '',
+        project_location: '',
+        manager: '',
+    });
+
+    const [locations, setLocations] = useState([]);
+    const [managers, setManagers] = useState([]);
+    const [locationsLoading, setLocationsLoading] = useState(false);
+    const [managersLoading, setManagersLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
@@ -76,27 +85,101 @@ const ProjectWorksPage = () => {
 
     useEffect(() => {
         fetchData();
-        (async () => {
-            try {
-                const utils = await projectApi.getUtils({});
-                setCompanies(utils.companies || []);
-            } catch { /* silently ignore */ }
-        })();
     }, [fetchData]);
 
-    const handleSaveProject = async (formData) => {
-        setSubmitting(true); setModalError('');
+    // Sync formData with loaded project data
+    useEffect(() => {
+        if (data) {
+            setFormData({
+                project_name: data.project_name || '',
+                short_name: data.short_name || '',
+                project_value: data.project_value || '',
+                project_location: data.project_location?.id || '',
+                manager: data.manager?.employee_id || '',
+            });
+        }
+    }, [data]);
+
+    // Load locations based on company ID
+    useEffect(() => {
+        if (!data) return;
+        const companyId = data.project_type?.company?.id;
+        if (companyId) {
+            setLocationsLoading(true);
+            projectApi.getUtils({ companyId })
+                .then(utils => {
+                    setLocations(utils.location || []);
+                })
+                .catch(() => setLocations([]))
+                .finally(() => setLocationsLoading(false));
+        }
+    }, [data]);
+
+    // Load managers based on location selection
+    useEffect(() => {
+        const companyId = data?.project_type?.company?.id;
+        const locationId = formData.project_location;
+        if (companyId && locationId) {
+            setManagersLoading(true);
+            projectApi.getUtils({ companyId, location_id: locationId })
+                .then(utils => {
+                    setManagers(utils.employees || []);
+                })
+                .catch(() => setManagers([]))
+                .finally(() => setManagersLoading(false));
+        } else {
+            setManagers([]);
+        }
+    }, [data?.project_type?.company?.id, formData.project_location]);
+
+    const handleFormChange = useCallback((key, value) => {
+        setFormData((prev) => {
+            const updated = { ...prev, [key]: value };
+            if (key === 'project_location') {
+                updated.manager = '';
+            }
+            return updated;
+        });
+    }, []);
+
+    const handleCancelEdit = useCallback(() => {
+        if (data) {
+            setFormData({
+                project_name: data.project_name || '',
+                short_name: data.short_name || '',
+                project_value: data.project_value || '',
+                project_location: data.project_location?.id || '',
+                manager: data.manager?.employee_id || '',
+            });
+        }
+        setIsEditing(false);
+    }, [data]);
+
+    const handleSubmitEdit = useCallback(async (e) => {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        if (!formData.project_name.trim()) {
+            showAlert('Project Name is required.', 'warning');
+            return;
+        }
+
+        setSubmitting(true);
         try {
-            await projectApi.update(data.project_code, formData);
-            setShowProjectModal(false);
-            await fetchData();
+            await projectApi.update(data.project_code, {
+                project_name: formData.project_name.trim(),
+                short_name: formData.short_name?.trim() || null,
+                project_value: formData.project_value ? parseFloat(formData.project_value) : null,
+                project_location: formData.project_location || null,
+                manager: formData.manager || null,
+            });
             showAlert('Project updated successfully.', 'success');
+            setIsEditing(false);
+            await fetchData();
         } catch (err) {
-            setModalError(err.message || 'Failed to update project.');
+            showAlert(err.message || 'Failed to update project.', 'danger');
         } finally {
             setSubmitting(false);
         }
-    };
+    }, [data?.project_code, formData, fetchData, showAlert]);
 
     // ── Derived ───────────────────────────────────────────────────────────────
     const breakdown = data?.statistics?.status_breakdown ?? {};
@@ -141,19 +224,28 @@ const ProjectWorksPage = () => {
                             modelName="Project"
                             onBack={() => router.push('/project-management/project')}
                             showDelete={canProject?.delete}
-                            showHistory={canProject?.auditViewModel}
+                            showHistory={canProject?.auditView}
                             historyFetchData={() => projectApi.getHistory(data?.project_code)}
-                            setIsEditing={(val) => {
-                                if (val) {
-                                    setModalError('');
-                                    setShowProjectModal(true);
-                                }
-                            }}
+                            isEditing={isEditing}
+                            setIsEditing={setIsEditing}
+                            onSubmitEdit={handleSubmitEdit}
+                            onCancelEdit={handleCancelEdit}
+                            submitting={submitting}
+                            saveDisabled={!formData.project_name.trim()}
                         />
 
                         <Row>
                             <Col xl={12}>
-                                <ProjectInfoSection data={data} />
+                                <ProjectInfoSection
+                                    data={data}
+                                    isEditing={isEditing}
+                                    formData={formData}
+                                    onChange={handleFormChange}
+                                    locations={locations}
+                                    managers={managers}
+                                    locationsLoading={locationsLoading}
+                                    managersLoading={managersLoading}
+                                />
                                 <WorksSection
                                     uiPermissions={uiPermissions}
                                     projectCode={data.project_code}
@@ -169,19 +261,6 @@ const ProjectWorksPage = () => {
                                 />
                             </Col>
                         </Row>
-
-                        <ProjectModal
-                            show={showProjectModal}
-                            mode="edit"
-                            project={data}
-                            onHide={() => { setShowProjectModal(false); setModalError(''); }}
-                            onSave={handleSaveProject}
-                            submitting={submitting}
-                            error={modalError}
-                            companies={companies}
-                            preselectedCompany={data?.project_type?.company?.id}
-                            utilsLoading={false}
-                        />
                     </>
                 )}
             </>

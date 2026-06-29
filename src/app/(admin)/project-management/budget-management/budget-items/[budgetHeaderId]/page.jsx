@@ -9,7 +9,6 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { useModulePermissions } from '@/hooks/useModulePermissions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import BudgetingModal from '../../components/BudgetingModal';
 import { projectApi } from '../../../project/utils/projectApi';
 import { boqBudgetingApi } from '../../utils/budgetApi';
 import { showToast } from '@/utils/toast';
@@ -34,6 +33,10 @@ const BudgetItemsPage = () => {
         'audit-view', 'audit-view-model',
         'approve', 'reject', 'override',
         'submit', 'resubmit', 'analysis', 'export',
+    ]);
+
+    const { loading: budgetMgmtPermLoading, can: canBudgetManagement } = useModulePermissions('budget-management', [
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -76,9 +79,18 @@ const BudgetItemsPage = () => {
 
     const [submitting, setSubmitting] = useState(false);
     const [showReviseModal, setShowReviseModal] = useState(false);
-    const [showEditModal, setShowEditModal] = useState(false);
-    const [editModalError, setEditModalError] = useState('');
+    const [isEditing, setIsEditing] = useState(false);
+    const [formData, setFormData] = useState({ title: '', vat: '' });
     const [showAnalysis, setShowAnalysis] = useState(false);
+
+    useEffect(() => {
+        if (data) {
+            setFormData({
+                title: data.title || '',
+                vat: data.vat !== undefined && data.vat !== null ? String(data.vat) : '',
+            });
+        }
+    }, [data]);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const showAlert = useCallback((message, type) => {
@@ -159,19 +171,42 @@ const BudgetItemsPage = () => {
         }
     }, [budgetHeaderId, fetchData, showAlert]);
 
-    const handleSaveBudgetHeader = async (formData) => {
-        setSubmitting(true); setEditModalError('');
+    const handleFormChange = useCallback((key, value) => {
+        setFormData((prev) => ({ ...prev, [key]: value }));
+    }, []);
+
+    const handleCancelEdit = useCallback(() => {
+        if (data) {
+            setFormData({
+                title: data.title || '',
+                vat: data.vat !== undefined && data.vat !== null ? String(data.vat) : '',
+            });
+        }
+        setIsEditing(false);
+    }, [data]);
+
+    const handleSubmitEdit = useCallback(async (e) => {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        if (!formData.title.trim()) {
+            showAlert('Title is required.', 'warning');
+            return;
+        }
+
+        setSubmitting(true);
         try {
-            await boqBudgetingApi.update(data.id, formData);
-            setShowEditModal(false);
-            await fetchData();
+            await boqBudgetingApi.update(budgetHeaderId, {
+                title: formData.title.trim(),
+                vat: formData.vat !== '' ? Number(formData.vat) : 0,
+            });
             showAlert('Budgeting header updated successfully.', 'success');
+            setIsEditing(false);
+            await fetchData();
         } catch (err) {
-            setEditModalError(err.message || 'Failed to update budgeting header.');
+            showAlert(err.message || 'Failed to update budgeting header.', 'danger');
         } finally {
             setSubmitting(false);
         }
-    };
+    }, [budgetHeaderId, formData, fetchData, showAlert]);
 
     const handleBack = () => {
         const fromParam = searchParams.get('from');
@@ -207,10 +242,7 @@ const BudgetItemsPage = () => {
                         variant="soft-warning"
                         size="sm"
                         disabled={submitting}
-                        onClick={() => {
-                            setEditModalError('');
-                            setShowEditModal(true);
-                        }}
+                        onClick={() => setIsEditing(true)}
                         icon="solar:pen-2-broken"
                     >
                         Edit Budget
@@ -221,7 +253,7 @@ const BudgetItemsPage = () => {
     }, [data, can?.submit, can?.update, submitting]);
 
     // ── Guard ─────────────────────────────────────────────────────────────────
-    if (permLoading) {
+    if (permLoading || budgetMgmtPermLoading) {
         return <LoadingComponent subName="Budgeting" title="Budget Items" message="Checking Permissions…" />;
     }
 
@@ -243,8 +275,9 @@ const BudgetItemsPage = () => {
                                 name: data?.title,
                                 code: data?.boq_header_code,
                             }}
-                            can={can}
+                            can={canBudgetManagement}
                             api={{
+                                ...boqBudgetingApi,
                                 submitApproval: () => handleWorkflowAction('submit'),
                                 resubmit: () => handleWorkflowAction('resubmit'),
                             }}
@@ -253,19 +286,26 @@ const BudgetItemsPage = () => {
                             enableWorkflow={true}
                             onWorkflowSuccess={fetchData}
                             extraActions={extraActions}
-                            showDelete={false}
-                            showHistory={false}
-                            setIsEditing={(val) => {
-                                if (val) {
-                                    setEditModalError('');
-                                    setShowEditModal(true);
-                                }
-                            }}
+                            showDelete={canBudgetManagement?.delete}
+                            showHistory={canBudgetManagement?.auditView}
+                            onDeleteSuccess={() => router.push(`/project-management/budget-management?company_id=${resolvedCompanyId}`)}
+                            historyFetchData={() => boqBudgetingApi.getHistory(budgetHeaderId)}
+                            isEditing={isEditing}
+                            setIsEditing={setIsEditing}
+                            onSubmitEdit={handleSubmitEdit}
+                            onCancelEdit={handleCancelEdit}
+                            submitting={submitting}
+                            saveDisabled={!formData.title.trim()}
                         />
 
                         <Row>
                             <Col xl={12}>
-                                <BudgetInfoSection data={data} />
+                                <BudgetInfoSection
+                                    data={data}
+                                    isEditing={isEditing}
+                                    formData={formData}
+                                    onChange={handleFormChange}
+                                />
 
                                 <div className="d-flex justify-content-end mb-2">
                                     {uiPermissions.canAnalysis && (
@@ -327,22 +367,12 @@ const BudgetItemsPage = () => {
                             </Col>
                         </Row>
 
-                        <BudgetingModal
-                            show={showEditModal}
-                            mode="edit"
-                            item={data}
-                            onHide={() => { setShowEditModal(false); setEditModalError(''); }}
-                            onSave={handleSaveBudgetHeader}
-                            submitting={submitting}
-                            error={editModalError}
-                        />
-
                         <ActionConfirmModal
                             show={showReviseModal}
                             onHide={() => setShowReviseModal(false)}
                             onConfirm={async () => {
                                 await handleWorkflowAction('revise');
-                                setShowReviseModal(false);
+                                  setShowReviseModal(false);
                             }}
                             actionName="Revise"
                             variant="warning"

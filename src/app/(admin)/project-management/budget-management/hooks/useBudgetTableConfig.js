@@ -86,14 +86,6 @@ export const useBudgetTableConfig = ({
             onClick: row => router.push(`/project-management/budget-management/budget-items/${row.id}`),
         },
         {
-            key: 'edit',
-            label: 'Edit',
-            icon: 'solar:pen-2-broken',
-            variant: 'soft-warning',
-            visible: row => can.update && getStatusKey(row) === 'draft',
-            onClick: row => openEditModal(row),
-        },
-        {
             key: 'delete',
             label: 'Delete',
             icon: 'solar:trash-bin-minimalistic-broken',
@@ -109,7 +101,7 @@ export const useBudgetTableConfig = ({
             visible: can.auditView,
             onClick: row => openRecordHistory(row),
         },
-    ], [can, openEditModal, openDeleteModal, openRecordHistory, router]);
+    ], [can, openDeleteModal, openRecordHistory, router]);
 
     return { columns, actions };
 };

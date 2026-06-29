@@ -72,14 +72,6 @@ export const useBoqTableConfig = ({
                 onClick: (b) => router.push(`/project-management/boq-management/boq-items/${b.id}`),
             },
             {
-                key: 'edit',
-                label: 'Edit',
-                icon: 'solar:pen-2-broken',
-                variant: 'soft-warning',
-                visible: can.update,
-                onClick: (b) => openModal('edit', b),
-            },
-            {
                 key: 'delete',
                 label: 'Delete',
                 icon: 'solar:trash-bin-minimalistic-broken',
@@ -103,7 +95,7 @@ export const useBoqTableConfig = ({
                 },
             },
         ].filter(action => action.visible !== false),
-        [can.update, can.delete, can.auditView, recordHistory, setSelectedBoq, setDeleteError, setShowDeleteModal, openModal]
+        [can.delete, can.auditView, recordHistory, setSelectedBoq, setDeleteError, setShowDeleteModal]
     );
 
     return { columns, actions };

@@ -84,14 +84,6 @@ export const useProjectTableConfig = ({
                 onClick: (p) => router.push(`project-works/${p.project_code}`),
             },
             {
-                key: 'edit',
-                label: 'Edit',
-                icon: 'solar:pen-2-broken',
-                variant: 'soft-warning',
-                visible: can.update,
-                onClick: (p) => openModal('edit', p),
-            },
-            {
                 key: 'delete',
                 label: 'Delete',
                 icon: 'solar:trash-bin-minimalistic-broken',
@@ -115,7 +107,7 @@ export const useProjectTableConfig = ({
                 },
             },
         ].filter(action => action.visible !== false),
-        [can.update, can.delete, can.auditView, recordHistory, setSelectedProject, setDeleteError, setShowDeleteModal, openModal, router]
+        [can.delete, can.auditView, recordHistory, setSelectedProject, setDeleteError, setShowDeleteModal, router]
     );
 
     return { columns, actions };

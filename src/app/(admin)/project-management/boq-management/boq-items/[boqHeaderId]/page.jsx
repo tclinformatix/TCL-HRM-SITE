@@ -2,14 +2,13 @@
 
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Alert, Col, Row, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import PageTitle from '@/components/ui/PageTitle';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { useModulePermissions } from '@/hooks/useModulePermissions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import BoqModal from '../../components/BoqModal';
 import { boqHeaderApi, projectApi } from './utils/boqDetailApi';
 import { showToast } from '@/utils/toast';
 
@@ -27,7 +26,9 @@ const BoqItemsPage = () => {
         'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
     ]);
 
-    const { loading: boqPermLoading, can: canBoqManagement } = useModulePermissions('boq-management', ['view', 'update']);
+    const { loading: boqPermLoading, can: canBoqManagement } = useModulePermissions('boq-management', [
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+    ]);
 
     const uiPermissions = useMemo(() => ({
         canCreate: canBoqItems?.create,
@@ -44,8 +45,8 @@ const BoqItemsPage = () => {
     const [error, setError] = useState('');
     const [resolvedCompanyId, setResolvedCompanyId] = useState(companyId);
 
-    const [showBoqModal, setShowBoqModal] = useState(false);
-    const [modalError, setModalError] = useState('');
+    const [isEditing, setIsEditing] = useState(false);
+    const [formData, setFormData] = useState({ title: '', status: 'draft' });
     const [submitting, setSubmitting] = useState(false);
 
     // Keep resolvedCompanyId in sync with valid query parameters
@@ -114,29 +115,51 @@ const BoqItemsPage = () => {
         fetchData();
     }, [fetchData]);
 
-    const handleSaveBoq = async (formData) => {
-        setSubmitting(true); setModalError('');
+    useEffect(() => {
+        if (data) {
+            setFormData({
+                title: data.title || '',
+                status: data.status || 'draft',
+            });
+        }
+    }, [data]);
+
+    const handleFormChange = useCallback((key, value) => {
+        setFormData((prev) => ({ ...prev, [key]: value }));
+    }, []);
+
+    const handleCancelEdit = useCallback(() => {
+        if (data) {
+            setFormData({
+                title: data.title || '',
+                status: data.status || 'draft',
+            });
+        }
+        setIsEditing(false);
+    }, [data]);
+
+    const handleSubmitEdit = useCallback(async (e) => {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        if (!formData.title.trim()) {
+            showAlert('Title is required.', 'warning');
+            return;
+        }
+
+        setSubmitting(true);
         try {
-            await boqHeaderApi.update(data.id, formData);
-            setShowBoqModal(false);
-            await fetchData();
+            await boqHeaderApi.update(boqHeaderId, {
+                title: formData.title.trim(),
+                status: formData.status,
+            });
             showAlert('BOQ header updated successfully.', 'success');
+            setIsEditing(false);
+            await fetchData();
         } catch (err) {
-            setModalError(err.message || 'Failed to update BOQ header.');
+            showAlert(err.message || 'Failed to update BOQ header.', 'danger');
         } finally {
             setSubmitting(false);
         }
-    };
-
-    // Flatten for BoqModal (edit mode expects top-level project_code etc.)
-    const modalItem = useMemo(() => data ? {
-        project_code: data.project?.project_code,
-        project_name: data.project?.project_name,
-        project_work_id: data.project_work?.project_work_id,
-        project_work_name: data.project_work?.project_work_name,
-        title: data.title,
-        status: data.status,
-    } : null, [data]);
+    }, [boqHeaderId, formData, fetchData, showAlert]);
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (itemsPermLoading || boqPermLoading) {
@@ -147,7 +170,7 @@ const BoqItemsPage = () => {
     return (
         <PageAccessGuard featureName="boq-items" requiredAction="view">
             <>
-                <PageTitle title="Bill Of Quotation (BOQ) Items" />
+                <PageTitle title={isEditing ? 'Edit BOQ' : 'BOQ Details'} />
 
                 {error && (
                     <Row><Col xl={12}>
@@ -169,24 +192,31 @@ const BoqItemsPage = () => {
                                 name: data?.title,
                                 code: data?.code,
                             }}
-                            can={canBoqItems}
-                            canUpdate={canBoqManagement?.update}
+                            can={canBoqManagement}
                             api={boqHeaderApi}
-                            modelName="BOQ"
+                            modelName="BOQ Header"
+                            isEditing={isEditing}
+                            setIsEditing={setIsEditing}
+                            onSubmitEdit={handleSubmitEdit}
+                            onCancelEdit={handleCancelEdit}
                             onBack={() => router.push(`/project-management/boq-management?company=${resolvedCompanyId}`)}
-                            showDelete={false}
-                            showHistory={false}
-                            setIsEditing={(val) => {
-                                if (val) {
-                                    setModalError('');
-                                    setShowBoqModal(true);
-                                }
-                            }}
+                            showDelete={canBoqManagement?.delete}
+                            showHistory={canBoqManagement?.auditView}
+                            onDeleteSuccess={() => router.push(`/project-management/boq-management?company=${resolvedCompanyId}`)}
+                            historyFetchData={() => boqHeaderApi.getHistory(boqHeaderId)}
+                            submitting={submitting}
+                            saveDisabled={!formData.title.trim()}
                         />
 
                         <Row>
                             <Col xl={12}>
-                                <BoqInfoSection data={data} />
+                                <BoqInfoSection
+                                    data={data}
+                                    isEditing={isEditing}
+                                    formData={formData}
+                                    onChange={handleFormChange}
+                                    statuses={statuses}
+                                />
 
                                 <BoqItemsSection
                                     boqHeaderId={boqHeaderId}
@@ -199,17 +229,6 @@ const BoqItemsPage = () => {
                                 />
                             </Col>
                         </Row>
-
-                        <BoqModal
-                            show={showBoqModal}
-                            mode="edit"
-                            item={modalItem}
-                            onHide={() => { setShowBoqModal(false); setModalError(''); }}
-                            onSave={handleSaveBoq}
-                            submitting={submitting}
-                            error={modalError}
-                            statuses={statuses}
-                        />
                     </>
                 )}
             </>

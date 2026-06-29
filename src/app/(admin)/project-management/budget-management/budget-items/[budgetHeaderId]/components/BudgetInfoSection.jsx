@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Collapse, Col } from 'react-bootstrap';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import { Badge, Collapse, Col, Form, Row } from 'react-bootstrap';
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard';
 import TableView from '@/components/table/TableView';
 import { useBudgetVersionTableConfig } from '../../../hooks/useBudgetVersionTableConfig';
 import formatDateText from '@/utils/formatDateText';
@@ -16,14 +16,63 @@ const STATUS_BADGE = {
     Deleted: { bg: 'dark', label: 'Deleted' },
 };
 
-const BudgetInfoSection = ({ data }) => {
+const BudgetInfoSection = ({ data, isEditing, formData, onChange }) => {
     const { columns } = useBudgetVersionTableConfig();
     const [versionsOpen, setVersionsOpen] = useState(false);
 
     const statusCfg = STATUS_BADGE[data?.status_display] ?? { bg: 'secondary', label: data?.status_display ?? '—' };
 
+    const editContent = (
+        <Row className="g-3">
+            <DetailsFormField label="Title" required xl={3} lg={4} sm={6}>
+                <Form.Control
+                    type="text"
+                    value={formData?.title ?? ''}
+                    onChange={(e) => onChange('title', e.target.value)}
+                    required
+                />
+            </DetailsFormField>
+
+            <DetailsFormField label="VAT (%)" xl={3} lg={4} sm={6}>
+                <Form.Control
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="any"
+                    value={formData?.vat ?? ''}
+                    onChange={(e) => onChange('vat', e.target.value)}
+                    placeholder="e.g. 15"
+                />
+            </DetailsFormField>
+
+            <DetailsFormField label="BOQ Header Code" xl={3} lg={4} sm={6}>
+                <Form.Control value={data?.boq_header_code || ''} disabled />
+            </DetailsFormField>
+
+            <DetailsFormField label="Status" xl={3} lg={4} sm={6}>
+                <Form.Control value={data?.status_display || ''} disabled />
+            </DetailsFormField>
+
+            <DetailsFormField label="Project" xl={3} lg={4} sm={6}>
+                <Form.Control value={data?.boq_header_project_name || ''} disabled />
+            </DetailsFormField>
+
+            <DetailsFormField label="Project Code" xl={3} lg={4} sm={6}>
+                <Form.Control value={data?.boq_header_project_code || ''} disabled />
+            </DetailsFormField>
+
+            <DetailsFormField label="Created At" xl={3} lg={4} sm={6}>
+                <Form.Control value={formatDateText(data?.created_at) || ''} disabled />
+            </DetailsFormField>
+
+            <DetailsFormField label="Created By" xl={3} lg={4} sm={6}>
+                <Form.Control value={data?.created_by?.employee_full_name || ''} disabled />
+            </DetailsFormField>
+        </Row>
+    );
+
     return (
-        <DetailsCard title="Budgeting Header Information">
+        <DetailsCard title="Budgeting Header Information" isEditing={isEditing} editContent={editContent}>
             <DetailsField label="Title" xl={3} lg={4} sm={6} value={data?.title} />
             <DetailsField label="BOQ Header Code" xl={3} lg={4} sm={6}>
                 {data?.boq_header_code ? (

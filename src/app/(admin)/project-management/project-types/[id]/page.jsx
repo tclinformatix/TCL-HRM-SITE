@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardBody, CardHeader, Col, Row, Form, Table, Badge } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import router from 'next/router';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';

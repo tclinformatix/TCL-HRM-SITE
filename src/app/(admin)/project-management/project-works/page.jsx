@@ -428,10 +428,6 @@ const ProjectWorksPage = () => {
     // ── Table actions ─────────────────────────────────────────────────────────
     const actions = useMemo(() => [
         {
-            key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-warning',
-            visible: can.update, onClick: openEditModal,
-        },
-        {
             key: 'boq-item-view', label: 'BOQ Items', icon: 'solar:document-text-broken', variant: 'soft-info',
             visible: can.viewBoqItems,
             visibleWhen: row => row.boq_header_pk != null,

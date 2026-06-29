@@ -6,7 +6,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 
-import ProjectTypeModal from './components/ProjectTypeModal';
+import CreateProjectTypeModal from './components/CreateProjectTypeModal';
 import ProjectTypeFilters from './components/ProjectTypeFilters';
 import ProjectTypeTableSection from './components/ProjectTypeTableSection';
 import { useProjectTypeTableConfig } from './hooks/useProjectTypeTableConfig';
@@ -73,7 +73,6 @@ const ProjectTypesPage = () => {
 
     // ── Selected row ──────────────────────────────────────────────────────────
     const [selectedProjectType, setSelectedProjectType] = useState(null);
-    const [modalError, setModalError] = useState('');
     const [deleteError, setDeleteError] = useState('');
 
     // ── Modals ────────────────────────────────────────────────────────────────
@@ -191,20 +190,18 @@ const ProjectTypesPage = () => {
 
     const openCreateModal = useCallback(() => {
         setSelectedProjectType(null);
-        setModalError('');
         projectTypeModal.show();
     }, [projectTypeModal]);
 
     const handleSaveProjectType = useCallback(async (data) => {
         setSubmitting(true);
-        setModalError('');
         try {
             await projectTypeApi.create(data);
             showAlert('Project type created successfully', 'success');
             projectTypeModal.hide();
             await fetchProjectTypes(company, page, pageSize, activeFilters);
         } catch (err) {
-            setModalError(err.message || 'Failed to create project type');
+            showAlert(err.message || 'Failed to create project type', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -306,18 +303,13 @@ const ProjectTypesPage = () => {
                 </Row>
 
                 {/* ── Modals ──────────────────────────────────────────── */}
-                <ProjectTypeModal
+                <CreateProjectTypeModal
                     show={projectTypeModal.open}
-                    mode="create"
-                    projectType={selectedProjectType}
-                    onHide={() => { projectTypeModal.hide(); setSelectedProjectType(null); }}
-                    onSave={handleSaveProjectType}
-                    submitting={submitting}
-                    error={modalError}
-                    showAlert={showAlert}
+                    onHide={projectTypeModal.hide}
+                    onSubmit={handleSaveProjectType}
                     companies={companies}
                     preselectedCompany={company}
-                    utilsLoading={utilsLoading}
+                    submitting={submitting}
                 />
 
                 <DeleteConfirmModal
