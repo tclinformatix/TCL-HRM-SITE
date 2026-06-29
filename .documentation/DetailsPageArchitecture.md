@@ -10,10 +10,8 @@ This document establishes the official project-wide standard for structuring Det
 graph TD
     Page[Page Component] --> Header[DetailsPageHeader]
     Page --> Content[DetailsCard]
-    Page --> Workflow[SubmitResubmitReverseButtons]
     
-    Header --> EH[EditDeleteHistoryButtons]
-    EH --> DA[DetailsPageActions]
+    Header --> Renderer[DetailsActionsRenderer]
     
     Content --> ViewMode[DetailsField]
     Content --> EditMode[DetailsFormField]
@@ -35,23 +33,22 @@ const { loading: permissionsLoading, can } = useModulePermissions('feature-name'
 ])
 ```
 
-The resulting `can` object must be passed directly into the standard components:
-- Pass `can={can}` to `<DetailsPageHeader />` to automatically handle edit, delete, and audit history button visibility.
-- Pass `can={can}` to `<SubmitResubmitReverseButtons />` to gate document submit, resubmit, or reversal actions.
+The resulting `can` object must be passed directly into standard components:
+- Pass `can={can}` to `<DetailsPageHeader />` to automatically handle edit, delete, workflow states, and audit history button visibility.
 
 ---
 
 ### 2. Header & Navigation (`DetailsPageHeader`)
-The `DetailsPageHeader` component handles standard page metadata, back navigation, status badges, edit-mode toggle, record deletion, and audit history models automatically.
+The `DetailsPageHeader` component handles standard page metadata, back navigation, status badges, edit-mode toggle, custom actions, and delegates standard buttons rendering to `DetailsActionsRenderer` automatically.
 
 #### Proptypes & Signature:
 ```javascript
-import DetailsPageHeader from '@/components/DetailsPageHeader'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 
 <DetailsPageHeader
-  record={details}              // The detail record object (contains name, code, etc.)
+  record={details}              // The detail record object (contains name, status, code, etc.)
   can={can}                    // The permission context object (read, update, delete, etc.)
-  api={itemCategoryApi}        // The API module wrapper (auto-resolves delete/getHistory)
+  api={itemCategoryApi}        // The API module wrapper (auto-resolves delete/getHistory/workflow)
   modelName="Item Category"    // Singular model name (for toasts, confirmation messages)
   onBack={handleBack}          // Back navigation handler
   isEditing={isEditing}        // Boolean indicating edit mode
@@ -60,15 +57,29 @@ import DetailsPageHeader from '@/components/DetailsPageHeader'
   onSubmitEdit={handleSubmit}  // Save/Submit changes edit handler
   onCancelEdit={handleCancel}  // Cancel edit handler
   onDeleteSuccess={onDelete}   // Delete callback after API deletion resolves
+  extraActions={customButtons} // Page-specific actions (rendered first, leftmost in layout)
 />
 ```
 
 #### API & Permission Auto-Resolution:
-When `record`, `can`, and `api` are provided to `DetailsPageHeader`:
+When `record`, `can`, and `api` are provided to `DetailsPageHeader`, it delegates the core button logic to `DetailsActionsRenderer`:
+- **Workflow / Submit & Reverse**: If `onWorkflowSuccess` callback is passed (or `enableWorkflow` is set to `true`), the system automatically resolves permissions and record status to render **Submit**, **Resubmit**, or **Reverse** buttons.
 - **Edit/Update**: Automatically resolves permission checks via `can.update` (or custom overrides) and maps saving inline.
 - **Delete**: Automatically locates and resolves standard CRUD methods like `api.delete` or model-specific variants (`api.deleteCategory`, etc.), executing with a standard prompt modal and triggering `onDeleteSuccess` when completed.
 - **History**: Automatically resolves log fetching methods like `api.getHistory` or `api.getHistoryList`, mounting and rendering the status history modal dynamically.
-- **Workflow / Submit & Reverse**: If `onWorkflowSuccess` callback is passed (or `enableWorkflow` is set to `true`), `DetailsPageHeader` automatically renders the appropriate workflow buttons (`SubmitReverseButtons` or `SubmitResubmitReverseButtons`) matching the `workflowType` config (defaults to `'submit-reverse'`, set to `'submit-resubmit'` for pages with resubmission workflows). This completely eliminates the need to import and configure the workflow button components manually in each page.
+
+---
+
+## 🚦 Business Logic & Button Gating (`DetailsActionsRenderer`)
+
+The `DetailsActionsRenderer` serves as the centralized orchestrator for action permissions and visibility. It enforces the following rules for Edit/Delete buttons:
+
+1. **Explicit Disable Overrides**: If `canUpdate` or `canDelete` props are explicitly passed as `false` from a parent page, those actions are unconditionally hidden.
+2. **Status Gating (Draft Only)**: If the record has a status field (checking standard fields like `status`, `comparison_status`, and `requisition_status` automatically):
+   - The **Edit** and **Delete** buttons are conditionally rendered **only** when the status is `'DRAFT'` (case-insensitive).
+   - Once a document is submitted, approved, or cancelled, edit/delete actions are hidden automatically.
+3. **Master Data Handling**: If no status field exists (such as on master data detail pages like Warehouse, Unit of Measurement, or Bin Location), the Edit/Delete actions default to showing, gated only by the standard user permissions (`can.update`/`can.delete`).
+4. **Button Ordering**: Page-specific actions passed via `extraActions` render first (leftmost in the action panel layout), followed by standard system actions (Delete, History) on the right.
 
 ---
 
@@ -86,7 +97,7 @@ Defines a read-only metadata field.
 Defines an input field in the editing form, grouping grid layout, labels, and required indicators automatically. Any responsive column sizing props (`xl`, `lg`, `md`, `sm`, `xs`) passed to it are safely directed to the wrapper `<Col>` element, preventing parameter leakage into the inputs.
 
 ```javascript
-import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 
 <DetailsCard title="Category Specifications" isEditing={isEditing} editContent={
   <Form onSubmit={handleSubmitEdit}>
@@ -121,28 +132,10 @@ import DetailsCard, { DetailsField, DetailsFormField } from '@/components/Detail
 
 ---
 
-## 🔄 Workflow Operations (`SubmitResubmitReverseButtons`)
-
-For document workflows (approval submissions, resubmissions, cancellations, and adjustments reversals), use the standard context-driven workflow buttons:
-
-```javascript
-import SubmitResubmitReverseButtons from '@/components/SubmitResubmitReverseButtons'
-
-<SubmitResubmitReverseButtons
-  record={details}            // The detail record object (contains status, etc.)
-  can={can}                  // The permission context object (submit, reverse, cancel)
-  api={purchaseOrderApi}     // The API module wrapper (auto-resolves submit/reverse API calls)
-  modelName="Purchase Order"  // Singular model name (for modals, dynamic messaging)
-  onSuccess={fetchDetails}   // Refetch details handler after a workflow action resolves
-  requireReversalReason={true} // Prompt modal to enter reasons on reversal (optional)
-/>
-```
-
----
-
 ## 💎 Design System & UX Standards
 
 1. **Alignment**: Keep text metadata left-aligned, status badges at the right, numeric amounts/metrics right-aligned.
 2. **Empty States**: If a field has no value, fallback to `—` automatically (handled by `DetailsField` defaults).
 3. **Save Confirmations**: Ensure details update actions are double-gated with confirmation alerts/modals (handled inside `DetailsPageHeader` defaults).
 4. **AppButton with Icons & Loading**: Always use `<AppButton>` (never default HTML/Bootstrap buttons) and pass icons via the `icon` string prop (e.g. `icon="solar:check-circle-broken"`) and loading status via `loading={submitting}` to guarantee uniform spacing, vertical text alignment, and automatic disabled spinner states. Avoid manual `<IconifyIcon>` and `<Spinner>` children nesting.
+
