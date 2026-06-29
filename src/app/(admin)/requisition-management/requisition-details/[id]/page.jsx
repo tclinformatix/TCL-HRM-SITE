@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Col, Form, Modal } from 'react-bootstrap'
+import { Col, Form, Modal, Row, Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
@@ -9,15 +9,17 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import useTimedState from '@/hooks/useTimedState'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 
-import RequisitionInfoHeader from './components/RequisitionInfoHeader'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
+import { STATUS_COLORS, PRIORITY_COLORS, fmtDate, fmt } from '../../requisition-list/utils/helper'
+
 import LineItemsSection from './components/LineItemsSection'
 import EditRequisitionModal from './modals/EditRequisitionModal'
 import AddEditLineItemModal from './modals/AddEditLineItemModal'
@@ -34,48 +36,41 @@ const RequisitionDetailsPage = () => {
   const searchParams = useSearchParams()
   const from = searchParams.get('from')
 
-  const featuresConfig = useMemo(() => ({
-    requisition: [
-      'view',
-      'create',
-      'update',
-      'delete',
-      'audit-view',
-      'audit-view-model',
-      'approve',
-      'reject',
-      'submit',
-      'export',
-      'excel_export',
-    ],
-    'requisition-list': ['view'],
-    'raised-requisitions-for-purchase': ['create'],
-  }), [])
+  const { loading: reqPermissionsLoading, can: canRequisition } = useModulePermissions('requisition', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+    'approve',
+    'reject',
+    'submit',
+    'export',
+    'excel_export',
+  ])
+  const { loading: listPermissionsLoading, can: canRequisitionList } = useModulePermissions('requisition-list', ['view'])
+  const { loading: raisePermissionsLoading, can: canRaise } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
 
-  const {
-    loading: permissionsLoading,
-    hasPermission,
-    isSuperUser,
-  } = useBulkPagePermissions(featuresConfig)
+  const permissionsLoading = reqPermissionsLoading || listPermissionsLoading || raisePermissionsLoading
 
   const uiPermissions = useMemo(
     () => ({
-      canView: hasPermission('requisition', 'view'),
-      canCreate: hasPermission('requisition', 'create'),
-      canUpdate: hasPermission('requisition', 'update'),
-      canDelete: hasPermission('requisition', 'delete'),
-      canAuditView: hasPermission('requisition', 'audit-view'),
-      canAuditViewModel: hasPermission('requisition', 'audit-view-model'),
-      canApprove: hasPermission('requisition', 'approve'),
-      canReject: hasPermission('requisition', 'reject'),
-      canSubmit: hasPermission('requisition', 'submit'),
-      canExport: hasPermission('requisition', 'export'),
-      canExportExcel: hasPermission('requisition', 'excel_export'),
-      canViewRequisitionList: hasPermission('requisition-list', 'view'),
-      canRaisePo: hasPermission('raised-requisitions-for-purchase', 'create'),
-      isSuperUser,
+      canView: canRequisition?.view,
+      canCreate: canRequisition?.create,
+      canUpdate: canRequisition?.update,
+      canDelete: canRequisition?.delete,
+      canAuditView: canRequisition?.auditView,
+      canAuditViewModel: canRequisition?.auditViewModel,
+      canApprove: canRequisition?.approve,
+      canReject: canRequisition?.reject,
+      canSubmit: canRequisition?.submit,
+      canExport: canRequisition?.export,
+      canExportExcel: canRequisition?.excel_export || canRequisition?.excelExport,
+      canViewRequisitionList: canRequisitionList?.view,
+      canRaisePo: canRaise?.create,
     }),
-    [hasPermission, isSuperUser],
+    [canRequisition, canRequisitionList, canRaise],
   )
 
   // ── Modals ─────────────────────────────────────────────────────────────
@@ -83,9 +78,6 @@ const RequisitionDetailsPage = () => {
   const addItemModal = useModal()
   const editItemModal = useModal()
   const deleteItemModal = useModal()
-  const submitReqModal = useModal()
-  const deleteReqModal = useModal()
-  const historyModal = useModal()
   const lineItemHistoryModal = useModal()
   const itemRequisitionHistoryModal = useModal()
   const summaryModal = useModal()
@@ -98,8 +90,6 @@ const RequisitionDetailsPage = () => {
   const [loadingDetail, setLoadingDetail] = useState(true)
   const [loadingItems, setLoadingItems] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [exportingPdf, setExportingPdf] = useState(false)
-  const [exportingExcel, setExportingExcel] = useState(false)
   const [modalError, setModalError] = useTimedState('')
   const [summaryError, setSummaryError] = useTimedState('')
   const [selectedItem, setSelectedItem] = useState(null)
@@ -121,7 +111,7 @@ const RequisitionDetailsPage = () => {
   const isDraft = requisition?.requisition_status === 'DRAFT'
 
   const canEdit = uiPermissions.canUpdate && isDraft
-  const canSubmit = uiPermissions.canSubmit && isDraft && lineItems.length > 0
+  const canSubmit = uiPermissions.canSubmit && isDraft
   const canDelete = uiPermissions.canDelete && isDraft
   const canShowAddToSummary = ['APPROVED', 'SUBMITTED'].includes(requisition?.requisition_status)
   const canShowRaiseForPo = uiPermissions.canRaisePo
@@ -307,36 +297,6 @@ const RequisitionDetailsPage = () => {
     }
   }, [selectedItem, deleteItemModal, fetchLineItems, fetchRequisition])
 
-  const handleSubmitRequisition = useCallback(async () => {
-    setSubmitting(true)
-    setModalError('')
-    try {
-      await detailsApi.submitRequisition(id)
-      submitReqModal.hide()
-      showToast('Requisition submitted for approval.', 'success')
-      await fetchRequisition()
-    } catch (err) {
-      setModalError(err.message || 'Failed to submit requisition.')
-    } finally {
-      setSubmitting(false)
-    }
-  }, [id, submitReqModal, fetchRequisition])
-
-  const handleDeleteRequisition = useCallback(async () => {
-    setSubmitting(true)
-    setModalError('')
-    try {
-      await detailsApi.deleteRequisition(id)
-      deleteReqModal.hide()
-      showToast('Requisition deleted.', 'success')
-      router.push('/requisition-management/requisition-list')
-    } catch (err) {
-      setModalError(err.message || 'Failed to delete requisition.')
-    } finally {
-      setSubmitting(false)
-    }
-  }, [id, deleteReqModal, router])
-
   const handleToggleRow = useCallback((item, checked) => {
     const rowId = item.id
     if (!rowId) return
@@ -440,47 +400,6 @@ const RequisitionDetailsPage = () => {
     [id, selectedLineIds, requisition, router, fetchRequisition, fetchLineItems, raiseForPoModal, setRaiseForPoError],
   )
 
-  // ── Export Handlers ───────────────────────────────────────────────────
-  const handleExportPdf = useCallback(async () => {
-    setExportingPdf(true)
-    try {
-      const blob = await detailsApi.exportPdf(id)
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `Requisition_${requisition?.requisition_no || id}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-      showToast('Requisition PDF exported successfully.', 'success')
-    } catch (err) {
-      showToast(err.message || 'Failed to export PDF.', 'danger')
-    } finally {
-      setExportingPdf(false)
-    }
-  }, [id, requisition])
-
-  const handleExportExcel = useCallback(async () => {
-    setExportingExcel(true)
-    try {
-      const blob = await detailsApi.exportExcel(id)
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `Requisition_${requisition?.requisition_no || id}.xlsx`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-      showToast('Requisition Excel exported successfully.', 'success')
-    } catch (err) {
-      showToast(err.message || 'Failed to export Excel.', 'danger')
-    } finally {
-      setExportingExcel(false)
-    }
-  }, [id, requisition])
-
   // ── Loading gate ───────────────────────────────────────────────────────
   if (permissionsLoading || loadingDetail) {
     return (
@@ -499,88 +418,200 @@ const RequisitionDetailsPage = () => {
         <PageTitle title="Requisition Details" />
 
         {requisition && (
-          <>
-            <RequisitionInfoHeader
-              requisition={requisition}
-              canEdit={canEdit}
-              canSubmit={canSubmit}
-              canDelete={canDelete}
-              canAuditView={uiPermissions.canAuditView}
-              canExportPdf={uiPermissions.canExport}
-              canExportExcel={uiPermissions.canExportExcel}
-              onExportPdf={handleExportPdf}
-              onExportExcel={handleExportExcel}
-              exportingPdf={exportingPdf}
-              exportingExcel={exportingExcel}
-              onBack={() => {
-                const issueId = searchParams.get('issueId')
-                const company = searchParams.get('company') || ''
-                if (from === 'approved') {
-                  router.push('/requisition-management/approved-requisitions')
-                } else if ((from === 'material-issue' || issueId) && issueId) {
-                  router.push(`/inventory-management/material-issue/${issueId}?company=${company}`)
-                } else {
-                  router.push('/requisition-management/requisition-list')
+          <Row className="gy-3">
+            <Col xs={12}>
+              <DetailsPageHeader
+                record={{
+                  ...requisition,
+                  status: requisition?.requisition_status,
+                  can_submit: canSubmit,
+                }}
+                can={canRequisition}
+                api={detailsApi}
+                modelName="Requisition"
+                title={
+                  <div className="d-flex align-items-center gap-2">
+                    <span className="font-monospace">{requisition?.requisition_no}</span>
+                    <Badge bg={STATUS_COLORS[requisition?.requisition_status] ?? 'secondary'}>
+                      {requisition?.requisition_status}
+                    </Badge>
+                    <Badge bg={PRIORITY_COLORS[requisition?.priority] ?? 'secondary'} className="text-uppercase">
+                      {requisition?.priority}
+                    </Badge>
+                  </div>
                 }
-              }}
-              onEdit={editReqModal.show}
-              onSubmit={submitReqModal.show}
-              onDelete={() => {
-                setModalError('')
-                deleteReqModal.show()
-              }}
-              onHistory={historyModal.show}
-            />
+                onBack={() => {
+                  const issueId = searchParams.get('issueId')
+                  const company = searchParams.get('company') || ''
+                  if (from === 'approved') {
+                    router.push('/requisition-management/approved-requisitions')
+                  } else if ((from === 'material-issue' || issueId) && issueId) {
+                    router.push(`/inventory-management/material-issue/${issueId}?company=${company}`)
+                  } else {
+                    router.push('/requisition-management/requisition-list')
+                  }
+                }}
+                isEditing={false}
+                setIsEditing={() => editReqModal.show()}
+                canUpdate={canEdit}
+                canDelete={canDelete}
+                onDelete={() => detailsApi.deleteRequisition(id)}
+                onDeleteSuccess={() => router.push('/requisition-management/requisition-list')}
+                onWorkflowSuccess={loadDetails}
+              />
+            </Col>
 
-            <LineItemsSection
-              requisition={requisition}
-              lineItems={filteredLineItems}
-              lineTotal={lineItemsTotal}
-              loading={loadingItems}
-              canEdit={canEdit}
-              canAuditView={uiPermissions.canAuditView}
-              canViewRequisitionList={uiPermissions.canViewRequisitionList}
-              selectedLineIds={selectedLineIds}
-              allSelected={allSelected}
-              someSelected={someSelected}
-              selectableCount={visibleSelectableIds.length}
-              onToggleAll={handleToggleAll}
-              onToggleRow={handleToggleRow}
-              onOpenSummary={handleOpenSummary}
-              onOpenRaiseForPo={handleOpenRaiseForPo}
-              searchText={lineItemSearch}
-              onSearchChange={setLineItemSearch}
-              onClearSearch={() => setLineItemSearch('')}
-              selectionMode={selectionMode}
-              setSelectionMode={setSelectionMode}
-              canShowAddToSummary={canShowAddToSummary}
-              canShowRaiseForPo={canShowRaiseForPo}
-              onAddItem={() => {
-                setModalError('')
-                addItemModal.show()
-              }}
-              onEditItem={(item) => {
-                setSelectedItem(item)
-                setModalError('')
-                editItemModal.show()
-              }}
-              onDeleteItem={(item) => {
-                setSelectedItem(item)
-                setModalError('')
-                deleteItemModal.show()
-              }}
-              onViewHistory={(item) => {
-                setSelectedItem(item)
-                lineItemHistoryModal.show()
-              }}
-              onItemHistory={(item) => {
-                setSelectedItem(item)
-                itemRequisitionHistoryModal.show()
-              }}
-            />
+            <Col xs={12}>
+              <DetailsCard title="Overview">
+                <DetailsField label="Project">
+                  <span className="text-dark fs-13 fw-semibold">
+                    {requisition.project_name || '—'}
+                    {requisition.project_short_name && (
+                      <small className="d-block text-muted fw-normal">
+                        {requisition.project_short_name}
+                        {requisition.project_code && ` (${requisition.project_code})`}
+                      </small>
+                    )}
+                  </span>
+                </DetailsField>
+
+                <DetailsField label="Cost Center">
+                  {requisition.cost_center_name ? (
+                    <span className="text-dark fs-13 fw-semibold">
+                      {requisition.cost_center_name}
+                      {requisition.cost_center_short_name && (
+                        <small className="d-block text-muted fw-normal">{requisition.cost_center_short_name}</small>
+                      )}
+                    </span>
+                  ) : '—'}
+                </DetailsField>
+
+                <DetailsField label="From Store">
+                  {requisition.from_store_name ? (
+                    <span className="text-dark fs-13 fw-semibold">
+                      {requisition.from_store_name}
+                      <small className="d-block text-muted fw-normal">
+                        {requisition.from_store_code}
+                        {requisition.from_store_type && ` · ${requisition.from_store_type}`}
+                      </small>
+                    </span>
+                  ) : '—'}
+                </DetailsField>
+
+                <DetailsField label="To Store">
+                  {requisition.to_store_name ? (
+                    <span className="text-dark fs-13 fw-semibold">
+                      {requisition.to_store_name}
+                      <small className="d-block text-muted fw-normal">
+                        {requisition.to_store_code}
+                        {requisition.to_store_type && ` · ${requisition.to_store_type}`}
+                      </small>
+                    </span>
+                  ) : '—'}
+                </DetailsField>
+
+                <DetailsField label="Description" value={requisition.description} xl={6} lg={6} sm={12} fwSemibold={false} />
+                <DetailsField label="Remarks" value={requisition.remarks} xl={6} lg={6} sm={12} fwSemibold={false} />
+
+                <DetailsField label="Requested By" value={requisition.requested_by_name} />
+                <DetailsField label="Required By" value={fmtDate(requisition.required_by_date)} fontMonospace />
+                <DetailsField label="Expected Delivery" value={fmtDate(requisition.expected_delivery_date)} fontMonospace />
+
+                <DetailsField label="Created By">
+                  <span className="text-dark fs-13 fw-semibold">
+                    {requisition.created_by_name}
+                    <small className="d-block text-muted fw-normal font-monospace">{fmtDate(requisition.created_at)}</small>
+                  </span>
+                </DetailsField>
+
+                {requisition.submitted_by_name && (
+                  <DetailsField label="Submitted By">
+                    <span className="text-dark fs-13 fw-semibold">
+                      {requisition.submitted_by_name}
+                      <small className="d-block text-muted fw-normal font-monospace">{fmtDate(requisition.submitted_at)}</small>
+                    </span>
+                  </DetailsField>
+                )}
+
+                {requisition.last_updated_by_name && (
+                  <DetailsField label="Last Updated By">
+                    <span className="text-dark fs-13 fw-semibold">
+                      {requisition.last_updated_by_name}
+                      <small className="d-block text-muted fw-normal font-monospace">{fmtDate(requisition.last_updated_at)}</small>
+                    </span>
+                  </DetailsField>
+                )}
+
+                <Col xs={12}>
+                  <hr className="my-2" />
+                  <div className="d-flex flex-wrap gap-4 align-items-center fs-13 mt-1">
+                    <div>
+                      <span className="text-muted me-1 select-none">Total Amount:</span>
+                      <span className="fw-semibold text-primary font-monospace">{fmt(requisition.total_amount)}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted me-1 select-none">Items:</span>
+                      <Badge bg="light" text="dark" className="border fw-semibold">{requisition.line_item_count ?? 0}</Badge>
+                    </div>
+                    <div>
+                      <span className="text-muted me-1 select-none">Total Quantity:</span>
+                      <span className="fw-semibold font-monospace">{requisition.total_quantity ?? 0}</span>
+                    </div>
+                  </div>
+                </Col>
+              </DetailsCard>
+            </Col>
+
+            <Col xs={12}>
+              <LineItemsSection
+                requisition={requisition}
+                lineItems={filteredLineItems}
+                lineTotal={lineItemsTotal}
+                loading={loadingItems}
+                canEdit={canEdit}
+                canAuditView={uiPermissions.canAuditView}
+                canViewRequisitionList={uiPermissions.canViewRequisitionList}
+                selectedLineIds={selectedLineIds}
+                allSelected={allSelected}
+                someSelected={someSelected}
+                selectableCount={visibleSelectableIds.length}
+                onToggleAll={handleToggleAll}
+                onToggleRow={handleToggleRow}
+                onOpenSummary={handleOpenSummary}
+                onOpenRaiseForPo={handleOpenRaiseForPo}
+                searchText={lineItemSearch}
+                onSearchChange={setLineItemSearch}
+                onClearSearch={() => setLineItemSearch('')}
+                selectionMode={selectionMode}
+                setSelectionMode={setSelectionMode}
+                canShowAddToSummary={canShowAddToSummary}
+                canShowRaiseForPo={canShowRaiseForPo}
+                onAddItem={() => {
+                  setModalError('')
+                  addItemModal.show()
+                }}
+                onEditItem={(item) => {
+                  setSelectedItem(item)
+                  setModalError('')
+                  editItemModal.show()
+                }}
+                onDeleteItem={(item) => {
+                  setSelectedItem(item)
+                  setModalError('')
+                  deleteItemModal.show()
+                }}
+                onViewHistory={(item) => {
+                  setSelectedItem(item)
+                  lineItemHistoryModal.show()
+                }}
+                onItemHistory={(item) => {
+                  setSelectedItem(item)
+                  itemRequisitionHistoryModal.show()
+                }}
+              />
+            </Col>
 
             {/* Signatories full row */}
-
             <Col xs={12}>
               <SignatoryCard
                 signatory_details={requisition.signatory_details ?? {}}
@@ -592,7 +623,7 @@ const RequisitionDetailsPage = () => {
                 onActionSuccess={loadDetails}
               />
             </Col>
-          </>
+          </Row>
         )}
 
         {/* ── Edit Requisition ────────────────────────────────────────── */}
@@ -653,43 +684,6 @@ const RequisitionDetailsPage = () => {
           }}
           onConfirm={handleDeleteLineItemConfirm}
         />
-
-        {/* ── Submit Requisition ───────────────────────────────────────── */}
-        {submitReqModal.open && (
-          <ActionConfirmModal
-            show={submitReqModal.open}
-            onHide={() => {
-              submitReqModal.hide()
-              setModalError('')
-            }}
-            onConfirm={handleSubmitRequisition}
-            actionName="Submit"
-            icon="solar:check-circle-broken"
-            variant="success"
-            message={`Submit the following requisition for approval?`}
-            itemName={requisition?.requisition_no || '—'}
-            submitting={submitting}
-            error={modalError}
-          />
-        )}
-
-        {/* ── Delete Requisition ───────────────────────────────────────── */}
-        <DeleteConfirmModal
-          show={deleteReqModal.open}
-          title="Delete Requisition"
-          message="Are you sure you want to permanently delete this requisition and all its line items?"
-          itemName={requisition?.requisition_no || '—'}
-          submitting={submitting}
-          error={modalError}
-          onHide={() => {
-            deleteReqModal.hide()
-            setModalError('')
-          }}
-          onConfirm={handleDeleteRequisition}
-        />
-
-        {/* ── Requisition History ─────────────────────────────────────── */}
-        <RecordHistoryModal show={historyModal.open} modelName="Requisition" fetchData={() => detailsApi.getHistory(id)} onHide={historyModal.hide} />
 
         {/* ── Line Item History ────────────────────────────────────────── */}
         <RecordHistoryModal

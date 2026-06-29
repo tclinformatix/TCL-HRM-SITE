@@ -57,8 +57,8 @@ export default function DetailsActionsRenderer({
   showHistory = true,
 
   // Custom icon overrides
-  submitIcon = null,
-  resubmitIcon = null,
+  submitIcon = 'solar:check-circle-broken',
+  resubmitIcon = 'solar:check-circle-broken',
 
   size = 'sm',
   className = '',
@@ -81,6 +81,8 @@ export default function DetailsActionsRenderer({
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [exportingPdf, setExportingPdf] = useState(false)
+  const [exportingExcel, setExportingExcel] = useState(false)
 
   // API Checkers
   const apiSubmit = api && (api.submitApproval || api.submit || api.submitJournal || api.submitRequisition || api.submitMessFoodingHeader)
@@ -384,7 +386,7 @@ export default function DetailsActionsRenderer({
         return (
           <AppButton
             key="action-export-pdf"
-            variant="success"
+            variant="primary"
             size={size}
             onClick={handleExportPdf}
             loading={exportingPdf}
@@ -400,7 +402,7 @@ export default function DetailsActionsRenderer({
         return (
           <AppButton
             key="action-export-excel"
-            variant="success"
+            variant="primary"
             size={size}
             onClick={handleExportExcel}
             loading={exportingExcel}
@@ -476,7 +478,7 @@ export default function DetailsActionsRenderer({
           actionName="Submit"
           variant="success"
           message={`Are you sure you want to submit this ${resolvedModelName.toLowerCase()} for approval?`}
-          icon="solar:check-read-broken"
+          icon={submitIcon}
           submitting={localSubmitting && activeAction === 'submit'}
         />
       )}
@@ -490,6 +492,7 @@ export default function DetailsActionsRenderer({
           actionName="Resubmit"
           variant="info"
           message={`Are you sure you want to resubmit this ${resolvedModelName.toLowerCase()} for approval?`}
+          icon={resubmitIcon}
           submitting={localSubmitting && activeAction === 'resubmit'}
         />
       )}
