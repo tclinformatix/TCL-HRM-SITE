@@ -10,7 +10,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { binLocationApi } from '../utils/binLocationApi'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 
 const BinLocationDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -127,25 +127,18 @@ const BinLocationDetailsPage = () => {
         <PageTitle title={isEditing ? 'Edit Bin Location' : 'Bin Location Details'} />
 
       <DetailsPageHeader
-        title={details?.name || 'Bin Location Details'}
-        subTitle={details?.code}
+        record={details}
+        can={can}
+        api={binLocationApi}
+        modelName="Bin Location"
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
-        canUpdate={can.update}
         editLabel="Edit Bin Location"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
-        canDelete={can.delete}
-        canHistory={can.auditView}
-        onDelete={() => binLocationApi.delete(binId)}
         onDeleteSuccess={handleDeleteSuccess}
-        historyFetchData={() => binLocationApi.getHistory(binId)}
-        historyModelName={`Bin Location: ${details?.name || ''}`}
-        deleteTitle="Delete Bin Location"
-        deleteMessage="Are you sure you want to permanently delete this bin location?"
-        deleteItemName={details?.name}
       />
 
       <DetailsCard
@@ -154,31 +147,25 @@ const BinLocationDetailsPage = () => {
         editContent={
           <Form onSubmit={handleSubmitEdit}>
             <Row className="g-3">
-              <Col xl={6} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">
-                    Bin Location Name <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => handleFormChange('name', e.target.value)}
-                    required
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Bin Location Name"
+                required
+                xl={6}
+                lg={6}
+                sm={12}
+                type="text"
+                value={formData.name}
+                onChange={(e) => handleFormChange('name', e.target.value)}
+              />
 
-              <Col xl={6} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Warehouse</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={details?.warehouse_name ? `${details.warehouse_code || ''} - ${details.warehouse_name}` : ''}
-                    disabled
-                    className="bg-light"
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField label="Warehouse" xl={6} lg={6} sm={12}>
+                <Form.Control
+                  type="text"
+                  value={details?.warehouse_name ? `${details.warehouse_code || ''} - ${details.warehouse_name}` : ''}
+                  disabled
+                  className="bg-light"
+                />
+              </DetailsFormField>
 
               <Col xl={12}>
                 <Form.Check

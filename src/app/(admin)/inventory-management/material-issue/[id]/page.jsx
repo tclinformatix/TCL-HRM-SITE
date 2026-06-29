@@ -13,8 +13,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
@@ -54,10 +53,7 @@ const MaterialIssueDetailsPage = () => {
     warehouse_id: '',
   })
 
-  // Header confirm actions states
-  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
-  const [showReverseConfirm, setShowReverseConfirm] = useState(false)
-  const [reversalReason, setReversalReason] = useState('')
+  // Loading and form states
 
   // Load dynamic dropdowns from utils
   const loadDropdownOptions = useCallback(async (companyId, projectCode = '', requisitionId = '') => {
@@ -197,60 +193,6 @@ const MaterialIssueDetailsPage = () => {
     }
   }
 
-  // Submit approval workflow
-  const handleSubmitApproval = () => {
-    // ATP check - requires >=1 line item and cost_center
-    if (!details?.line_items || details.line_items.length === 0) {
-      showToast('Cannot submit: Material Issue must contain at least 1 line item.', 'warning')
-      return
-    }
-    if (!details?.cost_center) {
-      showToast('Cannot submit: A Cost Center must be selected on the header before submitting.', 'warning')
-      return
-    }
-    setShowSubmitConfirm(true)
-  }
-
-  const handleConfirmSubmitApproval = async () => {
-    setShowSubmitConfirm(false)
-    setSubmitting(true)
-    try {
-      await materialIssueApi.submitApproval(issueId)
-      showToast('Material Issue submitted for approval successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to submit Material Issue.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Reverse workflow
-  const handleReverse = () => {
-    setReversalReason('')
-    setShowReverseConfirm(true)
-  }
-
-  const handleConfirmReverse = async () => {
-    if (!reversalReason.trim()) {
-      showToast('Please provide a reversal reason.', 'warning')
-      return
-    }
-    setShowReverseConfirm(false)
-    setSubmitting(true)
-    try {
-      await materialIssueApi.reverse(issueId, reversalReason.trim())
-      showToast('Material Issue reversed successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to reverse Material Issue.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-
-
   // Header delete workflows
   const handleDeleteSuccess = useCallback(() => {
     showToast('Material Issue deleted successfully.', 'success')
@@ -280,7 +222,10 @@ const MaterialIssueDetailsPage = () => {
         <PageTitle title={isEditing ? 'Edit Material Issue' : 'Material Issue Details'} />
 
       <DetailsPageHeader
-        title={details?.issue_no || 'Material Issue Details'}
+        record={details}
+        can={can}
+        api={materialIssueApi}
+        modelName="Material Issue"
         subTitle={details?.warehouse_name ? `Warehouse: ${details.warehouse_name}` : ''}
         onBack={handleBack}
         isEditing={isEditing}
@@ -292,23 +237,16 @@ const MaterialIssueDetailsPage = () => {
         onCancelEdit={handleCancelEdit}
         saveDisabled={!formData.warehouse_id || !formData.issue_date}
         canDelete={can.delete && isDraft}
-        canHistory={can.auditView}
-        onDelete={() => materialIssueApi.deleteIssue(issueId)}
         onDeleteSuccess={handleDeleteSuccess}
-        historyFetchData={() => materialIssueApi.getHistory(issueId)}
-        historyModelName={`Material Issue: ${details?.issue_no || ''}`}
-        deleteTitle="Delete Material Issue"
-        deleteMessage="Are you sure you want to permanently delete this material issue?"
-        deleteItemName={details?.issue_no}
         extraActions={
           <SubmitReverseButtons
-            canSubmit={can.submit}
-            canSubmitDetail={details?.can_submit}
-            canReverse={can.reverse}
-            canReverseDetail={details?.can_reverse}
-            onSubmit={handleSubmitApproval}
-            onReverse={handleReverse}
+            record={details}
+            can={can}
+            api={materialIssueApi}
+            modelName="Material Issue"
+            onSuccess={loadDetails}
             submitting={submitting}
+            requireReversalReason={true}
           />
         }
       />
@@ -323,20 +261,18 @@ const MaterialIssueDetailsPage = () => {
               editContent={
                 <Form onSubmit={handleSubmitEdit}>
                   <Row className="g-3">
-                    <Col xl={4} lg={6} sm={12}>
+                    <DetailsFormField label="Project" xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
-                        label="Project"
                         options={projectOptions}
                         value={formData.project_code}
                         onChange={(e) => handleProjectChange(e.target.value)}
                         placeholder="Select Project"
                         showIcon={false}
                       />
-                    </Col>
-                    <Col xl={4} lg={6} sm={12}>
+                    </DetailsFormField>
+
+                    <DetailsFormField label="Warehouse" required xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
-                        label="Warehouse"
-                        required
                         options={warehouseOptions}
                         value={formData.warehouse_id}
                         onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
@@ -344,10 +280,10 @@ const MaterialIssueDetailsPage = () => {
                         showIcon={false}
                         disabled={!formData.project_code}
                       />
-                    </Col>
-                    <Col xl={4} lg={6} sm={12}>
+                    </DetailsFormField>
+
+                    <DetailsFormField label="Cost Center" xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
-                        label="Cost Center"
                         options={costCenterOptions}
                         value={formData.cost_center_id}
                         onChange={(e) => handleFormChange('cost_center_id', e.target.value)}
@@ -355,10 +291,10 @@ const MaterialIssueDetailsPage = () => {
                         showIcon={false}
                         disabled={!formData.project_code}
                       />
-                    </Col>
-                    <Col xl={4} lg={6} sm={12}>
+                    </DetailsFormField>
+
+                    <DetailsFormField label="Requisition Seed" xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
-                        label="Requisition Seed"
                         options={requisitionOptions}
                         value={formData.requisition_id}
                         onChange={(e) => handleRequisitionChange(e.target.value)}
@@ -366,43 +302,39 @@ const MaterialIssueDetailsPage = () => {
                         showIcon={false}
                         disabled={!formData.project_code}
                       />
-                    </Col>
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Issue Date <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="date"
-                          value={formData.issue_date}
-                          onChange={(e) => handleFormChange('issue_date', e.target.value)}
-                          required
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Purpose</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={formData.purpose}
-                          onChange={(e) => handleFormChange('purpose', e.target.value)}
-                          placeholder="Purpose of issue"
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col xl={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Remarks</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={2}
-                          value={formData.remarks}
-                          onChange={(e) => handleFormChange('remarks', e.target.value)}
-                          placeholder="Additional notes"
-                        />
-                      </Form.Group>
-                    </Col>
+                    </DetailsFormField>
+
+                    <DetailsFormField
+                      label="Issue Date"
+                      required
+                      xl={4}
+                      lg={6}
+                      sm={12}
+                      type="date"
+                      value={formData.issue_date}
+                      onChange={(e) => handleFormChange('issue_date', e.target.value)}
+                    />
+
+                    <DetailsFormField
+                      label="Purpose"
+                      xl={4}
+                      lg={6}
+                      sm={12}
+                      type="text"
+                      value={formData.purpose}
+                      onChange={(e) => handleFormChange('purpose', e.target.value)}
+                      placeholder="Purpose of issue"
+                    />
+
+                    <DetailsFormField
+                      label="Remarks"
+                      xl={12}
+                      as="textarea"
+                      rows={2}
+                      value={formData.remarks}
+                      onChange={(e) => handleFormChange('remarks', e.target.value)}
+                      placeholder="Additional notes"
+                    />
                   </Row>
                 </Form>
               }
@@ -498,58 +430,6 @@ const MaterialIssueDetailsPage = () => {
           </Col>
         )}
       </Row>
-
-      {/* Submit Approval Confirmation Modal */}
-      <ActionConfirmModal
-        show={showSubmitConfirm}
-        onHide={() => setShowSubmitConfirm(false)}
-        onConfirm={handleConfirmSubmitApproval}
-        actionName="Submit"
-        variant="success"
-        message="Are you sure you want to submit this Material Issue for approval? Once submitted, the requested quantity will be soft-reserved."
-        submitting={submitting}
-      />
-
-      {/* Reverse Confirmation Modal */}
-      <Modal show={showReverseConfirm} onHide={() => !submitting && setShowReverseConfirm(false)} centered>
-        <Modal.Header closeButton={!submitting}>
-          <Modal.Title className="fs-16 fw-semibold text-danger">Reverse Material Issue</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="py-3">
-          <Form.Group>
-            <Form.Label className="fs-12 text-muted mb-1">
-              Reversal Reason <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={3}
-              value={reversalReason}
-              onChange={(e) => setReversalReason(e.target.value)}
-              placeholder="Provide reason for reversing this approved issue"
-              required
-              disabled={submitting}
-            />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer className="py-2">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={() => setShowReverseConfirm(false)}
-            disabled={submitting}
-          >
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="danger"
-            size="sm"
-            onClick={handleConfirmReverse}
-            disabled={submitting || !reversalReason.trim()}
-          >
-            {submitting ? 'Reversing...' : 'Reverse'}
-          </AppButton>
-        </Modal.Footer>
-      </Modal>
 
       </ModuleStateGuard>
     </PageAccessGuard>

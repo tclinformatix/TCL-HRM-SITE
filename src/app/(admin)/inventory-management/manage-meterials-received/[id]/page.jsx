@@ -7,15 +7,13 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import ModuleStateGuard from '@/components/ModuleStateGuard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import { useModal } from '@/hooks/useModalView'
 import { grnApi } from '../utils/grnApi'
 import { showToast } from '@/utils/toast'
 import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
 const GrnDetailsPage = () => {
@@ -24,8 +22,6 @@ const GrnDetailsPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const grnId = params?.id
-
-  const reverseModal = useModal()
 
   const { loading: permissionsLoading, can } = useModulePermissions('manage-meterials-received', [
     'view', 'update', 'delete', 'audit-view', 'submit', 'reverse'
@@ -38,6 +34,7 @@ const GrnDetailsPage = () => {
 
 
   // Options arrays for edit dropdowns
+
   const [warehouses, setWarehouses] = useState([])
   const [currencies, setCurrencies] = useState([])
 
@@ -50,12 +47,6 @@ const GrnDetailsPage = () => {
     transport_cost_exchange_rate: '',
     remarks: '',
   })
-
-
-
-  // Reversal states
-  const [reversalReason, setReversalReason] = useState('')
-
   const loadDropdownOptions = useCallback(async (companyId) => {
     if (!companyId) return
     try {
@@ -166,42 +157,6 @@ const GrnDetailsPage = () => {
     }
   }
 
-  // Signatory workflows / Submit Approval
-  const handleSubmitApproval = async () => {
-    setSubmitting(true)
-    try {
-      await grnApi.submitApproval(grnId)
-      showToast('Materials Received record submitted for approval successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to submit approval.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Reversal workflow
-  const handleReverseGrn = async () => {
-    if (!reversalReason.trim()) {
-      showToast('Reversal reason is required.', 'warning')
-      return
-    }
-    setSubmitting(true)
-    try {
-      await grnApi.reverse(grnId, reversalReason.trim())
-      showToast('Materials Received record reversed successfully.', 'success')
-      reverseModal.hide()
-      setReversalReason('')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to reverse record.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-
-
   const warehouseOptions = useMemo(() => {
     return warehouses.map((w) => ({
       value: w.id,
@@ -243,7 +198,10 @@ const GrnDetailsPage = () => {
         <PageTitle title={isEditing ? 'Edit Materials Received' : 'Materials Received Details'} />
 
       <DetailsPageHeader
-        title={details?.grn_no || 'Materials Received Details'}
+        record={details}
+        can={can}
+        api={grnApi}
+        modelName="Materials Received"
         subTitle={details?.challan_no ? `Challan: ${details.challan_no}` : ''}
         onBack={handleBack}
         isEditing={isEditing}
@@ -253,29 +211,21 @@ const GrnDetailsPage = () => {
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
+        canDelete={isDraft && can.delete}
+        onDeleteSuccess={handleDeleteSuccess}
         extraActions={
           <SubmitReverseButtons
-            canSubmit={can.submit}
-            canSubmitDetail={details?.can_submit}
-            canReverse={can.reverse}
-            canReverseDetail={details?.can_reverse}
-            onSubmit={handleSubmitApproval}
-            onReverse={reverseModal.show}
+            record={details}
+            can={can}
+            api={grnApi}
+            modelName="Materials Received"
+            onSuccess={loadDetails}
             submitting={submitting}
             reverseLabel="Reverse GRN"
             reverseIcon="solar:restart-broken"
+            requireReversalReason={true}
           />
         }
-        canDelete={can.delete}
-        canHistory={can.auditView}
-        onDelete={() => grnApi.delete(grnId)}
-        onDeleteSuccess={handleDeleteSuccess}
-        historyFetchData={() => grnApi.getHistory(grnId)}
-        historyModelName={`Materials Received: ${details?.grn_no || ''}`}
-        deleteTitle="Delete Materials Received (GRN)"
-        deleteMessage="Are you sure you want to permanently delete this materials received (GRN) record?"
-        deleteItemName={details?.grn_no}
-        deleteLabel="Delete"
       />
 
       <Row className="g-3">
@@ -287,81 +237,68 @@ const GrnDetailsPage = () => {
               editContent={
                 <Form onSubmit={handleSubmitEdit}>
                   <Row className="g-3">
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Challan Number <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={formData.challan_no}
-                          onChange={(e) => handleFormChange('challan_no', e.target.value)}
-                          required
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Challan Number"
+                      required
+                      xl={3}
+                      lg={4}
+                      sm={6}
+                      type="text"
+                      value={formData.challan_no}
+                      onChange={(e) => handleFormChange('challan_no', e.target.value)}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Receive Date <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="date"
-                          value={formData.receive_date}
-                          onChange={(e) => handleFormChange('receive_date', e.target.value)}
-                          max={new Date().toLocaleDateString('en-CA')}
-                          required
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Receive Date"
+                      required
+                      xl={3}
+                      lg={4}
+                      sm={6}
+                      type="date"
+                      value={formData.receive_date}
+                      onChange={(e) => handleFormChange('receive_date', e.target.value)}
+                      max={new Date().toLocaleDateString('en-CA')}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
+                    <DetailsFormField label="Warehouse" required xl={3} lg={4} sm={6}>
                       <UniversalSearchableDropdown
-                        label="Warehouse"
-                        required
                         options={warehouseOptions}
                         value={formData.warehouse_id}
                         onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
                         placeholder="Select Warehouse"
                         showIcon={false}
                       />
-                    </Col>
+                    </DetailsFormField>
 
-                    <Col xl={3} lg={4} sm={6}>
+                    <DetailsFormField label="Currency" xl={3} lg={4} sm={6}>
                       <UniversalSearchableDropdown
-                        label="Currency"
                         options={currencyOptions}
                         value={formData.transport_cost_currency_id}
                         onChange={(e) => handleFormChange('transport_cost_currency_id', e.target.value)}
                         placeholder="Select Currency"
                         showIcon={false}
                       />
-                    </Col>
+                    </DetailsFormField>
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Exchange Rate</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.000001"
-                          value={formData.transport_cost_exchange_rate}
-                          onChange={(e) => handleFormChange('transport_cost_exchange_rate', e.target.value)}
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Exchange Rate"
+                      xl={3}
+                      lg={4}
+                      sm={6}
+                      type="number"
+                      step="0.000001"
+                      value={formData.transport_cost_exchange_rate}
+                      onChange={(e) => handleFormChange('transport_cost_exchange_rate', e.target.value)}
+                    />
 
-                    <Col xl={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Remarks</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={2}
-                          value={formData.remarks}
-                          onChange={(e) => handleFormChange('remarks', e.target.value)}
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Remarks"
+                      xl={12}
+                      as="textarea"
+                      rows={2}
+                      value={formData.remarks}
+                      onChange={(e) => handleFormChange('remarks', e.target.value)}
+                    />
                   </Row>
                 </Form>
               }
@@ -461,34 +398,6 @@ const GrnDetailsPage = () => {
 
 
 
-
-      {/* Reverse GRN Modal */}
-      <ActionConfirmModal
-        show={reverseModal.open}
-        onHide={() => {
-          reverseModal.hide()
-          setReversalReason('')
-        }}
-        onConfirm={handleReverseGrn}
-        actionName="Reverse"
-        variant="danger"
-        message="Are you sure you want to reverse this Materials Received (GRN) record?"
-        submitting={submitting}>
-        <Form.Control
-          as="textarea"
-          rows={3}
-          placeholder="Enter reversal reason *"
-          value={reversalReason}
-          onChange={(e) => {
-            setReversalReason(e.target.value)
-          }}
-          required
-          isInvalid={reverseModal.open && !reversalReason.trim()}
-        />
-        <Form.Control.Feedback type="invalid">
-          A reversal reason is required.
-        </Form.Control.Feedback>
-      </ActionConfirmModal>
 
       </ModuleStateGuard>
     </PageAccessGuard>

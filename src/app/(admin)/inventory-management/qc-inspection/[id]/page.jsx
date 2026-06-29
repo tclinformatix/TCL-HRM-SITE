@@ -24,7 +24,6 @@ const QcDetailsPage = () => {
   const qcId = params?.id
 
   const [showRecordConfirm, setShowRecordConfirm] = useState(false)
-  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
   const { loading: permissionsLoading, can } = useModulePermissions('qc-inspection', [
     'view', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'
@@ -207,24 +206,7 @@ const QcDetailsPage = () => {
     }
   }
 
-  // Signatory workflows / Submit Approval
-  const handleSubmitApproval = async () => {
-    setShowSubmitConfirm(true)
-  }
 
-  const handleConfirmSubmitApproval = async () => {
-    setShowSubmitConfirm(false)
-    setSubmitting(true)
-    try {
-      await qcApi.submitApproval(qcId)
-      showToast('QC Inspection record submitted for approval successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to submit approval.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
 
   // Client side filtration for line items search
   const filteredLineItems = useMemo(() => {
@@ -266,20 +248,22 @@ const QcDetailsPage = () => {
         <PageTitle title="QC Inspection Details" />
 
       <DetailsPageHeader
-        title={details?.qc_no || 'QC Inspection Details'}
+        record={details}
+        can={can}
+        api={qcApi}
+        modelName="QC Inspection"
         subTitle={details?.grn_no ? `GRN: ${details.grn_no}` : ''}
         onBack={handleBack}
         extraActions={
           <SubmitReverseButtons
-            canSubmit={can.submit}
-            canSubmitDetail={details?.can_submit}
-            onSubmit={handleSubmitApproval}
+            record={details}
+            can={can}
+            api={qcApi}
+            modelName="QC Inspection"
+            onSuccess={loadDetails}
             submitting={submitting}
           />
         }
-        canHistory={can.auditView}
-        historyFetchData={() => qcApi.getHistory(qcId)}
-        historyModelName={`QC Inspection: ${details?.qc_no || ''}`}
       />
 
       <Row className="g-3">
@@ -363,15 +347,7 @@ const QcDetailsPage = () => {
         submitting={submitting}
       />
 
-      <ActionConfirmModal
-        show={showSubmitConfirm}
-        onHide={() => setShowSubmitConfirm(false)}
-        onConfirm={handleConfirmSubmitApproval}
-        actionName="Submit"
-        variant="success"
-        message="Are you sure you want to submit this QC Inspection for approval?"
-        submitting={submitting}
-      />
+
 
       </ModuleStateGuard>
     </PageAccessGuard>

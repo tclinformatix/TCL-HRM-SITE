@@ -13,7 +13,7 @@ import { uomConversionApi } from '../utils/uomConversionApi'
 import { showToast } from '@/utils/toast'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 
 const UomConversionDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -473,26 +473,18 @@ const UomConversionDetailsPage = () => {
       <PageTitle title={isEditing ? 'Edit UOM Conversion' : 'UOM Conversion Details'} />
 
       <DetailsPageHeader
-        title={isEditing ? 'Edit UOM Conversion' : `Conversion: ${details?.from_uom_name} → ${details?.to_uom_name}`}
-        subTitle={details?.company_name}
+        record={details}
+        can={can}
+        api={uomConversionApi}
+        modelName="UOM Conversion"
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
-        canUpdate={can.update}
         editLabel="Edit Conversion"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
-        canDelete={can.delete}
-        canHistory={can.auditView}
-        onDelete={() => uomConversionApi.delete(conversionId)}
         onDeleteSuccess={handleDeleteSuccess}
-        historyFetchData={() => uomConversionApi.getHistory(conversionId)}
-        historyModelName={details ? `UOM Conversion: ${details.from_uom_name} to ${details.to_uom_name}` : ''}
-        deleteTitle="Delete UOM Conversion"
-        deleteMessage="Are you sure you want to permanently delete this UOM conversion?"
-        deleteItemName={details ? `${details.from_uom_name} to ${details.to_uom_name}` : ''}
-        deleteLabel="Delete"
       />
 
       <DetailsCard
@@ -501,63 +493,50 @@ const UomConversionDetailsPage = () => {
         editContent={
           <Form onSubmit={handleSubmitEdit}>
             <Row className="g-3">
-              <Col xl={4} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">From UOM</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={`${details?.from_uom_name || ''} ${details?.from_uom_symbol ? `(${details.from_uom_symbol})` : ''}`}
-                    disabled
-                    className="bg-light font-monospace"
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField label="From UOM" xl={4} lg={6} sm={12}>
+                <Form.Control
+                  type="text"
+                  value={`${details?.from_uom_name || ''} ${details?.from_uom_symbol ? `(${details.from_uom_symbol})` : ''}`}
+                  disabled
+                  className="bg-light font-monospace"
+                />
+              </DetailsFormField>
 
-              <Col xl={4} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">To UOM</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={`${details?.to_uom_name || ''} ${details?.to_uom_symbol ? `(${details.to_uom_symbol})` : ''}`}
-                    disabled
-                    className="bg-light font-monospace"
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField label="To UOM" xl={4} lg={6} sm={12}>
+                <Form.Control
+                  type="text"
+                  value={`${details?.to_uom_name || ''} ${details?.to_uom_symbol ? `(${details.to_uom_symbol})` : ''}`}
+                  disabled
+                  className="bg-light font-monospace"
+                />
+              </DetailsFormField>
 
-              <Col xl={4} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Company</Form.Label>
-                  <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
-                </Form.Group>
-              </Col>
+              <DetailsFormField label="Company" xl={4} lg={6} sm={12}>
+                <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
+              </DetailsFormField>
 
-              <Col xl={4} lg={6} sm={12}>
+              <DetailsFormField label="Conversion Type" required xl={4} lg={6} sm={12}>
                 <UniversalSearchableDropdown
                   options={conversionTypeOptions}
                   value={formData.conversion_type}
-                  label="Conversion Type"
                   onChange={(e) => handleFormChange('conversion_type', e.target.value)}
                   placeholder="Select Conversion Type"
-                  required
+                  showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
               {formData.conversion_type === 'FACTOR' ? (
-                <Col xl={8} lg={6} sm={12}>
-                  <Form.Group>
-                    <Form.Label className="text-muted fs-12 mb-1">
-                      Factor <span className="text-danger">*</span>
-                    </Form.Label>
-                    <Form.Control
-                      type="number"
-                      step="any"
-                      value={formData.factor}
-                      onChange={(e) => handleFormChange('factor', e.target.value)}
-                      required
-                    />
-                  </Form.Group>
-                </Col>
+                <DetailsFormField
+                  label="Factor"
+                  required
+                  xl={8}
+                  lg={6}
+                  sm={12}
+                  type="number"
+                  step="any"
+                  value={formData.factor}
+                  onChange={(e) => handleFormChange('factor', e.target.value)}
+                />
               ) : (
                 <>
                   {/* Left Column (8 of 12 grid): Equation Editors & Sandbox */}

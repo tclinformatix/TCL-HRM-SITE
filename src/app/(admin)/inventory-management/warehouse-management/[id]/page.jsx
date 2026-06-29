@@ -12,7 +12,7 @@ import { warehouseApi } from '../utils/warehouseApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 
 const WarehouseDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -187,26 +187,19 @@ const WarehouseDetailsPage = () => {
         <PageTitle title={isEditing ? 'Edit Warehouse' : 'Warehouse Details'} />
 
       <DetailsPageHeader
-        title={details?.name || 'Warehouse Details'}
-        subTitle={details?.code}
+        record={details}
+        can={can}
+        api={warehouseApi}
+        modelName="Warehouse"
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
-        canUpdate={can.update}
         editLabel="Edit Warehouse"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
         saveDisabled={!formData.name?.trim() || !formData.warehouse_type || !formData.project || !formData.address?.trim()}
-        canDelete={can.delete}
-        canHistory={can.auditView}
-        onDelete={() => warehouseApi.delete(warehouseId)}
         onDeleteSuccess={handleDeleteSuccess}
-        historyFetchData={() => warehouseApi.getHistory(warehouseId)}
-        historyModelName={`Warehouse: ${details?.name || ''}`}
-        deleteTitle="Delete Warehouse"
-        deleteMessage="Are you sure you want to permanently delete this warehouse?"
-        deleteItemName={details?.name}
       />
 
       <DetailsCard
@@ -215,69 +208,58 @@ const WarehouseDetailsPage = () => {
         editContent={
           <Form onSubmit={handleSubmitEdit}>
             <Row className="g-3">
-              <Col xl={4} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">
-                    Warehouse Name <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => handleFormChange('name', e.target.value)}
-                    required
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Warehouse Name"
+                required
+                xl={4}
+                lg={6}
+                sm={12}
+                type="text"
+                value={formData.name}
+                onChange={(e) => handleFormChange('name', e.target.value)}
+              />
 
-              <Col xl={4} lg={6} sm={12}>
+              <DetailsFormField label="Warehouse Type" required xl={4} lg={6} sm={12}>
                 <UniversalSearchableDropdown
-                  label="Warehouse Type"
-                  required
                   options={warehouseTypeOptions}
                   value={formData.warehouse_type}
                   onChange={(e) => handleFormChange('warehouse_type', e.target.value)}
                   placeholder="Select Warehouse Type"
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col xl={4} lg={6} sm={12}>
+              <DetailsFormField label="Project" required xl={4} lg={6} sm={12}>
                 <UniversalSearchableDropdown
-                  label="Project"
-                  required
                   options={projectOptions}
                   value={formData.project}
                   onChange={(e) => handleFormChange('project', e.target.value)}
                   placeholder="Select Project"
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col xl={4} lg={6} sm={12}>
+              <DetailsFormField label="Cost Center" xl={4} lg={6} sm={12}>
                 <UniversalSearchableDropdown
-                  label="Cost Center"
                   options={costCenterOptions}
                   value={formData.cost_center}
                   onChange={(e) => handleFormChange('cost_center', e.target.value)}
                   placeholder="Select Cost Center"
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col xl={8} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">
-                    Address <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={2}
-                    value={formData.address}
-                    onChange={(e) => handleFormChange('address', e.target.value)}
-                    required
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Address"
+                required
+                xl={8}
+                lg={6}
+                sm={12}
+                as="textarea"
+                rows={2}
+                value={formData.address}
+                onChange={(e) => handleFormChange('address', e.target.value)}
+              />
 
               <Col xl={12}>
                 <Form.Check

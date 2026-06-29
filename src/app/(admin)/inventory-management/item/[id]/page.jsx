@@ -7,7 +7,7 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import ModuleStateGuard from '@/components/ModuleStateGuard'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -494,16 +494,18 @@ const ItemDetailsPage = () => {
 
       {/* Header and main actions */}
       <DetailsPageHeader
-        title={details?.name || 'Item Details'}
-        subTitle={details?.sku}
+        record={details}
+        can={can}
+        api={itemApi}
+        modelName="Item"
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
-        canUpdate={can.update}
         editLabel="Edit Item"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
+        showDelete={details?.is_active}
         saveDisabled={
           !formData.name?.trim() ||
           !formData.sub_category ||
@@ -518,20 +520,9 @@ const ItemDetailsPage = () => {
             formData.is_tool
           )
         }
-        canDelete={can.delete}
-        showDelete={details?.is_active}
-        canHistory={can.auditView}
-        onDelete={() => itemApi.delete(itemId)}
         onDeleteSuccess={handleDeleteSuccess}
-        historyFetchData={() => itemApi.getHistory(itemId)}
-        historyModelName={`Item: ${details?.name || ''}`}
-        deleteTitle="Delete Item"
-        deleteMessage="Are you sure you want to permanently delete this item?"
-        deleteItemName={details?.name}
-        deleteLabel="Delete Item"
       />
 
-      {/* Specifications & Properties layout */}
       <DetailsCard
         title="Item Specifications"
         isEditing={isEditing}
@@ -542,19 +533,17 @@ const ItemDetailsPage = () => {
                 <h6 className="text-primary border-bottom pb-1">Core Information</h6>
               </Col>
 
-              <Col md={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">
-                    Item Name <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Item Name"
+                required
+                md={12}
+                type="text"
+                value={formData.name}
+                onChange={(e) => handleFormChange('name', e.target.value)}
+              />
 
-              <Col md={4}>
+              <DetailsFormField label="Category" required md={4}>
                 <UniversalSearchableDropdown
-                  label="Category"
-                  required
                   options={categoryOptions}
                   value={formData.category}
                   onChange={(e) => {
@@ -565,12 +554,10 @@ const ItemDetailsPage = () => {
                   placeholder="Select category..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col md={4}>
+              <DetailsFormField label="Sub Category" required md={4}>
                 <UniversalSearchableDropdown
-                  label="Sub Category"
-                  required
                   options={subCategoryOptions}
                   value={formData.sub_category}
                   onChange={(e) => handleFormChange('sub_category', e.target.value)}
@@ -578,65 +565,57 @@ const ItemDetailsPage = () => {
                   showIcon={false}
                   disabled={!formData.category}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col md={4}>
+              <DetailsFormField label="Base UOM" required md={4}>
                 <UniversalSearchableDropdown
-                  label="Base UOM"
-                  required
                   options={uomOptions}
                   value={formData.base_uom}
                   onChange={(e) => handleFormChange('base_uom', e.target.value)}
                   placeholder="Select base UOM..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col md={4}>
+              <DetailsFormField label="Purchase UOM" required md={4}>
                 <UniversalSearchableDropdown
-                  label="Purchase UOM"
-                  required
                   options={uomOptions}
                   value={formData.purchase_uom}
                   onChange={(e) => handleFormChange('purchase_uom', e.target.value)}
                   placeholder="Select purchase UOM..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col md={4}>
+              <DetailsFormField label="Sale UOM" required md={4}>
                 <UniversalSearchableDropdown
-                  label="Sale UOM"
-                  required
                   options={uomOptions}
                   value={formData.sale_uom}
                   onChange={(e) => handleFormChange('sale_uom', e.target.value)}
                   placeholder="Select sale UOM..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col md={4}>
+              <DetailsFormField label="Valuation Method Override" md={4}>
                 <UniversalSearchableDropdown
-                  label="Valuation Method Override"
                   options={valuationMethodOptionsList}
                   value={formData.valuation_method_override}
                   onChange={(e) => handleFormChange('valuation_method_override', e.target.value)}
                   placeholder="System Default"
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col md={4}>
+              <DetailsFormField label="Default Warehouse" md={4}>
                 <UniversalSearchableDropdown
-                  label="Default Warehouse"
                   options={warehouseOptions}
                   value={formData.default_warehouse}
                   onChange={(e) => handleFormChange('default_warehouse', e.target.value)}
                   placeholder="Select warehouse..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
               {/* Type Flags */}
               <Col md={12} className="mt-4">
@@ -671,7 +650,7 @@ const ItemDetailsPage = () => {
                     type="checkbox"
                     id="edit-is-service"
                     label="Is Service"
-                    checked={formData.is_service}
+                    checked={formData.is_active ? formData.is_service : false}
                     onChange={(e) => handleFormChange('is_service', e.target.checked)}
                   />
                 </Form.Group>
@@ -740,194 +719,153 @@ const ItemDetailsPage = () => {
                 <h6 className="text-primary border-bottom pb-1">Stock Control & Tax</h6>
               </Col>
 
-              <Col md={4}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Min Stock Level</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.001"
-                    value={formData.min_stock_level}
-                    onChange={(e) => handleFormChange('min_stock_level', e.target.value)}
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Min Stock Level"
+                md={4}
+                type="number"
+                step="0.001"
+                value={formData.min_stock_level}
+                onChange={(e) => handleFormChange('min_stock_level', e.target.value)}
+              />
 
-              <Col md={4}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Reorder Quantity</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.001"
-                    value={formData.reorder_qty}
-                    onChange={(e) => handleFormChange('reorder_qty', e.target.value)}
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Reorder Quantity"
+                md={4}
+                type="number"
+                step="0.001"
+                value={formData.reorder_qty}
+                onChange={(e) => handleFormChange('reorder_qty', e.target.value)}
+              />
 
-              <Col md={4}>
+              <DetailsFormField label="Default Tax Code" md={4}>
                 <UniversalSearchableDropdown
-                  label="Default Tax Code"
                   options={taxCodeOptions}
                   value={formData.default_tax_code}
                   onChange={(e) => handleFormChange('default_tax_code', e.target.value)}
                   placeholder="Select tax code..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
               {/* Catalogue Details */}
               <Col md={12} className="mt-4">
                 <h6 className="text-primary border-bottom pb-1">Rich Catalogue (Optional)</h6>
               </Col>
 
-              <Col md={4}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Brand</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={formData.brand}
-                    onChange={(e) => handleFormChange('brand', e.target.value)}
-                    placeholder="e.g. Samsung"
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Brand"
+                md={4}
+                type="text"
+                value={formData.brand}
+                onChange={(e) => handleFormChange('brand', e.target.value)}
+                placeholder="e.g. Samsung"
+              />
 
-              <Col md={4}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Manufacturer</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={formData.manufacturer}
-                    onChange={(e) => handleFormChange('manufacturer', e.target.value)}
-                    placeholder="e.g. Samsung Electronics"
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Manufacturer"
+                md={4}
+                type="text"
+                value={formData.manufacturer}
+                onChange={(e) => handleFormChange('manufacturer', e.target.value)}
+                placeholder="e.g. Samsung Electronics"
+              />
 
-              <Col md={4}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Barcode</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={formData.barcode}
-                    onChange={(e) => handleFormChange('barcode', e.target.value)}
-                    placeholder="e.g. 880608..."
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Barcode"
+                md={4}
+                type="text"
+                value={formData.barcode}
+                onChange={(e) => handleFormChange('barcode', e.target.value)}
+                placeholder="e.g. 880608..."
+              />
 
-              <Col md={3}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Weight</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.001"
-                    value={formData.weight}
-                    onChange={(e) => handleFormChange('weight', e.target.value)}
-                    placeholder="e.g. 1.500"
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Weight"
+                md={3}
+                type="number"
+                step="0.001"
+                value={formData.weight}
+                onChange={(e) => handleFormChange('weight', e.target.value)}
+                placeholder="e.g. 1.500"
+              />
 
-              <Col md={3}>
+              <DetailsFormField label="Weight UOM" md={3}>
                 <UniversalSearchableDropdown
-                  label="Weight UOM"
                   options={uomOptions}
                   value={formData.weight_uom}
                   onChange={(e) => handleFormChange('weight_uom', e.target.value)}
                   placeholder="Select weight UOM..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col md={2}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Length</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.001"
-                    value={formData.length}
-                    onChange={(e) => handleFormChange('length', e.target.value)}
-                    placeholder="e.g. 10.000"
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Length"
+                md={2}
+                type="number"
+                step="0.001"
+                value={formData.length}
+                onChange={(e) => handleFormChange('length', e.target.value)}
+                placeholder="e.g. 10.000"
+              />
 
-              <Col md={2}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Width</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.001"
-                    value={formData.width}
-                    onChange={(e) => handleFormChange('width', e.target.value)}
-                    placeholder="e.g. 5.000"
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Width"
+                md={2}
+                type="number"
+                step="0.001"
+                value={formData.width}
+                onChange={(e) => handleFormChange('width', e.target.value)}
+                placeholder="e.g. 5.000"
+              />
 
-              <Col md={2}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Height</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.001"
-                    value={formData.height}
-                    onChange={(e) => handleFormChange('height', e.target.value)}
-                    placeholder="e.g. 3.000"
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Height"
+                md={2}
+                type="number"
+                step="0.001"
+                value={formData.height}
+                onChange={(e) => handleFormChange('height', e.target.value)}
+                placeholder="e.g. 3.000"
+              />
 
-              <Col md={4}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">HS Code</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={formData.hs_code}
-                    onChange={(e) => handleFormChange('hs_code', e.target.value)}
-                    placeholder="e.g. 84714900"
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="HS Code"
+                md={4}
+                type="text"
+                value={formData.hs_code}
+                onChange={(e) => handleFormChange('hs_code', e.target.value)}
+                placeholder="e.g. 84714900"
+              />
 
-              <Col md={8}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Image URL</Form.Label>
-                  <Form.Control
-                    type="url"
-                    value={formData.image_url}
-                    onChange={(e) => handleFormChange('image_url', e.target.value)}
-                    placeholder="e.g. https://example.com/image.jpg"
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Image URL"
+                md={8}
+                type="url"
+                value={formData.image_url}
+                onChange={(e) => handleFormChange('image_url', e.target.value)}
+                placeholder="e.g. https://example.com/image.jpg"
+              />
 
-              <Col md={6}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Description</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={2}
-                    value={formData.description}
-                    onChange={(e) => handleFormChange('description', e.target.value)}
-                    placeholder="Enter item description..."
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Description"
+                md={6}
+                as="textarea"
+                rows={2}
+                value={formData.description}
+                onChange={(e) => handleFormChange('description', e.target.value)}
+                placeholder="Enter item description..."
+              />
 
-              <Col md={6}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Specification</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={2}
-                    value={formData.specification}
-                    onChange={(e) => handleFormChange('specification', e.target.value)}
-                    placeholder="Enter item specifications..."
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Specification"
+                md={6}
+                as="textarea"
+                rows={2}
+                value={formData.specification}
+                onChange={(e) => handleFormChange('specification', e.target.value)}
+                placeholder="Enter item specifications..."
+              />
             </Row>
           </Form>
         }

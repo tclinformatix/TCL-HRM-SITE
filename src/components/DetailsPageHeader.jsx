@@ -58,7 +58,7 @@ const DetailsPageHeader = ({
   className = '',
 }) => {
   // Resolve fallbacks dynamically using record, can, and modelName if provided
-  const recordName = record?.name || record?.title || record?.po_no || record?.transfer_no || record?.adjustment_no || record?.no || record?.code || ''
+  const recordName = record?.name || record?.title || record?.po_no || record?.transfer_no || record?.adjustment_no || record?.count_no || record?.received_no || record?.grn_no || record?.inspection_no || record?.issue_no || record?.note_no || record?.debit_note_no || record?.opening_stock_no || record?.reference_no || record?.requisition_no || record?.no || record?.code || ''
   
   const resolvedTitle = title || recordName || ''
   const resolvedSubTitle = subTitle || record?.code || record?.subTitle || record?.symbol || ''

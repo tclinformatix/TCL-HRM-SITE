@@ -10,7 +10,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { uomApi } from '../utils/uomApi'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 
 const UomDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -127,25 +127,18 @@ const UomDetailsPage = () => {
         <PageTitle title={isEditing ? 'Edit UOM' : 'UOM Details'} />
 
       <DetailsPageHeader
-        title={details?.name || 'UOM Details'}
-        subTitle={details?.symbol}
+        record={details}
+        can={can}
+        api={uomApi}
+        modelName="UOM"
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
-        canUpdate={can.update}
         editLabel="Edit UOM"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
-        canDelete={can.delete}
-        canHistory={can.auditView}
-        onDelete={() => uomApi.delete(uomId)}
         onDeleteSuccess={handleDeleteSuccess}
-        historyFetchData={() => uomApi.getHistory(uomId)}
-        historyModelName={`UOM: ${details?.name || ''}`}
-        deleteTitle="Delete UOM"
-        deleteMessage="Are you sure you want to permanently delete this UOM?"
-        deleteItemName={details?.name}
       />
 
       <DetailsCard
@@ -154,30 +147,31 @@ const UomDetailsPage = () => {
         editContent={
           <Form onSubmit={handleSubmitEdit}>
             <Row className="g-3">
-              <Col xl={4} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">
-                    UOM Name <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="UOM Name"
+                required
+                xl={4}
+                lg={6}
+                sm={12}
+                type="text"
+                value={formData.name}
+                onChange={(e) => handleFormChange('name', e.target.value)}
+              />
 
-              <Col xl={4} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">
-                    Symbol <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control type="text" value={formData.symbol} onChange={(e) => handleFormChange('symbol', e.target.value)} required />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Symbol"
+                required
+                xl={4}
+                lg={6}
+                sm={12}
+                type="text"
+                value={formData.symbol}
+                onChange={(e) => handleFormChange('symbol', e.target.value)}
+              />
 
-              <Col xl={4} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Company</Form.Label>
-                  <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
-                </Form.Group>
-              </Col>
+              <DetailsFormField label="Company" xl={4} lg={6} sm={12}>
+                <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
+              </DetailsFormField>
             </Row>
           </Form>
         }

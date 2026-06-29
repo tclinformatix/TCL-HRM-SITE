@@ -52,7 +52,6 @@ const PhysicalCountDetailPage = () => {
   // Modals state
   const [showSnapshotConfirm, setShowSnapshotConfirm] = useState(false)
   const [showGenerateModal, setShowGenerateModal] = useState(false)
-  const recordHistoryModal = useModal()
   const [selectedLine, setSelectedLine] = useState(null)
   const lineHistoryModal = useModal()
   const lineModelHistoryModal = useModal()
@@ -267,49 +266,35 @@ const PhysicalCountDetailPage = () => {
         <PageTitle title="Physical Count Details" />
 
       <DetailsPageHeader
-        title={details?.count_no || 'Physical Count Details'}
+        record={details}
+        can={can}
+        api={physicalCountApi}
+        modelName="Physical Count"
         subTitle={details?.warehouse_name ? `Warehouse: ${details.warehouse_name}` : ''}
         onBack={handleBack}
         isEditing={false}
-        canUpdate={false}
-        canDelete={false}
-        canHistory={false}
-        showHistory={false}
         extraActions={
           <>
             {!isAdjusted && can.update && (
               <AppButton
                 variant="outline-primary"
                 size="sm"
-                className="d-inline-flex align-items-center gap-1"
+                icon="solar:camera-broken"
                 onClick={() => setShowSnapshotConfirm(true)}
                 disabled={submitting}
               >
-                <IconifyIcon icon="solar:camera-broken" className="fs-16" />
-                <span>Take Snapshot</span>
+                Take Snapshot
               </AppButton>
             )}
             {isCounted && customCan.canGenerate && (
               <AppButton
                 variant="success"
                 size="sm"
-                className="d-inline-flex align-items-center gap-1"
+                icon="solar:document-text-broken"
                 onClick={() => setShowGenerateModal(true)}
                 disabled={submitting}
               >
-                <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
-                <span>Generate Adjustment</span>
-              </AppButton>
-            )}
-            {can.auditView && (
-              <AppButton
-                variant="soft-secondary"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1 text-nowrap"
-                onClick={recordHistoryModal.show}
-              >
-                <IconifyIcon icon="solar:history-broken" className="fs-16" />
-                <span>History</span>
+                Generate Adjustment
               </AppButton>
             )}
           </>
@@ -426,12 +411,6 @@ const PhysicalCountDetailPage = () => {
         </Form>
       </Modal>
 
-      <RecordHistoryModal
-        show={recordHistoryModal.open}
-        onHide={recordHistoryModal.hide}
-        fetchData={() => physicalCountApi.getHistory(countId)}
-        modelName={`Physical Count: ${details?.count_no || ''}`}
-      />
 
       <RecordHistoryModal
         show={lineHistoryModal.open}

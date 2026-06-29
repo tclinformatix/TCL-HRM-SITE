@@ -13,7 +13,6 @@ import DetailsPageHeader from '@/components/DetailsPageHeader'
 import { showToast } from '@/utils/toast'
 import DetailsCard, { DetailsField } from '@/components/DetailsCard'
 import DebitNoteLineItemsTable from '../components/DebitNoteLineItemsTable'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
 const DebitNoteDetailsPage = () => {
@@ -22,8 +21,6 @@ const DebitNoteDetailsPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const debitNoteId = params?.id
-  const [submitting, setSubmitting] = useState(false)
-  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
   const { loading: permissionsLoading, can } = useModulePermissions('debit-note', [
     'view', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'
@@ -59,23 +56,7 @@ const DebitNoteDetailsPage = () => {
     router.push(`/inventory-management/qc-inspection?tab=debit-note&company=${defaultCompany}`)
   }
 
-  const handleSubmitApproval = () => {
-    setShowSubmitConfirm(true)
-  }
 
-  const handleConfirmSubmitApproval = async () => {
-    setShowSubmitConfirm(false)
-    setSubmitting(true)
-    try {
-      await debitNoteApi.submitApproval(debitNoteId)
-      showToast('Debit Note submitted for approval successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to submit approval.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
 
   const formatAmount = useCallback((val) => {
     const num = Number(val || 0)
@@ -101,20 +82,21 @@ const DebitNoteDetailsPage = () => {
         <PageTitle title="Debit Note Details" />
 
       <DetailsPageHeader
-        title={details?.debit_note_no || 'Debit Note Details'}
+        record={details}
+        can={can}
+        api={debitNoteApi}
+        modelName="Debit Note"
         subTitle={details?.grn_no ? `GRN: ${details.grn_no}` : ''}
         onBack={handleBack}
         extraActions={
           <SubmitReverseButtons
-            canSubmit={can.submit}
-            canSubmitDetail={details?.can_submit}
-            onSubmit={handleSubmitApproval}
-            submitting={submitting}
+            record={details}
+            can={can}
+            api={debitNoteApi}
+            modelName="Debit Note"
+            onSuccess={loadDetails}
           />
         }
-        canHistory={can.auditView}
-        historyFetchData={() => debitNoteApi.getHistory(debitNoteId)}
-        historyModelName={`Debit Note: ${details?.debit_note_no || ''}`}
       />
 
       <Row className="g-3">
@@ -178,15 +160,7 @@ const DebitNoteDetailsPage = () => {
           </Col>
         )}
       </Row>
-      <ActionConfirmModal
-        show={showSubmitConfirm}
-        onHide={() => setShowSubmitConfirm(false)}
-        onConfirm={handleConfirmSubmitApproval}
-        actionName="Submit"
-        variant="success"
-        message="Are you sure you want to submit this Debit Note for approval?"
-        submitting={submitting}
-      />
+
 
       </ModuleStateGuard>
     </PageAccessGuard>

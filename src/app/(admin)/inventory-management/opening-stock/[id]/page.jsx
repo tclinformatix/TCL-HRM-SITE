@@ -1,19 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Col, Row, Form, Badge } from 'react-bootstrap'
+import { Col, Row, Form, Badge, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import ModuleStateGuard from '@/components/ModuleStateGuard'
+import AppButton from '@/components/AppButton'
 
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
@@ -34,7 +34,6 @@ const OpeningStockDetailsPage = () => {
   ])
 
   const [details, setDetails] = useState(null)
-  const [lineItems, setLineItems] = useState([])
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -52,9 +51,7 @@ const OpeningStockDetailsPage = () => {
     equity_account_id: '',
   })
 
-  // Confirmation modal states
-  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
-  const [showReverseConfirm, setShowReverseConfirm] = useState(false)
+  // Loading and form states
 
   // Load details payload
   const loadDetails = useCallback(async () => {
@@ -167,48 +164,6 @@ const OpeningStockDetailsPage = () => {
     }
   }
 
-  // Submit approval workflow
-  const handleSubmitApproval = () => {
-    if (lineItems.length === 0) {
-      showToast('Cannot submit: Opening Stock must contain at least 1 line item.', 'warning')
-      return
-    }
-    setShowSubmitConfirm(true)
-  }
-
-  const handleConfirmSubmitApproval = async () => {
-    setShowSubmitConfirm(false)
-    setSubmitting(true)
-    try {
-      await openingStockApi.submitApproval(openingStockId)
-      showToast('Opening Stock submitted for approval successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to submit Opening Stock.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Reverse workflow
-  const handleReverse = () => {
-    setShowReverseConfirm(true)
-  }
-
-  const handleConfirmReverse = async () => {
-    setShowReverseConfirm(false)
-    setSubmitting(true)
-    try {
-      await openingStockApi.reverse(openingStockId)
-      showToast('Opening Stock reversed successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to reverse Opening Stock.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
   // Header delete workflow
   const handleDeleteSuccess = () => {
     showToast('Opening Stock deleted successfully.', 'success')
@@ -242,7 +197,10 @@ const OpeningStockDetailsPage = () => {
         <PageTitle title={isEditing ? 'Edit Opening Stock' : 'Opening Stock Details'} />
 
         <DetailsPageHeader
-          title={details?.opening_no || 'Opening Stock Details'}
+          record={details}
+          can={can}
+          api={openingStockApi}
+          modelName="Opening Stock"
           subTitle={details?.warehouse_name ? `Warehouse: ${details.warehouse_name}` : ''}
           onBack={handleBack}
           isEditing={isEditing}
@@ -254,23 +212,16 @@ const OpeningStockDetailsPage = () => {
           onCancelEdit={handleCancelEdit}
           saveDisabled={!formData.cost_center_id || !formData.warehouse_id || !formData.equity_account_id || !formData.opening_date}
           canDelete={can.delete && isDraft}
-          canHistory={can.auditView}
-          onDelete={() => openingStockApi.deleteStock(openingStockId)}
           onDeleteSuccess={handleDeleteSuccess}
-          historyFetchData={() => openingStockApi.getHistory(openingStockId)}
-          historyModelName={`Opening Stock: ${details?.opening_no || ''}`}
-          deleteTitle="Delete Opening Stock"
-          deleteMessage="Are you sure you want to permanently delete this opening stock record?"
-          deleteItemName={details?.opening_no}
           extraActions={
             <SubmitReverseButtons
-              canSubmit={can.submit}
-              canSubmitDetail={details?.can_submit}
-              canReverse={can.reverse}
-              canReverseDetail={details?.can_reverse}
-              onSubmit={handleSubmitApproval}
-              onReverse={handleReverse}
+              record={details}
+              can={can}
+              api={openingStockApi}
+              modelName="Opening Stock"
+              onSuccess={loadDetails}
               submitting={submitting}
+              requireReversalReason={true}
             />
           }
         />
@@ -285,35 +236,30 @@ const OpeningStockDetailsPage = () => {
                 editContent={
                   <Form onSubmit={handleSubmitEdit}>
                     <Row className="g-3">
-                      <Col xl={4} lg={6} sm={12}>
-                        <Form.Group>
-                          <Form.Label className="text-muted fs-12 mb-1">
-                            Opening Date <span className="text-danger">*</span>
-                          </Form.Label>
-                          <Form.Control
-                            type="date"
-                            value={formData.opening_date}
-                            onChange={(e) => handleFormChange('opening_date', e.target.value)}
-                            max={new Date().toISOString().split('T')[0]}
-                            required
-                          />
-                        </Form.Group>
-                      </Col>
-                      <Col xl={4} lg={6} sm={12}>
+                      <DetailsFormField
+                        label="Opening Date"
+                        required
+                        xl={4}
+                        lg={6}
+                        sm={12}
+                        type="date"
+                        value={formData.opening_date}
+                        onChange={(e) => handleFormChange('opening_date', e.target.value)}
+                        max={new Date().toISOString().split('T')[0]}
+                      />
+
+                      <DetailsFormField label="Cost Center" required xl={4} lg={6} sm={12}>
                         <UniversalSearchableDropdown
-                          label="Cost Center"
-                          required
                           options={costCenterOptions}
                           value={formData.cost_center_id}
                           onChange={(e) => handleFormChange('cost_center_id', e.target.value)}
                           placeholder="Select Cost Center"
                           showIcon={false}
                         />
-                      </Col>
-                      <Col xl={4} lg={6} sm={12}>
+                      </DetailsFormField>
+
+                      <DetailsFormField label="Warehouse" required xl={4} lg={6} sm={12}>
                         <UniversalSearchableDropdown
-                          label="Warehouse"
-                          required
                           options={warehouseOptions}
                           value={formData.warehouse_id}
                           onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
@@ -321,30 +267,27 @@ const OpeningStockDetailsPage = () => {
                           showIcon={false}
                           disabled={!formData.cost_center_id}
                         />
-                      </Col>
-                      <Col xl={4} lg={6} sm={12}>
+                      </DetailsFormField>
+
+                      <DetailsFormField label="Equity Account" required xl={4} lg={6} sm={12}>
                         <UniversalSearchableDropdown
-                          label="Equity Account"
-                          required
                           options={accountOptions}
                           value={formData.equity_account_id}
                           onChange={(e) => handleFormChange('equity_account_id', e.target.value)}
                           placeholder="Select Equity Account"
                           showIcon={false}
                         />
-                      </Col>
-                      <Col xl={12} sm={12}>
-                        <Form.Group>
-                          <Form.Label className="text-muted fs-12 mb-1">Remarks</Form.Label>
-                          <Form.Control
-                            as="textarea"
-                            rows={2}
-                            value={formData.remarks}
-                            onChange={(e) => handleFormChange('remarks', e.target.value)}
-                            placeholder="Additional notes"
-                          />
-                        </Form.Group>
-                      </Col>
+                      </DetailsFormField>
+
+                      <DetailsFormField
+                        label="Remarks"
+                        xl={12}
+                        as="textarea"
+                        rows={2}
+                        value={formData.remarks}
+                        onChange={(e) => handleFormChange('remarks', e.target.value)}
+                        placeholder="Additional notes"
+                      />
                     </Row>
                   </Form>
                 }
@@ -394,7 +337,6 @@ const OpeningStockDetailsPage = () => {
                 costCenterId={details?.cost_center}
                 warehouseId={details?.warehouse}
                 openingStockId={details?.id}
-                onLinesChange={setLineItems}
               />
             </div>
           </Col>
@@ -419,28 +361,6 @@ const OpeningStockDetailsPage = () => {
             </Col>
           )}
         </Row>
-
-        {/* Submit Approval Confirmation Modal */}
-        <ActionConfirmModal
-          show={showSubmitConfirm}
-          onHide={() => setShowSubmitConfirm(false)}
-          onConfirm={handleConfirmSubmitApproval}
-          actionName="Submit"
-          variant="success"
-          message="Are you sure you want to submit this Opening Stock for approval?"
-          submitting={submitting}
-        />
-
-        {/* Reverse Confirmation Modal */}
-        <ActionConfirmModal
-          show={showReverseConfirm}
-          onHide={() => setShowReverseConfirm(false)}
-          onConfirm={handleConfirmReverse}
-          actionName="Reverse"
-          variant="danger"
-          message="Are you sure you want to reverse this Opening Stock record?"
-          submitting={submitting}
-        />
 
       </ModuleStateGuard>
     </PageAccessGuard>

@@ -13,8 +13,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
@@ -49,10 +48,7 @@ const StockTransferDetailsPage = () => {
     destination_warehouse_id: '',
   })
 
-  // Header confirm actions states
-  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
-  const [showReverseConfirm, setShowReverseConfirm] = useState(false)
-  const [reversalReason, setReversalReason] = useState('')
+  // Loading and form states
 
   // Load details payload
   const loadDetails = useCallback(async () => {
@@ -150,55 +146,6 @@ const StockTransferDetailsPage = () => {
     }
   }
 
-  // Submit approval workflow
-  const handleSubmitApproval = () => {
-    if (!details?.line_items || details.line_items.length === 0) {
-      showToast('Cannot submit: Stock Transfer must contain at least 1 line item.', 'warning')
-      return
-    }
-    setShowSubmitConfirm(true)
-  }
-
-  const handleConfirmSubmitApproval = async () => {
-    setShowSubmitConfirm(false)
-    setSubmitting(true)
-    try {
-      await stockTransferApi.submitApproval(transferId)
-      showToast('Stock Transfer submitted for approval successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to submit Stock Transfer.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Reverse workflow
-  const handleReverse = () => {
-    setReversalReason('')
-    setShowReverseConfirm(true)
-  }
-
-  const handleConfirmReverse = async () => {
-    if (!reversalReason.trim()) {
-      showToast('Please provide a reversal reason.', 'warning')
-      return
-    }
-    setShowReverseConfirm(false)
-    setSubmitting(true)
-    try {
-      await stockTransferApi.reverse(transferId, reversalReason.trim())
-      showToast('Stock Transfer reversed successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to reverse Stock Transfer.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-
-
   // Header delete workflows
   const handleDeleteSuccess = useCallback(() => {
     showToast('Stock Transfer deleted successfully.', 'success')
@@ -227,7 +174,10 @@ const StockTransferDetailsPage = () => {
         <PageTitle title={isEditing ? 'Edit Stock Transfer' : 'Stock Transfer Details'} />
 
       <DetailsPageHeader
-        title={details?.transfer_no || 'Stock Transfer Details'}
+        record={details}
+        can={can}
+        api={stockTransferApi}
+        modelName="Stock Transfer"
         subTitle={details?.source_warehouse_name ? `From: ${details.source_warehouse_name} → To: ${details.destination_warehouse_name}` : ''}
         onBack={handleBack}
         isEditing={isEditing}
@@ -239,23 +189,16 @@ const StockTransferDetailsPage = () => {
         onCancelEdit={handleCancelEdit}
         saveDisabled={!formData.source_warehouse_id || !formData.destination_warehouse_id || isSameWarehouse || !formData.transfer_date}
         canDelete={can.delete && isDraft}
-        canHistory={can.auditView}
-        onDelete={() => stockTransferApi.deleteTransfer(transferId)}
         onDeleteSuccess={handleDeleteSuccess}
-        historyFetchData={() => stockTransferApi.getHistory(transferId)}
-        historyModelName={`Stock Transfer: ${details?.transfer_no || ''}`}
-        deleteTitle="Delete Stock Transfer"
-        deleteMessage="Are you sure you want to permanently delete this stock transfer?"
-        deleteItemName={details?.transfer_no}
         extraActions={
           <SubmitReverseButtons
-            canSubmit={can.submit}
-            canSubmitDetail={details?.can_submit}
-            canReverse={can.reverse}
-            canReverseDetail={details?.can_reverse}
-            onSubmit={handleSubmitApproval}
-            onReverse={handleReverse}
+            record={details}
+            can={can}
+            api={stockTransferApi}
+            modelName="Stock Transfer"
+            onSuccess={loadDetails}
             submitting={submitting}
+            requireReversalReason={true}
           />
         }
       />
@@ -270,21 +213,18 @@ const StockTransferDetailsPage = () => {
               editContent={
                 <Form onSubmit={handleSubmitEdit}>
                   <Row className="g-3">
-                    <Col xl={4} lg={6} sm={12}>
+                    <DetailsFormField label="Source Warehouse" required xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
-                        label="Source Warehouse"
-                        required
                         options={warehouseOptions}
                         value={formData.source_warehouse_id}
                         onChange={(e) => handleFormChange('source_warehouse_id', e.target.value)}
                         placeholder="Select Source Warehouse"
                         showIcon={false}
                       />
-                    </Col>
-                    <Col xl={4} lg={6} sm={12}>
+                    </DetailsFormField>
+
+                    <DetailsFormField label="Destination Warehouse" required xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
-                        label="Destination Warehouse"
-                        required
                         options={warehouseOptions}
                         value={formData.destination_warehouse_id}
                         onChange={(e) => handleFormChange('destination_warehouse_id', e.target.value)}
@@ -296,44 +236,42 @@ const StockTransferDetailsPage = () => {
                           Destination warehouse must differ from source warehouse.
                         </div>
                       )}
-                    </Col>
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Transfer Date <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="date"
-                          value={formData.transfer_date}
-                          onChange={(e) => handleFormChange('transfer_date', e.target.value)}
-                          max={new Date().toISOString().split('T')[0]}
-                          required
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col xl={6} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Reason</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={formData.reason}
-                          onChange={(e) => handleFormChange('reason', e.target.value)}
-                          placeholder="Reason for transfer"
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col xl={6} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Remarks</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={2}
-                          value={formData.remarks}
-                          onChange={(e) => handleFormChange('remarks', e.target.value)}
-                          placeholder="Additional notes"
-                        />
-                      </Form.Group>
-                    </Col>
+                    </DetailsFormField>
+
+                    <DetailsFormField
+                      label="Transfer Date"
+                      required
+                      xl={4}
+                      lg={6}
+                      sm={12}
+                      type="date"
+                      value={formData.transfer_date}
+                      onChange={(e) => handleFormChange('transfer_date', e.target.value)}
+                      max={new Date().toISOString().split('T')[0]}
+                    />
+
+                    <DetailsFormField
+                      label="Reason"
+                      xl={6}
+                      lg={6}
+                      sm={12}
+                      type="text"
+                      value={formData.reason}
+                      onChange={(e) => handleFormChange('reason', e.target.value)}
+                      placeholder="Reason for transfer"
+                    />
+
+                    <DetailsFormField
+                      label="Remarks"
+                      xl={6}
+                      lg={6}
+                      sm={12}
+                      as="textarea"
+                      rows={2}
+                      value={formData.remarks}
+                      onChange={(e) => handleFormChange('remarks', e.target.value)}
+                      placeholder="Additional notes"
+                    />
                   </Row>
                 </Form>
               }
@@ -411,58 +349,6 @@ const StockTransferDetailsPage = () => {
           </Col>
         )}
       </Row>
-
-      {/* Submit Approval Confirmation Modal */}
-      <ActionConfirmModal
-        show={showSubmitConfirm}
-        onHide={() => setShowSubmitConfirm(false)}
-        onConfirm={handleConfirmSubmitApproval}
-        actionName="Submit"
-        variant="success"
-        message="Are you sure you want to submit this Stock Transfer for approval?"
-        submitting={submitting}
-      />
-
-      {/* Reverse Confirmation Modal */}
-      <Modal show={showReverseConfirm} onHide={() => !submitting && setShowReverseConfirm(false)} centered>
-        <Modal.Header closeButton={!submitting}>
-          <Modal.Title className="fs-16 fw-semibold text-danger">Reverse Stock Transfer</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="py-3">
-          <Form.Group>
-            <Form.Label className="fs-12 text-muted mb-1">
-              Reversal Reason <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={3}
-              value={reversalReason}
-              onChange={(e) => setReversalReason(e.target.value)}
-              placeholder="Provide reason for reversing this stock transfer"
-              required
-              disabled={submitting}
-            />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer className="py-2">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={() => setShowReverseConfirm(false)}
-            disabled={submitting}
-          >
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="danger"
-            size="sm"
-            onClick={handleConfirmReverse}
-            disabled={submitting || !reversalReason.trim()}
-          >
-            {submitting ? 'Reversing...' : 'Reverse'}
-          </AppButton>
-        </Modal.Footer>
-      </Modal>
 
       </ModuleStateGuard>
     </PageAccessGuard>

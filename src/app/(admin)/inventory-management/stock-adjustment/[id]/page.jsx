@@ -13,8 +13,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
@@ -34,7 +33,6 @@ const StockAdjustmentDetailsPage = () => {
   ])
 
   const [details, setDetails] = useState(null)
-  const [lineItemsCount, setLineItemsCount] = useState(0)
   const [pageLoading, setPageLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -51,10 +49,7 @@ const StockAdjustmentDetailsPage = () => {
     cost_center_id: '',
   })
 
-  // Header confirm actions states
-  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
-  const [showReverseConfirm, setShowReverseConfirm] = useState(false)
-  const [reversalReason, setReversalReason] = useState('')
+  // Loading and form states
 
   // Load details payload
   const loadDetails = useCallback(async (isRefresh = false) => {
@@ -162,58 +157,6 @@ const StockAdjustmentDetailsPage = () => {
     }
   }
 
-  // Submit approval workflow
-  const handleSubmitApproval = () => {
-    if (lineItemsCount === 0) {
-      showToast('Cannot submit: Stock Adjustment must contain at least 1 line item.', 'warning')
-      return
-    }
-    // Check if Cost Center is filled before submission if the backend requires it
-    if (!details?.cost_center) {
-      showToast('Cost Center must be specified before submitting for approval.', 'warning')
-      return
-    }
-    setShowSubmitConfirm(true)
-  }
-
-  const handleConfirmSubmitApproval = async () => {
-    setShowSubmitConfirm(false)
-    setSubmitting(true)
-    try {
-      await stockAdjustmentApi.submitApproval(adjustmentId)
-      showToast('Stock Adjustment submitted for approval successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to submit Stock Adjustment.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // Reverse workflow
-  const handleReverse = () => {
-    setReversalReason('')
-    setShowReverseConfirm(true)
-  }
-
-  const handleConfirmReverse = async () => {
-    if (!reversalReason.trim()) {
-      showToast('Please provide a reversal reason.', 'warning')
-      return
-    }
-    setShowReverseConfirm(false)
-    setSubmitting(true)
-    try {
-      await stockAdjustmentApi.reverse(adjustmentId, reversalReason.trim())
-      showToast('Stock Adjustment reversed successfully.', 'success')
-      await loadDetails()
-    } catch (err) {
-      showToast(err.message || 'Failed to reverse Stock Adjustment.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
   // Header delete workflows
   const handleDeleteSuccess = useCallback(() => {
     showToast('Stock Adjustment deleted successfully.', 'success')
@@ -241,7 +184,10 @@ const StockAdjustmentDetailsPage = () => {
         <PageTitle title={isEditing ? 'Edit Stock Adjustment' : 'Stock Adjustment Details'} />
 
       <DetailsPageHeader
-        title={details?.adjustment_no || 'Stock Adjustment Details'}
+        record={details}
+        can={can}
+        api={stockAdjustmentApi}
+        modelName="Stock Adjustment"
         subTitle={details?.warehouse_name ? `Warehouse: ${details.warehouse_name}` : ''}
         onBack={handleBack}
         isEditing={isEditing}
@@ -253,23 +199,16 @@ const StockAdjustmentDetailsPage = () => {
         onCancelEdit={handleCancelEdit}
         saveDisabled={!formData.warehouse_id || !formData.reason || !formData.adjustment_date}
         canDelete={can.delete && isDraft}
-        canHistory={can.auditView}
-        onDelete={() => stockAdjustmentApi.deleteAdjustment(adjustmentId)}
         onDeleteSuccess={handleDeleteSuccess}
-        historyFetchData={() => stockAdjustmentApi.getHistory(adjustmentId)}
-        historyModelName={`Stock Adjustment: ${details?.adjustment_no || ''}`}
-        deleteTitle="Delete Stock Adjustment"
-        deleteMessage="Are you sure you want to permanently delete this stock adjustment?"
-        deleteItemName={details?.adjustment_no}
         extraActions={
           <SubmitReverseButtons
-            canSubmit={can.submit}
-            canSubmitDetail={details?.can_submit}
-            canReverse={can.reverse}
-            canReverseDetail={details?.can_reverse}
-            onSubmit={handleSubmitApproval}
-            onReverse={handleReverse}
+            record={details}
+            can={can}
+            api={stockAdjustmentApi}
+            modelName="Stock Adjustment"
+            onSuccess={loadDetails}
             submitting={submitting}
+            requireReversalReason={true}
           />
         }
       />
@@ -284,67 +223,61 @@ const StockAdjustmentDetailsPage = () => {
               editContent={
                 <Form onSubmit={handleSubmitEdit}>
                   <Row className="g-3">
-                    <Col xl={4} lg={6} sm={12}>
+                    <DetailsFormField label="Warehouse" required xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
-                        label="Warehouse"
-                        required
                         options={warehouseOptions}
                         value={formData.warehouse_id}
                         onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
                         placeholder="Select Warehouse"
                         showIcon={false}
                       />
-                    </Col>
-                    <Col xl={4} lg={6} sm={12}>
+                    </DetailsFormField>
+
+                    <DetailsFormField label="Cost Center" xl={4} lg={6} sm={12}>
                       <UniversalSearchableDropdown
-                        label="Cost Center"
                         options={costCenterOptions}
                         value={formData.cost_center_id}
                         onChange={(e) => handleFormChange('cost_center_id', e.target.value)}
                         placeholder="Select Cost Center"
                         showIcon={false}
                       />
-                    </Col>
-                    <Col xl={4} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Adjustment Date <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="date"
-                          value={formData.adjustment_date}
-                          onChange={(e) => handleFormChange('adjustment_date', e.target.value)}
-                          max={new Date().toISOString().split('T')[0]}
-                          required
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col xl={6} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">
-                          Reason <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={formData.reason}
-                          onChange={(e) => handleFormChange('reason', e.target.value)}
-                          placeholder="Reason for adjustment"
-                          required
-                        />
-                      </Form.Group>
-                    </Col>
-                    <Col xl={6} lg={6} sm={12}>
-                      <Form.Group>
-                        <Form.Label className="text-muted fs-12 mb-1">Remarks</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={2}
-                          value={formData.remarks}
-                          onChange={(e) => handleFormChange('remarks', e.target.value)}
-                          placeholder="Additional notes"
-                        />
-                      </Form.Group>
-                    </Col>
+                    </DetailsFormField>
+
+                    <DetailsFormField
+                      label="Adjustment Date"
+                      required
+                      xl={4}
+                      lg={6}
+                      sm={12}
+                      type="date"
+                      value={formData.adjustment_date}
+                      onChange={(e) => handleFormChange('adjustment_date', e.target.value)}
+                      max={new Date().toISOString().split('T')[0]}
+                    />
+
+                    <DetailsFormField
+                      label="Reason"
+                      required
+                      xl={6}
+                      lg={6}
+                      sm={12}
+                      type="text"
+                      value={formData.reason}
+                      onChange={(e) => handleFormChange('reason', e.target.value)}
+                      placeholder="Reason for adjustment"
+                    />
+
+                    <DetailsFormField
+                      label="Remarks"
+                      xl={6}
+                      lg={6}
+                      sm={12}
+                      as="textarea"
+                      rows={2}
+                      value={formData.remarks}
+                      onChange={(e) => handleFormChange('remarks', e.target.value)}
+                      placeholder="Additional notes"
+                    />
                   </Row>
                 </Form>
               }
@@ -406,7 +339,6 @@ const StockAdjustmentDetailsPage = () => {
               warehouseId={details?.warehouse}
               adjustmentId={details?.id}
               onRefresh={() => loadDetails(true)}
-              onLinesCountChange={setLineItemsCount}
               canAuditView={can.auditView}
               canAuditViewModel={can.auditViewModel}
             />
@@ -433,58 +365,6 @@ const StockAdjustmentDetailsPage = () => {
           </Col>
         )}
       </Row>
-
-      {/* Submit Approval Confirmation Modal */}
-      <ActionConfirmModal
-        show={showSubmitConfirm}
-        onHide={() => setShowSubmitConfirm(false)}
-        onConfirm={handleConfirmSubmitApproval}
-        actionName="Submit"
-        variant="success"
-        message="Are you sure you want to submit this Stock Adjustment for approval?"
-        submitting={submitting}
-      />
-
-      {/* Reverse Confirmation Modal */}
-      <Modal show={showReverseConfirm} onHide={() => !submitting && setShowReverseConfirm(false)} centered>
-        <Modal.Header closeButton={!submitting}>
-          <Modal.Title className="fs-16 fw-semibold text-danger">Reverse Stock Adjustment</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="py-3">
-          <Form.Group>
-            <Form.Label className="fs-12 text-muted mb-1">
-              Reversal Reason <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={3}
-              value={reversalReason}
-              onChange={(e) => setReversalReason(e.target.value)}
-              placeholder="Provide reason for reversing this stock adjustment"
-              required
-              disabled={submitting}
-            />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer className="py-2">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={() => setShowReverseConfirm(false)}
-            disabled={submitting}
-          >
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="danger"
-            size="sm"
-            onClick={handleConfirmReverse}
-            disabled={submitting || !reversalReason.trim()}
-          >
-            {submitting ? 'Reversing...' : 'Reverse'}
-          </AppButton>
-        </Modal.Footer>
-      </Modal>
 
       </ModuleStateGuard>
     </PageAccessGuard>

@@ -184,13 +184,13 @@ export const openingStockApi = {
     return handleApiError(response)
   },
 
-  reverse: async (id) => {
+  reverse: async (id, reason) => {
     const response = await fetch(
       `${API_BASE_URL}/api/inventory-management/opening/opening-stock/${id}/reverse/`,
       {
         method: 'POST',
         headers: getHeaders(),
-        body: JSON.stringify({}),
+        body: JSON.stringify({ reversal_reason: reason }),
       }
     )
     return handleApiError(response)

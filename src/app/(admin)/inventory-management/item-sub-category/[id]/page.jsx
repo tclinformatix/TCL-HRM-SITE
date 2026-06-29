@@ -14,7 +14,7 @@ import { itemSubcategoryApi } from '../utils/itemSubcategoryApi'
 import { showToast } from '@/utils/toast'
 import { useItemTableConfig } from '../../item/hooks/useItemTableConfig'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 
 const ItemSubCategoryDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -219,27 +219,18 @@ const ItemSubCategoryDetailsPage = () => {
         <PageTitle title={isEditing ? 'Edit Item Subcategory' : 'Item Subcategory Details'} />
 
       <DetailsPageHeader
-        title={details?.name || 'Item Subcategory'}
-        subTitle={details?.category_code}
+        record={details}
+        can={can}
+        api={itemSubcategoryApi}
+        modelName="Item Subcategory"
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
-        canUpdate={can.update}
         editLabel="Edit Subcategory"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
-        canDelete={can.delete}
-        canHistory={can.auditView}
-        onDelete={() => itemSubcategoryApi.delete(subcategoryId)}
         onDeleteSuccess={handleDeleteSuccess}
-        historyFetchData={() => itemSubcategoryApi.getHistory(subcategoryId)}
-        historyModelName={`Item Subcategory: ${details?.name || ''}`}
-        deleteTitle="Delete Item Sub-Category"
-        deleteMessage="Are you sure you want to permanently delete this item sub-category?"
-        deleteItemName={details?.name}
-        deleteLabel="Delete Subcategory"
-        historyLabel="View History"
       />
 
       <DetailsCard
@@ -248,35 +239,28 @@ const ItemSubCategoryDetailsPage = () => {
         editContent={
           <Form onSubmit={handleSubmitEdit}>
             <Row className="g-3">
-              <Col xl={4} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">
-                    Subcategory Name <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Subcategory Name"
+                required
+                xl={4}
+                lg={6}
+                sm={12}
+                type="text"
+                value={formData.name}
+                onChange={(e) => handleFormChange('name', e.target.value)}
+              />
 
-              <Col xl={4} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Subcategory Code</Form.Label>
-                  <Form.Control type="text" value={details?.code || ''} disabled className="bg-light font-monospace" />
-                </Form.Group>
-              </Col>
+              <DetailsFormField label="Subcategory Code" xl={4} lg={6} sm={12}>
+                <Form.Control type="text" value={details?.code || ''} disabled className="bg-light font-monospace" />
+              </DetailsFormField>
 
-              <Col xl={4} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Category</Form.Label>
-                  <Form.Control type="text" value={details?.category_name ? `${details.category_name} (${details.category_code})` : ''} disabled className="bg-light" />
-                </Form.Group>
-              </Col>
+              <DetailsFormField label="Category" xl={4} lg={6} sm={12}>
+                <Form.Control type="text" value={details?.category_name ? `${details.category_name} (${details.category_code})` : ''} disabled className="bg-light" />
+              </DetailsFormField>
 
-              <Col xl={4} lg={6} sm={12}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Company</Form.Label>
-                  <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
-                </Form.Group>
-              </Col>
+              <DetailsFormField label="Company" xl={4} lg={6} sm={12}>
+                <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
+              </DetailsFormField>
             </Row>
           </Form>
         }
@@ -303,10 +287,9 @@ const ItemSubCategoryDetailsPage = () => {
                 <AppButton
                   variant="soft-primary"
                   size="sm"
-                  className="d-inline-flex align-items-center gap-1"
+                  icon="solar:add-circle-broken"
                   onClick={handleCreateItemRedirect}>
-                  <IconifyIcon icon="solar:add-circle-broken" className="fs-14" />
-                  <span>Create Item</span>
+                  Create Item
                 </AppButton>
               )}
             </div>
