@@ -2,16 +2,13 @@ import React, { useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
-import EditDeleteHistoryButtons from '@/components/EditDeleteHistoryButtons'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import SubmitReverseButtons from '@/components/SubmitReverseButtons'
-import SubmitResubmitReverseButtons from '@/components/SubmitResubmitReverseButtons'
-import { showToast } from '@/utils/toast'
+import DetailsActionsRenderer from '@/components/DetailsActionsRenderer'
 
 /**
  * A highly reusable Page Header component for Details/Overview pages.
  * Handles Back Button, dynamic title (view vs edit mode), subTitles, edit buttons,
- * save/cancel edit actions, custom extra actions, and integrates DetailsPageActions.
+ * save/cancel edit actions, custom extra actions, and delegates action rendering to DetailsActionsRenderer.
  */
 const DetailsPageHeader = ({
   record,
@@ -35,7 +32,7 @@ const DetailsPageHeader = ({
 
   // Workflow props
   enableWorkflow,
-  workflowType = 'submit-reverse', // 'submit-reverse' (SubmitReverseButtons) or 'submit-resubmit' (SubmitResubmitReverseButtons)
+  workflowType = 'submit-reverse', // 'submit-reverse' or 'submit-resubmit'
   onWorkflowSuccess,
   requireReversalReason = true,
   reverseLabel,
@@ -89,98 +86,6 @@ const DetailsPageHeader = ({
 
   const [showConfirmSave, setShowConfirmSave] = useState(false)
 
-  // Centralized Workflow Modals & Loaders
-  const [showPublishModal, setShowPublishModal] = useState(false)
-  const [publishingAction, setPublishingAction] = useState(false)
-  const [showCancelModal, setShowCancelModal] = useState(false)
-  const [cancellingAction, setCancellingAction] = useState(false)
-  const [exportingPdf, setExportingPdf] = useState(false)
-  const [exportingExcel, setExportingExcel] = useState(false)
-
-  // API Checkers
-  const hasPublishApi = api && typeof api.publish === 'function'
-  const hasCancelApi = api && typeof api.cancel === 'function'
-  const hasExportPdfApi = api && (typeof api.exportPdf === 'function' || typeof api.getExport === 'function' || typeof api.export === 'function')
-  const hasExportExcelApi = api && (typeof api.exportExcel === 'function' || typeof api.getExportExcel === 'function' || typeof api.excelExport === 'function')
-
-  // Permission Checkers
-  const resolvedCanPublish = (can?.publish !== undefined ? can.publish : true) && record?.can_publish
-  const resolvedCanCancel = (can?.cancel !== undefined ? can.cancel : true) && record?.can_cancel
-  const resolvedCanExport = can?.export !== undefined ? can.export : true
-  const resolvedCanExcelExport = can?.excelExport || can?.excel_export || can?.exportExcel || false
-
-  const handlePublishConfirm = async () => {
-    setPublishingAction(true)
-    try {
-      const res = await api.publish(record.id)
-      showToast(`${modelName || 'Record'} published successfully.`, 'success')
-      setShowPublishModal(false)
-      if (onWorkflowSuccess) await onWorkflowSuccess(res?.data || res)
-    } catch (err) {
-      showToast(err.message || `Failed to publish ${modelName || 'record'}.`, 'danger')
-    } finally {
-      setPublishingAction(false)
-    }
-  }
-
-  const handleCancelConfirm = async () => {
-    setCancellingAction(true)
-    try {
-      const res = await api.cancel(record.id)
-      showToast(`${modelName || 'Record'} cancelled successfully.`, 'success')
-      setShowCancelModal(false)
-      if (onWorkflowSuccess) await onWorkflowSuccess(res?.data || res)
-    } catch (err) {
-      showToast(err.message || `Failed to cancel ${modelName || 'record'}.`, 'danger')
-    } finally {
-      setCancellingAction(false)
-    }
-  }
-
-  const handleExportPdf = async () => {
-    setExportingPdf(true)
-    try {
-      const exportFn = api.exportPdf || api.getExport || api.export
-      const blob = await exportFn(record.id)
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      const recordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || record?.id || ''
-      a.download = `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${recordName}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-      showToast(`${modelName || 'Record'} exported to PDF successfully.`, 'success')
-    } catch (err) {
-      showToast(err.message || `Failed to export ${modelName || 'record'} to PDF.`, 'danger')
-    } finally {
-      setExportingPdf(false)
-    }
-  }
-
-  const handleExportExcel = async () => {
-    setExportingExcel(true)
-    try {
-      const exportFn = api.exportExcel || api.getExportExcel || api.excelExport
-      const blob = await exportFn(record.id)
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      const recordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || record?.id || ''
-      a.download = `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${recordName}.xlsx`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-      showToast(`${modelName || 'Record'} exported to Excel successfully.`, 'success')
-    } catch (err) {
-      showToast(err.message || `Failed to export ${modelName || 'record'} to Excel.`, 'danger')
-    } finally {
-      setExportingExcel(false)
-    }
-  }
-
   // Determine dynamic title for edit mode
   let displayTitle = resolvedTitle
   if (isEditing && typeof resolvedTitle === 'string') {
@@ -227,112 +132,46 @@ const DetailsPageHeader = ({
             <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
               {!isEditing ? (
                 <>
-                  {/* Standard Workflow Buttons */}
-                  {resolvedEnableWorkflow && (
-                    workflowType === 'submit-reverse' ? (
-                      <SubmitReverseButtons
-                        record={record}
-                        can={can}
-                        api={api}
-                        modelName={modelName}
-                        onSuccess={onWorkflowSuccess}
-                        requireReversalReason={requireReversalReason}
-                        reverseLabel={reverseLabel}
-                        reverseIcon={reverseIcon}
-                      />
-                    ) : (
-                      <SubmitResubmitReverseButtons
-                        record={record}
-                        can={can}
-                        api={api}
-                        modelName={modelName}
-                        onSuccess={onWorkflowSuccess}
-                        requireReversalReason={requireReversalReason}
-                        reverseLabel={reverseLabel}
-                      />
-                    )
-                  )}
-
-                  {/* Dynamic Publish & Cancel Buttons */}
-                  {hasPublishApi && resolvedCanPublish && (
-                    <AppButton
-                      variant="success"
-                      size="sm"
-                      onClick={() => setShowPublishModal(true)}
-                      loading={publishingAction}
-                      icon="solar:check-circle-broken"
-                    >
-                      Publish
-                    </AppButton>
-                  )}
-                  {hasCancelApi && resolvedCanCancel && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      onClick={() => setShowCancelModal(true)}
-                      loading={cancellingAction}
-                      icon="solar:close-circle-broken"
-                    >
-                      Cancel
-                    </AppButton>
-                  )}
-
-                  {/* Dynamic Export PDF & Excel Buttons */}
-                  {hasExportPdfApi && resolvedCanExport && (
-                    <AppButton
-                      variant="success"
-                      size="sm"
-                      onClick={handleExportPdf}
-                      loading={exportingPdf}
-                      icon="solar:file-download-broken"
-                    >
-                      Export PDF
-                    </AppButton>
-                  )}
-                  {hasExportExcelApi && resolvedCanExcelExport && (
-                    <AppButton
-                      variant="success"
-                      size="sm"
-                      onClick={handleExportExcel}
-                      loading={exportingExcel}
-                      icon="solar:file-download-broken"
-                    >
-                      Export Excel
-                    </AppButton>
-                  )}
-
-                  {/* Render custom page-specific action buttons (e.g. Submit, Reverse GRN) */}
-                  {extraActions}
-
-                  <EditDeleteHistoryButtons
+                  <DetailsActionsRenderer
                     record={record}
                     can={can}
                     api={api}
+                    id={record?.id}
+                    modelName={modelName}
+                    onWorkflowSuccess={onWorkflowSuccess}
+                    enableWorkflow={resolvedEnableWorkflow}
+                    requireReversalReason={requireReversalReason}
+                    reverseLabel={reverseLabel}
+                    reverseIcon={reverseIcon}
+                    workflowType={workflowType}
                     isEditing={isEditing}
                     setIsEditing={setIsEditing}
-                    canUpdate={resolvedCanUpdate}
                     editLabel={editLabel}
                     editIcon={editIcon}
                     editVariant={editVariant}
-                    size={size}
-                    canDelete={resolvedCanDelete}
-                    canHistory={resolvedCanHistory}
-                    showDelete={showDelete}
-                    showHistory={showHistory}
                     onDelete={onDelete}
                     onDeleteSuccess={onDeleteSuccess}
                     onDeleteConfirm={onDeleteConfirm}
-                    historyFetchData={historyFetchData}
-                    historyModelName={resolvedHistoryModelName}
                     deleteTitle={resolvedDeleteTitle}
                     deleteMessage={resolvedDeleteMessage}
                     deleteItemName={resolvedDeleteItemName}
                     deleteLabel={deleteLabel}
-                    historyLabel={historyLabel}
                     deleteVariant={deleteVariant}
+                    historyFetchData={historyFetchData}
+                    historyModelName={resolvedHistoryModelName}
+                    historyLabel={historyLabel}
                     historyVariant={historyVariant}
+                    canUpdate={resolvedCanUpdate}
+                    canDelete={resolvedCanDelete}
+                    canHistory={resolvedCanHistory}
+                    showDelete={showDelete}
+                    showHistory={showHistory}
+                    size={size}
                     className={className}
                   />
+
+                  {/* Render custom page-specific action buttons (e.g. Raise RFQ) */}
+                  {extraActions}
                 </>
               ) : (
                 <>
@@ -346,7 +185,6 @@ const DetailsPageHeader = ({
                       disabled={submitting || saveDisabled}
                       icon="solar:diskette-broken"
                       loading={submitting}
-                      
                     >
                       <span>Save Changes</span>
                     </AppButton>
@@ -381,34 +219,6 @@ const DetailsPageHeader = ({
           variant={saveConfirmVariant}
           message={saveConfirmMessage}
           icon="solar:diskette-broken"
-        />
-      )}
-
-      {/* Publish Confirmation Modal */}
-      {hasPublishApi && resolvedCanPublish && (
-        <ActionConfirmModal
-          show={showPublishModal}
-          onHide={() => !publishingAction && setShowPublishModal(false)}
-          onConfirm={handlePublishConfirm}
-          actionName="Publish"
-          variant="success"
-          message={`Are you sure you want to publish this ${modelName || 'record'}?`}
-          icon="solar:check-circle-broken"
-          submitting={publishingAction}
-        />
-      )}
-
-      {/* Cancel Confirmation Modal */}
-      {hasCancelApi && resolvedCanCancel && (
-        <ActionConfirmModal
-          show={showCancelModal}
-          onHide={() => !cancellingAction && setShowCancelModal(false)}
-          onConfirm={handleCancelConfirm}
-          actionName="Cancel"
-          variant="danger"
-          message={`Are you sure you want to cancel this ${modelName || 'record'}?`}
-          icon="solar:close-circle-broken"
-          submitting={cancellingAction}
         />
       )}
     </>

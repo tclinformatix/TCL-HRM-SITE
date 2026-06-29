@@ -1,0 +1,591 @@
+'use client'
+
+import React, { useState, useCallback } from 'react'
+import { Form, Modal } from 'react-bootstrap'
+import AppButton from '@/components/AppButton'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import { showToast } from '@/utils/toast'
+
+/**
+ * A highly reusable action button renderer component.
+ * Checks the rendering logic for all details page buttons (submit, resubmit, reverse, publish, cancel, exportPdf, exportExcel, edit, delete, history)
+ * based on the passed `actions` array and permission/API states, managing all modal states internally.
+ */
+export default function DetailsActionsRenderer({
+  record,
+  can,
+  api,
+  id,
+  modelName = '',
+  actions = ['submit', 'resubmit', 'reverse', 'publish', 'cancel', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history'],
+  
+  onWorkflowSuccess,
+  enableWorkflow,
+  requireReversalReason = true,
+  reverseLabel = 'Reverse',
+  reverseIcon = 'solar:restart-broken',
+  reverseVariant = 'soft-danger',
+  workflowType = 'submit-reverse',
+
+  isEditing = false,
+  setIsEditing,
+  editLabel = 'Edit',
+  editIcon = 'solar:pen-2-broken',
+  editVariant = 'soft-warning',
+
+  onDelete,
+  onDeleteSuccess,
+  onDeleteConfirm,
+  deleteTitle,
+  deleteMessage,
+  deleteItemName,
+  deleteLabel = 'Delete',
+  deleteVariant = 'soft-danger',
+
+  historyFetchData,
+  historyModelName = '',
+  historyLabel = 'History',
+  historyVariant = 'soft-secondary',
+
+  // Custom permission and visibility overrides
+  canUpdate,
+  canDelete,
+  canHistory,
+  showDelete = true,
+  showHistory = true,
+
+  size = 'sm',
+  className = '',
+}) {
+  const targetId = id || record?.id
+  const resolvedModelName = modelName || 'Record'
+
+  // Modals & Action Loaders States
+  const [showSubmitModal, setShowSubmitModal] = useState(false)
+  const [showResubmitModal, setShowResubmitModal] = useState(false)
+  const [showReverseModal, setShowReverseModal] = useState(false)
+  const [showPublishModal, setShowPublishModal] = useState(false)
+  const [showCancelModal, setShowCancelModal] = useState(false)
+
+  const [localSubmitting, setLocalSubmitting] = useState(false)
+  const [activeAction, setActiveAction] = useState(null) // 'submit', 'resubmit', 'reverse', 'publish', 'cancel'
+  const [reversalReason, setReversalReason] = useState('')
+
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const [historyOpen, setHistoryOpen] = useState(false)
+
+  // API Checkers
+  const apiSubmit = api && (api.submitApproval || api.submit || api.submitJournal || api.submitRequisition || api.submitMessFoodingHeader)
+  const apiResubmit = api && (api.resubmit || api.resubmitApproval || api.submit || api.submitApproval)
+  const apiReverse = api && api.reverse
+  const hasPublishApi = api && typeof api.publish === 'function'
+  const hasCancelApi = api && typeof api.cancel === 'function'
+  const hasExportPdfApi = api && (typeof api.exportPdf === 'function' || typeof api.getExport === 'function' || typeof api.export === 'function')
+  const hasExportExcelApi = api && (typeof api.exportExcel === 'function' || typeof api.getExportExcel === 'function' || typeof api.excelExport === 'function')
+  const apiDelete = onDelete || (api && (api.delete || api.deleteRecord || api.deleteCategory || api.deleteTransfer || api.deleteItem))
+  const apiHistory = historyFetchData || (api && (api.getHistory || api.getPoHistory || api.getTransferHistory || api.getAdjustmentHistory || api.getHistoryList))
+
+  // Workflow Resolver
+  const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
+
+  // Permission Checkers
+  const resolvedCanSubmit = (can?.submit || false) && resolvedEnableWorkflow
+  const resolvedCanResubmit = (can?.resubmit || can?.submit || false) && resolvedEnableWorkflow
+  const resolvedCanReverse = (can?.reverse || false) && resolvedEnableWorkflow
+  const resolvedCanPublish = (can?.publish !== undefined ? can.publish : true) && record?.can_publish
+  const resolvedCanCancel = (can?.cancel !== undefined ? can.cancel : true) && record?.can_cancel
+  const resolvedCanExport = can?.export !== undefined ? can.export : true
+  const resolvedCanExcelExport = can?.excelExport || can?.excel_export || can?.exportExcel || false
+  const resolvedCanUpdate = canUpdate !== undefined ? canUpdate : (can?.update || false)
+  const resolvedCanDelete = showDelete && (canDelete !== undefined ? canDelete : (can?.delete || false))
+  const resolvedCanHistory = showHistory && (historyFetchData || (canHistory !== undefined ? canHistory : (can?.auditView || false)))
+
+  // Detail/Record State Checks
+  const resolvedCanSubmitDetail = record ? (record.can_submit ?? (record.status ? record.status === 'DRAFT' : true)) : false
+  const resolvedCanResubmitDetail = record ? (record.can_resubmit ?? (record.status ? record.status === 'REJECTED' : false)) : false
+  const resolvedCanReverseDetail = record ? (record.can_reverse ?? (record.is_reversed === false && record.status === 'APPROVED')) : false
+
+  // Fallbacks Dynamic Generation
+  const recordName = record?.name || record?.title || record?.po_no || record?.transfer_no || record?.adjustment_no || record?.count_no || record?.received_no || record?.grn_no || record?.inspection_no || record?.issue_no || record?.note_no || record?.debit_note_no || record?.opening_stock_no || record?.reference_no || record?.requisition_no || record?.no || record?.code || ''
+  const resolvedDeleteItemName = deleteItemName || recordName || ''
+  const resolvedHistoryModelName = historyModelName || (modelName ? `${modelName}: ${recordName}` : '')
+  const resolvedDeleteTitle = deleteTitle || `Delete ${resolvedModelName}`
+  const resolvedDeleteMessage = deleteMessage || `Are you sure you want to permanently delete this ${resolvedModelName.toLowerCase()}?`
+
+  // Callback handlers
+  const handleConfirmSubmit = async () => {
+    setLocalSubmitting(true)
+    setActiveAction('submit')
+    try {
+      await apiSubmit(targetId)
+      showToast(`${resolvedModelName} submitted for approval successfully.`, 'success')
+      setShowSubmitModal(false)
+      if (onWorkflowSuccess) await onWorkflowSuccess()
+    } catch (err) {
+      showToast(err.message || `Failed to submit ${resolvedModelName.toLowerCase()}.`, 'danger')
+    } finally {
+      setLocalSubmitting(false)
+      setActiveAction(null)
+    }
+  }
+
+  const handleConfirmResubmit = async () => {
+    setLocalSubmitting(true)
+    setActiveAction('resubmit')
+    try {
+      await apiResubmit(targetId)
+      showToast(`${resolvedModelName} resubmitted for approval successfully.`, 'success')
+      setShowResubmitModal(false)
+      if (onWorkflowSuccess) await onWorkflowSuccess()
+    } catch (err) {
+      showToast(err.message || `Failed to resubmit ${resolvedModelName.toLowerCase()}.`, 'danger')
+    } finally {
+      setLocalSubmitting(false)
+      setActiveAction(null)
+    }
+  }
+
+  const handleConfirmReverse = async () => {
+    if (requireReversalReason && !reversalReason.trim()) {
+      showToast('Please provide a reversal reason.', 'warning')
+      return
+    }
+    setLocalSubmitting(true)
+    setActiveAction('reverse')
+    try {
+      if (requireReversalReason) {
+        await apiReverse(targetId, reversalReason.trim())
+      } else {
+        await apiReverse(targetId)
+      }
+      showToast(`${resolvedModelName} reversed successfully.`, 'success')
+      setShowReverseModal(false)
+      setReversalReason('')
+      if (onWorkflowSuccess) await onWorkflowSuccess()
+    } catch (err) {
+      showToast(err.message || `Failed to reverse ${resolvedModelName.toLowerCase()}.`, 'danger')
+    } finally {
+      setLocalSubmitting(false)
+      setActiveAction(null)
+    }
+  }
+
+  const handlePublishConfirm = async () => {
+    setLocalSubmitting(true)
+    setActiveAction('publish')
+    try {
+      const res = await api.publish(targetId)
+      showToast(`${resolvedModelName} published successfully.`, 'success')
+      setShowPublishModal(false)
+      if (onWorkflowSuccess) await onWorkflowSuccess(res?.data || res)
+    } catch (err) {
+      showToast(err.message || `Failed to publish ${resolvedModelName.toLowerCase()}.`, 'danger')
+    } finally {
+      setLocalSubmitting(false)
+      setActiveAction(null)
+    }
+  }
+
+  const handleCancelConfirm = async () => {
+    setLocalSubmitting(true)
+    setActiveAction('cancel')
+    try {
+      const res = await api.cancel(targetId)
+      showToast(`${resolvedModelName} cancelled successfully.`, 'success')
+      setShowCancelModal(false)
+      if (onWorkflowSuccess) await onWorkflowSuccess(res?.data || res)
+    } catch (err) {
+      showToast(err.message || `Failed to cancel ${resolvedModelName.toLowerCase()}.`, 'danger')
+    } finally {
+      setLocalSubmitting(false)
+      setActiveAction(null)
+    }
+  }
+
+  const handleExportPdf = async () => {
+    setExportingPdf(true)
+    try {
+      const exportFn = api.exportPdf || api.getExport || api.export
+      const blob = await exportFn(targetId)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || targetId || ''
+      a.download = `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      showToast(`${resolvedModelName} exported to PDF successfully.`, 'success')
+    } catch (err) {
+      showToast(err.message || `Failed to export ${resolvedModelName.toLowerCase()} to PDF.`, 'danger')
+    } finally {
+      setExportingPdf(false)
+    }
+  }
+
+  const handleExportExcel = async () => {
+    setExportingExcel(true)
+    try {
+      const exportFn = api.exportExcel || api.getExportExcel || api.excelExport
+      const blob = await exportFn(targetId)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || targetId || ''
+      a.download = `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.xlsx`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      showToast(`${resolvedModelName} exported to Excel successfully.`, 'success')
+    } catch (err) {
+      showToast(err.message || `Failed to export ${resolvedModelName.toLowerCase()} to Excel.`, 'danger')
+    } finally {
+      setExportingExcel(false)
+    }
+  }
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (onDeleteConfirm) {
+      onDeleteConfirm()
+      return
+    }
+
+    const resolvedOnDelete = onDelete || (apiDelete ? () => apiDelete(targetId) : null)
+    if (!resolvedOnDelete) return
+
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await resolvedOnDelete()
+      setDeleteOpen(false)
+      showToast(`${resolvedModelName} deleted successfully.`, 'success')
+      if (onDeleteSuccess) {
+        onDeleteSuccess()
+      }
+    } catch (err) {
+      setDeleteError(err.message || `Failed to delete ${resolvedModelName.toLowerCase()}.`)
+    } finally {
+      setDeleting(false)
+    }
+  }, [onDelete, onDeleteConfirm, onDeleteSuccess, apiDelete, targetId, resolvedModelName])
+
+  // Resolve custom/api fetch functions
+  const resolvedHistoryFetchData = historyFetchData || (apiHistory ? () => apiHistory(targetId) : null)
+
+  const renderActionButton = (actionName) => {
+    switch (actionName) {
+      case 'workflow':
+        return (
+          <React.Fragment key="action-workflow">
+            {renderActionButton('submit')}
+            {renderActionButton('resubmit')}
+            {renderActionButton('reverse')}
+          </React.Fragment>
+        )
+
+      case 'submit':
+        if (!resolvedCanSubmit || !resolvedCanSubmitDetail || !apiSubmit || isEditing) return null
+        return (
+          <AppButton
+            key="action-submit"
+            variant="success"
+            size={size}
+            onClick={() => setShowSubmitModal(true)}
+            loading={localSubmitting && activeAction === 'submit'}
+            icon="solar:check-read-broken"
+          >
+            Submit
+          </AppButton>
+        )
+
+      case 'resubmit':
+        if (!resolvedCanResubmit || !resolvedCanResubmitDetail || !apiResubmit || isEditing) return null
+        return (
+          <AppButton
+            key="action-resubmit"
+            variant="info"
+            size={size}
+            onClick={() => setShowResubmitModal(true)}
+            loading={localSubmitting && activeAction === 'resubmit'}
+          >
+            Resubmit
+          </AppButton>
+        )
+
+      case 'reverse':
+        if (!resolvedCanReverse || !resolvedCanReverseDetail || !apiReverse || isEditing) return null
+        return (
+          <AppButton
+            key="action-reverse"
+            variant={reverseVariant}
+            size={size}
+            onClick={() => setShowReverseModal(true)}
+            loading={localSubmitting && activeAction === 'reverse'}
+            icon={reverseIcon}
+          >
+            {reverseLabel}
+          </AppButton>
+        )
+
+      case 'publish':
+        if (!hasPublishApi || !resolvedCanPublish || isEditing) return null
+        return (
+          <AppButton
+            key="action-publish"
+            variant="success"
+            size={size}
+            onClick={() => setShowPublishModal(true)}
+            loading={localSubmitting && activeAction === 'publish'}
+            icon="solar:check-circle-broken"
+          >
+            Publish
+          </AppButton>
+        )
+
+      case 'cancel':
+        if (!hasCancelApi || !resolvedCanCancel || isEditing) return null
+        return (
+          <AppButton
+            key="action-cancel"
+            variant="soft-danger"
+            size={size}
+            onClick={() => setShowCancelModal(true)}
+            loading={localSubmitting && activeAction === 'cancel'}
+            icon="solar:close-circle-broken"
+          >
+            Cancel
+          </AppButton>
+        )
+
+      case 'exportPdf':
+      case 'export_pdf':
+        if (!hasExportPdfApi || !resolvedCanExport || isEditing) return null
+        return (
+          <AppButton
+            key="action-export-pdf"
+            variant="success"
+            size={size}
+            onClick={handleExportPdf}
+            loading={exportingPdf}
+            icon="solar:file-download-broken"
+          >
+            Export PDF
+          </AppButton>
+        )
+
+      case 'exportExcel':
+      case 'export_excel':
+        if (!hasExportExcelApi || !resolvedCanExcelExport || isEditing) return null
+        return (
+          <AppButton
+            key="action-export-excel"
+            variant="success"
+            size={size}
+            onClick={handleExportExcel}
+            loading={exportingExcel}
+            icon="solar:file-download-broken"
+          >
+            Export Excel
+          </AppButton>
+        )
+
+      case 'edit':
+        if (!resolvedCanUpdate || !setIsEditing || isEditing) return null
+        return (
+          <AppButton
+            key="action-edit"
+            variant={editVariant}
+            size={size}
+            className="d-inline-flex align-items-center text-nowrap gap-1"
+            icon={editIcon}
+            onClick={() => setIsEditing(true)}
+          >
+            <span>{editLabel}</span>
+          </AppButton>
+        )
+
+      case 'delete':
+        if (!resolvedCanDelete || isEditing) return null
+        return (
+          <AppButton
+            key="action-delete"
+            variant={deleteVariant}
+            size={size}
+            className="d-inline-flex align-items-center text-nowrap gap-1"
+            onClick={() => setDeleteOpen(true)}
+            disabled={deleting}
+            icon="solar:trash-bin-trash-broken"
+          >
+            {deleteLabel}
+          </AppButton>
+        )
+
+      case 'history':
+        if (!resolvedCanHistory || !resolvedHistoryFetchData || isEditing) return null
+        return (
+          <AppButton
+            key="action-history"
+            variant={historyVariant}
+            size={size}
+            className="d-inline-flex align-items-center text-nowrap gap-1"
+            onClick={() => setHistoryOpen(true)}
+            icon="solar:history-broken"
+          >
+            {historyLabel}
+          </AppButton>
+        )
+
+      default:
+        return null
+    }
+  }
+
+  return (
+    <>
+      <div className={`d-flex flex-wrap align-items-center gap-2 ${className}`}>
+        {actions.map((act) => renderActionButton(act))}
+      </div>
+
+      {/* Submit Confirmation Modal */}
+      {showSubmitModal && (
+        <ActionConfirmModal
+          show={showSubmitModal}
+          onHide={() => !localSubmitting && setShowSubmitModal(false)}
+          onConfirm={handleConfirmSubmit}
+          actionName="Submit"
+          variant="success"
+          message={`Are you sure you want to submit this ${resolvedModelName.toLowerCase()} for approval?`}
+          icon="solar:check-read-broken"
+          submitting={localSubmitting && activeAction === 'submit'}
+        />
+      )}
+
+      {/* Resubmit Confirmation Modal */}
+      {showResubmitModal && (
+        <ActionConfirmModal
+          show={showResubmitModal}
+          onHide={() => !localSubmitting && setShowResubmitModal(false)}
+          onConfirm={handleConfirmResubmit}
+          actionName="Resubmit"
+          variant="info"
+          message={`Are you sure you want to resubmit this ${resolvedModelName.toLowerCase()} for approval?`}
+          submitting={localSubmitting && activeAction === 'resubmit'}
+        />
+      )}
+
+      {/* Reverse Reversal Modal with Optional Reason */}
+      {showReverseModal && (
+        requireReversalReason ? (
+          <Modal show={showReverseModal} onHide={() => !localSubmitting && setShowReverseModal(false)} centered>
+            <Modal.Header closeButton={!localSubmitting}>
+              <Modal.Title className={`fs-16 fw-semibold text-${reverseVariant === 'soft-danger' ? 'danger' : reverseVariant}`}>{reverseLabel} {resolvedModelName}</Modal.Title>
+            </Modal.Header>
+            <Modal.Body className="py-3">
+              <Form.Group>
+                <Form.Label className="fs-12 text-muted mb-1">
+                  Reversal Reason <span className="text-danger">*</span>
+                </Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={3}
+                  value={reversalReason}
+                  onChange={(e) => setReversalReason(e.target.value)}
+                  placeholder={`Provide reason for reversing this ${resolvedModelName.toLowerCase()}`}
+                  required
+                  disabled={localSubmitting}
+                />
+              </Form.Group>
+            </Modal.Body>
+            <Modal.Footer className="py-2">
+              <AppButton
+                variant="outline-secondary"
+                size="sm"
+                onClick={() => setShowReverseModal(false)}
+                disabled={localSubmitting}
+              >
+                Cancel
+              </AppButton>
+              <AppButton
+                variant={reverseVariant === 'soft-danger' ? 'danger' : reverseVariant}
+                size="sm"
+                onClick={handleConfirmReverse}
+                disabled={localSubmitting || !reversalReason.trim()}
+              >
+                {localSubmitting && activeAction === 'reverse' ? `${reverseLabel}...` : reverseLabel}
+              </AppButton>
+            </Modal.Footer>
+          </Modal>
+        ) : (
+          <ActionConfirmModal
+            show={showReverseModal}
+            onHide={() => !localSubmitting && setShowReverseModal(false)}
+            onConfirm={handleConfirmReverse}
+            actionName={reverseLabel}
+            variant={reverseVariant === 'soft-danger' ? 'danger' : reverseVariant}
+            message={`Are you sure you want to reverse this ${resolvedModelName.toLowerCase()}?`}
+            icon={reverseIcon}
+            submitting={localSubmitting && activeAction === 'reverse'}
+          />
+        )
+      )}
+
+      {/* Publish Confirmation Modal */}
+      {showPublishModal && (
+        <ActionConfirmModal
+          show={showPublishModal}
+          onHide={() => !localSubmitting && setShowPublishModal(false)}
+          onConfirm={handlePublishConfirm}
+          actionName="Publish"
+          variant="success"
+          message={`Are you sure you want to publish this ${resolvedModelName.toLowerCase()}?`}
+          icon="solar:check-circle-broken"
+          submitting={localSubmitting && activeAction === 'publish'}
+        />
+      )}
+
+      {/* Cancel Confirmation Modal */}
+      {showCancelModal && (
+        <ActionConfirmModal
+          show={showCancelModal}
+          onHide={() => !localSubmitting && setShowCancelModal(false)}
+          onConfirm={handleCancelConfirm}
+          actionName="Cancel"
+          variant="danger"
+          message={`Are you sure you want to cancel this ${resolvedModelName.toLowerCase()}?`}
+          icon="solar:close-circle-broken"
+          submitting={localSubmitting && activeAction === 'cancel'}
+        />
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteOpen && (
+        <DeleteConfirmModal
+          show={deleteOpen}
+          onHide={() => setDeleteOpen(false)}
+          onConfirm={handleConfirmDelete}
+          title={resolvedDeleteTitle}
+          message={resolvedDeleteMessage}
+          itemName={resolvedDeleteItemName}
+          submitting={deleting}
+          error={deleteError}
+        />
+      )}
+
+      {/* Record History Modal */}
+      {historyOpen && resolvedHistoryFetchData && (
+        <RecordHistoryModal
+          show={historyOpen}
+          onHide={() => setHistoryOpen(false)}
+          fetchData={resolvedHistoryFetchData}
+          modelName={resolvedHistoryModelName}
+        />
+      )}
+    </>
+  )
+}
