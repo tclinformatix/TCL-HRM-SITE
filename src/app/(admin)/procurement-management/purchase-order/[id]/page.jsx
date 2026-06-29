@@ -17,7 +17,7 @@ import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
 import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
@@ -43,42 +43,30 @@ const PurchaseOrderDetailsPage = () => {
   const companyId = searchParams.get('company_id') || ''
 
   // Permissions setup
-  const {
-    permissions: bulkPermissions,
-    loading: permissionsLoading,
-  } = useBulkPagePermissions({
-    'purchase-order': ['view', 'create', 'update', 'audit-view', 'submit', 'cancel'],
-    'request-for-quotation': ['create'],
-    'purchase-order-line-items': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-  }, companyId)
+  const { loading: poPermLoading, can } = useModulePermissions('purchase-order', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+    'submit',
+    'cancel',
+  ])
+  const { loading: rfqPermLoading, can: rfqCan } = useModulePermissions('request-for-quotation', ['create'])
 
-  const canRaiseRfq = useMemo(
-    () => bulkPermissions['request-for-quotation']?.['create'] || false,
-    [bulkPermissions]
-  )
+  const permissionsLoading = poPermLoading || rfqPermLoading
 
-  const can = useMemo(
-    () => ({
-      view: bulkPermissions['purchase-order']?.['view'] || false,
-      update: bulkPermissions['purchase-order']?.['update'] || false,
-      auditView: bulkPermissions['purchase-order']?.['audit-view'] || false,
-      submit: bulkPermissions['purchase-order']?.['submit'] || false,
-      cancel: bulkPermissions['purchase-order']?.['cancel'] || false,
-    }),
-    [bulkPermissions]
-  )
+  const lineItemCan = useMemo(() => ({
+    view: can.view,
+    create: can.update,
+    update: can.update,
+    delete: can.update,
+    auditView: can.auditView,
+    auditViewModel: can.auditViewModel,
+  }), [can])
 
-  const lineItemCan = useMemo(
-    () => ({
-      view: bulkPermissions['purchase-order-line-items']?.['view'] || false,
-      create: bulkPermissions['purchase-order-line-items']?.['create'] || false,
-      update: bulkPermissions['purchase-order-line-items']?.['update'] || false,
-      delete: bulkPermissions['purchase-order-line-items']?.['delete'] || false,
-      auditView: bulkPermissions['purchase-order-line-items']?.['audit-view'] || false,
-      auditViewModel: bulkPermissions['purchase-order-line-items']?.['audit-view-model'] || false,
-    }),
-    [bulkPermissions]
-  )
+  const canRaiseRfq = rfqCan.create
 
   // State Management
   const [record, setRecord] = useState(null)
@@ -132,7 +120,6 @@ const PurchaseOrderDetailsPage = () => {
   }
 
   // Modals state
-  const historyModal = useModal()
   const statusHistoryModal = useModal()
   const raiseRfqModal = useModal()
 
@@ -357,6 +344,10 @@ const PurchaseOrderDetailsPage = () => {
         <PageTitle title="Purchase Order Details" />
 
         <DetailsPageHeader
+          record={record}
+          can={can}
+          api={purchaseOrderApi}
+          modelName="Purchase Order"
           title={
             <div className="d-flex align-items-center gap-2">
               <span className="font-monospace">{record?.po_no || 'Purchase Order'}</span>
@@ -379,9 +370,6 @@ const PurchaseOrderDetailsPage = () => {
             setEditMode(false)
             setActionError('')
           }}
-          canHistory={can.auditView}
-          historyFetchData={() => purchaseOrderApi.getPoHistory(id)}
-          historyModelName={`Purchase Order: ${record?.po_no || ''}`}
           extraActions={
             <>
               {canRaiseRfq && record?.can_raise_for_rfq && (
@@ -434,24 +422,21 @@ const PurchaseOrderDetailsPage = () => {
                       label="PO Number"
                       type="text"
                       value={record.po_no || ''}
-                      disabled
-                      xl={3} lg={4} sm={6}
+                      disabled                     
                     />
 
                     <DetailsFormField
                       label="Source Requisition"
                       type="text"
                       value={record.requisition_no || '—'}
-                      disabled
-                      xl={3} lg={4} sm={6}
+                      disabled                     
                     />
 
                     <DetailsFormField
                       label="Purchaser"
                       type="text"
                       value={record.purchaser_name || ''}
-                      disabled
-                      xl={3} lg={4} sm={6}
+                      disabled                     
                     />
 
                     <DetailsFormField
@@ -459,7 +444,6 @@ const PurchaseOrderDetailsPage = () => {
                       type="text"
                       value={`${record.created_by_name || ''} (${record.created_by || ''})`}
                       disabled
-                      xl={3} lg={4} sm={6}
                     />
 
                     <DetailsFormField
@@ -467,7 +451,6 @@ const PurchaseOrderDetailsPage = () => {
                       type="text"
                       value={record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : ''}
                       disabled
-                      xl={3} lg={4} sm={6}
                     />
 
                     <DetailsFormField
@@ -479,7 +462,6 @@ const PurchaseOrderDetailsPage = () => {
                           : '—'
                       }
                       disabled
-                      xl={3} lg={4} sm={6}
                     />
 
                     {/* Separator */}
@@ -491,7 +473,6 @@ const PurchaseOrderDetailsPage = () => {
                     {/* Updatable Fields */}
                     <DetailsFormField
                       label="Supplier"
-                      xl={3} lg={4} sm={6}
                     >
                       <UniversalSearchableDropdown
                         options={supplierOptions}
@@ -509,12 +490,10 @@ const PurchaseOrderDetailsPage = () => {
                       value={editExpectedDeliveryDate}
                       onChange={(e) => setEditExpectedDeliveryDate(e.target.value)}
                       min={new Date().toISOString().split('T')[0]}
-                      xl={3} lg={4} sm={6}
                     />
 
                     <DetailsFormField
                       label="Purchase Currency"
-                      xl={3} lg={4} sm={6}
                     >
                       <UniversalSearchableDropdown
                         options={currencyOptions}
@@ -527,7 +506,6 @@ const PurchaseOrderDetailsPage = () => {
 
                     <DetailsFormField
                       label="Exchange Currency"
-                      xl={3} lg={4} sm={6}
                     >
                       <UniversalSearchableDropdown
                         options={currencyOptions}
@@ -545,7 +523,6 @@ const PurchaseOrderDetailsPage = () => {
                       value={editExchangeRate}
                       onChange={(e) => setEditExchangeRate(e.target.value)}
                       placeholder="1.000000"
-                      xl={3} lg={4} sm={6}
                     />
 
                     <DetailsFormField
@@ -555,7 +532,6 @@ const PurchaseOrderDetailsPage = () => {
                       value={editVatPercentage}
                       onChange={(e) => setEditVatPercentage(e.target.value)}
                       placeholder="0.000"
-                      xl={3} lg={4} sm={6}
                     />
 
                     <DetailsFormField
@@ -565,7 +541,6 @@ const PurchaseOrderDetailsPage = () => {
                       value={editAitPercentage}
                       onChange={(e) => setEditAitPercentage(e.target.value)}
                       placeholder="0.000"
-                      xl={3} lg={4} sm={6}
                     />
 
                     <DetailsFormField
@@ -575,7 +550,6 @@ const PurchaseOrderDetailsPage = () => {
                       value={editDiscountAmount}
                       onChange={(e) => setEditDiscountAmount(e.target.value)}
                       placeholder="0.000"
-                      xl={3} lg={4} sm={6}
                     />
 
                     <DetailsFormField
@@ -584,7 +558,6 @@ const PurchaseOrderDetailsPage = () => {
                       value={editOthersParticulars}
                       onChange={(e) => setEditOthersParticulars(e.target.value)}
                       placeholder="Additional particulars name..."
-                      xl={3} lg={4} sm={6}
                     />
 
                     <DetailsFormField
@@ -594,7 +567,6 @@ const PurchaseOrderDetailsPage = () => {
                       value={editOthersAmount}
                       onChange={(e) => setEditOthersAmount(e.target.value)}
                       placeholder="0.000"
-                      xl={3} lg={4} sm={6}
                     />
 
                     <DetailsFormField
@@ -786,12 +758,6 @@ const PurchaseOrderDetailsPage = () => {
         )}
 
         {/* Modals */}
-        <RecordHistoryModal
-          show={historyModal.open}
-          fetchData={() => purchaseOrderApi.getPoHistory(id)}
-          onHide={historyModal.hide}
-          modelName="Purchase Order"
-        />
 
         <PurchaseOrderStatusHistoryModal
           show={statusHistoryModal.open}

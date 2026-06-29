@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Spinner, Form, Modal, Badge } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Form, Modal, Badge } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
@@ -13,7 +13,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ComparisonGridTable from '../components/ComparisonGridTable'
 import { useModal } from '@/hooks/useModalView'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import { comparativeStatementApi } from '../utils/comparativeStatementApi'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
@@ -82,30 +82,16 @@ const ComparativeStatementDetailsPage = () => {
   const searchParams = useSearchParams()
   const companyId = searchParams.get('company_id') || ''
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('comparative-statement', [
+  const { loading: permissionsLoading, can } = useModulePermissions('comparative-statement', [
     'view',
     'create',
     'update',
+    'delete',
     'audit-view',
     'audit-view-model',
     'submit',
-    'resubmit',
-    're-draft',
     'export',
   ])
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('view'),
-      update: hasPermission('update'),
-      auditView: hasPermission('audit-view'),
-      auditViewModel: hasPermission('audit-view-model'),
-      submit: hasPermission('submit'),
-      resubmit: hasPermission('resubmit'),
-      export: hasPermission('export'),
-    }),
-    [hasPermission],
-  )
 
   // State Management
   const [record, setRecord] = useState(null)
@@ -273,6 +259,10 @@ const ComparativeStatementDetailsPage = () => {
         {record && (
           <>
             <DetailsPageHeader
+              record={record}
+              can={can}
+              api={comparativeStatementApi}
+              modelName="Comparative Statement"
               title={
                 <div className="d-flex align-items-center gap-2">
                   <span className="font-monospace">{record?.comparison_no || 'CS'}</span>
@@ -282,9 +272,6 @@ const ComparativeStatementDetailsPage = () => {
               onBack={() => {
                 router.push(`/procurement-management/comparative-statement?company_id=${companyId}`)
               }}
-              canHistory={can.auditView}
-              historyFetchData={() => (comparativeStatementApi.getHistory ? comparativeStatementApi.getHistory(id) : Promise.resolve([]))}
-              historyModelName={`Comparative Statement: ${record?.comparison_no || ''}`}
               extraActions={
                 <>
                   <SubmitResubmitReverseButtons
@@ -299,16 +286,11 @@ const ComparativeStatementDetailsPage = () => {
                     <Button
                       variant="success"
                       size="sm"
-                      className="d-inline-flex align-items-center text-nowrap gap-1"
                       onClick={handleExportPdf}
-                      disabled={exportingPdf}
+                      loading={exportingPdf}
+                      icon="solar:file-download-broken"
                     >
-                      {exportingPdf ? (
-                        <Spinner size="sm" />
-                      ) : (
-                        <IconifyIcon icon="solar:file-download-broken" className="fs-16" />
-                      )}
-                      <span>Export PDF</span>
+                      Export PDF
                     </Button>
                   )}
                 </>
@@ -605,8 +587,7 @@ const ComparativeStatementDetailsPage = () => {
               <Button variant="outline-secondary" size="sm" onClick={awardAllModal.hide} disabled={submitting}>
                 Cancel
               </Button>
-              <Button variant="primary" size="sm" type="submit" disabled={submitting || !awardAllSupplierId}>
-                {submitting ? <Spinner size="sm" className="me-1" /> : null}
+              <Button variant="primary" size="sm" type="submit" disabled={!awardAllSupplierId} loading={submitting}>
                 Award All Items
               </Button>
             </Modal.Footer>
@@ -655,8 +636,7 @@ const ComparativeStatementDetailsPage = () => {
               <Button variant="outline-secondary" size="sm" onClick={awardLineModal.hide} disabled={submitting}>
                 Cancel
               </Button>
-              <Button variant="primary" size="sm" type="submit" disabled={submitting}>
-                {submitting ? <Spinner size="sm" className="me-1" /> : null}
+              <Button variant="primary" size="sm" type="submit" loading={submitting}>
                 Award Line
               </Button>
             </Modal.Footer>

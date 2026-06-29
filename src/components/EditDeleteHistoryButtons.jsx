@@ -30,6 +30,10 @@ export default function EditDeleteHistoryButtons({
   showDelete = true,
   showHistory = true,
   className = '',
+  
+  canUpdate,
+  canDelete,
+  canHistory,
 }) {
   if (isEditing) return null
 
@@ -48,9 +52,9 @@ export default function EditDeleteHistoryButtons({
 
   const recordName = targetRecord?.name || targetRecord?.title || targetRecord?.po_no || targetRecord?.transfer_no || targetRecord?.adjustment_no || targetRecord?.no || targetRecord?.code || ''
 
-  const resolvedCanUpdate = targetCan?.update || false
-  const resolvedCanDelete = targetCan?.delete || false
-  const resolvedCanHistory = targetCan?.auditView || false
+  const resolvedCanUpdate = canUpdate ?? targetCan?.update ?? false
+  const resolvedCanDelete = canDelete ?? targetCan?.delete ?? false
+  const resolvedCanHistory = canHistory ?? targetCan?.auditView ?? false
   
   const resolvedDeleteItemName = recordName || ''
   const resolvedDeleteTitle = `Delete ${resolvedModelName}`
@@ -67,9 +71,9 @@ export default function EditDeleteHistoryButtons({
           variant="soft-warning"
           size="sm"
           className="d-inline-flex align-items-center text-nowrap gap-1"
+          icon="solar:pen-2-broken"
           onClick={() => setIsEditing(true)}
         >
-          <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
           <span>{editLabel}</span>
         </AppButton>
       )}

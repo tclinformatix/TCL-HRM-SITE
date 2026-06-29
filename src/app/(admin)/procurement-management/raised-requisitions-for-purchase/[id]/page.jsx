@@ -2,17 +2,15 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Col, Row, Table, Badge, Form, Card, CardBody } from 'react-bootstrap'
-import Button from '@/components/AppButton'
+import AppButton from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useModal } from '@/hooks/useModalView'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import { raisedRequisitionApi } from '../utils/raisedRequisitionApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
@@ -44,30 +42,21 @@ const RaisedRequisitionDetailsPage = () => {
   const companyId = searchParams.get('company_id') || ''
 
   // Permissions setup
-  const {
-    permissions: bulkPermissions,
-    loading: permissionsLoading,
-  } = useBulkPagePermissions({
-    'raised-requisitions-for-purchase': ['view', 'create', 'update', 'delete', 'audit-view'],
-    'request-for-quotation': ['create'],
-    'purchase-order': ['create'],
-  }, companyId)
+  const { loading: rrPermLoading, can: rrCan } = useModulePermissions('raised-requisitions-for-purchase', ['view', 'create', 'update', 'delete', 'audit-view'])
+  const { loading: rfqPermLoading, can: rfqCan } = useModulePermissions('request-for-quotation', ['create'])
+  const { loading: poPermLoading, can: poCan } = useModulePermissions('purchase-order', ['create'])
+
+  const permissionsLoading = rrPermLoading || rfqPermLoading || poPermLoading
 
   const can = useMemo(
     () => ({
-      view: bulkPermissions['raised-requisitions-for-purchase']?.['view'] || false,
-      update: bulkPermissions['raised-requisitions-for-purchase']?.['update'] || false,
-      delete: bulkPermissions['raised-requisitions-for-purchase']?.['delete'] || false,
-      auditView: bulkPermissions['raised-requisitions-for-purchase']?.['audit-view'] || false,
-      createPo: bulkPermissions['purchase-order']?.['create'] || false,
+      ...rrCan,
+      createPo: poCan.create,
     }),
-    [bulkPermissions]
+    [rrCan, poCan]
   )
 
-  const canRaiseRfq = useMemo(
-    () => bulkPermissions['request-for-quotation']?.['create'] || false,
-    [bulkPermissions]
-  )
+  const canRaiseRfq = rfqCan.create
 
   // State Management
   const [record, setRecord] = useState(null)
@@ -80,13 +69,9 @@ const RaisedRequisitionDetailsPage = () => {
   const [editMode, setEditMode] = useState(false)
   const [remarks, setRemarks] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [deleting, setDeleting] = useState(false)
   const setModalError = (msg) => { if (msg) showToast(msg, 'danger') }
-  const setDeleteError = (msg) => { if (msg) showToast(msg, 'danger') }
 
   // Modals state
-  const deleteModal = useModal()
-  const historyModal = useModal()
   const raiseRfqModal = useModal()
 
   // Fetch details
@@ -135,21 +120,7 @@ const RaisedRequisitionDetailsPage = () => {
     [id, remarks]
   )
 
-  // Delete handler
-  const handleDeleteConfirm = useCallback(async () => {
-    setDeleting(true)
-    setDeleteError('')
-    try {
-      const result = await raisedRequisitionApi.delete(id)
-      deleteModal.hide()
-      showToast(result?.message || 'Record deleted successfully.', 'success')
-      router.push(`/procurement-management/raised-requisitions-for-purchase?company_id=${companyId}`)
-    } catch (err) {
-      setDeleteError(err.message || 'Failed to delete record.')
-    } finally {
-      setDeleting(false)
-    }
-  }, [id, deleteModal, router, companyId])
+
 
   // Helpers
   const formatCurrency = (value) => {
@@ -234,6 +205,11 @@ const RaisedRequisitionDetailsPage = () => {
         <PageTitle title="Raised Requisition Details" />
 
         <DetailsPageHeader
+          record={record}
+          can={can}
+          api={raisedRequisitionApi}
+          id={id}
+          modelName="Raised Requisition"
           title={
             <div className="d-flex align-items-center gap-2">
               <span className="font-monospace">{record?.requisition_no_display || 'Raised Requisition'}</span>
@@ -261,13 +237,17 @@ const RaisedRequisitionDetailsPage = () => {
             setEditMode(false)
             setRemarks(record?.remarks || '')
           }}
-          canHistory={can.auditView}
-          historyFetchData={() => raisedRequisitionApi.getStatusHistory(id)}
-          historyModelName={`Raised Requisition: ${record?.requisition_no_display || ''}`}
+          canDelete={canDelete}
+          deleteItemName={record?.requisition_no_display}
+          deleteMessage="Are you sure you want to permanently delete this raised requisition record?"
+          deleteTitle="Delete Raised Requisition"
+          onDeleteSuccess={() => {
+            router.push(`/procurement-management/raised-requisitions-for-purchase?company_id=${companyId}`)
+          }}
           extraActions={
             <>
               {canRaiseRfq && record?.can_raise_for_rfq && record?.status === 'PENDING_APPROVAL' && (
-                <Button
+                <AppButton
                   variant="primary"
                   size="sm"
                   className="d-inline-flex align-items-center text-nowrap gap-1"
@@ -275,12 +255,13 @@ const RaisedRequisitionDetailsPage = () => {
                 >
                   <IconifyIcon icon="solar:document-add-broken" className="fs-16" />
                   <span>Raise RFQ</span>
-                </Button>
+                </AppButton>
               )}
               {can.createPo && (
-                <Button
+                <AppButton
                   variant="success"
                   size="sm"
+                  icon="solar:document-add-broken"
                   className="d-inline-flex align-items-center text-nowrap gap-1"
                   onClick={() => {
                     const reqLabel = record?.requisition_no_display || record?.requisition_no || ''
@@ -289,20 +270,9 @@ const RaisedRequisitionDetailsPage = () => {
                     )
                   }}
                 >
-                  <IconifyIcon icon="solar:document-add-broken" className="fs-16" />
+                  {/* <IconifyIcon icon="solar:document-add-broken" className="fs-16" /> */}
                   <span>Create Purchase Order</span>
-                </Button>
-              )}
-              {canDelete && (
-                <Button
-                  variant="danger"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
-                  onClick={deleteModal.show}
-                >
-                  <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16" />
-                  <span>Delete</span>
-                </Button>
+                </AppButton>
               )}
             </>
           }
@@ -529,24 +499,7 @@ const RaisedRequisitionDetailsPage = () => {
           </Row>
         )}
 
-        {/* Modals */}
-        <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={deleteModal.hide}
-          onConfirm={handleDeleteConfirm}
-          title="Delete Raised Requisition"
-          message="Are you sure you want to permanently delete this raised requisition record?"
-          itemName={record?.requisition_no_display}
-          submitting={deleting}
-          error=""
-        />
 
-        <RecordHistoryModal
-          show={historyModal.open}
-          fetchData={() => raisedRequisitionApi.getStatusHistory(id)}
-          onHide={historyModal.hide}
-          modelName="Raised Requisition"
-        />
 
 
         <CreateRfqModal

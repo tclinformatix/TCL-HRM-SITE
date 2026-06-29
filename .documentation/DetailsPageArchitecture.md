@@ -19,7 +19,29 @@ graph TD
     Content --> EditMode[DetailsFormField]
 ```
 
-### 1. Header & Navigation (`DetailsPageHeader`)
+### 1. Permissions Integration (`useModulePermissions`)
+
+To enforce consistent permission structures across all details views, every details page must initialize permissions using the unified `useModulePermissions` hook. This ensures permission actions map directly to camelCase boolean flags.
+
+```javascript
+import useModulePermissions from '@/hooks/useModulePermissions'
+
+const { loading: permissionsLoading, can } = useModulePermissions('feature-name', [
+  'view',
+  'create',
+  'update',
+  'delete',
+  'audit-view',
+])
+```
+
+The resulting `can` object must be passed directly into the standard components:
+- Pass `can={can}` to `<DetailsPageHeader />` to automatically handle edit, delete, and audit history button visibility.
+- Pass `can={can}` to `<SubmitResubmitReverseButtons />` to gate document submit, resubmit, or reversal actions.
+
+---
+
+### 2. Header & Navigation (`DetailsPageHeader`)
 The `DetailsPageHeader` component handles standard page metadata, back navigation, status badges, edit-mode toggle, record deletion, and audit history models automatically.
 
 #### Proptypes & Signature:
@@ -41,10 +63,11 @@ import DetailsPageHeader from '@/components/DetailsPageHeader'
 />
 ```
 
-#### API Auto-Resolution:
-When `api={apiModule}` is provided:
-- **Delete**: Automatically locates and resolves standard CRUD methods like `api.delete`, `api.deleteRecord`, `api.deleteCategory`, `api.deleteTransfer`, or `api.deleteItem`.
-- **History**: Automatically locates and resolves history logs methods like `api.getHistory`, `api.getPoHistory`, `api.getTransferHistory`, `api.getAdjustmentHistory`, or `api.getHistoryList`.
+#### API & Permission Auto-Resolution:
+When `record`, `can`, and `api` are provided to `DetailsPageHeader`:
+- **Edit/Update**: Automatically resolves permission checks via `can.update` (or custom overrides) and maps saving inline.
+- **Delete**: Automatically locates and resolves standard CRUD methods like `api.delete` or model-specific variants (`api.deleteCategory`, etc.), executing with a standard prompt modal and triggering `onDeleteSuccess` when completed.
+- **History**: Automatically resolves log fetching methods like `api.getHistory` or `api.getHistoryList`, mounting and rendering the status history modal dynamically.
 
 ---
 

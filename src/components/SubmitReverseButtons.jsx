@@ -1,9 +1,8 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Spinner, Form, Modal } from 'react-bootstrap'
+import { Form, Modal } from 'react-bootstrap'
 import AppButton from '@/components/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { showToast } from '@/utils/toast'
 
@@ -130,34 +129,22 @@ export default function SubmitReverseButtons({
         <AppButton
           variant="success"
           size="sm"
-          className="d-inline-flex align-items-center text-nowrap gap-1"
           onClick={handleSubmitClick}
-          disabled={isSubmitting}
+          loading={isSubmitting && activeAction === 'submit'}
+          icon="solar:check-read-broken"
         >
-          {isSubmitting && activeAction === 'submit' ? (
-            <Spinner animation="border" size="sm" />
-          ) : (
-            <IconifyIcon icon="solar:check-read-broken" className="fs-16" />
-          )}
-          <span>Submit</span>
+          Submit
         </AppButton>
       )}
       {showReverse && (
         <AppButton
           variant="soft-danger"
           size="sm"
-          className="d-inline-flex align-items-center text-nowrap gap-1"
           onClick={handleReverseClick}
-          disabled={isSubmitting}
+          loading={isSubmitting && activeAction === 'reverse'}
+          icon={reverseIcon || "solar:restart-broken"}
         >
-          {reverseIcon ? (
-            <IconifyIcon icon={reverseIcon} className="fs-16" />
-          ) : isSubmitting && activeAction === 'reverse' ? (
-            <Spinner animation="border" size="sm" />
-          ) : (
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" />
-          )}
-          <span>{reverseLabel}</span>
+          {reverseLabel}
         </AppButton>
       )}
 
