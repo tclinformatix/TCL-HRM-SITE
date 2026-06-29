@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, Col, Row, Form, Spinner, Badge } from 'react-bootstrap'
+import { Col, Row, Form, Spinner, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import 'react-quill/dist/quill.snow.css'
@@ -9,8 +9,6 @@ import PageAccessGuard from '@/components/PageAccessGuard'
 import PageTitle from '@/components/PageTitle'
 import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SearchableCheckboxList from '@/components/SearchableCheckboxList'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
@@ -18,7 +16,7 @@ import { termsAndConditionsApi } from '../utils/termsAndConditionsApi'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
@@ -207,9 +205,9 @@ const TermsAndConditionsDetailsPage = () => {
   if (permissionsLoading || pageLoading) {
     return (
       <LoadingComponent
-        subName="Procurement Management"
-        title="Terms & Conditions Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+          subName="Procurement Management"
+          title="Terms & Conditions Details"
+          message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
       />
     )
   }
@@ -247,38 +245,36 @@ const TermsAndConditionsDetailsPage = () => {
                   isEditing={isEditing}
                   editContent={
                     <Row className="g-3">
-                      <Col md={12}>
-                        <Form.Group>
-                          <Form.Label className="text-muted fs-12 mb-1">
-                            Title <span className="text-danger">*</span>
-                          </Form.Label>
-                          <Form.Control
-                            type="text"
-                            value={formData.title}
-                            onChange={(e) => handleFormChange('title', e.target.value)}
-                            required
-                            disabled={submitting}
-                          />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField
+                        label="Title"
+                        required
+                        type="text"
+                        value={formData.title}
+                        onChange={(e) => handleFormChange('title', e.target.value)}
+                        disabled={submitting}
+                        xl={12}
+                        lg={12}
+                        sm={12}
+                      />
 
-                      <Col md={12}>
-                        <Form.Group>
-                          <Form.Label className="text-muted fs-12 mb-1">
-                            Terms & Conditions <span className="text-danger">*</span>
-                          </Form.Label>
-                          <div className="quill-editor-wrapper bg-white rounded border">
-                            <ReactQuill
-                              theme="snow"
-                              value={formData.terms_and_conditions}
-                              onChange={(val) => handleFormChange('terms_and_conditions', val)}
-                              modules={quillModules}
-                              placeholder="All purchase orders are subject to the following terms and conditions..."
-                              readOnly={submitting}
-                            />
-                          </div>
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField
+                        label="Terms & Conditions"
+                        required
+                        xl={12}
+                        lg={12}
+                        sm={12}
+                      >
+                        <div className="quill-editor-wrapper bg-white rounded border">
+                          <ReactQuill
+                            theme="snow"
+                            value={formData.terms_and_conditions}
+                            onChange={(val) => handleFormChange('terms_and_conditions', val)}
+                            modules={quillModules}
+                            placeholder="All purchase orders are subject to the following terms and conditions..."
+                            readOnly={submitting}
+                          />
+                        </div>
+                      </DetailsFormField>
 
                       <Col md={12}>
                         {loadingSuppliers ? (
@@ -302,19 +298,17 @@ const TermsAndConditionsDetailsPage = () => {
                         )}
                       </Col>
 
-                      <Col md={12}>
-                        <Form.Group className="mb-0">
-                          <Form.Check
-                            type="checkbox"
-                            id="edit-is-active-checkbox"
-                            label="Active Status"
-                            checked={formData.is_active}
-                            onChange={(e) => handleFormChange('is_active', e.target.checked)}
-                            disabled={submitting}
-                            className="fw-semibold text-dark"
-                          />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField xl={12} lg={12} sm={12}>
+                        <Form.Check
+                          type="checkbox"
+                          id="edit-is-active-checkbox"
+                          label="Active Status"
+                          checked={formData.is_active}
+                          onChange={(e) => handleFormChange('is_active', e.target.checked)}
+                          disabled={submitting}
+                          className="fw-semibold text-dark mb-0"
+                        />
+                      </DetailsFormField>
                     </Row>
                   }
                 >

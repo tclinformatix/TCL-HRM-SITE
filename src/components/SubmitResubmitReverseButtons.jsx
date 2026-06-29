@@ -23,18 +23,25 @@ export default function SubmitResubmitReverseButtons({
   // Submit Action Configuration
   onSubmit,
   onSubmitSuccess,
+  submitLabel = 'Submit',
 
   // Resubmit Action Configuration
   onResubmit,
   onResubmitSuccess,
+  resubmitLabel = 'Resubmit',
 
   // Cancel Action Configuration
   onCancel,
   onCancelSuccess,
+  cancelLabel = 'Cancel',
 
   // Reverse Action Configuration
   onReverse, // can accept a reason parameter if requireReversalReason is true
   onReverseSuccess,
+  reverseLabel = 'Reverse',
+  reverseVariant = 'danger',
+  reverseMessage,
+  reverseSuccessMessage,
   requireReversalReason = false, // If true, prompts for a reason
 
   className = '',
@@ -83,8 +90,8 @@ export default function SubmitResubmitReverseButtons({
   const resolvedCancelMessage = `Are you sure you want to cancel this ${resolvedModelName.toLowerCase()}?`
   const resolvedCancelSuccessMessage = `${resolvedModelName} cancelled successfully.`
 
-  const resolvedReverseMessage = `Are you sure you want to reverse this ${resolvedModelName.toLowerCase()}?`
-  const resolvedReverseSuccessMessage = `${resolvedModelName} reversed successfully.`
+  const resolvedReverseMessage = reverseMessage || `Are you sure you want to reverse this ${resolvedModelName.toLowerCase()}?`
+  const resolvedReverseSuccessMessage = reverseSuccessMessage || `${resolvedModelName} reversed successfully.`
 
   // Visibility flags
   const showSubmit = !!(resolvedCanSubmit && resolvedCanSubmitDetail && apiSubmit)
@@ -137,7 +144,7 @@ export default function SubmitResubmitReverseButtons({
           onClick={() => setActiveAction('submit')}
           disabled={submitting}
         >
-          Submit
+          {submitLabel}
         </AppButton>
       )}
 
@@ -148,7 +155,7 @@ export default function SubmitResubmitReverseButtons({
           onClick={() => setActiveAction('resubmit')}
           disabled={submitting}
         >
-          Resubmit
+          {resubmitLabel}
         </AppButton>
       )}
 
@@ -159,18 +166,18 @@ export default function SubmitResubmitReverseButtons({
           onClick={() => setActiveAction('cancel')}
           disabled={submitting}
         >
-          Cancel
+          {cancelLabel}
         </AppButton>
       )}
 
       {showReverse && (
         <AppButton
-          variant="danger"
+          variant={reverseVariant}
           size="sm"
           onClick={() => setActiveAction('reverse')}
           disabled={submitting}
         >
-          Reverse
+          {reverseLabel}
         </AppButton>
       )}
 
@@ -181,8 +188,8 @@ export default function SubmitResubmitReverseButtons({
           onHide={() => !submitting && setActiveAction(null)}
           onConfirm={handleActionConfirm}
           actionName={
-            activeAction === 'submit' ? 'Submit' : 
-            activeAction === 'resubmit' ? 'Resubmit' : 'Cancel'
+            activeAction === 'submit' ? submitLabel : 
+            activeAction === 'resubmit' ? resubmitLabel : cancelLabel
           }
           variant={
             activeAction === 'submit' ? 'success' : 
@@ -201,20 +208,20 @@ export default function SubmitResubmitReverseButtons({
         requireReversalReason ? (
           <Modal show={!!activeAction} onHide={() => !submitting && setActiveAction(null)} centered>
             <Modal.Header closeButton={!submitting}>
-              <Modal.Title className="fs-16 fw-semibold text-danger">Reverse Action</Modal.Title>
+              <Modal.Title className={`fs-16 fw-semibold text-${reverseVariant}`}>{reverseLabel} Action</Modal.Title>
             </Modal.Header>
             <Modal.Body className="py-3">
               <p className="mb-2">{resolvedReverseMessage}</p>
               <Form.Group>
                 <Form.Label className="fs-12 text-muted mb-1">
-                  Reversal Reason <span className="text-danger">*</span>
+                  Reason <span className="text-danger">*</span>
                 </Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={3}
                   value={reversalReason}
                   onChange={(e) => setReversalReason(e.target.value)}
-                  placeholder="Provide reason for reversing this action"
+                  placeholder={`Provide reason for executing ${reverseLabel.toLowerCase()}`}
                   required
                   disabled={submitting}
                 />
@@ -230,12 +237,12 @@ export default function SubmitResubmitReverseButtons({
                 Cancel
               </AppButton>
               <AppButton
-                variant="danger"
+                variant={reverseVariant}
                 size="sm"
                 onClick={handleActionConfirm}
                 disabled={submitting || !reversalReason.trim()}
               >
-                {submitting ? 'Reversing...' : 'Reverse'}
+                {submitting ? `${reverseLabel}...` : reverseLabel}
               </AppButton>
             </Modal.Footer>
           </Modal>
@@ -244,8 +251,8 @@ export default function SubmitResubmitReverseButtons({
             show={!!activeAction}
             onHide={() => !submitting && setActiveAction(null)}
             onConfirm={handleActionConfirm}
-            actionName="Reverse"
-            variant="danger"
+            actionName={reverseLabel}
+            variant={reverseVariant}
             message={resolvedReverseMessage}
             submitting={submitting}
           />

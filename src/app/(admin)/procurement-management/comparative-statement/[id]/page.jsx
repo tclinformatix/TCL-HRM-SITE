@@ -8,7 +8,7 @@ import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import SubmitResubmitReverseButtons from '@/components/SubmitResubmitReverseButtons'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import ComparisonGridTable from '../components/ComparisonGridTable'
@@ -102,7 +102,6 @@ const ComparativeStatementDetailsPage = () => {
       auditViewModel: hasPermission('audit-view-model'),
       submit: hasPermission('submit'),
       resubmit: hasPermission('resubmit'),
-      reDraft: hasPermission('re-draft'),
       export: hasPermission('export'),
     }),
     [hasPermission],
@@ -111,7 +110,6 @@ const ComparativeStatementDetailsPage = () => {
   // State Management
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [actionLoading, setActionLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [exportingPdf, setExportingPdf] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
@@ -119,8 +117,6 @@ const ComparativeStatementDetailsPage = () => {
 
   // Modals state
   const recordHistory = useModal()
-  const submitModal = useModal()
-  const reDraftModal = useModal()
 
   // Award Modals state
   const awardAllModal = useModal()
@@ -159,35 +155,7 @@ const ComparativeStatementDetailsPage = () => {
     fetchDetails()
   }, [fetchDetails])
 
-  // Submit action handler
-  const handleSubmitConfirm = useCallback(async () => {
-    setActionLoading(true)
-    try {
-      const res = await comparativeStatementApi.submit(id)
-      showToast(res?.message || 'Comparative Statement submitted successfully.', 'success')
-      submitModal.hide()
-      fetchDetails(false)
-    } catch (err) {
-      showToast(err.message || 'Failed to submit Comparative Statement.', 'danger')
-    } finally {
-      setActionLoading(false)
-    }
-  }, [id, submitModal, fetchDetails])
 
-  // Re-draft action handler
-  const handleReDraftConfirm = useCallback(async () => {
-    setActionLoading(true)
-    try {
-      const res = await comparativeStatementApi.reDraft(id)
-      showToast(res?.message || 'Comparative Statement reverted to draft successfully.', 'success')
-      reDraftModal.hide()
-      fetchDetails(false)
-    } catch (err) {
-      showToast(err.message || 'Failed to revert Comparative Statement to draft.', 'danger')
-    } finally {
-      setActionLoading(false)
-    }
-  }, [id, reDraftModal, fetchDetails])
 
   // Award All Lines to Supplier handler
   const handleAwardAllSubmit = async (e) => {
@@ -319,28 +287,14 @@ const ComparativeStatementDetailsPage = () => {
               historyModelName={`Comparative Statement: ${record?.comparison_no || ''}`}
               extraActions={
                 <>
-                  {record?.can_submit && can.submit && (
-                    <Button
-                      variant="success"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap gap-1"
-                      onClick={submitModal.show}
-                    >
-                      <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                      <span>Submit</span>
-                    </Button>
-                  )}
-                  {record?.can_re_draft && can.reDraft && (
-                    <Button
-                      variant="warning"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap gap-1"
-                      onClick={reDraftModal.show}
-                    >
-                      <IconifyIcon icon="solar:restart-broken" className="fs-16" />
-                      <span>Re-Draft</span>
-                    </Button>
-                  )}
+                  <SubmitResubmitReverseButtons
+                    record={record}
+                    can={can}
+                    api={comparativeStatementApi}
+                    id={id}
+                    modelName="Comparative Statement"
+                    onSuccess={() => fetchDetails(false)}
+                  />
                   {can.export && (
                     <Button
                       variant="success"
@@ -600,29 +554,7 @@ const ComparativeStatementDetailsPage = () => {
           </>
         )}
 
-        {/* Submit Confirm Modal */}
-        <ActionConfirmModal
-          show={submitModal.open}
-          onHide={submitModal.hide}
-          onConfirm={handleSubmitConfirm}
-          actionName="Submit"
-          variant="success"
-          icon="solar:check-circle-broken"
-          message="Are you sure you want to submit this Comparative Statement? This lifecycle change cannot be reverted directly by the submitter."
-          submitting={actionLoading}
-        />
 
-        {/* Re-Draft Confirm Modal */}
-        <ActionConfirmModal
-          show={reDraftModal.open}
-          onHide={reDraftModal.hide}
-          onConfirm={handleReDraftConfirm}
-          actionName="Re-Draft"
-          variant="warning"
-          icon="solar:restart-broken"
-          message="Are you sure you want to revert this Comparative Statement back to Draft? Any currently locked actions will be editable."
-          submitting={actionLoading}
-        />
 
         {/* Record History Modal */}
         <RecordHistoryModal

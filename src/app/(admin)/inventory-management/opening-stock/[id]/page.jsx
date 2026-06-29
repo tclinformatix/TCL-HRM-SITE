@@ -239,16 +239,13 @@ const OpeningStockDetailsPage = () => {
                       <DetailsFormField
                         label="Opening Date"
                         required
-                        xl={4}
-                        lg={6}
-                        sm={12}
                         type="date"
                         value={formData.opening_date}
                         onChange={(e) => handleFormChange('opening_date', e.target.value)}
                         max={new Date().toISOString().split('T')[0]}
                       />
 
-                      <DetailsFormField label="Cost Center" required xl={4} lg={6} sm={12}>
+                      <DetailsFormField label="Cost Center" required >
                         <UniversalSearchableDropdown
                           options={costCenterOptions}
                           value={formData.cost_center_id}
@@ -258,7 +255,7 @@ const OpeningStockDetailsPage = () => {
                         />
                       </DetailsFormField>
 
-                      <DetailsFormField label="Warehouse" required xl={4} lg={6} sm={12}>
+                      <DetailsFormField label="Warehouse" required >
                         <UniversalSearchableDropdown
                           options={warehouseOptions}
                           value={formData.warehouse_id}
@@ -269,7 +266,7 @@ const OpeningStockDetailsPage = () => {
                         />
                       </DetailsFormField>
 
-                      <DetailsFormField label="Equity Account" required xl={4} lg={6} sm={12}>
+                      <DetailsFormField label="Equity Account" required >
                         <UniversalSearchableDropdown
                           options={accountOptions}
                           value={formData.equity_account_id}

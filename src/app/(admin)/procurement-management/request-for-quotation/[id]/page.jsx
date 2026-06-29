@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Badge, Spinner, Form } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Badge, Form } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import ModelHistoryButton from '@/components/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -21,7 +21,7 @@ import { rfqApi } from '../utils/rfqApi'
 import RfqStatusHistoryModal from '../components/RfqStatusHistoryModal'
 import { useRfqDetailTableConfig } from '../hooks/useRfqDetailTableConfig'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 
 const DetailCodeLink = ({ href, children, title }) => {
   if (!href) {
@@ -147,45 +147,44 @@ const RfqDetailsPage = () => {
   // Active company ID derived from props or record
   const activeCompanyId = companyId || record?.company_id || record?.company || ''
 
-  // Toggle edit mode and load current values
-  const handleStartEdit = () => {
-    if (!record) return
-    setEditNotes(record.notes || '')
-    setEditDeliveryLocation(record.delivery_location || '')
-    setEditDeadline(record.deadline || '')
-    setEditItemRequiredDeliveryDate(record.item_required_delivery_date || '')
-    setEditTermsAndConditionsId(record.terms_and_conditions_id ? String(record.terms_and_conditions_id) : '')
+  // Toggle edit mode and load current values dynamically
+  useEffect(() => {
+    if (editMode && record) {
+      setEditNotes(record.notes || '')
+      setEditDeliveryLocation(record.delivery_location || '')
+      setEditDeadline(record.deadline || '')
+      setEditItemRequiredDeliveryDate(record.item_required_delivery_date || '')
+      setEditTermsAndConditionsId(record.terms_and_conditions_id ? String(record.terms_and_conditions_id) : '')
 
-    const initialSuppliers = Array.isArray(record.selected_suppliers_info)
-      ? record.selected_suppliers_info.map((s) => String(s.id))
-      : []
-    setEditSelectedSupplierIds(initialSuppliers)
+      const initialSuppliers = Array.isArray(record.selected_suppliers_info)
+        ? record.selected_suppliers_info.map((s) => String(s.id))
+        : []
+      setEditSelectedSupplierIds(initialSuppliers)
 
-    // Lazily fetch edit configurations only when starting edit
-    if (activeCompanyId) {
-      rfqApi
-        .getUtils({ company_id: activeCompanyId })
-        .then((data) => {
-          // Map suppliers
-          const rawSuppliers = data?.suppliers || []
-          setSuppliers(rawSuppliers)
+      // Lazily fetch edit configurations only when starting edit
+      if (activeCompanyId) {
+        rfqApi
+          .getUtils({ company_id: activeCompanyId })
+          .then((data) => {
+            // Map suppliers
+            const rawSuppliers = data?.suppliers || []
+            setSuppliers(rawSuppliers)
 
-          // Map terms and conditions
-          const rawTerms = data?.terms_and_conditions || []
-          setTermsOptions(
-            rawTerms.map((t) => ({
-              value: String(t.id),
-              label: t.title || t.name,
-            }))
-          )
-        })
-        .catch((err) => {
-          console.error('Failed to load edit configurations:', err)
-        })
+            // Map terms and conditions
+            const rawTerms = data?.terms_and_conditions || []
+            setTermsOptions(
+              rawTerms.map((t) => ({
+                value: String(t.id),
+                label: t.title || t.name,
+              }))
+            )
+          })
+          .catch((err) => {
+            console.error('Failed to load edit configurations:', err)
+          })
+      }
     }
-
-    setEditMode(true)
-  }
+  }, [editMode, record, activeCompanyId])
 
   // Toggle supplier checkbox state
   const toggleSupplier = (supplierId) => {
@@ -483,88 +482,85 @@ const RfqDetailsPage = () => {
                 isEditing={editMode}
                 editContent={
                   <Row className="gy-3">
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">RFQ Number</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={record.rfq_no || ''}
-                          disabled
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="RFQ Number"
+                      type="text"
+                      value={record.rfq_no || ''}
+                      disabled
+                      xl={3}
+                      lg={4}
+                      sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">Source Type / Document</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={
-                            record.po_id
-                              ? `Purchase Order: ${record.po_no || '—'}`
-                              : `Requisition: ${sourceDocumentCode || '—'}`
-                          }
-                          disabled
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Source Type / Document"
+                      type="text"
+                      value={
+                        record.po_id
+                          ? `Purchase Order: ${record.po_no || '—'}`
+                          : `Requisition: ${sourceDocumentCode || '—'}`
+                      }
+                      disabled
+                      xl={3}
+                      lg={4}
+                      sm={6}
+                    />
 
                     {/* Updatable Fields */}
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Deadline <span className="text-danger">*</span></Form.Label>
-                        <Form.Control
-                          type="date"
-                          value={editDeadline}
-                          onChange={(e) => setEditDeadline(e.target.value)}
-                          required
-                          min={new Date().toISOString().split('T')[0]}
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Deadline"
+                      required
+                      type="date"
+                      value={editDeadline}
+                      onChange={(e) => setEditDeadline(e.target.value)}
+                      min={new Date().toISOString().split('T')[0]}
+                      xl={3}
+                      lg={4}
+                      sm={6}
+                    />
 
                     {record?.po_id && (
                       <>
-                        <Col xl={3} lg={4} sm={6}>
-                          <Form.Group>
-                            <Form.Label className="fw-semibold small">Item Required Delivery Date <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                              type="date"
-                              value={editItemRequiredDeliveryDate}
-                              onChange={(e) => setEditItemRequiredDeliveryDate(e.target.value)}
-                              required
-                              min={new Date().toISOString().split('T')[0]}
-                            />
-                          </Form.Group>
-                        </Col>
+                        <DetailsFormField
+                          label="Item Required Delivery Date"
+                          required
+                          type="date"
+                          value={editItemRequiredDeliveryDate}
+                          onChange={(e) => setEditItemRequiredDeliveryDate(e.target.value)}
+                          min={new Date().toISOString().split('T')[0]}
+                          xl={3}
+                          lg={4}
+                          sm={6}
+                        />
 
-                        <Col xl={3} lg={4} sm={6}>
-                          <Form.Group>
-                            <UniversalSearchableDropdown
-                              options={termsOptions}
-                              value={editTermsAndConditionsId}
-                              label="Terms & Conditions Template"
-                              onChange={(e) => setEditTermsAndConditionsId(e.target.value)}
-                              placeholder="Select Template..."
-                              showIcon={false}
-                              required
-                            />
-                          </Form.Group>
-                        </Col>
+                        <DetailsFormField
+                          label="Terms & Conditions Template"
+                          required
+                          xl={3}
+                          lg={4}
+                          sm={6}
+                        >
+                          <UniversalSearchableDropdown
+                            options={termsOptions}
+                            value={editTermsAndConditionsId}
+                            onChange={(e) => setEditTermsAndConditionsId(e.target.value)}
+                            placeholder="Select Template..."
+                            showIcon={false}
+                          />
+                        </DetailsFormField>
                       </>
                     )}
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Delivery Location <span className="text-danger">*</span></Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={editDeliveryLocation}
-                          onChange={(e) => setEditDeliveryLocation(e.target.value)}
-                          required
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Delivery Location"
+                      required
+                      type="text"
+                      value={editDeliveryLocation}
+                      onChange={(e) => setEditDeliveryLocation(e.target.value)}
+                      xl={3}
+                      lg={4}
+                      sm={6}
+                    />
 
                     <Col xs={12}>
                       <SearchableCheckboxList
@@ -581,18 +577,21 @@ const RfqDetailsPage = () => {
                       />
                     </Col>
 
-                    <Col xs={12}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Notes</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={3}
-                          value={editNotes}
-                          onChange={(e) => setEditNotes(e.target.value)}
-                          placeholder="Enter notes..."
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Notes"
+                      xl={12}
+                      lg={12}
+                      sm={12}
+                    >
+                      <Form.Control
+                        as="textarea"
+                        rows={3}
+                        value={editNotes}
+                        onChange={(e) => setEditNotes(e.target.value)}
+                        placeholder="Enter notes..."
+                        disabled={submitting}
+                      />
+                    </DetailsFormField>
                   </Row>
                 }
               >

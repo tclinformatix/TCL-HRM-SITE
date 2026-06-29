@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Col, Row, Form, Spinner, Card, CardBody, Badge } from 'react-bootstrap'
+import { Col, Row, Form, Card, CardBody, Badge } from 'react-bootstrap'
 import Button from '@/components/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/PageTitle'
@@ -15,7 +15,9 @@ import { useModal } from '@/hooks/useModalView'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
+import SubmitResubmitReverseButtons from '@/components/SubmitResubmitReverseButtons'
+import ModelHistoryButton from '@/components/ModelHistoryButton'
 
 import { supplierQuotationApi } from '../utils/supplierQuotationApi'
 import { useSupplierQuotationDetailTableConfig } from '../hooks/useSupplierQuotationDetailTableConfig'
@@ -91,9 +93,7 @@ const SupplierQuotationDetailsPage = () => {
   const [submitting, setSubmitting] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
 
-  // Actions Confirm modals
-  const submitModal = useModal()
-  const cancelModal = useModal()
+
 
   // History modals
   const historyModal = useModal()
@@ -162,43 +162,14 @@ const SupplierQuotationDetailsPage = () => {
   }, [fetchDetails])
 
 
-  // Submit action handler
-  const handleSubmitConfirm = useCallback(async () => {
-    setActionLoading(true)
-    try {
-      await supplierQuotationApi.submit(id)
-      submitModal.hide()
-      showToast('Supplier quotation submitted successfully.', 'success')
-      fetchDetails(false)
-    } catch (err) {
-      showToast(err.message || 'Failed to submit supplier quotation.', 'danger')
-    } finally {
-      setActionLoading(false)
+  // Set edit field values when entering edit mode dynamically
+  useEffect(() => {
+    if (editMode && record) {
+      setEditVatPercentage(String(record?.value_added_tax_percentage || '0'))
+      setEditAitPercentage(String(record?.advance_income_tax_percentage || '0'))
+      setEditDiscountAmount(String(record?.discount_amount || '0'))
     }
-  }, [id, submitModal, fetchDetails])
-
-  // Cancel action handler
-  const handleCancelConfirm = useCallback(async () => {
-    setActionLoading(true)
-    try {
-      await supplierQuotationApi.cancel(id)
-      cancelModal.hide()
-      showToast('Supplier quotation cancelled successfully.', 'success')
-      fetchDetails(false)
-    } catch (err) {
-      showToast(err.message || 'Failed to cancel supplier quotation.', 'danger')
-    } finally {
-      setActionLoading(false)
-    }
-  }, [id, cancelModal, fetchDetails])
-
-  // Quotation-level editing actions
-  const handleStartEditQuotation = () => {
-    setEditVatPercentage(String(record?.value_added_tax_percentage || '0'))
-    setEditAitPercentage(String(record?.advance_income_tax_percentage || '0'))
-    setEditDiscountAmount(String(record?.discount_amount || '0'))
-    setEditMode(true)
-  }
+  }, [editMode, record])
 
   const handleCancelEditQuotation = () => {
     setEditMode(false)
@@ -353,8 +324,6 @@ const SupplierQuotationDetailsPage = () => {
   const isViewed = record?.quotation_status === 'VIEWED'
   const canEditLineItem = lineItemCan.update && (isPending || isViewed)
   const canDeleteLineItem = lineItemCan.delete && (isPending || isViewed)
-  const canSubmit = record?.can_submit && can.submit
-  const canCancel = record?.can_cancel && can.cancel
   const canUpdateQuotation = can.update && (isPending || isViewed)
   const rfqId = typeof record?.rfq === 'object' ? record?.rfq?.id || record?.rfq?.value : record?.rfq
 
@@ -435,20 +404,14 @@ const SupplierQuotationDetailsPage = () => {
           historyFetchData={() => supplierQuotationApi.getHistory(id)}
           historyModelName={`Supplier Quotation: ${record?.quotation_no || ''}`}
           extraActions={
-            <>
-              {canSubmit && (
-                <Button variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap gap-1" onClick={submitModal.show}>
-                  <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                  <span>Submit</span>
-                </Button>
-              )}
-              {canCancel && (
-                <Button variant="soft-danger" size="sm" className="d-inline-flex align-items-center text-nowrap gap-1" onClick={cancelModal.show}>
-                  <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                  <span>Cancel</span>
-                </Button>
-              )}
-            </>
+            <SubmitResubmitReverseButtons
+              record={record}
+              can={can}
+              api={supplierQuotationApi}
+              id={id}
+              modelName="Supplier Quotation"
+              onSuccess={() => fetchDetails(false)}
+            />
           }
         />
 
@@ -462,110 +425,41 @@ const SupplierQuotationDetailsPage = () => {
                 editContent={
                   <Row className="gy-3">
                     {/* Fixed Metadata */}
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">Quotation Number</Form.Label>
-                        <Form.Control type="text" value={record.quotation_no || ''} disabled />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">RFQ Number</Form.Label>
-                        <Form.Control type="text" value={record.rfq_no || ''} disabled />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">Supplier</Form.Label>
-                        <Form.Control type="text" value={record.supplier_name || ''} disabled />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField label="Quotation Number" type="text" value={record.quotation_no || ''} disabled xl={3} lg={4} sm={6} />
+                    <DetailsFormField label="RFQ Number" type="text" value={record.rfq_no || ''} disabled xl={3} lg={4} sm={6} />
+                    <DetailsFormField label="Supplier" type="text" value={record.supplier_name || ''} disabled xl={3} lg={4} sm={6} />
 
                     {record.quotation_currency_code && (
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold text-muted small">Currency</Form.Label>
-                          <Form.Control type="text" value={record.quotation_currency_code} disabled />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField label="Currency" type="text" value={record.quotation_currency_code} disabled xl={3} lg={4} sm={6} />
                     )}
 
                     {record.quotation_date && (
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold text-muted small">Quotation Date</Form.Label>
-                          <Form.Control type="text" value={new Date(record.quotation_date).toLocaleDateString('en-GB')} disabled />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField label="Quotation Date" type="text" value={new Date(record.quotation_date).toLocaleDateString('en-GB')} disabled xl={3} lg={4} sm={6} />
                     )}
 
                     {record.validity_date && (
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold text-muted small">Validity Date</Form.Label>
-                          <Form.Control type="text" value={new Date(record.validity_date).toLocaleDateString('en-GB')} disabled />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField label="Validity Date" type="text" value={new Date(record.validity_date).toLocaleDateString('en-GB')} disabled xl={3} lg={4} sm={6} />
                     )}
 
                     {record.proposed_delivery_date && (
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold text-muted small">Proposed Delivery Date</Form.Label>
-                          <Form.Control type="text" value={new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')} disabled />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField label="Proposed Delivery Date" type="text" value={new Date(record.proposed_delivery_date).toLocaleDateString('en-GB')} disabled xl={3} lg={4} sm={6} />
                     )}
 
                     {record.delivery_terms && (
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold text-muted small">Delivery Terms</Form.Label>
-                          <Form.Control type="text" value={record.delivery_terms} disabled />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField label="Delivery Terms" type="text" value={record.delivery_terms} disabled xl={3} lg={4} sm={6} />
                     )}
 
                     {record.payment_terms && (
-                      <Col xl={3} lg={4} sm={6}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold text-muted small">Payment Terms</Form.Label>
-                          <Form.Control type="text" value={record.payment_terms} disabled />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField label="Payment Terms" type="text" value={record.payment_terms} disabled xl={3} lg={4} sm={6} />
                     )}
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">Created By</Form.Label>
-                        <Form.Control type="text" value={`${record.created_by_name || '—'} (${record.created_by || '—'})`} disabled />
-                      </Form.Group>
-                    </Col>
-
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">Created At</Form.Label>
-                        <Form.Control type="text" value={record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'} disabled />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField label="Created By" type="text" value={`${record.created_by_name || '—'} (${record.created_by || '—'})`} disabled xl={3} lg={4} sm={6} />
+                    <DetailsFormField label="Created At" type="text" value={record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'} disabled xl={3} lg={4} sm={6} />
 
                     {record.submitted_by && (
                       <>
-                        <Col xl={3} lg={4} sm={6}>
-                          <Form.Group>
-                            <Form.Label className="fw-semibold text-muted small">Submitted By</Form.Label>
-                            <Form.Control type="text" value={`${record.submitted_by_name || '—'} (${record.submitted_by || '—'})`} disabled />
-                          </Form.Group>
-                        </Col>
-
-                        <Col xl={3} lg={4} sm={6}>
-                          <Form.Group>
-                            <Form.Label className="fw-semibold text-muted small">Submitted At</Form.Label>
-                            <Form.Control type="text" value={record.submitted_at ? new Date(record.submitted_at).toLocaleString('en-GB') : '—'} disabled />
-                          </Form.Group>
-                        </Col>
+                        <DetailsFormField label="Submitted By" type="text" value={`${record.submitted_by_name || '—'} (${record.submitted_by || '—'})`} disabled xl={3} lg={4} sm={6} />
+                        <DetailsFormField label="Submitted At" type="text" value={record.submitted_at ? new Date(record.submitted_at).toLocaleString('en-GB') : '—'} disabled xl={3} lg={4} sm={6} />
                       </>
                     )}
 
@@ -575,55 +469,43 @@ const SupplierQuotationDetailsPage = () => {
                       <h6 className="text-primary fw-semibold mb-0">Updatable Details</h6>
                     </Col>
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">VAT %</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={editVatPercentage}
-                          onChange={(e) => setEditVatPercentage(e.target.value)}
-                          placeholder="0.000"
-                          disabled={submitting}
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="VAT %"
+                      type="number"
+                      step="0.001"
+                      value={editVatPercentage}
+                      onChange={(e) => setEditVatPercentage(e.target.value)}
+                      placeholder="0.000"
+                      disabled={submitting}
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">AIT %</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={editAitPercentage}
-                          onChange={(e) => setEditAitPercentage(e.target.value)}
-                          placeholder="0.000"
-                          disabled={submitting}
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="AIT %"
+                      type="number"
+                      step="0.001"
+                      value={editAitPercentage}
+                      onChange={(e) => setEditAitPercentage(e.target.value)}
+                      placeholder="0.000"
+                      disabled={submitting}
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Discount Amount</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={editDiscountAmount}
-                          onChange={(e) => setEditDiscountAmount(e.target.value)}
-                          placeholder="0.000"
-                          disabled={submitting}
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Discount Amount"
+                      type="number"
+                      step="0.001"
+                      value={editDiscountAmount}
+                      onChange={(e) => setEditDiscountAmount(e.target.value)}
+                      placeholder="0.000"
+                      disabled={submitting}
+                      xl={3} lg={4} sm={6}
+                    />
 
                     {record.notes && (
-                      <Col xs={12}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold text-muted small">Notes</Form.Label>
-                          <Form.Control as="textarea" rows={2} value={record.notes} disabled />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField label="Notes" xl={12} lg={12} sm={12}>
+                        <Form.Control as="textarea" rows={2} value={record.notes} disabled />
+                      </DetailsFormField>
                     )}
                   </Row>
                 }
@@ -802,31 +684,6 @@ const SupplierQuotationDetailsPage = () => {
             )}
           </Row>
         )}
-
-
-        {/* Submit Confirm Modal */}
-        <ActionConfirmModal
-          show={submitModal.open}
-          onHide={submitModal.hide}
-          onConfirm={handleSubmitConfirm}
-          actionName="Submit"
-          variant="success"
-          icon="solar:check-circle-broken"
-          message="Are you sure you want to submit this supplier quotation? Once submitted, the quotation details and line items will be locked."
-          submitting={actionLoading}
-        />
-
-        {/* Cancel Confirm Modal */}
-        <ActionConfirmModal
-          show={cancelModal.open}
-          onHide={cancelModal.hide}
-          onConfirm={handleCancelConfirm}
-          actionName="Cancel"
-          variant="danger"
-          icon="solar:close-circle-broken"
-          message="Are you sure you want to cancel this supplier quotation? This action cannot be undone."
-          submitting={actionLoading}
-        />
 
 
         {/* Delete Line Item Confirm Modal */}

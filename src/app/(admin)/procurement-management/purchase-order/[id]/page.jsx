@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Badge, Spinner, Form } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Badge, Form } from 'react-bootstrap'
 import dynamic from 'next/dynamic'
 import 'react-quill/dist/quill.snow.css'
 import Button from '@/components/AppButton'
@@ -10,7 +10,6 @@ import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
@@ -23,7 +22,8 @@ import { showToast } from '@/utils/toast'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
+import SubmitResubmitReverseButtons from '@/components/SubmitResubmitReverseButtons'
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
@@ -125,7 +125,6 @@ const PurchaseOrderDetailsPage = () => {
   const [termsTemplatesList, setTermsTemplatesList] = useState([])
 
   const [submitting, setSubmitting] = useState(false)
-  const [actionLoading, setActionLoading] = useState(false)
   const setActionError = (msg) => {
     if (msg) {
       showToast(msg, 'danger')
@@ -135,8 +134,6 @@ const PurchaseOrderDetailsPage = () => {
   // Modals state
   const historyModal = useModal()
   const statusHistoryModal = useModal()
-  const submitModal = useModal()
-  const cancelModal = useModal()
   const raiseRfqModal = useModal()
 
   // Fetch details
@@ -213,13 +210,13 @@ const PurchaseOrderDetailsPage = () => {
 
 
 
-  // Toggle edit mode and load current values
-  const handleStartEdit = () => {
-    if (!record) return
-    resetOverviewForm(record)
-    setActionError('')
-    setEditMode(true)
-  }
+  // Toggle edit mode and load current values dynamically
+  useEffect(() => {
+    if (editMode && record) {
+      resetOverviewForm(record)
+      setActionError('')
+    }
+  }, [editMode, record])
 
   // Handle template selection
   const handleTermsTemplateChange = (e) => {
@@ -296,41 +293,7 @@ const PurchaseOrderDetailsPage = () => {
     fetchDetails,
   ])
 
-  // Submit action handler
-  const handleSubmitConfirm = useCallback(async () => {
-    setActionLoading(true)
-    setActionError('')
-    try {
-      await purchaseOrderApi.submit(id)
-      submitModal.hide()
-      showToast('Purchase Order submitted successfully.', 'success')
-      await fetchDetails(false)
-    } catch (err) {
-      const msg = err.message || 'Failed to submit Purchase Order.'
-      setActionError(msg)
-      showToast(msg, 'danger')
-    } finally {
-      setActionLoading(false)
-    }
-  }, [id, submitModal, fetchDetails])
 
-  // Cancel action handler
-  const handleCancelConfirm = useCallback(async () => {
-    setActionLoading(true)
-    setActionError('')
-    try {
-      await purchaseOrderApi.cancel(id)
-      cancelModal.hide()
-      showToast('Purchase Order cancelled successfully.', 'success')
-      await fetchDetails(false)
-    } catch (err) {
-      const msg = err.message || 'Failed to cancel Purchase Order.'
-      setActionError(msg)
-      showToast(msg, 'danger')
-    } finally {
-      setActionLoading(false)
-    }
-  }, [id, cancelModal, fetchDetails])
 
   // Helpers
   const formatCurrency = (value) => {
@@ -363,9 +326,6 @@ const PurchaseOrderDetailsPage = () => {
   // Derived variables
   const isEditable = record?.status === 'DRAFT' || record?.status === 'REJECTED'
   const canEdit = can.update && isEditable
-  const canSubmit = record?.can_submit && can.submit
-  const canResubmit = record?.can_resubmit && can.submit
-  const canCancel = record?.can_cancel && can.cancel
   const creationMode = record?.po_creation_mode || record?.po_creation_type || '—'
   const hasSignatories = record?.signatory_details && Object.keys(record.signatory_details).length > 0
 
@@ -435,39 +395,14 @@ const PurchaseOrderDetailsPage = () => {
                   <span>Raise RFQ</span>
                 </Button>
               )}
-              {canSubmit && (
-                <Button
-                  variant="success"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
-                  onClick={submitModal.show}
-                >
-                  <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                  <span>Submit</span>
-                </Button>
-              )}
-              {canResubmit && (
-                <Button
-                  variant="success"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
-                  onClick={submitModal.show}
-                >
-                  <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                  <span>Resubmit</span>
-                </Button>
-              )}
-              {canCancel && (
-                <Button
-                  variant="danger"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
-                  onClick={cancelModal.show}
-                >
-                  <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                  <span>Cancel</span>
-                </Button>
-              )}
+              <SubmitResubmitReverseButtons
+                record={record}
+                can={can}
+                api={purchaseOrderApi}
+                id={id}
+                modelName="Purchase Order"
+                onSuccess={() => fetchDetails(false)}
+              />
               {can.auditView && (
                 <Button
                   variant="info"
@@ -495,75 +430,57 @@ const PurchaseOrderDetailsPage = () => {
                 editContent={
                   <Row className="gy-3">
                     {/* Fixed Metadata */}
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">PO Number</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={record.po_no || ''}
-                          disabled
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="PO Number"
+                      type="text"
+                      value={record.po_no || ''}
+                      disabled
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">Source Requisition</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={record.requisition_no || '—'}
-                          disabled
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Source Requisition"
+                      type="text"
+                      value={record.requisition_no || '—'}
+                      disabled
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">Purchaser</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={record.purchaser_name || ''}
-                          disabled
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Purchaser"
+                      type="text"
+                      value={record.purchaser_name || ''}
+                      disabled
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">Created By</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={`${record.created_by_name || ''} (${record.created_by || ''})`}
-                          disabled
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Created By"
+                      type="text"
+                      value={`${record.created_by_name || ''} (${record.created_by || ''})`}
+                      disabled
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">Created At</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : ''}
-                          disabled
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Created At"
+                      type="text"
+                      value={record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : ''}
+                      disabled
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold text-muted small">Delivery Contact Person</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={
-                            record.delivery_contact_person_name
-                              ? `${record.delivery_contact_person_name} (${record.delivery_contact_person_contact_no || ''})`
-                              : '—'
-                          }
-                          disabled
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Delivery Contact Person"
+                      type="text"
+                      value={
+                        record.delivery_contact_person_name
+                          ? `${record.delivery_contact_person_name} (${record.delivery_contact_person_contact_no || ''})`
+                          : '—'
+                      }
+                      disabled
+                      xl={3} lg={4} sm={6}
+                    />
 
                     {/* Separator */}
                     <Col xs={12}>
@@ -572,160 +489,139 @@ const PurchaseOrderDetailsPage = () => {
                     </Col>
 
                     {/* Updatable Fields */}
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <UniversalSearchableDropdown
-                          options={supplierOptions}
-                          value={editSupplierId}
-                          label="Supplier"
-                          onChange={(e) => setEditSupplierId(e.target.value)}
-                          placeholder="Select Supplier..."
-                          showIcon={false}
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Supplier"
+                      xl={3} lg={4} sm={6}
+                    >
+                      <UniversalSearchableDropdown
+                        options={supplierOptions}
+                        value={editSupplierId}
+                        onChange={(e) => setEditSupplierId(e.target.value)}
+                        placeholder="Select Supplier..."
+                        showIcon={false}
+                      />
+                    </DetailsFormField>
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Expected Delivery Date <span className="text-danger">*</span></Form.Label>
-                        <Form.Control
-                          type="date"
-                          value={editExpectedDeliveryDate}
-                          onChange={(e) => setEditExpectedDeliveryDate(e.target.value)}
-                          required
-                          min={new Date().toISOString().split('T')[0]}
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Expected Delivery Date"
+                      required
+                      type="date"
+                      value={editExpectedDeliveryDate}
+                      onChange={(e) => setEditExpectedDeliveryDate(e.target.value)}
+                      min={new Date().toISOString().split('T')[0]}
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <UniversalSearchableDropdown
-                          options={currencyOptions}
-                          value={editPurchaseCurrencyId}
-                          label="Purchase Currency"
-                          onChange={(e) => setEditPurchaseCurrencyId(e.target.value)}
-                          placeholder="Select Currency..."
-                          showIcon={false}
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Purchase Currency"
+                      xl={3} lg={4} sm={6}
+                    >
+                      <UniversalSearchableDropdown
+                        options={currencyOptions}
+                        value={editPurchaseCurrencyId}
+                        onChange={(e) => setEditPurchaseCurrencyId(e.target.value)}
+                        placeholder="Select Currency..."
+                        showIcon={false}
+                      />
+                    </DetailsFormField>
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <UniversalSearchableDropdown
-                          options={currencyOptions}
-                          value={editExchangeCurrencyId}
-                          label="Exchange Currency"
-                          onChange={(e) => setEditExchangeCurrencyId(e.target.value)}
-                          placeholder="Select Currency..."
-                          showIcon={false}
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Exchange Currency"
+                      xl={3} lg={4} sm={6}
+                    >
+                      <UniversalSearchableDropdown
+                        options={currencyOptions}
+                        value={editExchangeCurrencyId}
+                        onChange={(e) => setEditExchangeCurrencyId(e.target.value)}
+                        placeholder="Select Currency..."
+                        showIcon={false}
+                      />
+                    </DetailsFormField>
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Exchange Rate</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.000001"
-                          value={editExchangeRate}
-                          onChange={(e) => setEditExchangeRate(e.target.value)}
-                          placeholder="1.000000"
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Exchange Rate"
+                      type="number"
+                      step="0.000001"
+                      value={editExchangeRate}
+                      onChange={(e) => setEditExchangeRate(e.target.value)}
+                      placeholder="1.000000"
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">VAT %</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={editVatPercentage}
-                          onChange={(e) => setEditVatPercentage(e.target.value)}
-                          placeholder="0.000"
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="VAT %"
+                      type="number"
+                      step="0.001"
+                      value={editVatPercentage}
+                      onChange={(e) => setEditVatPercentage(e.target.value)}
+                      placeholder="0.000"
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">AIT %</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={editAitPercentage}
-                          onChange={(e) => setEditAitPercentage(e.target.value)}
-                          placeholder="0.000"
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="AIT %"
+                      type="number"
+                      step="0.001"
+                      value={editAitPercentage}
+                      onChange={(e) => setEditAitPercentage(e.target.value)}
+                      placeholder="0.000"
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Discount Amount</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={editDiscountAmount}
-                          onChange={(e) => setEditDiscountAmount(e.target.value)}
-                          placeholder="0.000"
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Discount Amount"
+                      type="number"
+                      step="0.001"
+                      value={editDiscountAmount}
+                      onChange={(e) => setEditDiscountAmount(e.target.value)}
+                      placeholder="0.000"
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Others Description</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={editOthersParticulars}
-                          onChange={(e) => setEditOthersParticulars(e.target.value)}
-                          placeholder="Additional particulars name..."
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Others Description"
+                      type="text"
+                      value={editOthersParticulars}
+                      onChange={(e) => setEditOthersParticulars(e.target.value)}
+                      placeholder="Additional particulars name..."
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Others Amount</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          value={editOthersAmount}
-                          onChange={(e) => setEditOthersAmount(e.target.value)}
-                          placeholder="0.000"
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Others Amount"
+                      type="number"
+                      step="0.001"
+                      value={editOthersAmount}
+                      onChange={(e) => setEditOthersAmount(e.target.value)}
+                      placeholder="0.000"
+                      xl={3} lg={4} sm={6}
+                    />
 
-                    <Col xs={12}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Delivery Address</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={2}
-                          value={editDeliveryAddress}
-                          onChange={(e) => setEditDeliveryAddress(e.target.value)}
-                          placeholder="Enter delivery address..."
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Delivery Address"
+                      xl={12} lg={12} sm={12}
+                    >
+                      <Form.Control
+                        as="textarea"
+                        rows={2}
+                        value={editDeliveryAddress}
+                        onChange={(e) => setEditDeliveryAddress(e.target.value)}
+                        placeholder="Enter delivery address..."
+                      />
+                    </DetailsFormField>
 
-                    <Col xs={12}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Remarks</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={3}
-                          value={editRemarks}
-                          onChange={(e) => setEditRemarks(e.target.value)}
-                          placeholder="Enter remarks..."
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField
+                      label="Remarks"
+                      xl={12} lg={12} sm={12}
+                    >
+                      <Form.Control
+                        as="textarea"
+                        rows={3}
+                        value={editRemarks}
+                        onChange={(e) => setEditRemarks(e.target.value)}
+                        placeholder="Enter remarks..."
+                      />
+                    </DetailsFormField>
                   </Row>
                 }
               >
@@ -902,30 +798,6 @@ const PurchaseOrderDetailsPage = () => {
           onHide={statusHistoryModal.hide}
           poId={id}
           poNo={record?.po_no}
-        />
-
-        <ActionConfirmModal
-          show={submitModal.open}
-          onHide={submitModal.hide}
-          actionName={canResubmit && !canSubmit ? "Resubmit" : "Submit"}
-          variant="success"
-          message={
-            canResubmit && !canSubmit
-              ? "Are you sure you want to resubmit this purchase order for approval?"
-              : "Are you sure you want to submit this purchase order for approval?"
-          }
-          onConfirm={handleSubmitConfirm}
-          submitting={actionLoading}
-        />
-
-        <ActionConfirmModal
-          show={cancelModal.open}
-          onHide={cancelModal.hide}
-          actionName="Cancel"
-          variant="danger"
-          message="Are you sure you want to cancel this purchase order?"
-          onConfirm={handleCancelConfirm}
-          submitting={actionLoading}
         />
 
 

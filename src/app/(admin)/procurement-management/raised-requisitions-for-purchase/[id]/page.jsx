@@ -8,7 +8,6 @@ import PageTitle from '@/components/PageTitle'
 import PageAccessGuard from '@/components/PageAccessGuard'
 import LoadingComponent from '@/components/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -18,7 +17,7 @@ import { showToast } from '@/utils/toast'
 import { raisedRequisitionApi } from '../utils/raisedRequisitionApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 
 const DetailCodeLink = ({ href, children, title, className = '' }) => {
   if (!href) {
@@ -318,61 +317,58 @@ const RaisedRequisitionDetailsPage = () => {
                 isEditing={editMode}
                 editContent={
                   <Row className="gy-3">
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted d-block small">Requisition No</span>
-                      <DetailCodeLink
-                        href={requisitionId ? `/requisition-management/requisition-details/${requisitionId}?from=raised` : ''}
-                        title="Click to view Requisition Details"
-                        className="requisition-no-link"
-                      >
-                        {record.requisition_no_display || '—'}
-                      </DetailCodeLink>
-                    </Col>
+                    <DetailsFormField label="Requisition No" xl={3} lg={4} sm={6}>
+                      <div className="pt-1.5">
+                        <DetailCodeLink
+                          href={requisitionId ? `/requisition-management/requisition-details/${requisitionId}?from=raised` : ''}
+                          title="Click to view Requisition Details"
+                          className="requisition-no-link"
+                        >
+                          {record.requisition_no_display || '—'}
+                        </DetailCodeLink>
+                      </div>
+                    </DetailsFormField>
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted d-block small">Project Code</span>
-                      <DetailCodeLink
-                        href={projectId ? `/project-management/project-works/${projectId}` : ''}
-                        title="Click to view Project Details"
-                      >
-                        {record.requisition_info?.project_code || '—'}
-                      </DetailCodeLink>
-                    </Col>
+                    <DetailsFormField label="Project Code" xl={3} lg={4} sm={6}>
+                      <div className="pt-1.5">
+                        <DetailCodeLink
+                          href={projectId ? `/project-management/project-works/${projectId}` : ''}
+                          title="Click to view Project Details"
+                        >
+                          {record.requisition_info?.project_code || '—'}
+                        </DetailCodeLink>
+                      </div>
+                    </DetailsFormField>
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted d-block small">Project Name</span>
-                      <span className="text-dark fw-medium">{record.requisition_info?.project_name || '—'}</span>
-                    </Col>
+                    <DetailsFormField label="Project Name" xl={3} lg={4} sm={6}>
+                      <div className="pt-1.5 text-dark fw-medium">{record.requisition_info?.project_name || '—'}</div>
+                    </DetailsFormField>
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted d-block small">Created By</span>
-                      <span className="text-dark fw-medium">
+                    <DetailsFormField label="Created By" xl={3} lg={4} sm={6}>
+                      <div className="pt-1.5 text-dark fw-medium">
                         {record.created_by_name || '—'}
                         {record.created_by && <small className="text-muted ms-1 font-monospace">({record.created_by})</small>}
-                      </span>
-                    </Col>
+                      </div>
+                    </DetailsFormField>
 
-                    <Col xl={3} lg={4} sm={6}>
-                      <span className="text-muted d-block small">Created At</span>
-                      <span className="text-dark fw-medium font-monospace">
+                    <DetailsFormField label="Created At" xl={3} lg={4} sm={6}>
+                      <div className="pt-1.5 text-dark fw-medium font-monospace">
                         {record.created_at
                           ? new Date(record.created_at).toLocaleString('en-GB')
                           : '—'}
-                      </span>
-                    </Col>
+                      </div>
+                    </DetailsFormField>
 
-                    <Col xs={12}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small">Remarks</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={4}
-                          value={remarks}
-                          onChange={(e) => setRemarks(e.target.value)}
-                          placeholder="Enter remarks here..."
-                        />
-                      </Form.Group>
-                    </Col>
+                    <DetailsFormField label="Remarks" xl={12} lg={12} sm={12}>
+                      <Form.Control
+                        as="textarea"
+                        rows={4}
+                        value={remarks}
+                        onChange={(e) => setRemarks(e.target.value)}
+                        placeholder="Enter remarks here..."
+                        disabled={submitting}
+                      />
+                    </DetailsFormField>
                   </Row>
                 }
               >

@@ -154,16 +154,7 @@ export const comparativeStatementApi = {
     return handleApiError(response)
   },
 
-  /**
-   * Re-draft Comparative Statement
-   */
-  reDraft: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/procurement/rfq/comparisons/${id}/re-draft/`, {
-      method: 'POST',
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
+
 
   /**
    * Resubmit Comparative Statement (points to submit endpoint)
