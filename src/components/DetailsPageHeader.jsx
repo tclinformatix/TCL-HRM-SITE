@@ -3,7 +3,7 @@ import { Col, Row, Spinner } from 'react-bootstrap'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import DetailsPageActions from '@/components/DetailsPageActions'
+import EditDeleteHistoryButtons from '@/components/EditDeleteHistoryButtons'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 /**
@@ -12,6 +12,10 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
  * save/cancel edit actions, custom extra actions, and integrates DetailsPageActions.
  */
 const DetailsPageHeader = ({
+  record,
+  can,
+  api,
+  modelName = '',
   title = '',
   subTitle = '',
   onBack,
@@ -53,14 +57,32 @@ const DetailsPageHeader = ({
   size = 'sm',
   className = '',
 }) => {
-  const hasActions = canDelete || canHistory || onDelete || historyFetchData
+  // Resolve fallbacks dynamically using record, can, and modelName if provided
+  const recordName = record?.name || record?.title || record?.po_no || record?.transfer_no || record?.adjustment_no || record?.no || record?.code || ''
+  
+  const resolvedTitle = title || recordName || ''
+  const resolvedSubTitle = subTitle || record?.code || record?.subTitle || record?.symbol || ''
+  const resolvedCanUpdate = canUpdate || can?.update || false
+  const resolvedCanDelete = canDelete || can?.delete || false
+  const resolvedCanHistory = canHistory || can?.auditView || false
+  const resolvedDeleteItemName = deleteItemName || recordName || ''
+  
+  const resolvedHistoryModelName = historyModelName || 
+    (modelName ? `${modelName}: ${recordName}` : '')
+    
+  const resolvedDeleteTitle = deleteTitle !== 'Confirm Deletion' ? deleteTitle : 
+    (modelName ? `Delete ${modelName}` : 'Confirm Deletion')
+    
+  const resolvedDeleteMessage = deleteMessage !== 'Are you sure you want to delete this item?' ? deleteMessage :
+    (modelName ? `Are you sure you want to permanently delete this ${modelName.toLowerCase()}?` : 'Are you sure you want to delete this item?')
+
   const [showConfirmSave, setShowConfirmSave] = useState(false)
 
   // Determine dynamic title for edit mode
-  let displayTitle = title
-  if (isEditing && typeof title === 'string') {
-    if (!title.toLowerCase().startsWith('edit:')) {
-      displayTitle = `Edit: ${title}`
+  let displayTitle = resolvedTitle
+  if (isEditing && typeof resolvedTitle === 'string') {
+    if (!resolvedTitle.toLowerCase().startsWith('edit:')) {
+      displayTitle = `Edit: ${resolvedTitle}`
     }
   }
 
@@ -92,8 +114,8 @@ const DetailsPageHeader = ({
               {onBack && <BackButton onClick={onBack} />}
               <div>
                 <h5 className="mb-0">{displayTitle}</h5>
-                {subTitle && (
-                  <small className="text-muted font-monospace">{subTitle}</small>
+                {resolvedSubTitle && (
+                  <small className="text-muted font-monospace">{resolvedSubTitle}</small>
                 )}
               </div>
             </div>
@@ -105,42 +127,35 @@ const DetailsPageHeader = ({
                   {/* Render custom page-specific action buttons (e.g. Submit, Reverse GRN) */}
                   {extraActions}
 
-                  {/* Standard Edit Button */}
-                  {canUpdate && setIsEditing && (
-                    <AppButton
-                      variant={editVariant}
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap gap-1"
-                      onClick={() => setIsEditing(true)}
-                    >
-                      <IconifyIcon icon={editIcon} className="fs-16" />
-                      <span>{editLabel}</span>
-                    </AppButton>
-                  )}
-
-                  {/* Delete and History Modals & Buttons */}
-                  {hasActions && (
-                    <DetailsPageActions
-                      canDelete={canDelete}
-                      canHistory={canHistory}
-                      showDelete={showDelete}
-                      showHistory={showHistory}
-                      onDelete={onDelete}
-                      onDeleteSuccess={onDeleteSuccess}
-                      onDeleteConfirm={onDeleteConfirm}
-                      historyFetchData={historyFetchData}
-                      historyModelName={historyModelName}
-                      deleteTitle={deleteTitle}
-                      deleteMessage={deleteMessage}
-                      deleteItemName={deleteItemName}
-                      deleteLabel={deleteLabel}
-                      historyLabel={historyLabel}
-                      deleteVariant={deleteVariant}
-                      historyVariant={historyVariant}
-                      size={size}
-                      className={className}
-                    />
-                  )}
+                  <EditDeleteHistoryButtons
+                    record={record}
+                    can={can}
+                    api={api}
+                    isEditing={isEditing}
+                    setIsEditing={setIsEditing}
+                    canUpdate={resolvedCanUpdate}
+                    editLabel={editLabel}
+                    editIcon={editIcon}
+                    editVariant={editVariant}
+                    size={size}
+                    canDelete={resolvedCanDelete}
+                    canHistory={resolvedCanHistory}
+                    showDelete={showDelete}
+                    showHistory={showHistory}
+                    onDelete={onDelete}
+                    onDeleteSuccess={onDeleteSuccess}
+                    onDeleteConfirm={onDeleteConfirm}
+                    historyFetchData={historyFetchData}
+                    historyModelName={resolvedHistoryModelName}
+                    deleteTitle={resolvedDeleteTitle}
+                    deleteMessage={resolvedDeleteMessage}
+                    deleteItemName={resolvedDeleteItemName}
+                    deleteLabel={deleteLabel}
+                    historyLabel={historyLabel}
+                    deleteVariant={deleteVariant}
+                    historyVariant={historyVariant}
+                    className={className}
+                  />
                 </>
               ) : (
                 <>

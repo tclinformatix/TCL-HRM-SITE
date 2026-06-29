@@ -309,25 +309,18 @@ const ItemCategoryDetailsPage = () => {
         <PageTitle title={isEditing ? 'Edit Item Category' : 'Item Category Details'} />
 
       <DetailsPageHeader
-        title={details?.name || 'Item Category'}
-        subTitle={details?.code}
+        record={details}
+        can={can}
+        api={itemCategoryApi}
+        modelName="Item Category"
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
-        canUpdate={can.update}
         editLabel="Edit Category"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
-        canDelete={can.delete}
-        canHistory={can.auditView}
-        onDelete={() => itemCategoryApi.delete(categoryId)}
         onDeleteSuccess={handleDeleteSuccess}
-        historyFetchData={() => itemCategoryApi.getHistory(categoryId)}
-        historyModelName={`Item Category: ${details?.name || ''}`}
-        deleteTitle="Delete Item Category"
-        deleteMessage="Are you sure you want to permanently delete this item category?"
-        deleteItemName={details?.name}
       />
 
       <DetailsCard
@@ -465,10 +458,9 @@ const ItemCategoryDetailsPage = () => {
                 <AppButton
                   variant="soft-primary"
                   size="sm"
-                  className="d-inline-flex align-items-center gap-1"
+                  icon="solar:add-circle-broken"
                   onClick={handleCreateSubCategoryRedirect}>
-                  <IconifyIcon icon="solar:add-circle-broken" className="fs-14" />
-                  <span>Create Subcategory</span>
+                  Create Subcategory
                 </AppButton>
               )}
             </div>

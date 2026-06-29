@@ -1,13 +1,14 @@
 import React from 'react'
-
 import { Button } from 'react-bootstrap'
 import clsx from 'clsx'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const AppButton = React.forwardRef(({
   size = 'sm',
   className,
   children,
   style,
+  icon,
   ...props
 }, ref) => {
   const processedChildren = React.Children.map(children, child => {
@@ -22,6 +23,14 @@ const AppButton = React.forwardRef(({
     return child
   })
 
+  const renderedIcon = icon ? (
+    typeof icon === 'string' ? (
+      <IconifyIcon icon={icon} className="fs-16" />
+    ) : (
+      icon
+    )
+  ) : null
+
   return (
     <Button
       ref={ref}
@@ -30,6 +39,7 @@ const AppButton = React.forwardRef(({
       className={clsx('text-nowrap d-inline-flex align-items-center justify-content-center gap-1', className)}
       {...props}
     >
+      {renderedIcon}
       {processedChildren}
     </Button>
   )
