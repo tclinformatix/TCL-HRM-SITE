@@ -134,6 +134,9 @@ const DetailsPageHeader = ({
             <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
               {!isEditing ? (
                 <>
+                  {/* Render custom page-specific action buttons (e.g. Raise RFQ) */}
+                  {extraActions}
+
                   <DetailsActionsRenderer
                     record={record}
                     can={can}
@@ -173,9 +176,6 @@ const DetailsPageHeader = ({
                     size={size}
                     className={className}
                   />
-
-                  {/* Render custom page-specific action buttons (e.g. Raise RFQ) */}
-                  {extraActions}
                 </>
               ) : (
                 <>

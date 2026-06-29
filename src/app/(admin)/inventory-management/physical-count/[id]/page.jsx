@@ -40,7 +40,7 @@ const PhysicalCountDetailPage = () => {
 
   // Permission settings
   const { loading: permissionsLoading, can } = useModulePermissions('physical-count', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+    'view', 'create', 'update', 'audit-view', 'audit-view-model'
   ])
 
   // Custom permission mapping since page has a specific view state condition
