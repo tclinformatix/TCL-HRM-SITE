@@ -245,7 +245,7 @@ const RaisedRequisitionDetailsPage = () => {
           }}
           extraActions={
             <>
-              {canRaiseRfq && record?.can_raise_for_rfq && record?.status === 'PENDING_APPROVAL' && (
+              {canRaiseRfq && record?.can_raise_for_rfq && record?.status === 'PENDING' && (
                 <AppButton
                   variant="primary"
                   size="sm"
