@@ -1,5 +1,5 @@
 import React from 'react'
-import { Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Form } from 'react-bootstrap'
 
 /**
  * DetailsField Component
@@ -10,7 +10,9 @@ export const DetailsField = ({
   value,
   xl = 3,
   lg = 4,
+  md,
   sm = 6,
+  xs,
   fontMonospace = false,
   fwSemibold = true,
   className = '',
@@ -24,7 +26,7 @@ export const DetailsField = ({
   ].filter(Boolean).join(' ')
 
   return (
-    <Col xl={xl} lg={lg} sm={sm} className={className}>
+    <Col xl={xl} lg={lg} md={md} sm={sm} xs={xs} className={className}>
       <span className="text-muted fs-12 mb-1 d-block select-none">{label}</span>
       {children ? (
         children
@@ -33,6 +35,40 @@ export const DetailsField = ({
           {value != null && value !== '' ? value : '—'}
         </span>
       )}
+    </Col>
+  )
+}
+
+/**
+ * DetailsFormField Component
+ * Standardizes form inputs (labels, layout, required indicators) in edit details mode.
+ */
+export const DetailsFormField = ({
+  label,
+  required = false,
+  xl = 3,
+  lg = 4,
+  md,
+  sm = 6,
+  xs,
+  className = '',
+  children,
+  ...props
+}) => {
+  return (
+    <Col xl={xl} lg={lg} md={md} sm={sm} xs={xs} className={className}>
+      <Form.Group>
+        {label && (
+          <Form.Label className="text-muted fs-12 mb-1 select-none">
+            {label} {required && <span className="text-danger">*</span>}
+          </Form.Label>
+        )}
+        {children ? (
+          children
+        ) : (
+          <Form.Control required={required} {...props} />
+        )}
+      </Form.Group>
     </Col>
   )
 }

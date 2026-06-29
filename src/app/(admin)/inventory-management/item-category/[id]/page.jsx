@@ -12,7 +12,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { itemCategoryApi } from '../utils/itemCategoryApi'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { useItemSubCategoryTableConfig } from '../../item-sub-category/hooks/useItemSubCategoryTableConfig'
@@ -329,88 +329,74 @@ const ItemCategoryDetailsPage = () => {
         editContent={
           <Form onSubmit={handleSubmitEdit}>
             <Row className="g-3">
-              <Col xl={3} lg={4} sm={6}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">
-                    Category Name <span className="text-danger">*</span>
-                  </Form.Label>
-                  <Form.Control type="text" value={formData.name} onChange={(e) => handleFormChange('name', e.target.value)} required />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Category Name"
+                required
+                type="text"
+                value={formData.name}
+                onChange={(e) => handleFormChange('name', e.target.value)}
+              />
 
-              <Col xl={3} lg={4} sm={6}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Company</Form.Label>
-                  <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
-                </Form.Group>
-              </Col>
+              <DetailsFormField label="Company">
+                <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
+              </DetailsFormField>
 
-              <Col xl={3} lg={4} sm={6}>
+              <DetailsFormField label="Parent Category">
                 <UniversalSearchableDropdown
-                  label="Parent Category"
                   options={parentOptions}
                   value={formData.parent}
                   onChange={(e) => handleFormChange('parent', e.target.value)}
                   placeholder="Select parent category (optional)..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col xl={3} lg={4} sm={6}>
+              <DetailsFormField label="Valuation Method" required>
                 <UniversalSearchableDropdown
-                  label="Valuation Method"
-                  required
                   options={valuationOptions}
                   value={formData.valuation_method}
                   onChange={(e) => handleFormChange('valuation_method', e.target.value)}
                   placeholder="Select valuation method..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col xl={3} lg={4} sm={6}>
+              <DetailsFormField label="Inventory Account">
                 <UniversalSearchableDropdown
-                  label="Inventory Account"
                   options={accountOptionsList}
                   value={formData.inventory_account}
                   onChange={(e) => handleFormChange('inventory_account', e.target.value)}
                   placeholder="Select inventory account..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col xl={3} lg={4} sm={6}>
+              <DetailsFormField label="COGS Account">
                 <UniversalSearchableDropdown
-                  label="COGS Account"
                   options={accountOptionsList}
                   value={formData.cogs_account}
                   onChange={(e) => handleFormChange('cogs_account', e.target.value)}
                   placeholder="Select COGS account..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col xl={3} lg={4} sm={6}>
+              <DetailsFormField label="Adjustment Account">
                 <UniversalSearchableDropdown
-                  label="Adjustment Account"
                   options={accountOptionsList}
                   value={formData.adjustment_account}
                   onChange={(e) => handleFormChange('adjustment_account', e.target.value)}
                   placeholder="Select adjustment account..."
                   showIcon={false}
                 />
-              </Col>
+              </DetailsFormField>
 
-              <Col xl={3} lg={4} sm={6}>
-                <Form.Group>
-                  <Form.Label className="text-muted fs-12 mb-1">Category Priority</Form.Label>
-                  <Form.Control
-                    type="number"
-                    value={formData.category_priority}
-                    onChange={(e) => handleFormChange('category_priority', e.target.value)}
-                  />
-                </Form.Group>
-              </Col>
+              <DetailsFormField
+                label="Category Priority"
+                type="number"
+                value={formData.category_priority}
+                onChange={(e) => handleFormChange('category_priority', e.target.value)}
+              />
 
               <Col xl={3} lg={4} sm={6} className="d-flex align-items-center mt-4 pt-1">
                 <Form.Group>
