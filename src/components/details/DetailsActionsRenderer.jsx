@@ -104,8 +104,18 @@ export default function DetailsActionsRenderer({
   const resolvedCanCancel = (can?.cancel !== undefined ? can.cancel : true) && record?.can_cancel
   const resolvedCanExport = can?.export !== undefined ? can.export : true
   const resolvedCanExcelExport = can?.excelExport || can?.excel_export || can?.exportExcel || false
-  const resolvedCanUpdate = canUpdate !== undefined ? canUpdate : (can?.update || false)
-  const resolvedCanDelete = showDelete && (canDelete !== undefined ? canDelete : (can?.delete || false))
+  const statusValue = record?.status || record?.comparison_status || record?.requisition_status
+  const isDraftOrNoStatus = statusValue ? (statusValue.toUpperCase() === 'DRAFT') : true
+
+  const resolvedCanUpdate = canUpdate === false
+    ? false
+    : (canUpdate !== undefined ? canUpdate : (can?.update || false)) && isDraftOrNoStatus
+
+  const resolvedCanDelete = showDelete && (
+    canDelete === false
+      ? false
+      : (canDelete !== undefined ? canDelete : (can?.delete || false)) && isDraftOrNoStatus
+  )
   const resolvedCanHistory = showHistory && (historyFetchData || (canHistory !== undefined ? canHistory : (can?.auditView || false)))
 
   // Detail/Record State Checks
