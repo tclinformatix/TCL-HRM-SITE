@@ -200,7 +200,7 @@ const GrnDetailsPage = () => {
         record={details}
         can={can}
         api={grnApi}
-        modelName="Materials Received"
+        modelName="Received Material"
         subTitle={details?.challan_no ? `Challan: ${details.challan_no}` : ''}
         onBack={handleBack}
         isEditing={isEditing}
