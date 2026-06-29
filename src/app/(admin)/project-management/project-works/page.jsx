@@ -369,7 +369,7 @@ const ProjectWorksPage = () => {
             underlineOnHover: true,
             copyable: true,
             render: val => (
-                <span style={{ minWidth: 100 }} className="bg-opacity-10 text-secondary text-wrap d-block fw-normal font-monospace">
+                <span style={{ minWidth: 100 }} className="text-secondary text-wrap d-block fw-normal font-monospace fs-14">
                     {val ?? '—'}
                 </span>
             ),
@@ -377,7 +377,7 @@ const ProjectWorksPage = () => {
         {
             key: 'project_work_name', label: 'Work Name',
             underlineOnHover: true,
-            render: val => <span>{val ?? '—'}</span>,
+            render: val => <span style={{ minWidth: 160 }} className="text-wrap d-block">{val ?? '—'}</span>,
         },
         {
             key: 'project_name', label: 'Project',

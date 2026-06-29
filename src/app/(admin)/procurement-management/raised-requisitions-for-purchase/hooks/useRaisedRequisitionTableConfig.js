@@ -13,11 +13,12 @@ export const useRaisedRequisitionTableConfig = ({
   const columns = useMemo(
     () => [
       {
-        key: 'requisition_no_display',
-        label: 'Requisition No',
+        key: 'raise_no',
+        label: 'Raised Requisition No',
         underlineOnHover: true,
+        copyable: true,
         render: (value) => (
-          <span className="requisition-no-link fw-semibold cursor-pointer font-monospace fs-14">
+          <span className="requisition-no-link fw-semibold cursor-pointer text-secondary font-monospace fs-14">
             {value ?? '—'}
           </span>
         ),
@@ -66,7 +67,8 @@ export const useRaisedRequisitionTableConfig = ({
       {
         key: 'remarks',
         label: 'Remarks',
-        render: (value) => <span className="text-muted">{truncateText(value || '—', 35)}</span>,
+        width: 300,
+        render: (value) => <span style={{ minWidth: 110 }} className="text-muted d-block text-wrap">{truncateText(value || '—', 35)}</span>,
       },
       {
         key: 'created_by_name',

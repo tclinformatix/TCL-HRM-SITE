@@ -14,8 +14,8 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import { raisedRequisitionApi } from '../utils/raisedRequisitionApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
-import DetailsPageHeader from '@/components/DetailsPageHeader'
-import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 
 const DetailCodeLink = ({ href, children, title, className = '' }) => {
   if (!href) {
@@ -212,7 +212,7 @@ const RaisedRequisitionDetailsPage = () => {
           modelName="Raised Requisition"
           title={
             <div className="d-flex align-items-center gap-2">
-              <span className="font-monospace">{record?.requisition_no_display || 'Raised Requisition'}</span>
+              <span className="font-monospace">{record?.raise_no || 'Raised Requisition'}</span>
               {getStatusBadge(record?.status)}
             </div>
           }

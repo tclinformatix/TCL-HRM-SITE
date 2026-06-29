@@ -27,19 +27,21 @@ const ProjectWorksTableSection = ({
         <Card className="border-0 shadow-sm animate__animated animate__fadeIn">
             <CardHeader className="py-2 border-bottom bg-transparent">
                 <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                    {company && !tableLoading && (
-                        <small className="text-muted">
-                            Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-                            <span className="fw-semibold text-dark">{pagination.totalPage}</span> —{' '}
-                            <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
-                            {pagination.totalRecords !== 1 ? 's' : ''}
-                            {activeFilterCount > 0 && (
-                                <span className="fst-italic ms-2">
-                                    (showing <span className="fw-semibold text-dark">{works.length}</span> filtered results)
-                                </span>
-                            )}
-                        </small>
-                    )}
+                    <small className="text-muted">
+                        {company && !tableLoading && (
+                            <>
+                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                                <span className="fw-semibold text-dark">{pagination.totalPage}</span> —{' '}
+                                <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
+                                {pagination.totalRecords !== 1 ? 's' : ''}
+                                {activeFilterCount > 0 && (
+                                    <span className="fst-italic ms-2">
+                                        (showing <span className="fw-semibold text-dark">{works.length}</span> filtered result{works.length !== 1 ? 's' : ''})
+                                    </span>
+                                )}
+                            </>
+                        )}
+                    </small>
 
                     <div style={{ maxWidth: 320, width: '100%' }}>
                         <InputGroup >
@@ -63,7 +65,7 @@ const ProjectWorksTableSection = ({
                 </div>
             </CardHeader>
 
-            <CardBody className="p-0">
+            <CardBody className="p-3">
                 <TableView
                     data={works}
                     columns={columns}

@@ -31,9 +31,9 @@ export const useProjectTypeTableConfig = ({
                 key: 'company_reference_id',
                 label: 'Ref. ID',
                 render: (val) => (
-                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+                    <span className="text-info text-wrap d-block fw-normal font-monospace" style={{ minWidth: 120 }}>
                         {val ?? '—'}
-                    </Badge>
+                    </span>
                 ),
             },
             {

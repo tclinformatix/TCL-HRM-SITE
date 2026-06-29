@@ -100,7 +100,7 @@ const WorksSection = ({
                     ...Object.entries(data.project_work_status).map(([value, label]) => ({ value, label })),
                 ]);
             }
-        }).catch(() => {});
+        }).catch(() => { });
     }, [companyId]);
 
     // ── Table data ────────────────────────────────────────────────────────────
@@ -281,7 +281,7 @@ const WorksSection = ({
             underlineOnHover: true,
             copyable: true,
             render: val => (
-                <span style={{ minWidth: 100 }} className="bg-opacity-10 text-secondary text-wrap d-block fw-normal font-monospace">
+                <span style={{ minWidth: 100 }} className="text-secondary text-wrap d-block fw-normal font-monospace fs-14">
                     {val ?? '—'}
                 </span>
             ),
@@ -291,7 +291,7 @@ const WorksSection = ({
             label: 'Work Name',
             underlineOnHover: true,
             render: val => (
-                <span>
+                <span style={{ minWidth: 160 }} className="text-wrap d-block">
                     {val ?? '—'}
                 </span>
             )

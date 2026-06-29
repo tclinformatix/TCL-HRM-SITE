@@ -12,7 +12,7 @@ import useOpt from '@/hooks/useOpt';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const EMPTY_FORM = {
-    company:   '',
+    company: '',
     type_name: '',
 };
 
@@ -26,17 +26,17 @@ const ProjectTypeModal = ({
     onSave,
     submitting,
     error,
-    companies    = [],
+    companies = [],
     preselectedCompany = '',
     utilsLoading = false,
 }) => {
 
     const router = useRouter();
 
-    const [formData,     setFormData]     = useState(EMPTY_FORM);
-    const [detail,       setDetail]       = useState(null);   // full getById response
+    const [formData, setFormData] = useState(EMPTY_FORM);
+    const [detail, setDetail] = useState(null);   // full getById response
     const [detailLoading, setDetailLoading] = useState(false);
-    const [detailError,  setDetailError]  = useState('');
+    const [detailError, setDetailError] = useState('');
 
     // ── Seed / fetch on open ──────────────────────────────────────────────────
     useEffect(() => {
@@ -55,7 +55,7 @@ const ProjectTypeModal = ({
             setFormData({
                 // company id lives on the list row as company (UUID) only in edit;
                 // for view we show company_name via detail fetch
-                company:   projectType.company   || preselectedCompany || '',
+                company: projectType.company || preselectedCompany || '',
                 type_name: projectType.type_name || '',
             });
 
@@ -112,9 +112,9 @@ const ProjectTypeModal = ({
     const projects = detail?.projects || [];
 
     const TITLE_MAP = {
-        create: { icon: 'solar:add-circle-broken',  label: 'Create Project Type'      },
-        edit:   { icon: 'solar:pen-2-broken',        label: 'Edit Project Type'         },
-        view:   { icon: 'solar:eye-broken',          label: 'View Project Type Details' },
+        create: { icon: 'solar:add-circle-broken', label: 'Create Project Type' },
+        edit: { icon: 'solar:pen-2-broken', label: 'Edit Project Type' },
+        view: { icon: 'solar:eye-broken', label: 'View Project Type Details' },
     };
     const { icon: titleIcon, label: titleLabel } = TITLE_MAP[mode] ?? TITLE_MAP.view;
 
@@ -175,8 +175,8 @@ const ProjectTypeModal = ({
                                             detailLoading
                                                 ? 'Loading…'
                                                 : detail?.company?.company_name
-                                                    || projectType?.company_name
-                                                    || '—'
+                                                || projectType?.company_name
+                                                || '—'
                                         }
                                         disabled
                                     />
@@ -283,12 +283,11 @@ const ProjectTypeModal = ({
                                                         <tr key={p.project_code ?? i} onClick={() => router.push(`project-works/${p.project_code}`)} style={{ cursor: 'pointer' }}>
                                                             <td className="text-muted ps-3">{i + 1}</td>
                                                             <td>
-                                                                <Badge
-                                                                    bg="secondary"
-                                                                    className="bg-opacity-10 text-secondary fw-normal font-monospace"
+                                                                <span
+                                                                    className="text-secondary text-wrap d-block fw-normal font-monospace" style={{ minWidth: 120 }}
                                                                 >
                                                                     {p.project_code ?? '—'}
-                                                                </Badge>
+                                                                </span>
                                                             </td>
                                                             <td>{p.project_name ?? '—'}</td>
                                                             <td className="text-end pe-3">

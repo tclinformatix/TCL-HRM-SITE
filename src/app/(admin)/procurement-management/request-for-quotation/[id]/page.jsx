@@ -315,7 +315,10 @@ const RfqDetailsPage = () => {
   const canCancel = record?.can_cancel && can.cancel
   const sourceDocumentCode = record?.raised_requisition_for_po_code || (record?.po_id ? record?.po_no : record?.requisition_no)
   const sourceDocumentHref = record?.raised_requisition_for_po_pk
-    ? `/requisition-management/requisition-details/${record.raised_requisition_for_po_pk}`
+    ? `/procurement-management/raised-requisitions-for-purchase/${record.raised_requisition_for_po_pk}`
+    : ''
+  const requisitionHref = record?.requisition_pk
+    ? `/requisition-management/requisition-details/${record.requisition_pk}`
     : ''
 
   const items = useMemo(() => {
@@ -518,8 +521,13 @@ const RfqDetailsPage = () => {
                 <DetailsField label="RFQ Number" value={record.rfq_no} fontMonospace />
                 <DetailsField label="Source Type" value={record.po_id ? 'Purchase Order' : 'Requisition'} />
                 <DetailsField label="Source Document">
-                  <DetailCodeLink href={sourceDocumentHref} title="Click to view Requisition Details">
+                  <DetailCodeLink href={sourceDocumentHref} title="Click to view Raised Requisition Details">
                     {sourceDocumentCode || '—'}
+                  </DetailCodeLink>
+                </DetailsField>
+                <DetailsField label="Requisition No">
+                  <DetailCodeLink href={requisitionHref} title="Click to view Requisition Details">
+                    {record.requisition_no || '—'}
                   </DetailCodeLink>
                 </DetailsField>
                 <DetailsField

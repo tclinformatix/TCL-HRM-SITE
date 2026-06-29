@@ -8,11 +8,11 @@ export const useWorkBreakdownTableConfig = ({ can, onView, onDelete, onHistory }
             {
                 key: 'code',
                 label: 'Code',
-                align: 'center',
+                copyable: true,
                 render: (val) => (
-                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+                    <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 120 }}>
                         {val ?? '—'}
-                    </Badge>
+                    </span>
                 ),
             },
             {

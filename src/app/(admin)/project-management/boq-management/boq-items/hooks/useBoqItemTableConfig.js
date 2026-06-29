@@ -21,7 +21,7 @@ export const useBoqItemTableConfig = ({
             label: 'Item Code',
             width: 280,
             copyable: true,
-            render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-13" style={{ minWidth: 120 }}>{v || '—'}</span>,
+            render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 120 }}>{v || '—'}</span>,
         },
         {
             key: 'item_name',

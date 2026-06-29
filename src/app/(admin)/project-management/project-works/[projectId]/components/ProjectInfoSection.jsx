@@ -79,9 +79,9 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
                 <CardBody>
                     <Row>
                         <Field label="Project Code" md={3}>
-                            <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace fs-6">
+                            <span className="text-wrap d-block fw-bold font-monospace fs-14" style={{ minWidth: 120 }}>
                                 {data.project_code}
-                            </Badge>
+                            </span>
                         </Field>
                         <Field label="Project Name"  md={3}>{data.project_name}</Field>
                         <Field label="Short Name"    md={3}>{data.short_name}</Field>
