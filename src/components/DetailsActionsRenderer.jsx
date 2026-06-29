@@ -56,6 +56,10 @@ export default function DetailsActionsRenderer({
   showDelete = true,
   showHistory = true,
 
+  // Custom icon overrides
+  submitIcon = null,
+  resubmitIcon = null,
+
   size = 'sm',
   className = '',
 }) {
@@ -298,7 +302,7 @@ export default function DetailsActionsRenderer({
             size={size}
             onClick={() => setShowSubmitModal(true)}
             loading={localSubmitting && activeAction === 'submit'}
-            icon="solar:check-read-broken"
+            icon={submitIcon}
           >
             Submit
           </AppButton>
@@ -313,6 +317,7 @@ export default function DetailsActionsRenderer({
             size={size}
             onClick={() => setShowResubmitModal(true)}
             loading={localSubmitting && activeAction === 'resubmit'}
+            icon={resubmitIcon}
           >
             Resubmit
           </AppButton>

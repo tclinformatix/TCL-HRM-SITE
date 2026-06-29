@@ -61,6 +61,8 @@ const DetailsPageHeader = ({
   historyLabel = 'History',
   deleteVariant = 'soft-danger',
   historyVariant = 'soft-secondary',
+  submitIcon = null,
+  resubmitIcon = null,
   size = 'sm',
   className = '',
 }) => {
@@ -166,6 +168,8 @@ const DetailsPageHeader = ({
                     canHistory={resolvedCanHistory}
                     showDelete={showDelete}
                     showHistory={showHistory}
+                    submitIcon={submitIcon}
+                    resubmitIcon={resubmitIcon}
                     size={size}
                     className={className}
                   />
