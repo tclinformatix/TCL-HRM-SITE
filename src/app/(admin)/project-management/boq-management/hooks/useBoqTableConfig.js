@@ -24,7 +24,7 @@ export const useBoqTableConfig = ({
                 label: 'BOQ Code',
                 width: 220,
                 copyable: true,
-                render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 120 }}>{v || '—'}</span>,
+                render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 110 }}>{v || '—'}</span>,
             },
             {
                 key: 'title',

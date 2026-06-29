@@ -83,7 +83,7 @@ const BoqInfoSection = ({ data, canUpdate, router, onRefresh, statuses }) => {
                 <CardBody>
                     <Row>
                         <Field label="BOQ Code" md={3}>
-                            <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 120 }}>
+                            <span className="text-wrap d-block fw-bold font-monospace fs-14" style={{ minWidth: 120 }}>
                                 {data?.code ?? '—'}
                             </span>
                         </Field>

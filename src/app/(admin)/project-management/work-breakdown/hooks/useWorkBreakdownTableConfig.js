@@ -8,7 +8,7 @@ export const useWorkBreakdownTableConfig = ({ can, onView, onDelete, onHistory }
             {
                 key: 'code',
                 label: 'Code',
-                align: 'center',
+                copyable: true,
                 render: (val) => (
                     <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 120 }}>
                         {val ?? '—'}

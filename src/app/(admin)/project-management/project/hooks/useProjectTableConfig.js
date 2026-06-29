@@ -19,7 +19,7 @@ export const useProjectTableConfig = ({
                 label: 'Project Code',
                 width: 220,
                 copyable: true,
-                render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-13" style={{ minWidth: 120 }}>{v || '—'}</span>,
+                render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 100 }}>{v || '—'}</span>,
             },
             {
                 key: 'project_name',

@@ -79,7 +79,7 @@ const ProjectInfoSection = ({ data, canUpdate, router, onRefresh }) => {
                 <CardBody>
                     <Row>
                         <Field label="Project Code" md={3}>
-                            <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 120 }}>
+                            <span className="text-wrap d-block fw-bold font-monospace fs-14" style={{ minWidth: 120 }}>
                                 {data.project_code}
                             </span>
                         </Field>

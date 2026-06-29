@@ -281,7 +281,7 @@ const WorksSection = ({
             underlineOnHover: true,
             copyable: true,
             render: val => (
-                <span style={{ minWidth: 100 }} className="bg-opacity-10 text-secondary text-wrap d-block fw-normal font-monospace">
+                <span style={{ minWidth: 100 }} className="text-secondary text-wrap d-block fw-normal font-monospace fs-14">
                     {val ?? '—'}
                 </span>
             ),
