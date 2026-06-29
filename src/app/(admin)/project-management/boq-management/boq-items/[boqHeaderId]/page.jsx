@@ -42,7 +42,6 @@ const BoqItemsPage = () => {
     const [data, setData] = useState(null);
     const [statuses, setStatuses] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
     const [resolvedCompanyId, setResolvedCompanyId] = useState(companyId);
 
     const [isEditing, setIsEditing] = useState(false);
@@ -71,7 +70,7 @@ const BoqItemsPage = () => {
     // ── Fetch ─────────────────────────────────────────────────────────────────
     const fetchData = useCallback(async () => {
         if (!boqHeaderId) return;
-        setLoading(true); setError('');
+        setLoading(true);
         try {
             const [boqData, utilsData] = await Promise.all([
                 boqHeaderApi.getById(boqHeaderId),
@@ -105,11 +104,11 @@ const BoqItemsPage = () => {
                 setResolvedCompanyId(compId);
             }
         } catch (err) {
-            setError(err.message || 'Failed to load BOQ header data.');
+            showAlert(err.message || 'Failed to load BOQ header data.', 'danger');
         } finally {
             setLoading(false);
         }
-    }, [boqHeaderId, companyId, searchParams, router]);
+    }, [boqHeaderId, companyId, searchParams, router, showAlert]);
 
     useEffect(() => {
         fetchData();
@@ -172,13 +171,7 @@ const BoqItemsPage = () => {
             <>
                 <PageTitle title={isEditing ? 'Edit BOQ' : 'BOQ Details'} />
 
-                {error && (
-                    <Row><Col xl={12}>
-                        <Alert variant="danger">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error}
-                        </Alert>
-                    </Col></Row>
-                )}
+
 
                 {loading && (
                     <LoadingComponent subName="BOQ Management" title="BOQ Items" message="Loading…" />

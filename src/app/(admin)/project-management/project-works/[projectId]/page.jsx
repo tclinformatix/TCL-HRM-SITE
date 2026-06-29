@@ -40,7 +40,6 @@ const ProjectWorksPage = () => {
     // ── Data ──────────────────────────────────────────────────────────────────
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
 
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState({
@@ -72,16 +71,16 @@ const ProjectWorksPage = () => {
     // ── Fetch ─────────────────────────────────────────────────────────────────
     const fetchData = useCallback(async () => {
         if (!projectId) return;
-        setLoading(true); setError('');
+        setLoading(true);
         try {
             const data = await projectApi.getById(projectId)
             setData(data);
         } catch (err) {
-            setError(err.message || 'Failed to load project data.');
+            showAlert(err.message || 'Failed to load project data.', 'danger');
         } finally {
             setLoading(false);
         }
-    }, [projectId]);
+    }, [projectId, showAlert]);
 
     useEffect(() => {
         fetchData();
@@ -198,13 +197,7 @@ const ProjectWorksPage = () => {
             <>
                 <PageTitle title="Project Details" />
 
-                {error && (
-                    <Row><Col xl={12}>
-                        <Alert variant="danger">
-                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error}
-                        </Alert>
-                    </Col></Row>
-                )}
+
 
                 {loading && (
                     <LoadingComponent subName="Project Management" title="Project Details" message="Loading…" />
