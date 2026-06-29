@@ -15,7 +15,6 @@ import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/DetailsCard'
 import UniversalSearchableDropdown from '@/components/UniversalSearchableDropdown'
-import SubmitReverseButtons from '@/components/SubmitReverseButtons'
 
 import { openingStockApi } from '../utils/opening-stockApi'
 import LineItemsTable from '../components/LineItemsTable'

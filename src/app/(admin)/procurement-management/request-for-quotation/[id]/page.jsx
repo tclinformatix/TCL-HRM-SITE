@@ -101,10 +101,6 @@ const RfqDetailsPage = () => {
   const [actionLoading, setActionLoading] = useState(false)
 
   // Modals state
-  const historyModal = useModal()
-  const statusHistoryModal = useModal()
-  const publishModal = useModal()
-  const cancelModal = useModal()
   const lineItemHistoryModal = useModal()
   const lineItemModelHistoryModal = useModal()
 
@@ -295,39 +291,7 @@ const RfqDetailsPage = () => {
     }
   }, [id, editNotes, editDeliveryLocation, editDeadline, editItemRequiredDeliveryDate, editTermsAndConditionsId, editSelectedSupplierIds, record, fetchDetails])
 
-  // Publish action handler
-  const handlePublishConfirm = useCallback(async () => {
-    setActionLoading(true)
-    try {
-      const res = await rfqApi.publish(id)
-      const updated = res?.data || res
-      setRecord(updated)
-      publishModal.hide()
-      showToast('RFQ published successfully.', 'success')
-      fetchDetails(false)
-    } catch (err) {
-      showToast(err.message || 'Failed to publish RFQ.', 'danger')
-    } finally {
-      setActionLoading(false)
-    }
-  }, [id, publishModal, fetchDetails])
 
-  // Cancel action handler
-  const handleCancelConfirm = useCallback(async () => {
-    setActionLoading(true)
-    try {
-      const res = await rfqApi.cancel(id)
-      const updated = res?.data || res
-      setRecord(updated)
-      cancelModal.hide()
-      showToast('RFQ cancelled successfully.', 'success')
-      fetchDetails(false)
-    } catch (err) {
-      showToast(err.message || 'Failed to cancel RFQ.', 'danger')
-    } finally {
-      setActionLoading(false)
-    }
-  }, [id, cancelModal, fetchDetails])
 
   const getStatusBadge = (statusValue) => {
     const text = record?.status_display || statusValue || '—'
@@ -425,43 +389,7 @@ const RfqDetailsPage = () => {
           onCancelEdit={() => {
             setEditMode(false)
           }}
-          extraActions={
-            <>
-              {canPublish && (
-                <AppButton
-                  variant="success"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
-                  onClick={publishModal.show}
-                  icon={"solar:check-circle-broken"}
-                >
-                  <span>Publish</span>
-                </AppButton>
-              )}
-              {canCancel && (
-                <AppButton
-                  variant="danger"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
-                  onClick={cancelModal.show}
-                  icon={"solar:close-circle-broken"}
-                >
-                  <span>Cancel</span>
-                </AppButton>
-              )}
-              {can.auditView && (
-                <AppButton
-                  variant="info"
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap gap-1"
-                  onClick={statusHistoryModal.show}
-                  icon={"solar:document-bold-duotone"}
-                >
-                  <span>Status History</span>
-                </AppButton>
-              )}
-            </>
-          }
+          onWorkflowSuccess={fetchDetails}
         />
 
         {record && (
@@ -711,23 +639,6 @@ const RfqDetailsPage = () => {
           icon="solar:close-circle-broken"
           message="Are you sure you want to cancel this Request For Quotation? This action cannot be undone."
           submitting={actionLoading}
-        />
-
-
-        {/* Status History Modal */}
-        <RfqStatusHistoryModal
-          show={statusHistoryModal.open}
-          onHide={statusHistoryModal.hide}
-          rfqId={id}
-          rfqNo={record?.rfq_no}
-        />
-
-        {/* History Modal */}
-        <RecordHistoryModal
-          show={historyModal.open}
-          fetchData={() => rfqApi.getHistory(id)}
-          onHide={historyModal.hide}
-          modelName="RFQ Audit Logs"
         />
 
         {/* Line Item History Modal */}

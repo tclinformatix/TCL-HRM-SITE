@@ -97,7 +97,6 @@ const ComparativeStatementDetailsPage = () => {
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [exportingPdf, setExportingPdf] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
   const [showPoModal, setShowPoModal] = useState(false)
 
@@ -195,26 +194,7 @@ const ComparativeStatementDetailsPage = () => {
     }
   }
 
-  // Export Comparative Statement to PDF handler
-  const handleExportPdf = useCallback(async () => {
-    setExportingPdf(true)
-    try {
-      const blob = await comparativeStatementApi.exportPdf(id)
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `Comparative_Statement_${record?.comparison_no || id}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-      showToast('Comparative Statement exported to PDF successfully.', 'success')
-    } catch (err) {
-      showToast(err.message || 'Failed to export Comparative Statement to PDF.', 'danger')
-    } finally {
-      setExportingPdf(false)
-    }
-  }, [id, record])
+
 
   // Options for Award All Supplier Dropdown
   const awardAllOptions = useMemo(() => {
@@ -272,29 +252,8 @@ const ComparativeStatementDetailsPage = () => {
               onBack={() => {
                 router.push(`/procurement-management/comparative-statement?company_id=${companyId}`)
               }}
-              extraActions={
-                <>
-                  <SubmitResubmitReverseButtons
-                    record={record}
-                    can={can}
-                    api={comparativeStatementApi}
-                    id={id}
-                    modelName="Comparative Statement"
-                    onSuccess={() => fetchDetails(false)}
-                  />
-                  {can.export && (
-                    <AppButton
-                      variant="success"
-                      size="sm"
-                      onClick={handleExportPdf}
-                      loading={exportingPdf}
-                      icon="solar:file-download-broken"
-                    >
-                      Export PDF
-                    </AppButton>
-                  )}
-                </>
-              }
+              onWorkflowSuccess={() => fetchDetails(false)}
+              workflowType="submit-resubmit"
             />
 
             <Row className="gy-3">

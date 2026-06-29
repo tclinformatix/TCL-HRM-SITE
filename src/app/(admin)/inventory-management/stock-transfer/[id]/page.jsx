@@ -190,17 +190,7 @@ const StockTransferDetailsPage = () => {
         saveDisabled={!formData.source_warehouse_id || !formData.destination_warehouse_id || isSameWarehouse || !formData.transfer_date}
         canDelete={can.delete && isDraft}
         onDeleteSuccess={handleDeleteSuccess}
-        extraActions={
-          <SubmitReverseButtons
-            record={details}
-            can={can}
-            api={stockTransferApi}
-            modelName="Stock Transfer"
-            onSuccess={loadDetails}
-            submitting={submitting}
-            requireReversalReason={true}
-          />
-        }
+        onWorkflowSuccess={loadDetails}
       />
 
       <Row className="gy-3">

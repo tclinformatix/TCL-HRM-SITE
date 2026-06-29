@@ -394,16 +394,8 @@ const SupplierQuotationDetailsPage = () => {
           confirmSave={true}
           saveConfirmMessage="Are you sure you want to save the changes made to the Supplier Quotation details?"
           onCancelEdit={handleCancelEditQuotation}
-          extraActions={
-            <SubmitResubmitReverseButtons
-              record={record}
-              can={can}
-              api={supplierQuotationApi}
-              id={id}
-              modelName="Supplier Quotation"
-              onSuccess={() => fetchDetails(false)}
-            />
-          }
+          onWorkflowSuccess={() => fetchDetails(false)}
+          workflowType="submit-resubmit"
         />
 
         {record && (

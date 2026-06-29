@@ -254,16 +254,7 @@ const QcDetailsPage = () => {
         modelName="QC Inspection"
         subTitle={details?.grn_no ? `GRN: ${details.grn_no}` : ''}
         onBack={handleBack}
-        extraActions={
-          <SubmitReverseButtons
-            record={details}
-            can={can}
-            api={qcApi}
-            modelName="QC Inspection"
-            onSuccess={loadDetails}
-            submitting={submitting}
-          />
-        }
+        onWorkflowSuccess={loadDetails}
       />
 
       <Row className="g-3">

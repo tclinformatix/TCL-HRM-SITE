@@ -120,7 +120,6 @@ const PurchaseOrderDetailsPage = () => {
   }
 
   // Modals state
-  const statusHistoryModal = useModal()
   const raiseRfqModal = useModal()
 
   // Fetch details
@@ -370,6 +369,8 @@ const PurchaseOrderDetailsPage = () => {
             setEditMode(false)
             setActionError('')
           }}
+          onWorkflowSuccess={() => fetchDetails(false)}
+          workflowType="submit-resubmit"
           extraActions={
             <>
               {canRaiseRfq && record?.can_raise_for_rfq && (
@@ -380,24 +381,6 @@ const PurchaseOrderDetailsPage = () => {
                   icon="solar:document-add-broken"
                 >
                   <span>Raise RFQ</span>
-                </AppButton>
-              )}
-              <SubmitResubmitReverseButtons
-                record={record}
-                can={can}
-                api={purchaseOrderApi}
-                id={id}
-                modelName="Purchase Order"
-                onSuccess={() => fetchDetails(false)}
-              />
-              {can.auditView && (
-                <AppButton
-                  variant="info"
-                  size="sm"
-                  onClick={statusHistoryModal.show}
-                  icon="solar:document-bold-duotone"
-                >
-                  <span>Status History</span>
                 </AppButton>
               )}
             </>
@@ -756,13 +739,6 @@ const PurchaseOrderDetailsPage = () => {
         )}
 
         {/* Modals */}
-
-        <PurchaseOrderStatusHistoryModal
-          show={statusHistoryModal.open}
-          onHide={statusHistoryModal.hide}
-          poId={id}
-          poNo={record?.po_no}
-        />
 
 
         <CreateRfqModal
