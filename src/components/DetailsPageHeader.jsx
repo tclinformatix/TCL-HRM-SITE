@@ -1,9 +1,10 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Col, Row, Spinner } from 'react-bootstrap'
 import BackButton from '@/components/BackButton'
 import AppButton from '@/components/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DetailsPageActions from '@/components/DetailsPageActions'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 /**
  * A highly reusable Page Header component for Details/Overview pages.
@@ -26,6 +27,12 @@ const DetailsPageHeader = ({
   extraActions,
   saveDisabled = false,
 
+  // Save changes confirmation props
+  confirmSave = true,
+  saveConfirmMessage = 'Are you sure you want to save the changes made to the details?',
+  saveConfirmVariant = 'primary',
+  saveConfirmActionName = 'Save Changes',
+
   // DetailsPageActions props
   canDelete = false,
   canHistory = false,
@@ -47,6 +54,7 @@ const DetailsPageHeader = ({
   className = '',
 }) => {
   const hasActions = canDelete || canHistory || onDelete || historyFetchData
+  const [showConfirmSave, setShowConfirmSave] = useState(false)
 
   // Determine dynamic title for edit mode
   let displayTitle = title
@@ -56,103 +64,136 @@ const DetailsPageHeader = ({
     }
   }
 
+  const handleSaveClick = (e) => {
+    if (e && typeof e.preventDefault === 'function') {
+      e.preventDefault()
+    }
+    if (confirmSave) {
+      setShowConfirmSave(true)
+    } else if (onSubmitEdit) {
+      onSubmitEdit(e)
+    }
+  }
+
+  const handleConfirmSave = () => {
+    setShowConfirmSave(false)
+    if (onSubmitEdit) {
+      onSubmitEdit({ preventDefault: () => {} })
+    }
+  }
+
   return (
-    <Row className="mb-3">
-      <Col xl={12}>
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-          {/* Left section: Back navigation & Title area */}
-          <div className="d-flex align-items-center gap-3 flex-nowrap">
-            {onBack && <BackButton onClick={onBack} />}
-            <div>
-              <h5 className="mb-0">{displayTitle}</h5>
-              {subTitle && (
-                <small className="text-muted font-monospace">{subTitle}</small>
+    <>
+      <Row className="mb-3">
+        <Col xl={12}>
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            {/* Left section: Back navigation & Title area */}
+            <div className="d-flex align-items-center gap-3 flex-nowrap">
+              {onBack && <BackButton onClick={onBack} />}
+              <div>
+                <h5 className="mb-0">{displayTitle}</h5>
+                {subTitle && (
+                  <small className="text-muted font-monospace">{subTitle}</small>
+                )}
+              </div>
+            </div>
+
+            {/* Right section: Action Buttons */}
+            <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
+              {!isEditing ? (
+                <>
+                  {/* Render custom page-specific action buttons (e.g. Submit, Reverse GRN) */}
+                  {extraActions}
+
+                  {/* Standard Edit Button */}
+                  {canUpdate && setIsEditing && (
+                    <AppButton
+                      variant={editVariant}
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={() => setIsEditing(true)}
+                    >
+                      <IconifyIcon icon={editIcon} className="fs-16" />
+                      <span>{editLabel}</span>
+                    </AppButton>
+                  )}
+
+                  {/* Delete and History Modals & Buttons */}
+                  {hasActions && (
+                    <DetailsPageActions
+                      canDelete={canDelete}
+                      canHistory={canHistory}
+                      showDelete={showDelete}
+                      showHistory={showHistory}
+                      onDelete={onDelete}
+                      onDeleteSuccess={onDeleteSuccess}
+                      onDeleteConfirm={onDeleteConfirm}
+                      historyFetchData={historyFetchData}
+                      historyModelName={historyModelName}
+                      deleteTitle={deleteTitle}
+                      deleteMessage={deleteMessage}
+                      deleteItemName={deleteItemName}
+                      deleteLabel={deleteLabel}
+                      historyLabel={historyLabel}
+                      deleteVariant={deleteVariant}
+                      historyVariant={historyVariant}
+                      size={size}
+                      className={className}
+                    />
+                  )}
+                </>
+              ) : (
+                <>
+                  {/* Save Changes Button */}
+                  {onSubmitEdit && (
+                    <AppButton
+                      variant="primary"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={handleSaveClick}
+                      disabled={submitting || saveDisabled}
+                    >
+                      {submitting ? (
+                        <Spinner animation="border" size="sm" />
+                      ) : (
+                        <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
+                      )}
+                      <span>Save Changes</span>
+                    </AppButton>
+                  )}
+
+                  {/* Cancel Edit Button */}
+                  {onCancelEdit && (
+                    <AppButton
+                      variant="light"
+                      size="sm"
+                      className="d-inline-flex align-items-center text-nowrap"
+                      onClick={onCancelEdit}
+                      disabled={submitting}
+                    >
+                      Cancel
+                    </AppButton>
+                  )}
+                </>
               )}
             </div>
           </div>
+        </Col>
+      </Row>
 
-          {/* Right section: Action Buttons */}
-          <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-            {!isEditing ? (
-              <>
-                {/* Render custom page-specific action buttons (e.g. Submit, Reverse GRN) */}
-                {extraActions}
-
-                {/* Standard Edit Button */}
-                {canUpdate && setIsEditing && (
-                  <AppButton
-                    variant={editVariant}
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap gap-1"
-                    onClick={() => setIsEditing(true)}
-                  >
-                    <IconifyIcon icon={editIcon} className="fs-16" />
-                    <span>{editLabel}</span>
-                  </AppButton>
-                )}
-
-                {/* Delete and History Modals & Buttons */}
-                {hasActions && (
-                  <DetailsPageActions
-                    canDelete={canDelete}
-                    canHistory={canHistory}
-                    showDelete={showDelete}
-                    showHistory={showHistory}
-                    onDelete={onDelete}
-                    onDeleteSuccess={onDeleteSuccess}
-                    onDeleteConfirm={onDeleteConfirm}
-                    historyFetchData={historyFetchData}
-                    historyModelName={historyModelName}
-                    deleteTitle={deleteTitle}
-                    deleteMessage={deleteMessage}
-                    deleteItemName={deleteItemName}
-                    deleteLabel={deleteLabel}
-                    historyLabel={historyLabel}
-                    deleteVariant={deleteVariant}
-                    historyVariant={historyVariant}
-                    size={size}
-                    className={className}
-                  />
-                )}
-              </>
-            ) : (
-              <>
-                {/* Save Changes Button */}
-                {onSubmitEdit && (
-                  <AppButton
-                    variant="primary"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap gap-1"
-                    onClick={onSubmitEdit}
-                    disabled={submitting || saveDisabled}
-                  >
-                    {submitting ? (
-                      <Spinner animation="border" size="sm" />
-                    ) : (
-                      <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
-                    )}
-                    <span>Save Changes</span>
-                  </AppButton>
-                )}
-
-                {/* Cancel Edit Button */}
-                {onCancelEdit && (
-                  <AppButton
-                    variant="light"
-                    size="sm"
-                    className="d-inline-flex align-items-center text-nowrap"
-                    onClick={onCancelEdit}
-                    disabled={submitting}
-                  >
-                    Cancel
-                  </AppButton>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      </Col>
-    </Row>
+      {/* Save Confirmation Modal */}
+      {isEditing && onSubmitEdit && confirmSave && (
+        <ActionConfirmModal
+          show={showConfirmSave}
+          onHide={() => setShowConfirmSave(false)}
+          onConfirm={handleConfirmSave}
+          actionName={saveConfirmActionName}
+          variant={saveConfirmVariant}
+          message={saveConfirmMessage}
+          icon="solar:diskette-broken"
+        />
+      )}
+    </>
   )
 }
 
