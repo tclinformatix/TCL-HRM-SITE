@@ -218,7 +218,6 @@ const TermsAndConditionsDetailsPage = () => {
               onBack={handleBack}
               isEditing={isEditing}
               setIsEditing={setIsEditing}
-              editLabel="Edit Terms & Conditions"
               submitting={submitting}
               onStartEdit={handleStartEdit}
               onSubmitEdit={handleSubmitEdit}

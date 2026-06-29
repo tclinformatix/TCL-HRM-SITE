@@ -194,7 +194,6 @@ const WarehouseDetailsPage = () => {
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
-        editLabel="Edit Warehouse"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}

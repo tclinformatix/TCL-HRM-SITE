@@ -228,7 +228,6 @@ const RaisedRequisitionDetailsPage = () => {
           isEditing={editMode}
           setIsEditing={setEditMode}
           canUpdate={canEdit}
-          editLabel="Edit"
           submitting={submitting}
           onSubmitEdit={handleSaveRemarksInline}
           confirmSave={true}

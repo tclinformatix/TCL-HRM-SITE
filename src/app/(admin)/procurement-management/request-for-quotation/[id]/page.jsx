@@ -381,7 +381,6 @@ const RfqDetailsPage = () => {
           isEditing={editMode}
           setIsEditing={setEditMode}
           canUpdate={canEdit}
-          editLabel="Edit Details"
           submitting={submitting}
           onSubmitEdit={handleSaveAllChanges}
           confirmSave={true}

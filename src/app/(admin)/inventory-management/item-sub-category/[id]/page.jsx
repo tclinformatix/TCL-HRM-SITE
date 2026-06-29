@@ -226,7 +226,6 @@ const ItemSubCategoryDetailsPage = () => {
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
-        editLabel="Edit Subcategory"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}

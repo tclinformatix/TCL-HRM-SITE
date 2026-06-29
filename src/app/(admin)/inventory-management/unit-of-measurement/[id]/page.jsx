@@ -134,7 +134,6 @@ const UomDetailsPage = () => {
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
-        editLabel="Edit UOM"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}

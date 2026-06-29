@@ -480,7 +480,6 @@ const UomConversionDetailsPage = () => {
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
-        editLabel="Edit Conversion"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}

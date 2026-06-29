@@ -360,7 +360,6 @@ const PurchaseOrderDetailsPage = () => {
           isEditing={editMode}
           setIsEditing={setEditMode}
           canUpdate={canEdit}
-          editLabel="Edit details"
           submitting={submitting}
           onSubmitEdit={handleSaveAllChanges}
           confirmSave={true}

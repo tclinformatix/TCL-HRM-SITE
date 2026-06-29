@@ -192,7 +192,6 @@ const StockAdjustmentDetailsPage = () => {
         isEditing={isEditing}
         setIsEditing={setIsEditing}
         canUpdate={can.update && isDraft}
-        editLabel="Edit Header"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}

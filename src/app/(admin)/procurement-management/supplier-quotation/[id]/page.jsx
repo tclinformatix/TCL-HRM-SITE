@@ -388,7 +388,6 @@ const SupplierQuotationDetailsPage = () => {
           isEditing={editMode}
           setIsEditing={setEditMode}
           canUpdate={canUpdateQuotation}
-          editLabel="Edit Quotation"
           submitting={submitting}
           onSubmitEdit={handleSaveQuotationChanges}
           confirmSave={true}

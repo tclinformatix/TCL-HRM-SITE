@@ -206,7 +206,6 @@ const GrnDetailsPage = () => {
         isEditing={isEditing}
         setIsEditing={setIsEditing}
         canUpdate={isDraft && can.update}
-        editLabel="Edit GRN"
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
