@@ -100,7 +100,7 @@ const WorksSection = ({
                     ...Object.entries(data.project_work_status).map(([value, label]) => ({ value, label })),
                 ]);
             }
-        }).catch(() => {});
+        }).catch(() => { });
     }, [companyId]);
 
     // ── Table data ────────────────────────────────────────────────────────────
@@ -291,7 +291,7 @@ const WorksSection = ({
             label: 'Work Name',
             underlineOnHover: true,
             render: val => (
-                <span>
+                <span style={{ minWidth: 160 }} className="text-wrap d-block">
                     {val ?? '—'}
                 </span>
             )

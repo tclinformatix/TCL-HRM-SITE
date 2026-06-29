@@ -266,7 +266,7 @@ const RaisedRequisitionDetailsPage = () => {
           historyModelName={`Raised Requisition: ${record?.requisition_no_display || ''}`}
           extraActions={
             <>
-              {canRaiseRfq && record?.can_raise_for_rfq && record?.status === 'PENDING_APPROVAL' && (
+              {canRaiseRfq && record?.can_raise_for_rfq && record?.status === 'PENDING' && (
                 <Button
                   variant="primary"
                   size="sm"

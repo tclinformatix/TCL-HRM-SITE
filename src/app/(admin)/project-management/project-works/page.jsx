@@ -377,7 +377,7 @@ const ProjectWorksPage = () => {
         {
             key: 'project_work_name', label: 'Work Name',
             underlineOnHover: true,
-            render: val => <span>{val ?? '—'}</span>,
+            render: val => <span style={{ minWidth: 160 }} className="text-wrap d-block">{val ?? '—'}</span>,
         },
         {
             key: 'project_name', label: 'Project',

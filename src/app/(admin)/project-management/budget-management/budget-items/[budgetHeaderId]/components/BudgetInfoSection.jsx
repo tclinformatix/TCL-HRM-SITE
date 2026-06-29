@@ -3,21 +3,21 @@
 import { useState } from 'react';
 import { Badge, Card, CardBody, CardHeader, Col, Collapse, Row } from 'react-bootstrap'
 import AppButton from '@/components/AppButton';
-import IconifyIcon        from '@/components/wrappers/IconifyIcon';
-import { useModal }       from '@/hooks/useModalView';
-import TableView          from '@/components/TableView';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { useModal } from '@/hooks/useModalView';
+import TableView from '@/components/TableView';
 import { boqBudgetingApi } from '../../../utils/budgetApi';
 import { useBudgetVersionTableConfig } from '../../../hooks/useBudgetVersionTableConfig';
 
-import BudgetingModal     from '../../../components/BudgetingModal';
-import formatDateText     from '@/utils/formatDateText';
+import BudgetingModal from '../../../components/BudgetingModal';
+import formatDateText from '@/utils/formatDateText';
 
 const STATUS_BADGE = {
-    Draft:     { bg: 'secondary', label: 'Draft'     },
-    Submitted: { bg: 'warning',   label: 'Submitted' },
-    Approved:  { bg: 'success',   label: 'Approved'  },
-    Rejected:  { bg: 'danger',    label: 'Rejected'  },
-    Deleted:   { bg: 'dark',      label: 'Deleted'   },
+    Draft: { bg: 'secondary', label: 'Draft' },
+    Submitted: { bg: 'warning', label: 'Submitted' },
+    Approved: { bg: 'success', label: 'Approved' },
+    Rejected: { bg: 'danger', label: 'Rejected' },
+    Deleted: { bg: 'dark', label: 'Deleted' },
 };
 
 const Field = ({ label, children }) => (
@@ -83,11 +83,15 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
                     <Row>
                         <Field label="Title">{data?.title}</Field>
                         <Field label="BOQ Header Code">
-                            {data?.boq_header_code && (
-                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace fs-6">
-                                    {data.boq_header_code}
-                                </Badge>
-                            )}
+                            {data?.boq_header_code && (<a
+                                href={`/project-management/boq-management/boq-items/${data?.boq_header_code}?from=budget-lines`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none"
+                                title="Click to view BOQ Header Details"
+                            >
+                                {data?.boq_header_code ?? '—'}
+                            </a>)}
                         </Field>
                         <Field label="Status">
                             <Badge bg={statusCfg.bg}>{statusCfg.label}</Badge>
@@ -101,11 +105,15 @@ const BudgetInfoSection = ({ data, uiPermissions, router, onRefresh }) => {
                         </Field>
                         <Field label="Project">{data?.boq_header_project_name}</Field>
                         <Field label="Project Code">
-                            {data?.boq_header_project_code && (
-                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal font-monospace">
-                                    {data.boq_header_project_code}
-                                </Badge>
-                            )}
+                            {data?.boq_header_project_code && (<a
+                                href={`/project-management/project-works/${data?.boq_header_project_code}?from=budget-lines`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none"
+                                title="Click to view Project Details"
+                            >
+                                {data?.boq_header_project_code ?? '—'}
+                            </a>)}
                         </Field>
                         <Field label="Created At">{formatDateText(data?.created_at)}</Field>
                         <Field label="Created By">
