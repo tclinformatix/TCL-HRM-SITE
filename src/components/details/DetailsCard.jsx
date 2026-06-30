@@ -84,8 +84,14 @@ const DetailsCard = ({
   editContent,
   className = '',
 }) => {
+  const hasHeightClass = className.split(' ').some(c => c.startsWith('h-'));
+  const cardClass = [
+    hasHeightClass ? '' : 'h-auto',
+    className
+  ].filter(Boolean).join(' ');
+
   return (
-    <Card className={`h-100 ${className}`}>
+    <Card className={cardClass}>
       <CardHeader className="py-2 border-bottom">
         <h6 className="mb-0">{title}</h6>
       </CardHeader>
