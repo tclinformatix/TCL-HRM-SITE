@@ -7,10 +7,9 @@ export const useAssetMaintenancePlanTableConfig = ({
   assets = [],
   router,
   company = '',
-  setDeleteError,
-  setShowDeleteModal,
-  setSelectedPlan,
-  recordHistory,
+  onView,
+  onDelete,
+  onHistory,
 }) => {
   const assetMap = useMemo(() => {
     const map = new Map()
@@ -124,9 +123,7 @@ export const useAssetMaintenancePlanTableConfig = ({
         icon: 'solar:eye-broken',
         variant: 'soft-info',
         visible: true,
-        onClick: (plan) => {
-          router.push(`/asset-management/asset-maintenance-plan/${plan.id}?company=${company}`)
-        },
+        onClick: onView,
       },
       {
         key: 'delete',
@@ -134,11 +131,7 @@ export const useAssetMaintenancePlanTableConfig = ({
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
         visible: can.delete,
-        onClick: (plan) => {
-          setSelectedPlan(plan)
-          setDeleteError('')
-          setShowDeleteModal(true)
-        },
+        onClick: onDelete,
       },
       {
         key: 'history',
@@ -146,13 +139,10 @@ export const useAssetMaintenancePlanTableConfig = ({
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
         visible: can.auditView,
-        onClick: (plan) => {
-          setSelectedPlan(plan)
-          recordHistory.show()
-        },
+        onClick: onHistory,
       },
     ],
-    [can.auditView, can.delete, router, company, setSelectedPlan, setDeleteError, setShowDeleteModal, recordHistory],
+    [can.auditView, can.delete, onView, onDelete, onHistory],
   )
 
   return { columns, actions }

@@ -1045,11 +1045,17 @@ const AssetDetailsPage = () => {
     assets: asset ? [asset] : [],
     router,
     company: asset?.company || '',
-    setDeleteError: setMaintDeleteError,
-    setShowDeleteModal: setShowMaintDeleteModal,
-    setSelectedPlan: setSelectedMaintPlan,
-    recordHistory: {
-      show: () => maintRecordHistory.show(),
+    onView: (plan) => {
+      router.push(`/asset-management/asset-maintenance-plan/${plan.id}?company=${asset?.company || ''}`)
+    },
+    onDelete: (plan) => {
+      setSelectedMaintPlan(plan)
+      setMaintDeleteError('')
+      setShowMaintDeleteModal(true)
+    },
+    onHistory: (plan) => {
+      setSelectedMaintPlan(plan)
+      maintRecordHistory.show()
     },
   })
 
