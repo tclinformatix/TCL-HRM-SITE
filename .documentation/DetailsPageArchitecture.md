@@ -2,6 +2,9 @@
 
 This document establishes the official project-wide standard for structuring Details, CRUD, and Workflow-driven pages across all inventory and procurement modules.
 
+> [!NOTE]
+> For standardizing list views, search panels, and paginated data grids, refer to the [List Page Architecture](ListPageArchitecture.md) guide.
+
 ---
 
 ## 🏗️ Core Architecture Blueprint
