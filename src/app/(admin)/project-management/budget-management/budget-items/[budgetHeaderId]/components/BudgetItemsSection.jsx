@@ -366,7 +366,7 @@ const BudgetItemsSection = ({
                         <div className="d-flex gap-2 align-items-center flex-wrap">
 
                             {uiPermissions.canCreate && isDraft && (
-                                <AppButton variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
+                                <AppButton variant="primary" size="sm" onClick={openCreateModal} disabled={tableLoading}>
                                     <IconifyIcon icon="solar:add-circle-broken" className="" /> Add Budget Item
                                 </AppButton>
                             )}
