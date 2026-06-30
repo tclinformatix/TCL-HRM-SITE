@@ -4,11 +4,9 @@ import { formatAmount } from '@/utils/numberFormatter';
 
 export const useProjectTableConfig = ({
     can,
-    setSelectedProject,
-    setDeleteError,
-    setShowDeleteModal,
-    recordHistory,
-    router,
+    onView,
+    onDelete,
+    onHistory,
 }) => {
     const columns = useMemo(
         () => [
@@ -55,17 +53,31 @@ export const useProjectTableConfig = ({
                             {val}
                         </span>
                         : '—'
-                ),
+                    ),
             },
             {
                 key: 'project_value',
                 label: 'Project Value',
-                render: (val) => (val !== undefined && val !== null ? formatAmount(val) : '—'),
+                align: 'end',
+                width: 140,
+                render: (val) => (
+                    <span className="font-monospace text-wrap d-block" style={{ minWidth: 100 }}>
+                        {val !== undefined && val !== null ? formatAmount(val) : '—'}
+                    </span>
+                ),
             },
             {
                 key: 'works_count',
                 label: 'Works Count',
-                render: (val) => (val !== undefined && val !== null ? val : '—'),
+                align: 'center',
+                width: 110,
+                render: (val) => (
+                    val !== undefined && val !== null ? (
+                        <span className="badge bg-light text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
+                            {val}
+                        </span>
+                    ) : '—'
+                ),
             },
         ],
         []
@@ -79,19 +91,15 @@ export const useProjectTableConfig = ({
                 icon: 'solar:eye-broken',
                 variant: 'soft-info',
                 visible: true,
-                onClick: (p) => router.push(`project-works/${p.project_code}`),
+                onClick: onView,
             },
             {
                 key: 'delete',
                 label: 'Delete',
-                icon: 'solar:trash-bin-minimalistic-broken',
+                icon: 'solar:trash-bin-trash-broken',
                 variant: 'soft-danger',
                 visible: can.delete,
-                onClick: (p) => {
-                    setSelectedProject(p);
-                    setDeleteError('');
-                    setShowDeleteModal(true);
-                },
+                onClick: onDelete,
             },
             {
                 key: 'history',
@@ -99,13 +107,10 @@ export const useProjectTableConfig = ({
                 icon: 'solar:history-broken',
                 variant: 'soft-secondary',
                 visible: can.auditView,
-                onClick: (p) => {
-                    setSelectedProject(p);
-                    recordHistory.show();
-                },
+                onClick: onHistory,
             },
         ].filter(action => action.visible !== false),
-        [can.delete, can.auditView, recordHistory, setSelectedProject, setDeleteError, setShowDeleteModal, router]
+        [can.delete, can.auditView, onView, onDelete, onHistory]
     );
 
     return { columns, actions };

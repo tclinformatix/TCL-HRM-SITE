@@ -430,3 +430,22 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
   return { columns, actions, searchPlaceholder: 'search by category name...' }
 }
 ```
+
+---
+
+## 💬 Toast Notifications Standards
+
+To ensure a seamless and non-intrusive feedback flow across all registry views and forms:
+
+* **No Inline Error Alerts**: Avoid using static `<Alert variant="danger">` or `<Alert variant="info">` elements inside modal dialogues or registry pages for rendering form validations or API errors.
+* **Global Toast Utility**: Use the global `showToast` utility imported from `@/utils/toast` for all user feedback.
+* **API/Form Submission Failures**: Catch API response errors in the submit action `catch` block and toast the message immediately:
+  ```javascript
+  try {
+    await api.submit(data)
+    showToast('Record saved successfully.', 'success')
+  } catch (err) {
+    showToast(err.message || 'Failed to save record.', 'danger')
+  }
+  ```
+* **Local Modal Validations**: Local constraint validation checks that block submission must also trigger standard danger toasts using `showToast(errorMessage, 'danger')` instead of displaying inline alert banners.
