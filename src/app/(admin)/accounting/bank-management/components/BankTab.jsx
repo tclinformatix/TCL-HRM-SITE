@@ -1,114 +1,115 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { useSearchParams } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import BankTableSection from './BankTableSection'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import { useModal } from '@/hooks/useModalView'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
 import BankFilters from './BankFilters'
 import BankModal from '../modals/BankModal'
 import BranchesModal from '../modals/BranchesModal'
 import { bankApi } from '../utils/bankApi'
-import { toArray, parsePagination, EMPTY_PAGINATION, BANK_STATUS_OPTIONS } from '../utils/helper'
 import useOpt from '@/hooks/useOpt'
 import { useBankTableConfig } from '../hooks/useBankTableConfig'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
 const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
+  // ── Utils Loader ──────────────────────────────────────────────────────────
+  const fetchUtils = useCallback(async (companyUUID) => {
+    if (!companyUUID) return {}
+    const response = await bankApi.getBankUtils(companyUUID)
+    return response
+  }, [])
 
-  const company = companyId
-  const pageNo = Number(searchParams.get('page') || '1')
-  const pageSize = Number(searchParams.get('page_size') || '10')
-  const searchParam = searchParams.get('search') || ''
+  const {
+    initLoading: utilsLoading,
+    status: assetStatus = {},
+  } = useModuleUtils(
+    fetchUtils,
+    {
+      status: {},
+    },
+    {
+      companyId: companyId,
+      setCompanyId: () => {},
+      errorMessage: 'Failed to load bank options',
+    }
+  )
 
-  const [status, setStatus] = useState('')
-  const [banks, setBanks] = useState([])
-  const [page, setPage] = useState(EMPTY_PAGINATION)
-  const [loading, setLoading] = useState(false)
-  const [searchText, setSearchText] = useState(searchParam)
+  const statusOptions = useOpt(assetStatus)
+
+  // ── URL Filters sync ──────────────────────────────────────────────────────
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+  } = useModuleFilters({
+    selectedCompany: companyId,
+    setSelectedCompany: () => {},
+    filterKeys: ['status'],
+    defaultPageSize: 10,
+    urlCompanyKey: 'company',
+  })
+
+  // ── Fetch paginated list ──────────────────────────────────────────────────
+  const fetchListFn = useCallback(async (companyUUID, size, pageNum, filters) => {
+    const data = await bankApi.banks.fetch({
+      company: companyUUID,
+      status: filters.status || '',
+      page: pageNum,
+      pageSize: size,
+      search: filters.search || '',
+    })
+    return data
+  }, [])
+
+  const {
+    dataList: banks,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchBanksList,
+  } = useFetchList(fetchListFn, {
+    errorMessage: 'Failed to fetch banks.',
+  })
+
+  useEffect(() => {
+    if (companyId) {
+      fetchBanksList(companyId, pageNo, pageSize, activeFilters)
+    }
+  }, [companyId, pageNo, pageSize, activeFilters, fetchBanksList])
+
+  // ── Modals & Actions ──────────────────────────────────────────────────────
   const [selected, setSelected] = useState(null)
   const [mode, setMode] = useState('create')
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
-  const [statusOptions, setStatusOptions] = useState([])
   const [showModelHistory, setShowModelHistory] = useState(false)
-
-  const bankModal = useModal()
-  const branchesModal = useModal()
-
-  useEffect(() => {
-    if (!company) {
-      setStatusOptions([])
-      return
-    }
-    ;(async () => {
-      try {
-        const data = await bankApi.getBankUtils(company)
-        if (data?.status) {
-          setStatusOptions(
-            Object.entries(data.status).map(([value, label]) => ({
-              value,
-              label: String(label),
-            }))
-          )
-        }
-      } catch {
-        setStatusOptions([])
-      }
-    })()
-  }, [company])
-
-  const fetchBanks = useCallback(
-    async (pNum = 1, pSize = 10) => {
-      if (!company) {
-        setBanks([])
-        return
-      }
-      setLoading(true)
-      try {
-        const data = await bankApi.banks.fetch({ company, status, page: pNum, pageSize: pSize, search: searchParam })
-        setBanks(toArray(data))
-        setPage(parsePagination(data))
-      } catch (err) {
-        showAlert(err.message || 'Failed to fetch banks', 'danger')
-      } finally {
-        setLoading(false)
-      }
-    },
-    [company, status, searchParam, showAlert],
-  )
-
-  useEffect(() => {
-    fetchBanks(pageNo, pageSize)
-  }, [fetchBanks, pageNo, pageSize])
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [showBranchesModal, setShowBranchesModal] = useState(false)
 
   const openCreate = useCallback(() => {
     setSelected(null)
     setMode('create')
     setModalError('')
-    bankModal.show()
-  }, [bankModal])
+    setShowCreateModal(true)
+  }, [])
 
   const openEdit = useCallback(
     (row) => {
       setSelected(row)
       setMode('edit')
       setModalError('')
-      bankModal.show()
+      setShowCreateModal(true)
     },
-    [bankModal],
+    [],
   )
 
   const handleSave = async (payload) => {
@@ -122,8 +123,8 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
         await bankApi.banks.update(selected.id, payload)
         showAlert('Bank updated', 'success')
       }
-      bankModal.hide()
-      fetchBanks(page.currentPage)
+      setShowCreateModal(false)
+      fetchBanksList(companyId, pageNo, pageSize, activeFilters)
     } catch (err) {
       setModalError(err.message || 'Failed to save bank')
     } finally {
@@ -134,9 +135,9 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
   const onManageBranches = useCallback(
     (row) => {
       setSelected(row)
-      branchesModal.show()
+      setShowBranchesModal(true)
     },
-    [branchesModal],
+    [],
   )
 
   const { columns, actions } = useBankTableConfig({
@@ -146,64 +147,84 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
   })
 
   return (
-    <div className="p-3">
-      <BankFilters
-        companyOptions={companyOptions}
-        company={company}
-        onCompanyChange={(id) => { setStatus(''); setSearchText(''); onCompanyChange(id) }}
-        statusOptions={statusOptions}
-        status={status}
-        onStatusChange={(val) => { setStatus(val); patchUrl({ page: '1' }) }}
-        createLabel="Add Bank"
-        onCreate={openCreate}
-        canCreate={uiPermissions.canCreate}
-        canAuditViewModel={uiPermissions.canAuditViewModel}
-        onOpenHistory={() => setShowModelHistory(true)}
-      />
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={utilsLoading}
+      subName="Accounting"
+      title="Banks"
+    >
+      <div className="p-3">
+        <BankFilters
+          companyOptions={companyOptions}
+          company={companyId}
+          onCompanyChange={(id) => {
+            onCompanyChange(id)
+          }}
+          statusOptions={statusOptions}
+          status={activeFilters.status || ''}
+          onStatusChange={(val) => {
+            handleFilterChange('status', val)
+          }}
+          createLabel="Add Bank"
+          onCreate={openCreate}
+          canCreate={uiPermissions.canCreate}
+          canAuditViewModel={uiPermissions.canAuditViewModel}
+          onOpenHistory={() => setShowModelHistory(true)}
+        />
 
-      {!company && (
-        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
-          <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
-          <span>Select a company to view and manage its banks.</span>
-        </div>
-      )}
+        {!companyId && (
+          <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
+            <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
+            <span>Select a company to view and manage its banks.</span>
+          </div>
+        )}
 
-      <BankTableSection
-        data={banks}
-        columns={columns}
-        actions={actions}
-        pagination={page}
-        tableLoading={loading}
-        searchText={searchText}
-        onSearchChange={setSearchText}
-        onClearSearch={() => setSearchText('')}
-        onPageChange={(p) => patchUrl({ page: String(p) })}
-        pageSize={pageSize}
-        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
-        company={company}
-        onRowClick={onManageBranches}
-        rowClassName={() => 'entity-list-row cursor-pointer'}
-      />
+        <SmartTableSection
+          title="Banks"
+          titleIcon="solar:buildings-2-broken"
+          titleBadge={pagination.totalRecords}
+          company={companyId}
+          data={banks}
+          columns={columns}
+          actions={actions}
+          pagination={pagination}
+          tableLoading={tableLoading}
+          searchText={searchText}
+          onSearchChange={setSearchText}
+          pageSize={pageSize}
+          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onPageChange={(p) => patchUrl({ page: String(p) })}
+          onRowClick={onManageBranches}
+          rowClassName="entity-list-row cursor-pointer"
+        />
 
-      <BankModal
-        show={bankModal.open}
-        mode={mode}
-        bank={selected}
-        companyId={company}
-        onHide={bankModal.hide}
-        onSave={handleSave}
-        submitting={submitting}
-        error={modalError}
-      />
-      <BranchesModal show={branchesModal.open} bank={selected} onHide={branchesModal.hide} showAlert={showAlert} />
-      
-      <HistoryViewModal
-        show={showModelHistory}
-        fetchData={() => bankApi.banks.getModelHistory()}
-        onHide={() => setShowModelHistory(false)}
-        modelName="Bank"
-      />
-    </div>
+        <BankModal
+          show={showCreateModal}
+          mode={mode}
+          bank={selected}
+          companyId={companyId}
+          onHide={() => setShowCreateModal(false)}
+          onSave={handleSave}
+          submitting={submitting}
+          error={modalError}
+        />
+
+        <BranchesModal
+          show={showBranchesModal}
+          bank={selected}
+          onHide={() => setShowBranchesModal(false)}
+          showAlert={showAlert}
+        />
+
+        <HistoryViewModal
+          show={showModelHistory}
+          fetchData={() => bankApi.banks.getModelHistory()}
+          onHide={() => setShowModelHistory(false)}
+          modelName="Bank"
+        />
+      </div>
+    </ModuleStateGuard>
   )
 }
 

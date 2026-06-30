@@ -1,45 +1,77 @@
+'use client'
+
 import { useState, useEffect, useCallback } from 'react'
-import { Card, CardHeader, CardBody, Row, Col } from 'react-bootstrap'
+import { Row, Col } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
-import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/table/TableView'
-import PaginationBar from '@/components/table/PaginationBar'
-import TableSearch from '@/components/table/TableSearch'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useDepositSlipTableConfig } from '../hooks/useDepositSlipTableConfig'
 import DepositSlipModal from '../modals/DepositSlipModal'
 import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
 import AppButton from '@/components/ui/AppButton'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import FilterContainer from '@/components/ui/FilterContainer'
 import { chequeApi } from '../utils/chequeApi'
-import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
 
-/** Deposit slips: bundle received cheques for a single bank deposit. */
 const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermissions, showAlert }) => {
   const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
 
-  const page = Number(searchParams.get('page') || '1')
-  const pageSize = Number(searchParams.get('page_size') || '20')
-  const searchParam = searchParams.get('search') || ''
-
-  const [loading, setLoading] = useState(true)
-  const [items, setItems] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [searchText, setSearchText] = useState(searchParam)
   const [showModal, setShowModal] = useState(false)
   const [chequesSlip, setChequesSlip] = useState(null)
-  const [showModelHistory, setShowModelHistory] = useState(false)
-  const [selectedSlipForHistory, setSelectedSlipForHistory] = useState(null)
-  const [showRecordHistory, setShowRecordHistory] = useState(false)
 
-  const handleShowRecordHistory = useCallback((slip) => {
-    setSelectedSlipForHistory(slip)
-    setShowRecordHistory(true)
+  // ── URL Filters sync ──────────────────────────────────────────────────────
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+  } = useModuleFilters({
+    selectedCompany: companyId,
+    setSelectedCompany: () => {},
+    filterKeys: [],
+    defaultPageSize: 20,
+    urlCompanyKey: 'company',
+  })
+
+  // ── Fetch paginated list ──────────────────────────────────────────────────
+  const fetchListFn = useCallback(async (companyUUID, size, pageNum, filters) => {
+    const res = await chequeApi.slips.fetch({
+      company: companyUUID,
+      page: pageNum,
+      page_size: size,
+      search: filters.search || undefined,
+    })
+    return res
   }, [])
+
+  const {
+    dataList: items,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    fetchList: fetchDepositSlips,
+  } = useFetchList(fetchListFn, {
+    errorMessage: 'Failed to fetch deposit slips.',
+  })
+
+  useEffect(() => {
+    if (companyId) {
+      fetchDepositSlips(companyId, pageNo, pageSize, activeFilters)
+    }
+  }, [companyId, pageNo, pageSize, activeFilters, fetchDepositSlips])
+
+  const fetchData = useCallback(() => {
+    if (companyId) {
+      fetchDepositSlips(companyId, pageNo, pageSize, activeFilters)
+    }
+  }, [companyId, pageNo, pageSize, activeFilters, fetchDepositSlips])
 
   useEffect(() => {
     if (searchParams.get('openDeposit') === 'true') {
@@ -65,46 +97,29 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
     }
   }, [searchParams, patchUrl, showAlert])
 
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
-
-  const fetchData = useCallback(async () => {
-    if (!companyId || companyId === 'undefined' || companyId === 'null') return
-    try {
-      setLoading(true)
-      const res = await chequeApi.slips.fetch({
-        company: companyId,
-        page,
-        page_size: pageSize,
-        search: searchParam || undefined,
-      })
-      setItems(toArray(res?.results ?? res?.data ?? res))
-      setPagination(parsePagination(res))
-    } catch (e) {
-      showAlert(`Failed to load deposit slips: ${e.message}`, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId, page, pageSize, searchParam]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => { if (uiPermissions.canView) fetchData() }, [fetchData, uiPermissions.canView])
-
-  const filtered = items
+  // ── Record actions setup ──────────────────────────────────────────────────
+  const recordActions = useRecordActions({
+    modelName: 'Deposit Slip',
+    selectedCompany: companyId,
+    urlCompanyKey: 'company',
+    historyApiFn: chequeApi.slips.getHistory,
+    modelHistoryApiFn: chequeApi.slips.getModelHistory,
+  })
 
   const { columns, actions } = useDepositSlipTableConfig({
     uiPermissions,
     setChequesSlip,
-    handleShowRecordHistory,
+    handleShowRecordHistory: recordActions.recordHistoryModal.show,
   })
 
   return (
-    <>
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={false}
+      subName="Accounting"
+      title="Deposit Slips"
+    >
       <div className="px-3 pt-3">
         <FilterContainer activeFilterCount={0}>
           <Row className="mt-2">
@@ -122,65 +137,33 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
               )}
               <ModelHistoryButton
                 show={uiPermissions.canAuditViewModel}
-                onClick={() => setShowModelHistory(true)}
+                onClick={recordActions.modelHistoryModal.show}
               />
             </Col>
           </Row>
         </FilterContainer>
       </div>
+
       <div className="px-3 pb-3">
-        <Card className="border mb-2">
-          <CardHeader className="py-2 border-bottom">
-            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-              <small className="text-muted">
-                {companyId && !loading && (
-                  <>
-                    Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-                    <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                    {pagination.totalRecords > 0 && (
-                      <>
-                        {' '}-{' '}
-                        <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
-                        {pagination.totalRecords !== 1 ? 's' : ''}
-                      </>
-                    )}
-                  </>
-                )}
-              </small>
-
-              <TableSearch
-                value={searchText}
-                onChange={setSearchText}
-                placeholder="Search by Slip Number…"
-              />
-            </div>
-          </CardHeader>
-
-          <CardBody className="p-0">
-            <TableView
-              data={filtered}
-              columns={columns}
-              actions={actions}
-              loading={loading}
-              emptyText="No deposit slips found."
-              onRowClick={(r) => uiPermissions.canUpdate && setChequesSlip(r)}
-              rowClassName={() => uiPermissions.canUpdate ? 'cursor-pointer' : ''}
-              srStartsFrom={Number((pagination.currentPage - 1) * pageSize)}
-            />
-
-            {!loading && pagination.totalPage > 0 && (
-              <div className="p-3 border-top">
-                <PaginationBar
-                  info={pagination}
-                  onPage={(p) => patchUrl({ page: String(p) })}
-                  pageSize={pageSize}
-                  onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
-                  disabled={loading}
-                />
-              </div>
-            )}
-          </CardBody>
-        </Card>
+        <SmartTableSection
+          title="Deposit Slips"
+          titleIcon="solar:bill-check-broken"
+          titleBadge={pagination.totalRecords}
+          company={companyId}
+          data={items}
+          columns={columns}
+          actions={actions}
+          pagination={pagination}
+          tableLoading={loading}
+          searchText={searchText}
+          onSearchChange={setSearchText}
+          pageSize={pageSize}
+          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onPageChange={(p) => patchUrl({ page: String(p) })}
+          onRowClick={(r) => uiPermissions.canUpdate && setChequesSlip(r)}
+          rowClassName={uiPermissions.canUpdate ? 'cursor-pointer' : ''}
+          emptyText="No deposit slips found."
+        />
       </div>
 
       <DepositSlipModal
@@ -209,23 +192,8 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
         showAlert={showAlert}
       />
 
-      <HistoryViewModal
-        show={showModelHistory}
-        fetchData={() => chequeApi.slips.getModelHistory()}
-        onHide={() => setShowModelHistory(false)}
-        modelName="Deposit Slip"
-      />
-
-      <RecordHistoryModal
-        show={showRecordHistory}
-        fetchData={() => chequeApi.slips.getHistory(selectedSlipForHistory?.id)}
-        onHide={() => {
-          setShowRecordHistory(false)
-          setSelectedSlipForHistory(null)
-        }}
-        modelName="Deposit Slip"
-      />
-    </>
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleStateGuard>
   )
 }
 

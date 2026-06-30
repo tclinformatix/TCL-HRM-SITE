@@ -64,7 +64,7 @@ export const useManualReconciliationTableConfig = ({
         key: 'account_name',
         label: 'Acc Name',
         width: 350,
-        render: (v, r) => (
+        render: (v) => (
           <div className="text-wrap" style={{ maxWidth: 350 }} title={v}>
             {v}
           </div>

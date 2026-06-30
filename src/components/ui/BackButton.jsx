@@ -22,7 +22,8 @@ const BackButton = React.forwardRef(({
       {...props}
     >
       <IconifyIcon icon="solar:arrow-left-broken" className="" />
-      {text}
+      {/* {text} */}
+      Back
     </Button>
   )
 })

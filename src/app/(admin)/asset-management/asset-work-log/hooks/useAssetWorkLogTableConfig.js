@@ -4,22 +4,10 @@ import { Badge } from 'react-bootstrap'
 
 export const useAssetWorkLogTableConfig = ({
   can,
-  assets = [],
-  router,
-  company = '',
-  setDeleteError,
-  setShowDeleteModal,
-  setSelectedLog,
-  recordHistory,
+  onView,
+  onDelete,
+  onHistory,
 }) => {
-  const assetMap = useMemo(() => {
-    const map = new Map()
-    assets.forEach((asset) => {
-      map.set(asset.id, asset)
-    })
-    return map
-  }, [assets])
-
   const columns = useMemo(
     () => [
       {
@@ -87,7 +75,7 @@ export const useAssetWorkLogTableConfig = ({
         render: (value) => truncateText(value || '—', 15),
       },
     ],
-    [assetMap, router, company],
+    [],
   )
 
   const actions = useMemo(
@@ -98,9 +86,7 @@ export const useAssetWorkLogTableConfig = ({
         icon: 'solar:eye-broken',
         variant: 'soft-info',
         visible: true,
-        onClick: (log) => {
-          router.push(`/asset-management/asset-work-log/${log.id}?company=${company}`)
-        },
+        onClick: onView,
       },
       {
         key: 'delete',
@@ -108,11 +94,7 @@ export const useAssetWorkLogTableConfig = ({
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
         visible: can.delete,
-        onClick: (log) => {
-          setSelectedLog(log)
-          setDeleteError('')
-          setShowDeleteModal(true)
-        },
+        onClick: onDelete,
       },
       {
         key: 'history',
@@ -120,13 +102,10 @@ export const useAssetWorkLogTableConfig = ({
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
         visible: can.auditView,
-        onClick: (log) => {
-          setSelectedLog(log)
-          recordHistory.show()
-        },
+        onClick: onHistory,
       },
     ],
-    [can.auditView, can.delete, router, company, setSelectedLog, setDeleteError, setShowDeleteModal, recordHistory],
+    [can.auditView, can.delete, onView, onDelete, onHistory],
   )
 
   return { columns, actions }

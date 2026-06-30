@@ -3,14 +3,12 @@ import { Badge } from 'react-bootstrap'
 import { STATUS_COLORS, fmt } from '../utils/helper'
 
 export const useVoucherTableConfig = ({
-  uiPermissions,
+  can,
   exportingId,
-  setEntry,
-  submitModal,
-  deleteModal,
-  recordHistory,
-  handleExport,
   onView,
+  onDelete,
+  onExport,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -65,52 +63,42 @@ export const useVoucherTableConfig = ({
   )
 
   const actions = useMemo(
-    () =>
-      [
-        {
-          key: 'view',
-          label: 'View Details',
-          icon: 'solar:eye-broken',
-          variant: 'soft-info',
-          visible: uiPermissions.canView,
-          onClick: onView
-        },
-        {
-          key: 'delete',
-          label: 'Delete Entry',
-          icon: 'solar:trash-bin-minimalistic-broken',
-          variant: 'soft-danger',
-          visible: uiPermissions.canDelete,
-          visibleWhen: (r) => r.status === 'DRAFT' || r.status === 'SUBMITTED' || r.status === 'RESUBMITTED',
-          onClick: (r) => {
-            setEntry(r)
-            deleteModal.show()
-          },
-        },
-        {
-          key: 'export',
-          label: 'Export Voucher',
-          icon: 'solar:download-broken',
-          variant: 'soft-success',
-          visible: uiPermissions.canExport,
-          loading: (r) => exportingId === r.id,
-          onClick: (r) => {
-            handleExport(r)
-          },
-        },
-        {
-          key: 'history',
-          label: 'Audit History',
-          icon: 'solar:history-broken',
-          variant: 'soft-secondary',
-          visible: uiPermissions.canAuditView,
-          onClick: (r) => {
-            setEntry(r)
-            recordHistory.show()
-          },
-        },
-      ].filter((a) => a.visible !== false),
-    [uiPermissions, exportingId, setEntry, submitModal, deleteModal, recordHistory, handleExport, onView],
+    () => [
+      {
+        key: 'view',
+        label: 'View Details',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        onClick: onView,
+      },
+      {
+        key: 'delete',
+        label: 'Delete Entry',
+        icon: 'solar:trash-bin-minimalistic-broken',
+        variant: 'soft-danger',
+        visible: () => can.delete,
+        visibleWhen: (r) => r.status === 'DRAFT' || r.status === 'SUBMITTED' || r.status === 'RESUBMITTED',
+        onClick: onDelete,
+      },
+      {
+        key: 'export',
+        label: 'Export Voucher',
+        icon: 'solar:download-broken',
+        variant: 'soft-success',
+        visible: () => can.export,
+        loading: (r) => exportingId === r.id,
+        onClick: onExport,
+      },
+      {
+        key: 'history',
+        label: 'Audit History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: () => can.auditView,
+        onClick: onHistory,
+      },
+    ],
+    [can.delete, can.export, can.auditView, exportingId, onView, onDelete, onExport, onHistory],
   )
 
   return { columns, actions }

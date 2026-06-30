@@ -7,10 +7,9 @@ export const useAssetFuelLogTableConfig = ({
   fuelTypes = {},
   router,
   company = '',
-  setDeleteError,
-  setShowDeleteModal,
-  setSelectedLog,
-  recordHistory,
+  onView,
+  onDelete,
+  onHistory,
 }) => {
   const assetMap = useMemo(() => {
     const map = new Map()
@@ -117,9 +116,7 @@ export const useAssetFuelLogTableConfig = ({
         icon: 'solar:eye-broken',
         variant: 'soft-info',
         visible: true,
-        onClick: (log) => {
-          router.push(`/asset-management/asset-fuel-log/${log.id}?company=${company}`)
-        },
+        onClick: onView,
       },
       {
         key: 'delete',
@@ -127,11 +124,7 @@ export const useAssetFuelLogTableConfig = ({
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
         visible: (log) => can.delete && log?.can_delete === true,
-        onClick: (log) => {
-          setSelectedLog(log)
-          setDeleteError('')
-          setShowDeleteModal(true)
-        },
+        onClick: onDelete,
       },
       {
         key: 'history',
@@ -139,13 +132,10 @@ export const useAssetFuelLogTableConfig = ({
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
         visible: can.auditView,
-        onClick: (log) => {
-          setSelectedLog(log)
-          recordHistory.show()
-        },
+        onClick: onHistory,
       },
     ],
-    [can.auditView, can.delete, router, company, setSelectedLog, setDeleteError, setShowDeleteModal, recordHistory],
+    [can.auditView, can.delete, onView, onDelete, onHistory],
   )
 
   return { columns, actions }

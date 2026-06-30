@@ -4,12 +4,9 @@ import { Badge } from 'react-bootstrap'
 export const useAssetMeterReadingTableConfig = ({
   can,
   assets = [],
-  router,
-  company = '',
-  setDeleteError,
-  setShowDeleteModal,
-  setSelectedReading,
-  recordHistory,
+  onView,
+  onDelete,
+  onHistory,
 }) => {
   const assetMap = useMemo(() => {
     const map = new Map()
@@ -88,10 +85,8 @@ export const useAssetMeterReadingTableConfig = ({
         label: 'View',
         icon: 'solar:eye-broken',
         variant: 'soft-info',
-        visible: true, // visible to everyone who can view the module
-        onClick: (reading) => {
-          router.push(`/asset-management/asset-meter-reading/${reading.id}?company=${company}`)
-        },
+        visible: true,
+        onClick: onView,
       },
       {
         key: 'delete',
@@ -99,11 +94,7 @@ export const useAssetMeterReadingTableConfig = ({
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
         visible: (reading) => can.delete && reading?.can_delete === true,
-        onClick: (reading) => {
-          setSelectedReading(reading)
-          setDeleteError('')
-          setShowDeleteModal(true)
-        },
+        onClick: onDelete,
       },
       {
         key: 'history',
@@ -111,13 +102,10 @@ export const useAssetMeterReadingTableConfig = ({
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
         visible: can.auditView,
-        onClick: (reading) => {
-          setSelectedReading(reading)
-          recordHistory.show()
-        },
+        onClick: onHistory,
       },
     ],
-    [can.auditView, can.delete, router, company, setSelectedReading, setDeleteError, setShowDeleteModal, recordHistory],
+    [can.auditView, can.delete, onView, onDelete, onHistory],
   )
 
   return { columns, actions }

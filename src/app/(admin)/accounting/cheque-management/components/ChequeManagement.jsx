@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Tab, Nav, Row, Col, Form } from 'react-bootstrap'
+import { Tab, Nav, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTabState from '@/hooks/useTabState'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
@@ -15,15 +16,8 @@ import DepositSlipTableSection from './DepositSlipTableSection'
 import PrintTemplatesTab from './PrintTemplatesTab'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray } from '../utils/helper'
-
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
-/**
- * Cheque Management shell — a complete, self-contained treasury module.
- * Tabs: Cheque Register · PDC Register · Cheque Books · Deposit Slips.
- * The selected company (`?company=` UUID id) and bank account are shared by all
- * tabs so a user can pivot between related records without losing context.
- */
 const ChequeManagement = ({ uiPermissions, showAlert }) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -31,28 +25,6 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
   const [companies, setCompanies] = useState([])
   const [bankAccounts, setBankAccounts] = useState([])
   const [initLoading, setInitLoading] = useState(true)
-
-  const activeTab = useMemo(() => {
-    const tabParam = searchParams.get('tab')
-    if (tabParam) return tabParam
-
-    // Default fallbacks to first authorized tab
-    if (uiPermissions.register.canView) return 'register'
-    if (uiPermissions.pdc.canView) return 'pdc'
-    if (uiPermissions.books.canView) return 'books'
-    if (uiPermissions.slips.canView) return 'slips'
-    if (uiPermissions.templates.canView) return 'templates'
-
-    return 'register'
-  }, [searchParams, uiPermissions])
-
-  const [lastValidTab, setLastValidTab] = useState('')
-
-  useEffect(() => {
-    if (activeTab && uiPermissions[activeTab]?.canView) {
-      setLastValidTab(activeTab)
-    }
-  }, [activeTab, uiPermissions])
 
   const firstAuthorizedTab = useMemo(() => {
     if (uiPermissions.register.canView) return 'register'
@@ -63,15 +35,22 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
     return 'register'
   }, [uiPermissions])
 
-  const handleTabSelect = useCallback((tabName) => {
-    const updates = { direction: '', status: '' }
-    if (tabName && tabName !== 'register') {
-      updates.tab = tabName
-    } else {
-      updates.tab = ''
+  const [activeTab, setActiveTab] = useTabState('tab', firstAuthorizedTab)
+  const [lastValidTab, setLastValidTab] = useState('')
+
+  useEffect(() => {
+    if (activeTab && uiPermissions[activeTab]?.canView) {
+      setLastValidTab(activeTab)
     }
-    patchUrl(updates)
-  }, [patchUrl])
+  }, [activeTab, uiPermissions])
+
+  const lastTabRef = useRef(activeTab)
+  useEffect(() => {
+    if (lastTabRef.current !== activeTab) {
+      lastTabRef.current = activeTab
+      patchUrl({}, ['page', 'page_size', 'search', 'direction', 'status'])
+    }
+  }, [activeTab, patchUrl])
 
   const companyId = searchParams.get('company') || ''
   const bankAccount = searchParams.get('bank') || ''
@@ -115,8 +94,8 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
     (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`,
   )
 
-  const onCompany = useCallback((value) => patchUrl({ company: value, bank: '' }), [patchUrl])
-  const onBank = useCallback((value) => patchUrl({ bank: value }), [patchUrl])
+  const onCompany = useCallback((value) => patchUrl({ company: value, bank: '' }, ['page', 'page_size', 'search', 'direction', 'status']), [patchUrl])
+  const onBank = useCallback((value) => patchUrl({ bank: value }, ['page', 'page_size', 'search', 'direction', 'status']), [patchUrl])
 
   if (initLoading) {
     return <LoadingComponent subName="Accounting" title="Cheque Management" message="Loading companies…" />
@@ -155,7 +134,7 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
         </FilterContainer>
       </div>
 
-      <Tab.Container activeKey={activeTab} onSelect={(k) => handleTabSelect(k || 'register')}>
+      <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || firstAuthorizedTab)}>
         <Nav variant="tabs" className="px-3 pt-2">
           {uiPermissions.register.canView && (
             <Nav.Item>
@@ -198,35 +177,35 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
             {uiPermissions.register.canView ? (
               <ChequeTableSection mode="register" {...shared} uiPermissions={uiPermissions.register} />
             ) : (
-              <AccessDeniedView tabName="Cheque Register" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
+              <AccessDeniedView tabName="Cheque Register" onBack={() => setActiveTab(lastValidTab || firstAuthorizedTab)} />
             )}
           </Tab.Pane>
           <Tab.Pane eventKey="pdc" mountOnEnter unmountOnExit>
             {uiPermissions.pdc.canView ? (
               <ChequeTableSection mode="pdc" {...shared} uiPermissions={uiPermissions.pdc} />
             ) : (
-              <AccessDeniedView tabName="PDC Register" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
+              <AccessDeniedView tabName="PDC Register" onBack={() => setActiveTab(lastValidTab || firstAuthorizedTab)} />
             )}
           </Tab.Pane>
           <Tab.Pane eventKey="books" mountOnEnter unmountOnExit>
             {uiPermissions.books.canView ? (
               <ChequeBookTableSection {...shared} uiPermissions={uiPermissions.books} />
             ) : (
-              <AccessDeniedView tabName="Cheque Books" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
+              <AccessDeniedView tabName="Cheque Books" onBack={() => setActiveTab(lastValidTab || firstAuthorizedTab)} />
             )}
           </Tab.Pane>
           <Tab.Pane eventKey="slips" mountOnEnter unmountOnExit>
             {uiPermissions.slips.canView ? (
               <DepositSlipTableSection {...shared} uiPermissions={uiPermissions.slips} />
             ) : (
-              <AccessDeniedView tabName="Deposit Slips" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
+              <AccessDeniedView tabName="Deposit Slips" onBack={() => setActiveTab(lastValidTab || firstAuthorizedTab)} />
             )}
           </Tab.Pane>
           <Tab.Pane eventKey="templates" mountOnEnter unmountOnExit>
             {uiPermissions.templates.canView ? (
               <PrintTemplatesTab companyId={companyId} uiPermissions={uiPermissions.templates} showAlert={showAlert} />
             ) : (
-              <AccessDeniedView tabName="Print Templates" onBack={() => handleTabSelect(lastValidTab || firstAuthorizedTab)} />
+              <AccessDeniedView tabName="Print Templates" onBack={() => setActiveTab(lastValidTab || firstAuthorizedTab)} />
             )}
           </Tab.Pane>
         </Tab.Content>

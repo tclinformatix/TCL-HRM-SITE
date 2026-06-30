@@ -1,12 +1,12 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Tab, Nav, Row, Col, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import useActiveTab from '@/hooks/useActiveTab'
+import useTabState from '@/hooks/useTabState'
 import useOpt from '@/hooks/useOpt'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import ManualReconcileSection from './ManualReconcileSection'
@@ -45,13 +45,15 @@ const ReconciliationManagement = ({ uiPermissions }) => {
   }, [reconcileEntry, bankStatements, reconciliations])
 
   const defaultTab = allowedTabs[0]?.id || ''
-  const [activeTab, setActiveTab] = useActiveTab('tab', defaultTab)
+  const [activeTab, setActiveTab] = useTabState('tab', defaultTab)
 
+  const lastTabRef = useRef(activeTab)
   useEffect(() => {
-    if (allowedTabs.length > 0 && !allowedTabs.some((t) => t.id === activeTab)) {
-      setActiveTab(defaultTab)
+    if (lastTabRef.current !== activeTab) {
+      lastTabRef.current = activeTab
+      patchUrl({}, ['page', 'page_size', 'search', 'status', 'from_date', 'to_date', 'pending_only'])
     }
-  }, [allowedTabs, activeTab, defaultTab, setActiveTab])
+  }, [activeTab, patchUrl])
 
   useEffect(() => {
     ;(async () => {
@@ -183,5 +185,3 @@ const ReconciliationManagement = ({ uiPermissions }) => {
 }
 
 export default ReconciliationManagement
-
-

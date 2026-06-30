@@ -1,81 +1,84 @@
+'use client'
+
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import useUrlFilter from '@/hooks/useUrlFilter'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
 import useOpt from '@/hooks/useOpt'
 import StatementFilters from './StatementFilters'
-import StatementTable from './StatementTable'
 import ImportStatementModal from '../modals/ImportStatementModal'
 import StatementDetailModal from '../modals/StatementDetailModal'
 import { reconciliationApi } from '../utils/reconciliationApi'
 import { useStatementTableConfig } from '../hooks/useStatementTableConfig'
-import { toArray } from '../../accounting-configuration/shared/normalize'
 import { showToast } from '@/utils/toast'
 
 /** Bank statements: import (file upload), list, and open the matching workbench. */
 const StatementTableSection = ({ companyId, bankAccount, bankAccounts, bankStatementStatuses, uiPermissions }) => {
   const can = uiPermissions.bankStatements
   const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
 
-  const pageNo = Number(searchParams.get('page') || '1')
-  const pageSize = Number(searchParams.get('page_size') || '10')
-  const searchParam = searchParams.get('search') || ''
-
-  const [loading, setLoading] = useState(true)
-  const [items, setItems] = useState([])
-  const [page, setPage] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalData: 0 })
-  const status = searchParams.get('status') || ''
-  const [searchText, setSearchText] = useState(searchParam)
   const [showImport, setShowImport] = useState(false)
   const [detailId, setDetailId] = useState(null)
 
   const statusOptions = useOpt(bankStatementStatuses)
 
-  const fetchData = useCallback(async (pNum = 1, pSize = 10) => {
-    try {
-      setLoading(true)
-      const res = await reconciliationApi.statements.fetch({
-        companyId: companyId || undefined,
-        bankAccount: bankAccount || undefined,
-        status: status || undefined,
-        page: pNum,
-        pageSize: pSize,
-      })
-      setItems(toArray(res?.results ?? res?.data ?? res))
-      const p = res?.pagination || {}
-      setPage({
-        currentPage: p.current_page ?? 1,
-        totalPage: p.total_pages ?? 1,
-        previousPage: p.previous_page ?? null,
-        nextPage: p.next_page ?? null,
-        totalData: p.total_count ?? 0,
-      })
-    } catch (e) {
-      showToast(`Failed to load statements: ${e.message}`, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId, bankAccount, status])
+  // ── URL Filters sync ──────────────────────────────────────────────────────
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+  } = useModuleFilters({
+    selectedCompany: companyId,
+    setSelectedCompany: () => {},
+    filterKeys: ['status'],
+    defaultPageSize: 10,
+    urlCompanyKey: 'company',
+  })
+
+  // ── Fetch paginated list ──────────────────────────────────────────────────
+  const fetchListFn = useCallback(async (companyUUID, size, pageNum, filters) => {
+    const res = await reconciliationApi.statements.fetch({
+      companyId: companyUUID || undefined,
+      bankAccount: bankAccount || undefined,
+      status: filters.status || undefined,
+      page: pageNum,
+      pageSize: size,
+    })
+    return res
+  }, [bankAccount])
+
+  const {
+    dataList: items,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    fetchList: fetchStatements,
+  } = useFetchList(fetchListFn, {
+    errorMessage: 'Failed to load bank statements.',
+  })
 
   useEffect(() => {
-    if (can.view) {
-      fetchData(pageNo, pageSize)
+    if (companyId && can.view) {
+      fetchStatements(companyId, pageNo, pageSize, activeFilters)
     }
-  }, [fetchData, pageNo, pageSize, can])
+  }, [companyId, pageNo, pageSize, activeFilters, fetchStatements, can.view])
 
-  // Sync search input with URL search param
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
+  const fetchData = useCallback(() => {
+    if (companyId) {
+      fetchStatements(companyId, pageNo, pageSize, activeFilters)
+    }
+  }, [companyId, pageNo, pageSize, activeFilters, fetchStatements])
 
-  const filtered = searchParam.trim()
-    ? items.filter((s) => [s.bank_account_number, s.import_ref].some((v) => v?.toLowerCase?.().includes(searchParam.trim().toLowerCase())))
+  const filtered = searchText.trim()
+    ? items.filter((s) => [s.bank_account_number, s.import_ref].some((v) => v?.toLowerCase?.().includes(searchText.trim().toLowerCase())))
     : items
 
   const { columns, actions } = useStatementTableConfig({ setDetailId })
@@ -91,50 +94,63 @@ const StatementTableSection = ({ companyId, bankAccount, bankAccounts, bankState
     )
   }
 
+  const activeFilterCount = activeFilters.status ? 1 : 0
+
   return (
-    <div className="p-3">
-      <StatementFilters
-        status={status}
-        onStatusChange={(val) => patchUrl({ status: val, page: '1' })}
-        statusOptions={statusOptions}
-        onCreate={() => setShowImport(true)}
-        canCreate={can.create}
-        activeFilterCount={status ? 1 : 0}
-      />
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={false}
+      subName="Accounting"
+      title="Bank Statements"
+    >
+      <div className="p-3">
+        <StatementFilters
+          status={activeFilters.status || ''}
+          onStatusChange={(val) => handleFilterChange('status', val)}
+          statusOptions={statusOptions}
+          onCreate={() => setShowImport(true)}
+          canCreate={can.create}
+          activeFilterCount={activeFilterCount}
+        />
 
-      <StatementTable
-        data={filtered}
-        columns={columns}
-        actions={actions}
-        pagination={page}
-        tableLoading={loading}
-        searchText={searchText}
-        onSearchChange={setSearchText}
-        onClearSearch={() => setSearchText('')}
-        onPageChange={(p) => patchUrl({ page: String(p) })}
-        pageSize={pageSize}
-        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
-      />
+        <SmartTableSection
+          title="Bank Statements"
+          titleIcon="solar:document-text-broken"
+          titleBadge={pagination.totalRecords}
+          company={companyId}
+          data={filtered}
+          columns={columns}
+          actions={actions}
+          pagination={pagination}
+          tableLoading={loading}
+          searchText={searchText}
+          onSearchChange={setSearchText}
+          searchPlaceholder="Search by Bank A/C or Import Ref..."
+          pageSize={pageSize}
+          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onPageChange={(p) => patchUrl({ page: String(p) })}
+          emptyText="No bank statements found for the selected filters."
+        />
 
-      <ImportStatementModal
-        show={showImport}
-        bankAccounts={bankAccounts}
-        defaultBankAccount={bankAccount}
-        onHide={() => setShowImport(false)}
-        onSaved={() => { setShowImport(false); fetchData() }}
-        showAlert={showToast}
-      />
+        <ImportStatementModal
+          show={showImport}
+          bankAccounts={bankAccounts}
+          defaultBankAccount={bankAccount}
+          onHide={() => setShowImport(false)}
+          onSaved={() => { setShowImport(false); fetchData() }}
+          showAlert={showToast}
+        />
 
-      <StatementDetailModal
-        statementId={detailId}
-        onHide={() => setDetailId(null)}
-        onChanged={fetchData}
-        showAlert={showToast}
-      />
-    </div>
+        <StatementDetailModal
+          statementId={detailId}
+          onHide={() => setDetailId(null)}
+          onChanged={fetchData}
+          showAlert={showToast}
+        />
+      </div>
+    </ModuleStateGuard>
   )
 }
 
 export default StatementTableSection
-
-

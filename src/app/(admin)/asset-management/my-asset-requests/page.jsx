@@ -1,411 +1,276 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { toPositiveInt } from '@/utils/query'
-import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
+import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import AssetRequestModal from './modals/AssetRequestModal'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import { useModulePermissions } from '@/hooks/useModulePermissions'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import useOpt from '@/hooks/useOpt'
+import { showToast } from '@/utils/toast'
+
 import { assetRequestApi } from './utils/assetRequestApi'
 import MyAssetRequestFilters from './components/MyAssetRequestFilters'
-import MyAssetRequestTableSection from './components/MyAssetRequestTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useMyAssetRequestTableConfig } from './hooks/useMyAssetRequestTableConfig'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import { showToast } from '@/utils/toast'
-import useOpt from '@/hooks/useOpt'
-import useTimedState from '@/hooks/useTimedState'
+import AssetRequestModal from './modals/AssetRequestModal'
 
-const toStatusLabel = (value) =>
-  String(value || '')
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase())
-
-const toStatusOptionsFromUtils = (utils) => {
-  const raw = utils?.asset_status || utils?.asset_statuses || utils?.status || utils?.statuses || utils?.asset_status_options || utils?.status_options
-
-  if (!raw) return []
-
-  if (Array.isArray(raw)) {
-    return raw
-      .map((item) => {
-        if (!item) return null
-        if (typeof item === 'string') return { value: item, label: toStatusLabel(item) }
-        if (typeof item === 'object' && item.value) return { value: String(item.value), label: item.label || toStatusLabel(item.value) }
-        return null
-      })
-      .filter(Boolean)
-  }
-
-  if (typeof raw === 'object') {
-    return Object.entries(raw).map(([value, label]) => ({ value: String(value), label: String(label || toStatusLabel(value)) }))
-  }
-
-  return []
-}
+const FEATURE_NAME = 'my-asset-requests'
 
 const MyAssetRequestsPage = () => {
   const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
-  const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
-  const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
+  const [submitting, setSubmitting] = useState(false)
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('my-asset-requests', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'submit',
+  // ── Permissions ───────────────────────────────────────────────────────────
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+    'view', 'create', 'update', 'delete', 'submit'
   ])
 
-  const can = useMemo(
-    () => ({
-      create: hasPermission('create'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
-      submit: hasPermission('submit'),
-    }),
-    [hasPermission],
-  )
-
-  const status = searchParams.get('status') || ''
-  const categoryId = searchParams.get('category_id') || ''
-  const subCategoryId = searchParams.get('sub_category_id') || ''
-  const requestType = searchParams.get('request_type') || ''
-  const projectId = searchParams.get('project_id') || ''
-  const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
-  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
-  const searchTextFromUrl = searchParams.get('search') || ''
-
-  const [companies, setCompanies] = useState([])
+  // ── Company Selected State ────────────────────────────────────────────────
   const [company, setCompany] = useState('')
-  const [requests, setRequests] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
-  const [initLoading, setInitLoading] = useState(true)
-  const [statusFilterOptions, setStatusFilterOptions] = useState([])
-  const [categoryOptions, setCategoryOptions] = useState([])
-  const [subCategoryOptions, setSubCategoryOptions] = useState([])
-  const [projectOptions, setProjectOptions] = useState([])
-  const [searchText, setSearchText] = useState(searchTextFromUrl)
 
-  const companyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name ?? '', [companies, company])
-
-  const fetchRequests = useCallback(
-    async (companyId, page, size, filters = {}) => {
-      if (!companyId) return
-      setTableLoading(true)
-      try {
-        const data = await assetRequestApi.list(companyId, size, page, filters)
-        setRequests(data.results || [])
-        setPagination({
-          currentPage: data.current_page ?? 1,
-          totalPage: data.total_pages ?? 1,
-          previousPage: data.previous,
-          nextPage: data.next,
-          totalRecords: data.count ?? 0,
-        })
-      } catch (err) {
-        showToast(err.message || 'Failed to fetch asset requests.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    [],
-  )
-
-  const loadOptions = useCallback(
-    async (companyId, categoryId = null) => {
-      if (!companyId) {
-        setCategoryOptions([])
-        setSubCategoryOptions([])
-        setStatusFilterOptions([])
-        setProjectOptions([])
-        return
-      }
-
-      try {
-        const utils = await assetRequestApi.getUtils(companyId, categoryId)
-        if (!categoryId) {
-          setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories : [])
-          setProjectOptions(Array.isArray(utils?.projects) ? utils.projects : [])
-          setStatusFilterOptions(toStatusOptionsFromUtils(utils))
-        }
-        setSubCategoryOptions(Array.isArray(utils?.sub_categories) ? utils.sub_categories : [])
-      } catch (err) {
-        showToast(err.message || 'Failed to load options.', 'danger')
-      }
-    },
-    [],
-  )
-
-  useEffect(() => {
-    document.title = companyName ? `My Asset Requests - ${companyName} - NEXORA` : 'My Asset Requests - NEXORA'
-    return () => {
-      document.title = 'NEXORA'
-    }
-  }, [companyName])
-
-  useEffect(() => {
-    ; (async () => {
-      try {
-        const data = await assetRequestApi.getUtils()
-        const companyList = data.companies || []
-        setCompanies(companyList)
-
-        if (companyList.length > 0) {
-          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
-          const urlCategoryId = searchParams.get('category_id')
-          let targetCompanyId = urlCompanyId
-
-          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
-            targetCompanyId = companyList[0].id.toString()
-          }
-
-          setCompany(targetCompanyId)
-          await loadOptions(targetCompanyId, urlCategoryId)
-
-          if (!urlCompanyId) {
-            patchUrl('company', targetCompanyId)
-          }
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load companies.', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
+  // ── Utils Loader ──────────────────────────────────────────────────────────
+  const fetchUtils = useCallback(async (companyId) => {
+    const response = await assetRequestApi.getUtils(companyId || null)
+    return response
   }, [])
 
-  const activeFilters = useMemo(() => {
-    const filters = {}
-    if (status) filters.status = status
-    if (categoryId) filters.category_id = categoryId
-    if (subCategoryId) filters.sub_category_id = subCategoryId
-    if (requestType) filters.request_type = requestType
-    if (projectId) filters.project_id = projectId
-    if (searchTextFromUrl) filters.search = searchTextFromUrl
-    return filters
-  }, [status, categoryId, subCategoryId, requestType, projectId, searchTextFromUrl])
-
-  useEffect(() => {
-    if (!company || initLoading) return
-
-    const debounce = setTimeout(() => {
-      fetchRequests(company, page, pageSize, activeFilters)
-    }, 350)
-
-    return () => clearTimeout(debounce)
-  }, [company, page, pageSize, activeFilters, fetchRequests, initLoading])
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
-
-  const handleCompanyChange = useCallback(
-    async (id) => {
-      setCompany(id)
-      setRequests([])
-      setPagination(EMPTY_PAGINATION)
-      setSearchText('')
-      await loadOptions(id)
-      patchUrl({ company: id }, ['status', 'category_id', 'sub_category_id', 'request_type', 'project_id', 'search', 'page'])
+  const {
+    initLoading,
+    companies = [],
+    categories = [],
+    projects = [],
+    asset_status = {},
+    request_type = {},
+  } = useModuleUtils(
+    fetchUtils,
+    {
+      companies: [],
+      categories: { default: [], deps: [company] },
+      projects: { default: [], deps: [company] },
+      asset_status: {},
+      request_type: {},
     },
-    [patchUrl, loadOptions],
+    {
+      companyId: company,
+      setCompanyId: setCompany,
+      urlKey: 'company',
+      errorMessage: 'Failed to load options',
+    }
   )
 
-  const handleFilterChange = useCallback(async (key, value) => {
-    if (key === 'category_id') {
-      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
-      await loadOptions(company, value)
-    } else {
-      patchUrl({ [key]: value, page: '1' })
-    }
-  }, [patchUrl, company, loadOptions])
+  const statusFilterOptions = useOpt(asset_status)
 
-  const handleResetFilter = useCallback(async () => {
-    setSearchText('')
-    patchUrl({}, ['status', 'category_id', 'sub_category_id', 'request_type', 'project_id', 'search', 'page'])
-    await loadOptions(company)
-  }, [patchUrl, company, loadOptions])
+  // ── Dynamic Sub Categories Dropdown Loader ────────────────────────────────
+  const [subCategories, setSubCategories] = useState([])
+
+  const loadSubCategories = useCallback(async (companyId, catId) => {
+    if (!companyId || !catId) {
+      setSubCategories([])
+      return
+    }
+    try {
+      const utils = await assetRequestApi.getUtils(companyId, catId)
+      setSubCategories(utils?.sub_categories || [])
+    } catch (err) {
+      setSubCategories([])
+    }
+  }, [])
+
+  // ── URL Filters sync ──────────────────────────────────────────────────────
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+    handleClearFilters: handleResetFilter,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: ['status', 'category_id', 'sub_category_id', 'request_type', 'project_id'],
+    defaultPageSize: 10,
+    urlCompanyKey: 'company',
+  })
+
+  useEffect(() => {
+    if (company && activeFilters.category_id) {
+      loadSubCategories(company, activeFilters.category_id)
+    } else {
+      setSubCategories([])
+    }
+  }, [company, activeFilters.category_id, loadSubCategories])
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const filterCategoryOptions = useOpt(categoryOptions, 'id', 'name')
-  const filterSubCategoryOptions = useOpt(subCategoryOptions, 'id', 'sub_category_name')
-  const filterProjectOptions = useOpt(projectOptions, 'project_code', 'project_name')
-  const requestTypeOptions = [
-    { value: 'PERSONAL', label: 'Personal' },
-    { value: 'PROJECT', label: 'Project' },
-  ]
+  const filterCategoryOptions = useOpt(categories, 'id', 'name')
+  const filterSubCategoryOptions = useOpt(subCategories, 'id', 'sub_category_name')
+  const filterProjectOptions = useOpt(projects, 'project_code', 'project_name')
+  const requestTypeOptions = useOpt(request_type)
 
-  // ── Modals ────────────────────────────────────────────────────────────────
-  const [selectedRequest, setSelectedRequest] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [deleting, setDeleting] = useState(false)
+  const handleCategoryFilterChange = useCallback(
+    (value) => {
+      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+    },
+    [patchUrl]
+  )
 
-  const requestModal = useModal()
-  const deleteModal = useModal()
-  const historyModal = useModal()
-  const recordHistory = useModal()
+  // ── Fetch paginated list ──────────────────────────────────────────────────
+  const fetchListFn = useCallback(async (companyId, size, pageNum, filters) => {
+    const data = await assetRequestApi.list(companyId, size, pageNum, filters)
+    return data
+  }, [])
 
-  const handleSave = async (data) => {
-    setSubmitting(true)
-    try {
-      const response = await assetRequestApi.create(data)
-      showToast('Asset request created successfully.', 'success')
-      requestModal.hide()
-      if (response && response.id) {
-        router.push(`/asset-management/my-asset-requests/${response.id}?company=${company}`)
-      } else {
-        fetchRequests(company, page, pageSize, activeFilters)
+  const {
+    dataList: requests,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchRequests,
+  } = useFetchList(fetchListFn, {
+    errorMessage: 'Failed to fetch asset requests.',
+  })
+
+  // Fetch list when parameters change
+  useEffect(() => {
+    if (company && !initLoading) {
+      fetchRequests(company, pageNo, pageSize, activeFilters)
+    }
+  }, [company, pageNo, pageSize, activeFilters, fetchRequests, initLoading])
+
+  // ── Record actions setup ──────────────────────────────────────────────────
+  const recordActions = useRecordActions({
+    modelName: 'Asset Request',
+    basePath: '/asset-management/my-asset-requests',
+    selectedCompany: company,
+    urlCompanyKey: 'company',
+    deleteApiFn: assetRequestApi.delete,
+    historyApiFn: assetRequestApi.getHistory,
+    modelHistoryApiFn: () => assetRequestApi.getModelHistory(),
+    onDeleteSuccess: () => {
+      fetchRequests(company, pageNo, pageSize, activeFilters)
+    },
+    recordLabel: (row) => `Asset request #${row?.id}`,
+  })
+
+  // ── Create Modal state & handlers ─────────────────────────────────────────
+  const [showCreateModal, setShowCreateModal] = useState(false)
+
+  const handleSave = useCallback(
+    async (data) => {
+      setSubmitting(true)
+      try {
+        const response = await assetRequestApi.create(data)
+        showToast('Asset request created successfully.', 'success')
+        setShowCreateModal(false)
+        if (response && response.id) {
+          router.push(`/asset-management/my-asset-requests/${response.id}?company=${company}`)
+        } else {
+          fetchRequests(company, pageNo, pageSize, activeFilters)
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to create asset request.', 'danger')
+      } finally {
+        setSubmitting(false)
       }
-    } catch (err) {
-      showToast(err.message || 'Failed to create asset request.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleDeleteConfirm = async () => {
-    if (!selectedRequest?.id) return
-    setDeleting(true)
-    try {
-      await assetRequestApi.delete(selectedRequest.id)
-      showToast('Asset request deleted successfully.', 'success')
-      deleteModal.hide()
-      setSelectedRequest(null)
-      fetchRequests(company, page, pageSize, activeFilters)
-    } catch (err) {
-      showToast(err.message || 'Failed to delete asset request.', 'danger')
-    } finally {
-      setDeleting(false)
-    }
-  }
+    },
+    [company, pageNo, pageSize, activeFilters, fetchRequests, router],
+  )
 
   const { columns, actions } = useMyAssetRequestTableConfig({
     can,
-    onDelete: (row) => {
-      setSelectedRequest(row)
-      deleteModal.show()
-    },
-    onView: (row) => {
-      router.push(`/asset-management/my-asset-requests/${row.id}?company=${company}`)
-    },
-    onHistory: (row) => {
-      setSelectedRequest(row)
-      recordHistory.show()
-    },
+    onView: recordActions.handleView,
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
   })
 
-  if (permissionsLoading || initLoading) {
-    return <LoadingComponent subName="Asset Management" title="My Asset Requests" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
-  }
-
   return (
-    <PageAccessGuard featureName="my-asset-requests" requiredAction="view">
-      <PageTitle title="My Asset Requests" />
-      <Row>
-        <Col xl={12}>
-          <MyAssetRequestFilters
-            companyOptions={companyOptions}
-            company={company}
-            onCompanyChange={handleCompanyChange}
-            statusOptions={statusFilterOptions}
-            categoryOptions={filterCategoryOptions}
-            subCategoryOptions={filterSubCategoryOptions}
-            projectOptions={filterProjectOptions}
-            requestTypeOptions={requestTypeOptions}
-            filters={{
-              status,
-              category_id: categoryId,
-              sub_category_id: subCategoryId,
-              request_type: requestType,
-              project_id: projectId,
-            }}
-            onFilterChange={handleFilterChange}
-            onResetFilter={handleResetFilter}
-            canResetFilter={Boolean(status || categoryId || subCategoryId || requestType || projectId || searchTextFromUrl)}
-            canCreate={can.create}
-            onCreateRequest={requestModal.show}
-            onOpenHistory={historyModal.show}
-          />
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName="Asset Management"
+        title="My Asset Requests"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
+        <PageTitle title="My Asset Requests" />
 
-          <MyAssetRequestTableSection
-            data={requests}
-            columns={columns}
-            actions={actions}
-            pagination={pagination}
-            tableLoading={tableLoading}
-            searchText={searchText}
-            onSearchChange={setSearchText}
-            onClearSearch={() => setSearchText('')}
-            pageSize={pageSize}
-            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-            onPageChange={(p) => patchUrl({ page: String(p) })}
-            company={company}
-            onRowClick={(row) => router.push(`/asset-management/my-asset-requests/${row.id}?company=${company}`)}
-          />
-        </Col>
-      </Row>
+        <Row>
+          <Col xl={12}>
+            <MyAssetRequestFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              statusOptions={statusFilterOptions}
+              categoryOptions={filterCategoryOptions}
+              subCategoryOptions={filterSubCategoryOptions}
+              projectOptions={filterProjectOptions}
+              requestTypeOptions={requestTypeOptions}
+              filters={{
+                status: activeFilters.status || '',
+                category_id: activeFilters.category_id || '',
+                sub_category_id: activeFilters.sub_category_id || '',
+                request_type: activeFilters.request_type || '',
+                project_id: activeFilters.project_id || '',
+              }}
+              onFilterChange={(key, value) => {
+                if (key === 'category_id') {
+                  handleCategoryFilterChange(value)
+                } else {
+                  handleFilterChange(key, value)
+                }
+              }}
+              onResetFilter={handleResetFilter}
+              canResetFilter={Object.keys(activeFilters).length > 0}
+              canCreate={can.create}
+              onCreateRequest={() => setShowCreateModal(true)}
+              onOpenHistory={recordActions.modelHistoryModal.show}
+            />
 
-      <AssetRequestModal
-        show={requestModal.open}
-        onHide={requestModal.hide}
-        onSave={handleSave}
-        company={company}
-        categoryOptions={filterCategoryOptions}
-        projectOptions={filterProjectOptions}
-        submitting={submitting}
-      />
+            <SmartTableSection
+              title="My Asset Requests"
+              titleIcon="solar:clipboard-list-broken"
+              titleBadge={pagination.totalRecords}
+              company={company}
+              data={requests}
+              columns={columns}
+              actions={actions}
+              pagination={pagination}
+              tableLoading={tableLoading}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              onRowClick={recordActions.handleView}
+              rowClassName="entity-list-row cursor-pointer"
+            />
+          </Col>
+        </Row>
 
-      <DeleteConfirmModal
-        show={deleteModal.open}
-        onHide={() => {
-          deleteModal.hide()
-          setSelectedRequest(null)
-        }}
-        onConfirm={handleDeleteConfirm}
-        submitting={deleting}
-        title="Delete Asset Request"
-        message={`Are you sure you want to delete asset request #${selectedRequest?.id}?`}
-      />
+        <AssetRequestModal
+          show={showCreateModal}
+          onHide={() => setShowCreateModal(false)}
+          onSave={handleSave}
+          company={company}
+          categoryOptions={filterCategoryOptions}
+          projectOptions={filterProjectOptions}
+          submitting={submitting}
+        />
 
-      <RecordHistoryModal
-        show={historyModal.open}
-        onHide={historyModal.hide}
-        fetchData={assetRequestApi.getModelHistory}
-        modelName="Asset Requests"
-      />
-
-      <RecordHistoryModal
-        show={recordHistory.open}
-        onHide={() => {
-          recordHistory.hide()
-          setSelectedRequest(null)
-        }}
-        fetchData={() => assetRequestApi.getHistory(selectedRequest?.id)}
-        modelName={`Asset Request #${selectedRequest?.id}`}
-      />
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }
 
-
 export default MyAssetRequestsPage
-
-
-

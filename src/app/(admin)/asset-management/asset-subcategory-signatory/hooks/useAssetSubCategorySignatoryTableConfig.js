@@ -1,16 +1,12 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { getRecordId } from '@/utils/data'
 import { truncateText } from '@/utils/text'
 
 export const useAssetSubCategorySignatoryTableConfig = ({
-  router,
-  searchParams,
   can,
-  setSelectedRow,
-  setDeleteError,
-  deleteModal,
-  recordHistory,
+  onView,
+  onDelete,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -62,14 +58,7 @@ export const useAssetSubCategorySignatoryTableConfig = ({
         icon: 'solar:eye-broken',
         variant: 'soft-info',
         visible: true,
-        onClick: (row) => {
-          const id = getRecordId(row)
-          if (!id) return
-          const params = searchParams.toString()
-          router.push(
-            params ? `/asset-management/asset-subcategory-signatory/${id}?${params}` : `/asset-management/asset-subcategory-signatory/${id}`,
-          )
-        },
+        onClick: onView,
       },
       {
         key: 'delete',
@@ -77,11 +66,7 @@ export const useAssetSubCategorySignatoryTableConfig = ({
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
         visible: can.delete,
-        onClick: (row) => {
-          setSelectedRow(row)
-          setDeleteError('')
-          deleteModal.show()
-        },
+        onClick: onDelete,
       },
       {
         key: 'history',
@@ -89,12 +74,10 @@ export const useAssetSubCategorySignatoryTableConfig = ({
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
         visible: can.auditViewModel,
-        onClick: () => {
-          recordHistory.show()
-        },
+        onClick: onHistory,
       },
     ],
-    [can.auditViewModel, can.delete, deleteModal, recordHistory, router, searchParams, setSelectedRow, setDeleteError],
+    [can.auditViewModel, can.delete, onView, onDelete, onHistory],
   )
 
   return { columns, actions }

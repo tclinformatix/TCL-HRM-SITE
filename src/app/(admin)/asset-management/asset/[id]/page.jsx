@@ -516,19 +516,6 @@ const AssetDetailsPage = () => {
     }
   }
 
-  const { columns: workLogColumns, actions: rawWorkLogActions } = useAssetWorkLogTableConfig({
-    can: workLogCan,
-    assets: asset ? [asset] : [],
-    router,
-    company: asset?.company || '',
-    setDeleteError: setWorkLogDeleteError,
-    setShowDeleteModal: setShowWorkLogDeleteModal,
-    setSelectedLog: setSelectedWorkLog,
-    recordHistory: {
-      show: () => workLogRecordHistory.show(),
-    },
-  })
-
   const handleWorkLogHistoryAction = useCallback(
     (log) => {
       setSelectedWorkLog(log)
@@ -537,17 +524,16 @@ const AssetDetailsPage = () => {
     [workLogRecordHistory],
   )
 
-  const workLogCustomActions = useMemo(() => {
-    return rawWorkLogActions.map((act) => {
-      if (act.key === 'history') {
-        return {
-          ...act,
-          onClick: handleWorkLogHistoryAction,
-        }
-      }
-      return act
-    })
-  }, [rawWorkLogActions, handleWorkLogHistoryAction])
+  const { columns: workLogColumns, actions: workLogCustomActions } = useAssetWorkLogTableConfig({
+    can: workLogCan,
+    onView: (log) => router.push(`/asset-management/asset-work-log/${log.id}?company=${asset?.company || ''}`),
+    onDelete: (log) => {
+      setSelectedWorkLog(log)
+      setWorkLogDeleteError('')
+      setShowWorkLogDeleteModal(true)
+    },
+    onHistory: handleWorkLogHistoryAction,
+  })
 
   // Meter Readings Permissions check
   const { loading: meterPermissionsLoading, hasPermission: hasMeterPermission } = usePagePermissions('asset-meter-reading', [
@@ -697,11 +683,17 @@ const AssetDetailsPage = () => {
     assets: asset ? [asset] : [],
     router,
     company: asset?.company || '',
-    setDeleteError: setMeterDeleteError,
-    setShowDeleteModal: setShowMeterDeleteModal,
-    setSelectedReading: setSelectedMeterReading,
-    recordHistory: {
-      show: () => meterRecordHistory.show(),
+    onView: (reading) => {
+      router.push(`/asset-management/asset-meter-reading/${reading.id}?company=${asset?.company || ''}`)
+    },
+    onDelete: (reading) => {
+      setSelectedMeterReading(reading)
+      setMeterDeleteError('')
+      setShowMeterDeleteModal(true)
+    },
+    onHistory: (reading) => {
+      setSelectedMeterReading(reading)
+      meterRecordHistory.show()
     },
   })
 
@@ -874,11 +866,17 @@ const AssetDetailsPage = () => {
     fuelTypes: fuelUtils?.fuel_type || {},
     router,
     company: asset?.company || '',
-    setDeleteError: setFuelDeleteError,
-    setShowDeleteModal: setShowFuelDeleteModal,
-    setSelectedLog: setSelectedFuelLog,
-    recordHistory: {
-      show: () => fuelRecordHistory.show(),
+    onView: (log) => {
+      router.push(`/asset-management/asset-fuel-log/${log.id}?company=${asset?.company || ''}`)
+    },
+    onDelete: (log) => {
+      setSelectedFuelLog(log)
+      setFuelDeleteError('')
+      setShowFuelDeleteModal(true)
+    },
+    onHistory: (log) => {
+      setSelectedFuelLog(log)
+      fuelRecordHistory.show()
     },
   })
 
@@ -1039,11 +1037,17 @@ const AssetDetailsPage = () => {
     assets: asset ? [asset] : [],
     router,
     company: asset?.company || '',
-    setDeleteError: setMaintDeleteError,
-    setShowDeleteModal: setShowMaintDeleteModal,
-    setSelectedPlan: setSelectedMaintPlan,
-    recordHistory: {
-      show: () => maintRecordHistory.show(),
+    onView: (plan) => {
+      router.push(`/asset-management/asset-maintenance-plan/${plan.id}?company=${asset?.company || ''}`)
+    },
+    onDelete: (plan) => {
+      setSelectedMaintPlan(plan)
+      setMaintDeleteError('')
+      setShowMaintDeleteModal(true)
+    },
+    onHistory: (plan) => {
+      setSelectedMaintPlan(plan)
+      maintRecordHistory.show()
     },
   })
 
