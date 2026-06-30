@@ -111,7 +111,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
 
   useEffect(() => {
     setBoqHeaders([])
-    if (!form.project_work) return
+    if (!show || !form.project_work) return
     let cancelled = false
     setLoadingBoqH(true)
     detailsApi
@@ -126,11 +126,11 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     return () => {
       cancelled = true
     }
-  }, [form.project_work, companyId])
+  }, [show, form.project_work, companyId])
 
   useEffect(() => {
     setBoqLineItems([])
-    if (!form.boq_header) return
+    if (!show || !form.boq_header) return
     let cancelled = false
     setLoadingBoqLI(true)
     detailsApi
@@ -145,11 +145,11 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     return () => {
       cancelled = true
     }
-  }, [form.boq_header, companyId])
+  }, [show, form.boq_header, companyId])
 
   useEffect(() => {
     setBudgetItems([])
-    if (!form.boq_line_item || !form.requisition_item_type) return
+    if (!show || !form.boq_line_item || !form.requisition_item_type) return
     let cancelled = false
     setLoadingBudget(true)
     detailsApi
@@ -164,7 +164,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     return () => {
       cancelled = true
     }
-  }, [form.boq_line_item, form.requisition_item_type, requisition?.project_code, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, form.boq_line_item, form.requisition_item_type, requisition?.project_code, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-resolve selectedBudgetItem from budgetItems if requisitionItem matches
   useEffect(() => {
