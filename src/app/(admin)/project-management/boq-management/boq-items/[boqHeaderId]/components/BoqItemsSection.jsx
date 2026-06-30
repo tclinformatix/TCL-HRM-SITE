@@ -12,7 +12,8 @@ import BoqItemModal from './BoqItemModal';
 import { useModal } from '@/hooks/useModalView';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { boqLineItemApi, boqBudgetingApi } from '../../utils/boqItemApi';
-import BoqDetailTableSection from './BoqDetailTableSection';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { useBoqDetailTableConfig } from '../hooks/useBoqDetailTableConfig';
 import { showToast } from '@/utils/toast';
 
@@ -289,25 +290,38 @@ const BoqItemsSection = ({
         }
     }, [companyId, boqHeaderId, router]);
 
+    const headerActions = useMemo(() => (
+        <>
+            {uiPermissions.canCreate && (
+                <AppButton variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
+                    <IconifyIcon icon="solar:add-circle-broken" /> Add BOQ Item
+                </AppButton>
+            )}
+            <ModelHistoryButton
+                show={uiPermissions.canAuditViewModel}
+                onClick={historyModal.show}
+            />
+        </>
+    ), [uiPermissions.canCreate, uiPermissions.canAuditViewModel, openCreateModal, itemLoading, historyModal.show]);
+
     return (
         <>
-            <BoqDetailTableSection
-                displayItems={displayItems}
+            <SmartTableSection
+                title="BOQ Items"
+                titleIcon="solar:clipboard-list-broken"
+                titleBadge={pagination.totalRecords}
+                headerActions={headerActions}
+                data={displayItems}
                 columns={columns}
                 actions={actions}
                 pagination={pagination}
-                tableLoading={tableLoading}
-                itemLoading={itemLoading}
+                tableLoading={tableLoading || itemLoading}
                 searchText={searchText}
                 onSearchChange={setSearchText}
-                onClearSearch={() => setSearchText('')}
                 onPageChange={(page) => fetchItems(page, activeBackendSearch.current)}
-                totalRecords={pagination.totalRecords}
-                canCreate={uiPermissions.canCreate}
-                canAuditViewModel={uiPermissions.canAuditViewModel}
-                onCreateClick={openCreateModal}
-                onHistoryClick={historyModal.show}
+                company={companyId}
                 onRowClick={handleRowClick}
+                emptyText="No BOQ items found. Add the first item."
             />
 
             {/* ── Modals ───────────────────────────────────────── */}

@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { truncateText } from '@/utils/text';
 import { formatCeil3Decimals } from '@/utils/numberFormatter';
 import CopyButton from '@/components/ui/CopyButton'
 

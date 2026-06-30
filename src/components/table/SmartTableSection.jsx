@@ -1,9 +1,10 @@
 'use client'
 
-import { Card, CardBody, CardHeader } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Badge } from 'react-bootstrap'
 import TableView from '@/components/table/TableView'
 import TableSearch from '@/components/table/TableSearch'
 import PaginationBar from '@/components/table/PaginationBar'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const SmartTableSection = ({
   data = [],
@@ -25,10 +26,31 @@ const SmartTableSection = ({
   showSerial = true,
   striped = false,
   bordered = true,
+  title = '',
+  titleIcon = '',
+  titleBadge = null,
+  headerActions = null,
 }) => {
   return (
-    <Card>
-      <CardHeader className="py-2 border-bottom">
+    <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
+      {title && (
+        <CardHeader className="py-2 border-bottom bg-transparent">
+          <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span className="fw-semibold d-flex align-items-center gap-2 text-dark">
+              {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
+              {title}
+              {titleBadge !== undefined && titleBadge !== null && (
+                <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
+                  {titleBadge}
+                </Badge>
+              )}
+            </span>
+            {headerActions && <div className="d-flex gap-2">{headerActions}</div>}
+          </div>
+        </CardHeader>
+      )}
+
+      <CardHeader className="py-2 border-bottom bg-transparent">
         <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <small className="text-muted">
             {company && (
@@ -54,18 +76,20 @@ const SmartTableSection = ({
       </CardHeader>
 
       <CardBody className="p-3">
-        <TableView
-          data={data}
-          columns={columns}
-          actions={actions}
-          loading={tableLoading}
-          emptyText={!company ? selectCompanyText : emptyText}
-          onRowClick={onRowClick}
-          rowClassName="entity-list-row"
-          showSerial={showSerial}
-          striped={striped}
-          bordered={bordered}
-        />
+        <div className="w-100 overflow-hidden">
+          <TableView
+            data={data}
+            columns={columns}
+            actions={actions}
+            loading={tableLoading}
+            emptyText={!company ? selectCompanyText : emptyText}
+            onRowClick={onRowClick}
+            rowClassName="entity-list-row"
+            showSerial={showSerial}
+            striped={striped}
+            bordered={bordered}
+          />
+        </div>
 
         {company && !tableLoading && data.length > 0 && (
           <div className="mt-3">

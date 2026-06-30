@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
 import { truncateText } from '@/utils/text';
 
 export const useWorkBreakdownTableConfig = ({ can, onView, onDelete, onHistory }) => {

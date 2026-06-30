@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
 import { truncateText } from '@/utils/text';
 import { formatAmount } from '@/utils/numberFormatter';
 
@@ -9,7 +8,6 @@ export const useProjectTableConfig = ({
     setDeleteError,
     setShowDeleteModal,
     recordHistory,
-    openModal,
     router,
 }) => {
     const columns = useMemo(

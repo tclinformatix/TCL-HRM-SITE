@@ -14,7 +14,6 @@ export const useBoqTableConfig = ({
     setDeleteError,
     setShowDeleteModal,
     recordHistory,
-    openModal,
     router
 }) => {
     const columns = useMemo(

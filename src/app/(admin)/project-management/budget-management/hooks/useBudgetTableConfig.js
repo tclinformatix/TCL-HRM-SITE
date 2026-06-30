@@ -13,7 +13,6 @@ const getStatusKey = (row) => String(row?.status ?? row?.status_display ?? '').t
 
 export const useBudgetTableConfig = ({
     can,
-    openEditModal,
     openDeleteModal,
     openRecordHistory,
     router,

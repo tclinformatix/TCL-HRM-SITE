@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
 import { formatCeil3Decimals } from '@/utils/numberFormatter';
 import CopyButton from '@/components/ui/CopyButton'
 

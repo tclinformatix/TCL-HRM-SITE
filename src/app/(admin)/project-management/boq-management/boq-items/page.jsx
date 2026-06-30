@@ -18,7 +18,7 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 import { boqLineItemApi, boqBudgetingApi } from './utils/boqItemApi';
 import BoqItemAllModal from './components/BoqItemAllModal';
 import BoqItemFilters from './components/BoqItemFilters';
-import BoqItemTableSection from './components/BoqItemTableSection';
+import SmartTableSection from '@/components/table/SmartTableSection';
 import { useBoqItemTableConfig } from './hooks/useBoqItemTableConfig';
 import { showToast } from '@/utils/toast';
 
@@ -486,21 +486,24 @@ const BoqItemsAllPage = () => {
                             utilsLoading={utilsLoading}
                         />
 
-                        <BoqItemTableSection
+                        <SmartTableSection
+                            title="BOQ Items"
+                            titleIcon="solar:clipboard-list-broken"
+                            titleBadge={pagination.totalRecords}
                             company={selectedCompanyId}
-                            displayItems={displayItems}
+                            data={displayItems}
                             columns={columns}
                             actions={actions}
                             pagination={pagination}
-                            tableLoading={tableLoading}
-                            itemLoading={itemLoading}
+                            tableLoading={tableLoading || itemLoading}
                             searchText={searchText}
                             onSearchChange={setSearchText}
-                            onClearSearch={() => patchUrl({ search: '', page: '1' })}
                             onPageChange={(page) => patchUrl({ page: String(page) })}
                             pageSize={pageSize}
                             onPageSizeChange={handlePageSizeChange}
                             onRowClick={handleRowClick}
+                            emptyText="No BOQ items found."
+                            selectCompanyText="Select a company to view BOQ items."
                         />
                     </Col>
                 </Row>
