@@ -61,7 +61,7 @@ export const useProjectTypeTableConfig = ({
             {
                 key: 'delete',
                 label: 'Delete',
-                icon: 'solar:trash-bin-minimalistic-broken',
+                icon: 'solar:trash-bin-trash-broken',
                 variant: 'soft-danger',
                 visible: can.delete,
                 onClick: onDelete,
