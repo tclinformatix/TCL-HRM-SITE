@@ -21,17 +21,9 @@ const FEATURE_NAME = 'asset-return-request'
 
 const AllAssetReturnRequestsPage = () => {
   // 1. Permissions
-  const { loading: permissionsLoading, can: returnPermissions } = useModulePermissions(FEATURE_NAME, [
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
     'view', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
-
-  const can = useMemo(() => ({
-    view: returnPermissions.view,
-    update: returnPermissions.update,
-    delete: returnPermissions.delete,
-    auditView: returnPermissions.auditView,
-    auditViewModel: returnPermissions.auditViewModel,
-  }), [returnPermissions])
 
   // 2. Utils Loader
   const [company, setCompany] = useState('')

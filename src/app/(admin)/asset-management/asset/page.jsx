@@ -58,20 +58,9 @@ const AssetPage = () => {
   const autoOpenCreateHandledRef = useRef(false)
 
   // 1. Permissions
-  const { loading: permissionsLoading, can: assetPermissions } = useModulePermissions(FEATURE_NAME, [
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
-
-  const can = useMemo(
-    () => ({
-      create: assetPermissions.create,
-      update: assetPermissions.update,
-      delete: assetPermissions.delete,
-      auditView: assetPermissions.auditView,
-      auditViewModel: assetPermissions.auditViewModel,
-    }),
-    [assetPermissions]
-  )
 
   // 2. Utils Loader
   const [company, setCompany] = useState('')

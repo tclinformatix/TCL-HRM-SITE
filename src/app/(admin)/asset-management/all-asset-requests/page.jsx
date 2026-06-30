@@ -58,18 +58,9 @@ const AllAssetRequestsPage = () => {
   const searchParams = useSearchParams()
 
   // 1. Permissions
-  const { loading: permissionsLoading, can: assetPermissions } = useModulePermissions(FEATURE_NAME, [
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
     'view', 'create', 'update', 'assign'
   ])
-
-  const can = useMemo(
-    () => ({
-      create: assetPermissions.create,
-      update: assetPermissions.update,
-      assign: assetPermissions.assign,
-    }),
-    [assetPermissions]
-  )
 
   // 2. Utils Loader
   const [company, setCompany] = useState('')
