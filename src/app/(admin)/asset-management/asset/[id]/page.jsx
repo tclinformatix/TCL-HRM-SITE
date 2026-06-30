@@ -516,19 +516,6 @@ const AssetDetailsPage = () => {
     }
   }
 
-  const { columns: workLogColumns, actions: rawWorkLogActions } = useAssetWorkLogTableConfig({
-    can: workLogCan,
-    assets: asset ? [asset] : [],
-    router,
-    company: asset?.company || '',
-    setDeleteError: setWorkLogDeleteError,
-    setShowDeleteModal: setShowWorkLogDeleteModal,
-    setSelectedLog: setSelectedWorkLog,
-    recordHistory: {
-      show: () => workLogRecordHistory.show(),
-    },
-  })
-
   const handleWorkLogHistoryAction = useCallback(
     (log) => {
       setSelectedWorkLog(log)
@@ -537,17 +524,16 @@ const AssetDetailsPage = () => {
     [workLogRecordHistory],
   )
 
-  const workLogCustomActions = useMemo(() => {
-    return rawWorkLogActions.map((act) => {
-      if (act.key === 'history') {
-        return {
-          ...act,
-          onClick: handleWorkLogHistoryAction,
-        }
-      }
-      return act
-    })
-  }, [rawWorkLogActions, handleWorkLogHistoryAction])
+  const { columns: workLogColumns, actions: workLogCustomActions } = useAssetWorkLogTableConfig({
+    can: workLogCan,
+    onView: (log) => router.push(`/asset-management/asset-work-log/${log.id}?company=${asset?.company || ''}`),
+    onDelete: (log) => {
+      setSelectedWorkLog(log)
+      setWorkLogDeleteError('')
+      setShowWorkLogDeleteModal(true)
+    },
+    onHistory: handleWorkLogHistoryAction,
+  })
 
   // Meter Readings Permissions check
   const { loading: meterPermissionsLoading, hasPermission: hasMeterPermission } = usePagePermissions('asset-meter-reading', [
