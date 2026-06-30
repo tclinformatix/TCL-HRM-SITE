@@ -197,8 +197,8 @@ const ProjectModal = ({
     };
 
     useEffect(() => {
-        if (error || localError) window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [error, localError]);
+        if (localError) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, [localError]);
 
     const isEdit = mode === 'edit';
 
