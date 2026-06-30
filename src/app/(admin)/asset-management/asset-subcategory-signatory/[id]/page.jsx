@@ -17,6 +17,8 @@ import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import TableView from '@/components/table/TableView'
+import { useSignatoriesTableConfig } from '../hooks/useSignatoriesTableConfig'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -62,6 +64,8 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const [employeeOptions, setEmployeeOptions] = useState([])
   const [loadingChoices, setLoadingChoices] = useState(false)
   const [excludedEmployeeIds, setExcludedEmployeeIds] = useState(new Set())
+
+  const { columns: signatoryColumns } = useSignatoriesTableConfig()
 
   const loadEmployeeChoices = useCallback(async (companyId, categoryId) => {
     if (!companyId || !categoryId) {
@@ -396,42 +400,23 @@ const AssetSubCategorySignatoryDetailsPage = () => {
 
         <Row className="mt-3">
           <Col xl={12}>
-            <Card>
+            <Card className="border-0 shadow-sm">
               <CardBody className="p-3">
                 <div className="d-flex align-items-center justify-content-between mb-3 ps-2">
                   <h6 className="mb-0 fw-semibold">Signatories</h6>
                   <small className="text-muted pe-2">{signatories.length} total</small>
                 </div>
 
-                {signatories.length === 0 ? (
-                  <div className="alert alert-light mb-0 m-2">
-                    <IconifyIcon icon="solar:inbox-broken" className="me-2" />
-                    No signatories found for this layer.
-                  </div>
-                ) : (
-                  <div className="table-responsive">
-                    <Table hover size="sm" className="mb-0 align-middle">
-                      <thead className="bg-light">
-                        <tr>
-                          <th style={{ width: 60 }} className="text-muted ps-2 py-2">#</th>
-                          <th className="text-muted py-2">Employee ID</th>
-                          <th className="text-muted py-2">Name</th>
-                          <th className="text-muted pe-2 py-2">Designation</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {signatories.map((item, index) => (
-                          <tr key={`${getEmployeeId(item)}-${index}`}>
-                            <td className="ps-2 py-2 text-muted">{index + 1}</td>
-                            <td className="py-2 text-dark fw-medium fs-13">{toText(getEmployeeId(item))}</td>
-                            <td className="py-2 text-dark fw-medium fs-13">{toText(getEmployeeName(item))}</td>
-                            <td className="pe-2 py-2 fs-13 text-muted">{toText(getEmployeeDesignation(item))}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  </div>
-                )}
+                <TableView
+                  data={signatories}
+                  columns={signatoryColumns}
+                  actions={[]}
+                  loading={false}
+                  emptyText="No signatories found for this layer."
+                  showSerial={true}
+                  striped={false}
+                  bordered={false}
+                />
               </CardBody>
             </Card>
           </Col>
