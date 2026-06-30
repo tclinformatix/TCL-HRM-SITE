@@ -659,7 +659,7 @@ const AssetCategoryDetailsPage = () => {
       />
 
       <Row className="g-3">
-        <Col lg={isEditing ? 12 : 4}>
+        <Col lg={12}>
           <DetailsCard
             title="Category Specifications"
             isEditing={isEditing}
@@ -776,12 +776,12 @@ const AssetCategoryDetailsPage = () => {
               </Form>
             }
           >
-            <DetailsField label="Method" value={depreciationMethods[category?.default_depreciation_method] || category?.default_depreciation_method || '—'} xl={6} lg={6} sm={6} xs={6} />
-            <DetailsField label="Convention" value={conventionChoices[category?.default_convention] || category?.default_convention || '—'} xl={6} lg={6} sm={6} xs={6} />
-            <DetailsField label="Useful Life" value={category?.default_useful_life_months ? `${category.default_useful_life_months} months` : '—'} fontMonospace xl={6} lg={6} sm={6} xs={6} />
-            <DetailsField label="Residual Percent" value={category?.default_residual_percent ? `${category.default_residual_percent}%` : '—'} fontMonospace xl={6} lg={6} sm={6} xs={6} />
-            <DetailsField label="Depreciation Rate" value={category?.default_depreciation_rate ? `${category.default_depreciation_rate}%` : '—'} fontMonospace xl={6} lg={6} sm={6} xs={6} />
-            <DetailsField label="Is Depreciable" xl={6} lg={6} sm={6} xs={6}>
+            <DetailsField label="Method" value={depreciationMethods[category?.default_depreciation_method] || category?.default_depreciation_method || '—'} xl={3} lg={3} sm={6} xs={6} />
+            <DetailsField label="Convention" value={conventionChoices[category?.default_convention] || category?.default_convention || '—'} xl={3} lg={3} sm={6} xs={6} />
+            <DetailsField label="Useful Life" value={category?.default_useful_life_months ? `${category.default_useful_life_months} months` : '—'} fontMonospace xl={3} lg={3} sm={6} xs={6} />
+            <DetailsField label="Residual Percent" value={category?.default_residual_percent ? `${category.default_residual_percent}%` : '—'} fontMonospace xl={3} lg={3} sm={6} xs={6} />
+            <DetailsField label="Depreciation Rate" value={category?.default_depreciation_rate ? `${category.default_depreciation_rate}%` : '—'} fontMonospace xl={3} lg={3} sm={6} xs={6} />
+            <DetailsField label="Is Depreciable" xl={3} lg={3} sm={6} xs={6}>
               <Badge bg={category?.default_is_depreciable ? 'success' : 'danger'} className="bg-opacity-10 text-capitalize" style={{ color: category?.default_is_depreciable ? 'var(--bs-success)' : 'var(--bs-danger)' }}>
                 {category?.default_is_depreciable ? 'Yes' : 'No'}
               </Badge>
@@ -791,9 +791,11 @@ const AssetCategoryDetailsPage = () => {
             )}
           </DetailsCard>
         </Col>
+      </Row>
 
-        <Col lg={isEditing ? 12 : 8}>
-          <Card className="h-100">
+      <Row className="mt-3">
+        <Col lg={12}>
+          <Card>
             <CardHeader className="py-2 border-bottom">
               <h6 className="mb-0">Asset Field Requirements</h6>
             </CardHeader>
@@ -840,24 +842,22 @@ const AssetCategoryDetailsPage = () => {
                                   <AppButton
                                     variant="soft-secondary"
                                     size="sm"
+                                    icon="solar:history-broken"
                                     onClick={() => handleOpenHistory(item)}
                                     disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
                                     title="View requirement history">
-                                    <IconifyIcon icon="solar:history-broken" />
+                                    
                                   </AppButton>
                                 )}
                                 {fieldReqCan.delete && (
                                   <AppButton
                                     variant="soft-danger"
                                     size="sm"
+                                    icon="solar:trash-bin-minimalistic-broken"
+                                    loading={deletingRequirementId === item.id}
                                     onClick={() => confirmDeleteRequirement(item)}
                                     disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
                                     title="Delete requirement">
-                                    {deletingRequirementId === item.id ? (
-                                      <Spinner animation="border" size="sm" />
-                                    ) : (
-                                      <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                    )}
                                   </AppButton>
                                 )}
                               </div>
@@ -896,9 +896,10 @@ const AssetCategoryDetailsPage = () => {
                               variant="soft-primary"
                               size="sm"
                               className="w-100"
+                              icon="solar:add-circle-broken"
+                              loading={addingRequirement}
                               onClick={handleAddRequirementInline}
                               disabled={addingRequirement || !newRequirement.field_name}>
-                              {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
                             </AppButton>
                           </td>
                         </tr>
