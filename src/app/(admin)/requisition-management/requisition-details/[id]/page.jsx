@@ -433,10 +433,10 @@ const RequisitionDetailsPage = () => {
                   <div className="d-flex align-items-center gap-2">
                     <span className="font-monospace">{requisition?.requisition_no}</span>
                     <Badge bg={STATUS_COLORS[requisition?.requisition_status] ?? 'secondary'}>
-                      {requisition?.requisition_status}
+                      {requisition?.status_display}
                     </Badge>
-                    <Badge bg={PRIORITY_COLORS[requisition?.priority] ?? 'secondary'} className="text-uppercase">
-                      {requisition?.priority}
+                    <Badge bg={PRIORITY_COLORS[requisition?.priority] ?? 'secondary'}>
+                      {requisition?.priority_display}
                     </Badge>
                   </div>
                 }

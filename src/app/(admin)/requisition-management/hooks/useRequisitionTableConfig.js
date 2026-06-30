@@ -78,18 +78,18 @@ export const useRequisitionTableConfig = ({ can, onSubmit, onDelete, onHistory, 
         render: (v) => fmt(v),
       },
       {
-        key: 'priority',
+        key: 'priority_display',
         label: 'Priority',
-        render: (v) => (
-          <Badge bg={PRIORITY_COLORS[v] ?? 'secondary'} className="text-uppercase">
+        render: (v, r) => (
+          <Badge bg={PRIORITY_COLORS[r.priority] ?? 'secondary'}>
             {v || '—'}
           </Badge>
         ),
       },
       {
-        key: 'requisition_status',
+        key: 'status_display',
         label: 'Status',
-        render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v || '—'}</Badge>,
+        render: (v, r) => <Badge bg={STATUS_COLORS[r.requisition_status] ?? 'secondary'}>{v || '—'}</Badge>,
       },
     ],
     [],
