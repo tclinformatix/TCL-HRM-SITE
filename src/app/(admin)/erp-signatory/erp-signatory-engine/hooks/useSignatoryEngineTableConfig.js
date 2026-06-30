@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 export const useSignatoryEngineTableConfig = ({
-    uiPermissions,
+    can,
     fetchRecordDetails,
     setModalMode,
     setShowModal,
@@ -17,7 +17,8 @@ export const useSignatoryEngineTableConfig = ({
             render: (value, record) => (
                 <span 
                     className="fw-medium text-dark cursor-pointer"
-                    onClick={() => {
+                    onClick={(e) => {
+                        e.stopPropagation()
                         fetchRecordDetails(record.id, record.company); 
                         setModalMode("view"); 
                         setShowModal(true);
@@ -50,7 +51,6 @@ export const useSignatoryEngineTableConfig = ({
             label:   "View",
             icon:    "solar:eye-broken",
             variant: "soft-info",
-            visible: uiPermissions.canView,
             onClick: (record) => { 
                 fetchRecordDetails(record.id, record.company); 
                 setModalMode("view"); 
@@ -62,7 +62,7 @@ export const useSignatoryEngineTableConfig = ({
             label:   "Edit",
             icon:    "solar:pen-2-broken",
             variant: "soft-primary",
-            visible: uiPermissions.canUpdate,
+            visible: () => can.update,
             onClick: (record) => { 
                 fetchRecordDetails(record.id, record.company); 
                 setModalMode("edit"); 
@@ -74,7 +74,7 @@ export const useSignatoryEngineTableConfig = ({
             label:   "Delete",
             icon:    "solar:trash-bin-minimalistic-broken",
             variant: "soft-danger",
-            visible: uiPermissions.canDelete,
+            visible: () => can.delete,
             onClick: (record) => { 
                 fetchRecordDetails(record.id, record.company); 
                 setShowDeleteModal(true); 
@@ -85,10 +85,10 @@ export const useSignatoryEngineTableConfig = ({
             label:   "Audit History",
             icon:    "solar:history-broken",
             variant: "soft-secondary",
-            visible: uiPermissions.canAuditView,
+            visible: () => can.auditView,
             onClick: (record) => handleShowRecordHistoryModal(record),
         },
-    ].filter((a) => a.visible), [uiPermissions, fetchRecordDetails, setModalMode, setShowModal, setShowDeleteModal, handleShowRecordHistoryModal]);
+    ], [can, fetchRecordDetails, setModalMode, setShowModal, setShowDeleteModal, handleShowRecordHistoryModal]);
 
     return { columns, actions };
 };

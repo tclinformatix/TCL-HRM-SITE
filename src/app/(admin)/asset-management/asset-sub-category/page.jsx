@@ -240,17 +240,7 @@ const AssetSubCategoryPage = () => {
               company={company}
               data={subCategories}
               columns={columns}
-              actions={[
-                ...actions,
-                {
-                  key: 'edit',
-                  label: 'Edit',
-                  icon: 'solar:pen-2-broken',
-                  variant: 'soft-warning',
-                  visible: can.update,
-                  onClick: handleOpenEdit,
-                }
-              ]}
+              actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
               searchText={searchText}
@@ -262,16 +252,16 @@ const AssetSubCategoryPage = () => {
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Asset Sub Categories Found."
               selectCompanyText="Select A Company To Load Asset Sub Categories."
-              emptyAction={
-                can.create
-                  ? {
-                      label: 'Create Asset Sub Category',
-                      icon: 'solar:add-circle-broken',
-                      variant: 'primary',
-                      onClick: () => handleOpenCreate(),
-                    }
-                  : null
-              }
+              // emptyAction={
+              //   can.create
+              //     ? {
+              //         label: 'Create Asset Sub Category',
+              //         icon: 'solar:add-circle-broken',
+              //         variant: 'primary',
+              //         onClick: () => handleOpenCreate(),
+              //       }
+              //     : null
+              // }
             />
           </Col>
         </Row>

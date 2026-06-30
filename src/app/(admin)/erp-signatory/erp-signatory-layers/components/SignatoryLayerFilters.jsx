@@ -14,10 +14,9 @@ const SignatoryLayerFilters = ({
     engines = [],
     selectedEngineId = "",
     onEngineChange = () => {},
-    canCreate = false,
+    can,
     onCreateClick = () => {},
     selectedEngineName = "",
-    canAuditViewModel = false,
     onAuditHistoryClick = () => {},
     resetFilters = () => {},
 }) => {
@@ -54,7 +53,7 @@ const SignatoryLayerFilters = ({
             </Row>
             <Row className="mt-2">
                 <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-                    {canCreate && (
+                    {can.create && (
                         <AppButton
                             variant="primary"
                             size="sm"
@@ -80,11 +79,11 @@ const SignatoryLayerFilters = ({
                         disabled={!selectedCompanyId}
                         className="d-inline-flex align-items-center gap-1"
                     >
-                        <IconifyIcon icon="solar:restart-broken" className="" />
+                        <IconifyIcon icon="solar:restart-broken" />
                         Reset All
                     </AppButton>
                     <ModelHistoryButton
-                        show={canAuditViewModel}
+                        show={can.auditViewModel}
                         onClick={onAuditHistoryClick}
                         style={{ height: 38 }}
                     />

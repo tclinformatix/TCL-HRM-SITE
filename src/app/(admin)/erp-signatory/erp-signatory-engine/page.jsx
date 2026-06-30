@@ -1,223 +1,148 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { usePagePermissions } from "@/hooks/usePermissions";
+import { useCallback, useEffect, useState } from "react";
 import PageAccessGuard from "@/components/guards/PageAccessGuard";
 import PageTitle from "@/components/ui/PageTitle";
-import LoadingComponent from "@/components/ui/LoadingComponent";
-import { signatoryEngineApi } from "./utils/signatoryEngineApi";
-import HistoryViewModal from "@/components/modals/HistoryViewModal";
-import RecordHistoryModal from "@/components/modals/RecordHistoryModal";
-import SignatoryEngineModal from "./components/SignatoryEngineModal";
-import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
-import SignatoryEngineFilters from "./components/SignatoryEngineFilters";
-import SignatoryEngineTableSection from "./components/SignatoryEngineTableSection";
-import { useSignatoryEngineTableConfig } from "./hooks/useSignatoryEngineTableConfig";
+import ModuleStateGuard from "@/components/guards/ModuleStateGuard";
+import { useModulePermissions } from "@/hooks/useModulePermissions";
+import useModuleUtils from "@/hooks/useModuleUtils";
+import useModuleFilters from "@/hooks/useModuleFilters";
+import useFetchList from "@/hooks/useFetchList";
+import { useRecordActions, ModuleActionModals } from "@/hooks/useRecordActions";
 import useOpt from "@/hooks/useOpt";
 import { showToast } from "@/utils/toast";
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SignatoryEngine
-// ─────────────────────────────────────────────────────────────────────────────
+import { signatoryEngineApi } from "./utils/signatoryEngineApi";
+import SignatoryEngineFilters from "./components/SignatoryEngineFilters";
+import { useSignatoryEngineTableConfig } from "./hooks/useSignatoryEngineTableConfig";
+import SmartTableSection from "@/components/table/SmartTableSection";
+import SignatoryEngineModal from "./components/SignatoryEngineModal";
+import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
+
+const FEATURE_NAME = "erp-signatory-engine";
+
 const SignatoryEngine = () => {
-    const router = useRouter();
-    const pathname = usePathname();
-    const searchParams = useSearchParams();
+    // 1. Permissions
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+        "view", "create", "update", "delete", "audit-view", "audit-view-model"
+    ]);
 
-    // ── Permissions ───────────────────────────────────────────────────────────
+    // 2. Utils Loader
+    const [company, setCompany] = useState("");
+
+    const fetchSignatoryUtils = useCallback(async () => {
+        return signatoryEngineApi.getUtils();
+    }, []);
+
     const {
-        loading: permissionsLoading,
-        hasPermission,
-        isSuperUser,
-    } = usePagePermissions(
-        "erp-signatory-engine",
-        ["view", "create", "update", "delete", "audit-view", "audit-view-model"],
+        initLoading,
+        companies = [],
+        contents = [],
+    } = useModuleUtils(
+        fetchSignatoryUtils,
+        {
+            companies: [],
+            contents: [],
+        },
+        {
+            companyId: company,
+            setCompanyId: setCompany,
+            urlKey: "company",
+            errorMessage: "Failed to load signatory options",
+        }
     );
-
-    const uiPermissions = useMemo(() => ({
-        canView: hasPermission("view"),
-        canCreate: hasPermission("create"),
-        canUpdate: hasPermission("update"),
-        canDelete: hasPermission("delete"),
-        canAuditView: hasPermission("audit-view"),
-        canAuditViewModel: hasPermission("audit-view-model"),
-        superUser: isSuperUser,
-    }), [hasPermission, isSuperUser]);
-
-    // ── Data state ────────────────────────────────────────────────────────────
-    const [engineRecords, setEngineRecords] = useState([]);
-    const [selectedEngine, setSelectedEngine] = useState();
-    const [companies, setCompanies] = useState([]);
-    const [contents, setContents] = useState([]);
-    const [dataLoading, setDataLoading] = useState(false);
-    const [initLoading, setInitLoading] = useState(true);
 
     const companyOptions = useOpt(companies, "id", "company_name");
     const contentOptions = useOpt(contents, "id", "display_name");
 
-    // Filters & Pagination state (derived from searchParams or default)
-    const [companyFilter, setCompanyFilter] = useState(() => searchParams.get('company') || searchParams.get('company_id') || "");
-    const [contentFilter, setContentFilter] = useState(() => searchParams.get('content_type') || "");
-    const [currentPage, setCurrentPage] = useState(() => Number(searchParams.get('page')) || 1);
-    const [pageSize, setPageSize] = useState(() => Number(searchParams.get('page_size')) || 20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+    // 3. Filters setup
+    const {
+        pageNo,
+        pageSize,
+        searchText,
+        setSearchText,
+        patchUrl,
+        activeFilters,
+        handleFilterChange,
+        handleClearFilters,
+        handleCompanyChange,
+    } = useModuleFilters({
+        selectedCompany: company,
+        setSelectedCompany: setCompany,
+        filterKeys: ["content_type"],
+        defaultPageSize: 20,
+        urlCompanyKey: "company",
+    });
 
-    // ── Search State with Debouncing ──────────────────────────────────────────
-    const [searchText, setSearchText] = useState(() => searchParams.get('search') || "");
-    const [search, setSearch] = useState(() => searchParams.get('search') || "");
+    // 4. Fetch Paginated List
+    const fetchEngineList = useCallback(async (companyId, size, pageNum, filters) => {
+        return signatoryEngineApi.getData(
+            companyId,
+            null,
+            size,
+            pageNum,
+            filters.search || undefined,
+            filters.content_type || undefined
+        );
+    }, []);
 
-    // ── UI state ──────────────────────────────────────────────────────────────
+    const {
+        dataList: itemsList,
+        pagination,
+        loading: tableLoading,
+        apiError,
+        setApiError,
+        fetchList: fetchItems,
+    } = useFetchList(fetchEngineList, {
+        errorMessage: "Failed to fetch signatory engine records.",
+    });
+
+    useEffect(() => {
+        if (company && !initLoading) {
+            fetchItems(company, pageNo, pageSize, activeFilters);
+        }
+    }, [company, pageNo, pageSize, activeFilters, fetchItems, initLoading]);
+
+    // Modals & Record Actions Setup
+    const [selectedEngine, setSelectedEngine] = useState(null);
+    const [dataLoading, setDataLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [showModal, setShowModal] = useState(false);
-    const [modalMode, setModalMode] = useState("create"); // or "edit"
+    const [modalMode, setModalMode] = useState("create");
     const [showDeleteModal, setShowDeleteModal] = useState(false);
-    const [showHistoryModal, setShowHistoryModal] = useState(false);
-    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
 
-    // ── Search Debounce Logic ─────────────────────────────────────────────────
-    useEffect(() => {
-        if (!searchText) {
-            setSearch("");
-            setCurrentPage(1);
-            return;
-        }
+    const recordActions = useRecordActions({
+        modelName: "Signatory Engine Configuration",
+        selectedCompany: company,
+        urlCompanyKey: "company",
+        historyApiFn: (id) => signatoryEngineApi.getHistory(id),
+        modelHistoryApiFn: () => signatoryEngineApi.getHistory(null),
+        recordLabel: (row) => row?.name || "Signatory Engine",
+    });
 
-        const timer = setTimeout(() => {
-            setSearch(searchText);
-            setCurrentPage(1);
-        }, 300);
-
-        return () => clearTimeout(timer);
-    }, [searchText]);
-
-    // ── Fetch utilities on mount & Bootstrap ──────────────────────────────────
-    useEffect(() => {
-        (async () => {
-            try {
-                const res = await signatoryEngineApi.getUtils();
-                if (res) {
-                    const list = res.companies || [];
-                    setCompanies(list);
-                    setContents(res.contents || []);
-
-                    if (list.length > 0) {
-                        // URL as source of truth
-                        const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-                        let targetCompanyId = urlCompanyId;
-
-                        if (!targetCompanyId || !list.some((c) => String(c.id) === String(targetCompanyId))) {
-                            targetCompanyId = list[0].id.toString();
-                        }
-
-                        setCompanyFilter(targetCompanyId);
-
-                        const initialSearch = searchParams.get('search') || "";
-                        const initialContentFilter = searchParams.get('content_type') || "";
-                        const initialPage = Number(searchParams.get('page')) || 1;
-                        const initialPageSize = Number(searchParams.get('page_size')) || 20;
-
-                        setContentFilter(initialContentFilter);
-                        setSearchText(initialSearch);
-                        setSearch(initialSearch);
-                        setCurrentPage(initialPage);
-                        setPageSize(initialPageSize);
-
-                        // Direct fetch
-                        await fetchDatas(targetCompanyId, initialPage, initialPageSize, initialSearch, initialContentFilter);
-                    }
-                }
-            } catch (error) {
-                showToast(`Failed to load signatory utilities. ${error.message}`, 'danger');
-            } finally {
-                setInitLoading(false);
-            }
-        })();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-    // ── Fetch engine records from API (backend data sourcing) ─────────────────
-    const fetchDatas = async (companyId, page = 1, size = 20, query = "", cFilter = "") => {
-        setDataLoading(true);
-        try {
-            const res = await signatoryEngineApi.getData(
-                companyId,
-                null,
-                size,
-                page,
-                query.trim() || undefined,
-                cFilter || undefined
-            );
-
-            setEngineRecords(Array.isArray(res.results) ? res.results : []);
-            setPagination({
-                currentPage: res.current_page ?? page,
-                totalPage: res.total_pages ?? 1,
-                previousPage: res.previous,
-                nextPage: res.next,
-                totalRecords: res.count ?? 0,
-            });
-
-            // Synchronize state with URL parameters
-            const params = new URLSearchParams();
-            params.set('company', companyId);
-            params.set('page', String(res.current_page ?? page));
-            params.set('page_size', String(size));
-            if (query.trim()) params.set('search', query.trim());
-            if (cFilter) params.set('content_type', cFilter);
-
-            router.replace(`${pathname}?${params.toString()}`);
-        } catch (error) {
-            showToast(`Failed to load engine records. ${error.message}`, 'danger');
-        } finally {
-            setDataLoading(false);
-        }
-    };
-
-    // ── Effect to load data on filter / pagination changes ────────────────────
-    useEffect(() => {
-        if (initLoading) return;
-        if (!companyFilter) return;
-
-        fetchDatas(companyFilter, currentPage, pageSize, search, contentFilter);
-    }, [companyFilter, currentPage, pageSize, search, contentFilter, initLoading]);
-
-    const fetchRecordDetails = async (id, companyId = null) => {
+    const fetchRecordDetails = useCallback(async (id, companyId) => {
         try {
             setDataLoading(true);
-            const targetCompanyId = companyId || companyFilter;
-            const response = await signatoryEngineApi.getData(targetCompanyId, id);
-            setSelectedEngine(response);
-        } catch (error) {
-            showToast(`Failed to fetch record details. ${error.message}`, 'danger');
+            const res = await signatoryEngineApi.getData(companyId || company, id);
+            setSelectedEngine(res);
+        } catch (err) {
+            showToast(err.message || "Failed to fetch record details.", "danger");
         } finally {
             setDataLoading(false);
         }
-    };
-
-    const fetchHistory = async (id = null) => {
-        return signatoryEngineApi.getHistory(id);
-    }
-
-    // ── Table Configuration Hook ──────────────────────────────────────────────
-    const handleShowRecordHistoryModal = async (engine = null) => {
-        if (!uiPermissions.canAuditView) {
-            showToast('You do not have permission to view history', 'warning');
-            return;
-        }
-        await fetchRecordDetails(engine.id, engine.company);
-        setShowRecordHistoryModal(true);
-    };
+    }, [company]);
 
     const { columns, actions } = useSignatoryEngineTableConfig({
-        uiPermissions,
+        can,
         fetchRecordDetails,
         setModalMode,
         setShowModal,
         setShowDeleteModal,
-        handleShowRecordHistoryModal,
+        handleShowRecordHistoryModal: (r) => {
+            recordActions.setSelectedRecord(r);
+            recordActions.recordHistoryModal.show();
+        },
     });
-
-    // ── Handlers ──────────────────────────────────────────────────────────────
 
     const handleSave = async (formData) => {
         if (!formData) return;
@@ -231,23 +156,14 @@ const SignatoryEngine = () => {
                 showToast("Signatory Engine updated successfully", "success");
             }
             setShowModal(false);
+            setSelectedEngine(null);
+            fetchItems(company, pageNo, pageSize, activeFilters);
         } catch (error) {
-            showToast(`Failed to save signatory engine. ${error.message}`, 'danger');
+            showToast(`Failed to save signatory engine: ${error.message}`, "danger");
         } finally {
-            await fetchDatas(companyFilter, currentPage, pageSize, search, contentFilter);
             setSubmitting(false);
         }
     };
-
-    const handleCompanySelection = (id) => {
-        setCompanyFilter(id);
-        setCurrentPage(1);
-    }
-
-    const handleContentFilterChange = (id) => {
-        setContentFilter(id);
-        setCurrentPage(1);
-    }
 
     const handleDelete = async () => {
         if (!selectedEngine) return;
@@ -257,87 +173,65 @@ const SignatoryEngine = () => {
             showToast("Signatory Engine deleted successfully", "success");
             setShowDeleteModal(false);
             setSelectedEngine(null);
+            fetchItems(company, pageNo, pageSize, activeFilters);
         } catch (error) {
-            showToast(`Failed to delete signatory engine. ${error.message}`, 'danger');
+            showToast(`Failed to delete signatory engine: ${error.message}`, "danger");
         } finally {
-            await fetchDatas(companyFilter, currentPage, pageSize, search, contentFilter);
             setSubmitting(false);
         }
-    }
+    };
 
-    // ── Handle Modal View ─────────────────────────────────────────────────────
-
-    const handleShowHistoryModal = () => {
-        if (!uiPermissions.canAuditViewModel) {
-            showToast('You do not have permission to view history', 'warning');
-            return;
-        }
-        setShowHistoryModal(true);
-    }
-
-    const clearFilters = () => {
-        setContentFilter("");
-        setCurrentPage(1);
-    }
-
-    // ── Permission loading ────────────────────────────────────────────────────
-    if (permissionsLoading) {
-        return (
-            <LoadingComponent
-                pageTitle="Signatory Engine"
-                pageSubName="Signatory Engine"
-                message="Checking permissions…"
-            />
-        );
-    }
-
-    // ── Render ────────────────────────────────────────────────────────────────
     return (
-        <PageAccessGuard featureName="erp-signatory-engine" requiredAction="view">
-            <>
+        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+            <ModuleStateGuard
+                apiError={apiError}
+                setApiError={setApiError}
+                initLoading={permissionsLoading || initLoading}
+                subName="Signatory Engine"
+                title="Signatory Engine"
+            >
                 <PageTitle title="Signatory Engine" />
 
-                {/* ── Filters Section ───────────────────────────────────── */}
                 <SignatoryEngineFilters
                     companies={companyOptions}
-                    companyFilter={companyFilter}
-                    onCompanyChange={handleCompanySelection}
+                    companyFilter={company}
+                    onCompanyChange={handleCompanyChange}
                     contents={contentOptions}
-                    contentFilter={contentFilter}
-                    onContentChange={handleContentFilterChange}
-                    canCreate={uiPermissions.canCreate}
+                    contentFilter={activeFilters.content_type || ""}
+                    onContentChange={(val) => handleFilterChange("content_type", val)}
+                    can={can}
                     onCreateClick={() => { setModalMode("create"); setShowModal(true); }}
-                    canAuditViewModel={uiPermissions.canAuditViewModel}
-                    onAuditHistoryClick={handleShowHistoryModal}
-                    clearFilters={clearFilters}
+                    onAuditHistoryClick={recordActions.modelHistoryModal.show}
+                    clearFilters={handleClearFilters}
                 />
 
-                {/* ── Table Section ─────────────────────────────────────── */}
-                <SignatoryEngineTableSection
-                    companyFilter={companyFilter}
-                    dataLoading={dataLoading}
-                    engineRecords={engineRecords}
-                    pagination={pagination}
-                    pageSize={pageSize}
-                    onPageSizeChange={(size) => {
-                        setPageSize(size);
-                        setCurrentPage(1);
-                    }}
-                    onPageChange={setCurrentPage}
-                    search={searchText}
-                    onSearchChange={setSearchText}
+                <SmartTableSection
+                    title="Signatory Engine Configuration"
+                    titleIcon="solar:shield-keyhole-broken"
+                    titleBadge={pagination.totalRecords}
+                    company={company}
+                    data={itemsList}
                     columns={columns}
                     actions={actions}
-                    onRowClick={(record) => {
-                        if (uiPermissions.canView) {
-                            fetchRecordDetails(record.id, record.company);
+                    pagination={pagination}
+                    tableLoading={tableLoading || dataLoading}
+                    searchText={searchText}
+                    onSearchChange={setSearchText}
+                    pageSize={pageSize}
+                    onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: "1" })}
+                    onPageChange={(p) => patchUrl({ page: String(p) })}
+                    onRowClick={(r) => {
+                        if (can.view) {
+                            fetchRecordDetails(r.id, r.company);
                             setModalMode("view");
                             setShowModal(true);
                         }
                     }}
+                    rowClassName="entity-list-row cursor-pointer"
+                    emptyText="No Signatory Engine configurations found."
+                    selectCompanyText="Select A Company To Load Configurations."
                 />
 
-                {/* Modal View for -> Create, Edit, View */}
                 <SignatoryEngineModal
                     show={showModal}
                     mode={modalMode}
@@ -349,35 +243,18 @@ const SignatoryEngine = () => {
                     submitting={submitting}
                 />
 
-                {/* Delete Confirmation Modal */}
                 <DeleteConfirmModal
                     show={showDeleteModal}
                     onHide={() => { setShowDeleteModal(false); setSelectedEngine(null); }}
                     onConfirm={handleDelete}
                     title="Delete Signatory Engine"
                     message="Are you sure you want to delete this signatory engine?"
-                    itemName={selectedEngine ? (selectedEngine.name || selectedEngine.engine_name) : ''}
+                    itemName={selectedEngine ? (selectedEngine.name || selectedEngine.engine_name) : ""}
                     submitting={submitting}
                 />
 
-                {/* History View Modal*/}
-                <HistoryViewModal
-                    show={showHistoryModal}
-                    fetchData={() => fetchHistory()}
-                    onHide={() => setShowHistoryModal(false)}
-                />
-
-                <RecordHistoryModal
-                    key={selectedEngine?.id}
-                    show={showRecordHistoryModal}
-                    fetchData={() => fetchHistory(selectedEngine?.id)}
-                    onHide={() => {
-                        setShowRecordHistoryModal(false);
-                        setSelectedEngine(null);
-                    }}
-                    modelName="Signatory Engine Configuration"
-                />
-            </>
+                <ModuleActionModals recordActions={recordActions} />
+            </ModuleStateGuard>
         </PageAccessGuard>
     );
 };
