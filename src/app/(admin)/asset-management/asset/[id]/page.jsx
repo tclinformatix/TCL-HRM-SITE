@@ -697,11 +697,17 @@ const AssetDetailsPage = () => {
     assets: asset ? [asset] : [],
     router,
     company: asset?.company || '',
-    setDeleteError: setMeterDeleteError,
-    setShowDeleteModal: setShowMeterDeleteModal,
-    setSelectedReading: setSelectedMeterReading,
-    recordHistory: {
-      show: () => meterRecordHistory.show(),
+    onView: (reading) => {
+      router.push(`/asset-management/asset-meter-reading/${reading.id}?company=${asset?.company || ''}`)
+    },
+    onDelete: (reading) => {
+      setSelectedMeterReading(reading)
+      setMeterDeleteError('')
+      setShowMeterDeleteModal(true)
+    },
+    onHistory: (reading) => {
+      setSelectedMeterReading(reading)
+      meterRecordHistory.show()
     },
   })
 
