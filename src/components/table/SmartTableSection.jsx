@@ -30,6 +30,7 @@ const SmartTableSection = ({
   titleIcon = '',
   titleBadge = null,
   headerActions = null,
+  searchActions = null,
 }) => {
   return (
     <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
@@ -64,13 +65,16 @@ const SmartTableSection = ({
           </small>
 
           {onSearchChange && (
-            <TableSearch
-              value={searchText}
-              onChange={onSearchChange}
-              placeholder={searchPlaceholder}
-              disabled={!company}
-              width={searchWidth}
-            />
+            <div className="d-flex align-items-center gap-2">
+              <TableSearch
+                value={searchText}
+                onChange={onSearchChange}
+                placeholder={searchPlaceholder}
+                disabled={!company}
+                width={searchWidth}
+              />
+              {searchActions}
+            </div>
           )}
         </div>
       </CardHeader>

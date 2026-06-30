@@ -13,11 +13,11 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { assetSubCategoryApi } from '../utils/assetSubCategoryApi'
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import useTimedState from '@/hooks/useTimedState'
-import { usePathname } from 'next/navigation'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import AssetTableSection from '../../asset/components/AssetTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import { useAssetTableConfig } from '../../asset/hooks/useAssetTableConfig'
 import { assetApi } from '../../asset/utils/assetApi'
 import { authManager } from '@/utils/secureTokenManager'
 
@@ -60,7 +60,6 @@ const AssetSubCategoryDetailsPage = (props) => {
   const searchParams = useSearchParams()
   const subCategoryId = params?.id
   const patchUrl = useUrlFilter()
-  const pathname = usePathname()
 
   // Prefer company id from URL query params to avoid inferring from detail payload.
   const parentCompanyId =
@@ -123,7 +122,6 @@ const AssetSubCategoryDetailsPage = (props) => {
   const [deletingRequirementId, setDeletingRequirementId] = useState(null)
   const [addingRequirement, setAddingRequirement] = useState(false)
   const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
-  const [error, setError] = useTimedState('')
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
@@ -192,39 +190,43 @@ const AssetSubCategoryDetailsPage = (props) => {
     return () => clearTimeout(assetsSearchTimerRef.current)
   }, [assetsSearchText, fetchAssets, assetsPageSize, subCategory])
 
-  const assetColumns = useMemo(
-    () => [
-      {
-        key: 'asset_code',
-        label: 'Code',
-        render: (value) => (
-          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-            {value ?? '—'}
-          </Badge>
-        ),
-      },
-      {
-        key: 'name',
-        label: 'Name',
-        underlineOnHover: true,
-        render: (value) => <span className="fw-medium text-dark">{value ?? '—'}</span>,
-      },
-      { key: 'category_name', label: 'Category' },
-      { key: 'sub_category_name', label: 'Sub Category' },
-      {
-        key: 'status',
-        label: 'Status',
-        render: (value) => {
-          if (!value) return '—'
-          return String(value)
-            .replace(/_/g, ' ')
-            .toLowerCase()
-            .replace(/\b\w/g, (char) => char.toUpperCase())
-        },
-      },
-    ],
-    [],
-  )
+  // ── Asset Permissions and Action Modals States ────────────────────────────
+  const { can: assetCan } = useModulePermissions('asset', ['view', 'create', 'update', 'delete', 'audit-view'])
+  const [selectedAsset, setSelectedAsset] = useState(null)
+  const [showAssetDeleteModal, setShowAssetDeleteModal] = useState(false)
+  const [showAssetHistoryModal, setShowAssetHistoryModal] = useState(false)
+  const [deletingAsset, setDeletingAsset] = useState(false)
+  const [assetDeleteError, setAssetDeleteError] = useState('')
+
+  const handleDeleteAsset = useCallback(async () => {
+    if (!selectedAsset) return
+    setDeletingAsset(true)
+    setAssetDeleteError('')
+    try {
+      await assetApi.delete(selectedAsset.id)
+      showToast('Asset deleted successfully.', 'success')
+      setShowAssetDeleteModal(false)
+      setSelectedAsset(null)
+      fetchAssets(1, assetsPageSize, activeAssetsSearch.current)
+    } catch (err) {
+      setAssetDeleteError(err.message || 'Failed to delete asset.')
+      showToast(err.message || 'Failed to delete asset.', 'danger')
+    } finally {
+      setDeletingAsset(false)
+    }
+  }, [selectedAsset, assetsPageSize, fetchAssets])
+
+  const { columns: assetColumns, actions: assetActions } = useAssetTableConfig({
+    can: assetCan,
+    setSelectedAsset,
+    setDeleteError: setAssetDeleteError,
+    setShowDeleteModal: setShowAssetDeleteModal,
+    recordHistory: {
+      show: () => setShowAssetHistoryModal(true),
+    },
+    router,
+    company: parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || '',
+  })
 
   const categoryMap = useMemo(() => {
     const map = {}
@@ -299,7 +301,6 @@ const AssetSubCategoryDetailsPage = (props) => {
   const loadSubCategory = useCallback(async () => {
     if (!subCategoryId) return
     setPageLoading(true)
-    setError('')
     try {
       const details = await assetSubCategoryApi.getById(subCategoryId)
       setSubCategory(details)
@@ -868,54 +869,89 @@ const AssetSubCategoryDetailsPage = (props) => {
       <Row className="mt-4">
         <Col xl={12}>
           <h5 className="mb-3 fw-semibold">Assets Of Sub Category: {subCategory?.name || '-'}</h5>
-          <AssetTableSection
+          <SmartTableSection
+            title="Assets Of Sub Category"
+            titleIcon="solar:clipboard-list-broken"
+            titleBadge={assetsPagination.totalRecords}
+            company={parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null}
             data={assetsRows}
             columns={assetColumns}
-            actions={[]}
+            actions={assetActions}
             pagination={assetsPagination}
             tableLoading={assetsTableLoading}
             searchText={assetsSearchText}
             onSearchChange={setAssetsSearchText}
-            onClearSearch={() => setAssetsSearchText('')}
             pageSize={assetsPageSize}
             onPageSizeChange={(size) => {
               setAssetsPageSize(size)
               fetchAssets(1, size, activeAssetsSearch.current)
             }}
             onPageChange={(page) => fetchAssets(page, assetsPageSize, activeAssetsSearch.current)}
-            company={parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null}
             onRowClick={(row) => {
               const companyId =
                 parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null
-              router.push(`/asset-management/asset/${row.id}?company_id=${companyId}`)
+              router.push(`/asset-management/asset/${row.id}?company_id=${companyId}&from=asset-sub-category&source_id=${subCategoryId}`)
             }}
-            rowClassName={() => 'asset-list-row'}
-            emptyAction={{
-              label: 'Create Asset',
-              icon: 'solar:add-circle-broken',
-              variant: 'primary',
-              onClick: () => {
-                const companyId =
-                  parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || ''
-
-                const params = new URLSearchParams()
-                if (companyId) params.set('company_id', String(companyId))
-                if (subCategoryId) {
-                  params.set('sub_category_id', String(subCategoryId))
-                  params.set('create_sub_category_id', String(subCategoryId))
-                }
-                if (subCategoryCategoryId) {
-                  params.set('category_id', String(subCategoryCategoryId))
-                  params.set('create_category_id', String(subCategoryCategoryId))
-                }
-                params.set('open_create', '1')
-                router.push(`/asset-management/asset?${params.toString()}`)
-              },
-            }}
+            searchActions={
+              assetCan.create && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  className="d-flex align-items-center gap-1"
+                  onClick={() => {
+                    const companyId =
+                      parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || ''
+                    const params = new URLSearchParams()
+                    if (companyId) params.set('company_id', String(companyId))
+                    if (subCategoryId) {
+                      params.set('sub_category_id', String(subCategoryId))
+                      params.set('create_sub_category_id', String(subCategoryId))
+                    }
+                    if (subCategoryCategoryId) {
+                      params.set('category_id', String(subCategoryCategoryId))
+                      params.set('create_category_id', String(subCategoryCategoryId))
+                    }
+                    params.set('open_create', '1')
+                    router.push(`/asset-management/asset?${params.toString()}`)
+                  }}
+                >
+                  <IconifyIcon icon="solar:add-circle-broken" />
+                  Create Asset
+                </AppButton>
+              )
+            }
+            emptyText="No Assets Found."
+            selectCompanyText="Select A Company To Load Assets."
+            emptyAction={
+              assetCan.create
+                ? {
+                    label: 'Create Asset',
+                    icon: 'solar:add-circle-broken',
+                    variant: 'soft-primary',
+                    onClick: () => {
+                      const companyId =
+                        parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || ''
+                      const params = new URLSearchParams()
+                      if (companyId) params.set('company_id', String(companyId))
+                      if (subCategoryId) {
+                        params.set('sub_category_id', String(subCategoryId))
+                        params.set('create_sub_category_id', String(subCategoryId))
+                      }
+                      if (subCategoryCategoryId) {
+                        params.set('category_id', String(subCategoryCategoryId))
+                        params.set('create_category_id', String(subCategoryCategoryId))
+                      }
+                      params.set('open_create', '1')
+                      router.push(`/asset-management/asset?${params.toString()}`)
+                    },
+                  }
+                : null
+            }
           />
         </Col>
       </Row>
 
+      {/* Field Requirement Modals */}
       <DeleteConfirmModal
         show={showDeleteModal}
         onHide={() => {
@@ -927,6 +963,7 @@ const AssetSubCategoryDetailsPage = (props) => {
         message="Are you sure you want to delete this field requirement?"
         itemName={itemToDelete?.field_name || itemToDelete?.field || ''}
         submitting={deletingRequirementId === itemToDelete?.id}
+        error=""
       />
 
       <RecordHistoryModal
@@ -937,6 +974,32 @@ const AssetSubCategoryDetailsPage = (props) => {
           setHistoryItem(null)
         }}
         modelName="Asset Sub Category Field Requirement"
+      />
+
+      {/* Asset Modals */}
+      <DeleteConfirmModal
+        show={showAssetDeleteModal}
+        onHide={() => {
+          setShowAssetDeleteModal(false)
+          setSelectedAsset(null)
+          setAssetDeleteError('')
+        }}
+        onConfirm={handleDeleteAsset}
+        title="Delete Asset"
+        message="Are you sure you want to delete this asset?"
+        itemName={selectedAsset?.name || '-'}
+        submitting={deletingAsset}
+        error={assetDeleteError}
+      />
+
+      <RecordHistoryModal
+        show={showAssetHistoryModal}
+        fetchData={() => assetApi.getHistory(selectedAsset?.id)}
+        onHide={() => {
+          setShowAssetHistoryModal(false)
+          setSelectedAsset(null)
+        }}
+        modelName="Asset"
       />
     </PageAccessGuard>
   )

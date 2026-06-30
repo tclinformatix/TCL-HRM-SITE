@@ -11,16 +11,18 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import AssetSubCategoryTableSection from '../../asset-sub-category/components/AssetSubCategoryTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { assetSubCategoryApi } from '../../asset-sub-category/utils/assetSubCategoryApi'
-import AssetTableSection from '../../asset/components/AssetTableSection'
 import { assetApi } from '../../asset/utils/assetApi'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import { useAssetSubCategoryTableConfig } from '../../asset-sub-category/hooks/useAssetSubCategoryTableConfig'
+import { useAssetTableConfig } from '../../asset/hooks/useAssetTableConfig'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { assetCategoryApi } from '../utils/assetCategoryApi'
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import useTimedState from '@/hooks/useTimedState'
-import { usePathname } from 'next/navigation'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 const EMPTY_EDIT_FORM = {
   name: '',
@@ -45,10 +47,11 @@ const AssetCategoryDetailsPage = () => {
   const searchParams = useSearchParams()
   const categoryId = params?.id
   const patchUrl = useUrlFilter()
-  const pathname = usePathname()
+
   const parentCompanyId = searchParams?.get('company_id') || searchParams?.get('companyId')
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-category', [
+  // ── Permissions ───────────────────────────────────────────────────────────
+  const { loading: permissionsLoading, can: categoryCan } = useModulePermissions('asset-category', [
     'view',
     'create',
     'update',
@@ -57,7 +60,7 @@ const AssetCategoryDetailsPage = () => {
     'audit-view-model',
   ])
 
-  const { loading: fieldReqPermissionsLoading, hasPermission: hasFieldReqPermission } = usePagePermissions('asset-field-requirement', [
+  const { loading: fieldReqPermissionsLoading, can: fieldReqCan } = useModulePermissions('asset-field-requirement', [
     'view',
     'create',
     'update',
@@ -65,25 +68,7 @@ const AssetCategoryDetailsPage = () => {
     'audit-view',
   ])
 
-  const can = useMemo(
-    () => ({
-      update: hasPermission('update'),
-      auditView: hasPermission('audit-view'),
-    }),
-    [hasPermission],
-  )
-
-  const fieldReqCan = useMemo(
-    () => ({
-      view: hasFieldReqPermission('view'),
-      create: hasFieldReqPermission('create'),
-      update: hasFieldReqPermission('update'),
-      delete: hasFieldReqPermission('delete'),
-      auditView: hasFieldReqPermission('audit-view'),
-    }),
-    [hasFieldReqPermission],
-  )
-
+  // ── States ─────────────────────────────────────────────────────────────────
   const [category, setCategory] = useState(null)
   const [depreciationMethods, setDepreciationMethods] = useState({})
   const [conventionChoices, setConventionChoices] = useState({})
@@ -96,10 +81,9 @@ const AssetCategoryDetailsPage = () => {
   const [savingRequirementId, setSavingRequirementId] = useState(null)
   const [addingRequirement, setAddingRequirement] = useState(false)
   const [deletingRequirementId, setDeletingRequirementId] = useState(null)
-  const [editMode, setEditMode] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
   const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM)
   const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
-  const [error, setError] = useTimedState('')
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
@@ -107,6 +91,11 @@ const AssetCategoryDetailsPage = () => {
 
   const isRateRequired = editForm.default_depreciation_method === 'REDUCING_BALANCE' || editForm.default_depreciation_method === 'FIXED_PERCENTAGE'
 
+  // ── Related Module Permissions ─────────────────────────────────────────────
+  const { can: subCategoryCan } = useModulePermissions('asset-sub-category', ['view', 'create', 'update', 'delete', 'audit-view'])
+  const { can: assetCan } = useModulePermissions('asset', ['view', 'create', 'update', 'delete', 'audit-view'])
+
+  // ── Sub-Categories states & data loading ───────────────────────────────────
   const [subCategoriesRows, setSubCategoriesRows] = useState([])
   const [subCategoriesPagination, setSubCategoriesPagination] = useState({
     currentPage: 1,
@@ -122,13 +111,19 @@ const AssetCategoryDetailsPage = () => {
   const activeSubCategoriesSearch = useRef('')
   const hasFetchedSubCategories = useRef(false)
 
+  // Sub-category Actions states
+  const [selectedSubCategory, setSelectedSubCategory] = useState(null)
+  const [showSubCategoryDeleteModal, setShowSubCategoryDeleteModal] = useState(false)
+  const [showSubCategoryHistoryModal, setShowSubCategoryHistoryModal] = useState(false)
+  const [deletingSubCategory, setDeletingSubCategory] = useState(false)
+
   const fetchSubCategories = useCallback(
     async (page, size, search) => {
       const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
       if (!companyId || !categoryId) return
       setSubCategoriesTableLoading(true)
       try {
-        const data = await assetCategoryApi.getSubCategoriesByCategory(companyId, categoryId, { pageSize: size, page: page, filters: { search } })
+        const data = await assetSubCategoryApi.get(companyId, size, page, search || undefined, categoryId || undefined)
         const resolvedPage = data.current_page ?? 1
         setSubCategoriesRows(data.results || [])
         setSubCategoriesPagination({
@@ -147,6 +142,22 @@ const AssetCategoryDetailsPage = () => {
     [categoryId, parentCompanyId, category],
   )
 
+  const handleDeleteSubCategory = useCallback(async () => {
+    if (!selectedSubCategory) return
+    setDeletingSubCategory(true)
+    try {
+      await assetSubCategoryApi.delete(selectedSubCategory.id)
+      showToast('Asset sub-category deleted successfully.', 'success')
+      setShowSubCategoryDeleteModal(false)
+      setSelectedSubCategory(null)
+      fetchSubCategories(1, subCategoriesPageSize, activeSubCategoriesSearch.current)
+    } catch (err) {
+      showToast(err.message || 'Failed to delete sub-category.', 'danger')
+    } finally {
+      setDeletingSubCategory(false)
+    }
+  }, [selectedSubCategory, subCategoriesPageSize, fetchSubCategories])
+
   useEffect(() => {
     const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
     if (category && companyId && !hasFetchedSubCategories.current) {
@@ -157,9 +168,7 @@ const AssetCategoryDetailsPage = () => {
 
   useEffect(() => {
     clearTimeout(subCategoriesSearchTimerRef.current)
-
     if (!category) return
-
     if (!subCategoriesSearchText) {
       if (activeSubCategoriesSearch.current !== '') {
         activeSubCategoriesSearch.current = ''
@@ -167,17 +176,40 @@ const AssetCategoryDetailsPage = () => {
       }
       return
     }
-
     subCategoriesSearchTimerRef.current = setTimeout(() => {
       activeSubCategoriesSearch.current = subCategoriesSearchText
       fetchSubCategories(1, subCategoriesPageSize, subCategoriesSearchText)
     }, 500)
-
     return () => clearTimeout(subCategoriesSearchTimerRef.current)
   }, [subCategoriesSearchText, fetchSubCategories, subCategoriesPageSize, category])
 
+  // Sub-category columns & actions configuration
+  const categoryMap = useMemo(() => ({}), [])
+  const { columns: subCategoryColumns, actions: subCategoryActions } = useAssetSubCategoryTableConfig({
+    categoryMap,
+    company: parentCompanyId || category?.company_id || category?.company?.id || category?.company || '',
+    router,
+    can: subCategoryCan,
+    onView: (row) => router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''}`),
+    onDelete: (row) => {
+      setSelectedSubCategory(row)
+      setShowSubCategoryDeleteModal(true)
+    },
+    onHistory: (row) => {
+      setSelectedSubCategory(row)
+      setShowSubCategoryHistoryModal(true)
+    },
+  })
+
+  // ── Assets states & data loading ───────────────────────────────────────────
   const [assetsRows, setAssetsRows] = useState([])
-  const [assetsPagination, setAssetsPagination] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 })
+  const [assetsPagination, setAssetsPagination] = useState({
+    currentPage: 1,
+    totalPage: 1,
+    previousPage: null,
+    nextPage: null,
+    totalRecords: 0,
+  })
   const [assetsTableLoading, setAssetsTableLoading] = useState(false)
   const [assetsPageSize, setAssetsPageSize] = useState(20)
   const [assetsSearchText, setAssetsSearchText] = useState('')
@@ -185,13 +217,20 @@ const AssetCategoryDetailsPage = () => {
   const activeAssetsSearch = useRef('')
   const hasFetchedAssets = useRef(false)
 
+  // Asset Actions states
+  const [selectedAsset, setSelectedAsset] = useState(null)
+  const [showAssetDeleteModal, setShowAssetDeleteModal] = useState(false)
+  const [showAssetHistoryModal, setShowAssetHistoryModal] = useState(false)
+  const [deletingAsset, setDeletingAsset] = useState(false)
+  const [assetDeleteError, setAssetDeleteError] = useState('')
+
   const fetchAssets = useCallback(
     async (page, size, search) => {
       const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
       if (!companyId || !categoryId) return
       setAssetsTableLoading(true)
       try {
-        const data = await assetCategoryApi.getAssetsByCategory(companyId, categoryId, { pageSize: size, page: page, filters: { search } })
+        const data = await assetApi.get(companyId, size, page, { search: search || undefined, category_id: categoryId })
         const resolvedPage = data.current_page ?? 1
         setAssetsRows(data.results || [])
         setAssetsPagination({
@@ -210,6 +249,24 @@ const AssetCategoryDetailsPage = () => {
     [categoryId, parentCompanyId, category],
   )
 
+  const handleDeleteAsset = useCallback(async () => {
+    if (!selectedAsset) return
+    setDeletingAsset(true)
+    setAssetDeleteError('')
+    try {
+      await assetApi.delete(selectedAsset.id)
+      showToast('Asset deleted successfully.', 'success')
+      setShowAssetDeleteModal(false)
+      setSelectedAsset(null)
+      fetchAssets(1, assetsPageSize, activeAssetsSearch.current)
+    } catch (err) {
+      setAssetDeleteError(err.message || 'Failed to delete asset.')
+      showToast(err.message || 'Failed to delete asset.', 'danger')
+    } finally {
+      setDeletingAsset(false)
+    }
+  }, [selectedAsset, assetsPageSize, fetchAssets])
+
   useEffect(() => {
     const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
     if (category && companyId && !hasFetchedAssets.current) {
@@ -220,9 +277,7 @@ const AssetCategoryDetailsPage = () => {
 
   useEffect(() => {
     clearTimeout(assetsSearchTimerRef.current)
-
     if (!category) return
-
     if (!assetsSearchText) {
       if (activeAssetsSearch.current !== '') {
         activeAssetsSearch.current = ''
@@ -230,79 +285,30 @@ const AssetCategoryDetailsPage = () => {
       }
       return
     }
-
     assetsSearchTimerRef.current = setTimeout(() => {
       activeAssetsSearch.current = assetsSearchText
       fetchAssets(1, assetsPageSize, assetsSearchText)
     }, 500)
-
     return () => clearTimeout(assetsSearchTimerRef.current)
   }, [assetsSearchText, fetchAssets, assetsPageSize, category])
 
-  const subCategoryColumns = useMemo(
-    () => [
-      {
-        key: 'code_prefix',
-        label: 'Code',
-        render: (val) => (
-          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-            {val ?? '-'}
-          </Badge>
-        ),
-      },
-      {
-        key: 'name',
-        label: 'Name',
-        underlineOnHover: true,
-        render: (value) => <span className="fw-medium text-dark">{value ?? '—'}</span>,
-      },
-      {
-        key: 'category_name',
-        label: 'Category',
-        render: () => <span>{category?.name || '-'}</span>,
-      },
-    ],
-    [category],
-  )
+  // Asset columns & actions configuration
+  const { columns: assetColumns, actions: assetActions } = useAssetTableConfig({
+    can: assetCan,
+    setSelectedAsset,
+    setDeleteError: setAssetDeleteError,
+    setShowDeleteModal: setShowAssetDeleteModal,
+    recordHistory: {
+      show: () => setShowAssetHistoryModal(true),
+    },
+    router,
+    company: parentCompanyId || category?.company_id || category?.company?.id || category?.company || '',
+  })
 
-  const assetColumns = useMemo(
-    () => [
-      {
-        key: 'asset_code',
-        label: 'Code',
-        render: (value) => (
-          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-            {value ?? '—'}
-          </Badge>
-        ),
-      },
-      {
-        key: 'name',
-        label: 'Name',
-        underlineOnHover: true,
-        render: (value) => <span className="fw-medium text-dark">{value ?? '—'}</span>,
-      },
-      { key: 'category_name', label: 'Category' },
-      { key: 'sub_category_name', label: 'Sub Category' },
-      {
-        key: 'status',
-        label: 'Status',
-        render: (value) => {
-          if (!value) return '—'
-          return String(value)
-            .replace(/_/g, ' ')
-            .toLowerCase()
-            .replace(/\b\w/g, (char) => char.toUpperCase())
-        },
-      },
-    ],
-    [],
-  )
-
+  // ── Category Load logic ────────────────────────────────────────────────────
   const loadCategory = useCallback(async () => {
     if (!categoryId) return
     setPageLoading(true)
-    setError('')
     try {
       const details = await assetCategoryApi.getById(categoryId)
       setCategory(details)
@@ -354,15 +360,30 @@ const AssetCategoryDetailsPage = () => {
     })
   }, [requirementLevels])
 
-  // ── Clear rate if method changes to one that doesn't require it ───────────
+  // Clear rate if method changes to one that doesn't require it
   useEffect(() => {
     if (!isRateRequired && editForm.default_depreciation_rate !== '') {
       setEditForm((prev) => ({ ...prev, default_depreciation_rate: '' }))
     }
   }, [editForm.default_depreciation_method, isRateRequired]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── Actions ────────────────────────────────────────────────────────────────
+  const handleBack = useCallback(() => {
+    const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
+    const params = new URLSearchParams()
+    if (companyId) params.set('company_id', String(companyId))
+    router.push(`/asset-management/asset-category?${params.toString()}`)
+  }, [parentCompanyId, category, router])
+
+  const handleDeleteSuccess = useCallback(() => {
+    const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
+    const params = new URLSearchParams()
+    if (companyId) params.set('company_id', String(companyId))
+    router.push(`/asset-management/asset-category?${params.toString()}`)
+  }, [parentCompanyId, category, router])
+
   const handleCancelEdit = useCallback(() => {
-    setEditMode(false)
+    setIsEditing(false)
     setEditForm({
       name: category?.name ?? '',
       description: category?.description ?? '',
@@ -375,14 +396,14 @@ const AssetCategoryDetailsPage = () => {
     })
   }, [category])
 
-  const handleSaveEdit = useCallback(async () => {
+  const handleSaveEdit = useCallback(async (e) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault()
     if (!editForm.name.trim()) {
       showToast('Category name is required.', 'danger')
       return
     }
 
     setSavingEdit(true)
-    setError('')
     try {
       const payload = {
         name: editForm.name.trim(),
@@ -404,7 +425,7 @@ const AssetCategoryDetailsPage = () => {
 
       await assetCategoryApi.update(categoryId, payload)
       showToast('Asset category updated successfully.', 'success')
-      setEditMode(false)
+      setIsEditing(false)
       await loadCategory()
     } catch (err) {
       showToast(err.message || 'Failed to update asset category.', 'danger')
@@ -413,6 +434,7 @@ const AssetCategoryDetailsPage = () => {
     }
   }, [editForm, categoryId, loadCategory])
 
+  // ── Requirements handlers ──────────────────────────────────────────────────
   const handleAddFieldRequirement = useCallback(
     async (data) => {
       const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
@@ -559,6 +581,7 @@ const AssetCategoryDetailsPage = () => {
     return Object.entries(levels).map(([value, label]) => ({ value, label }))
   }, [requirementLevels])
 
+  // ── Render loading state ───────────────────────────────────────────────────
   if (permissionsLoading || pageLoading || fieldReqPermissionsLoading) {
     return (
       <LoadingComponent
@@ -571,417 +594,421 @@ const AssetCategoryDetailsPage = () => {
 
   return (
     <PageAccessGuard featureName="asset-category" requiredAction="view">
-      <PageTitle title="Asset Category Details" />
+      <PageTitle title={isEditing ? 'Edit Asset Category' : 'Asset Category Details'} />
 
-      <Row>
-        <Col xl={12}>
-          <Card>
-            <CardHeader className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-              <div className="d-flex align-items-center gap-3 flex-wrap">
-                <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset-category')}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
-                  Back
-                </AppButton>
-                <div>
-                  <h5 className="mb-0">{category?.name || '-'}</h5>
-                  <small className="text-muted">Code: {category?.code_prefix || '-'}</small>
-                </div>
-              </div>
-              <div className="d-flex gap-2">
-                {can.update && !editMode && (
-                  <AppButton variant="warning" onClick={() => setEditMode(true)}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="" />
-                    Edit Category
-                  </AppButton>
-                )}
-                {can.update && editMode && (
-                  <>
-                    <AppButton variant="light" onClick={handleCancelEdit} disabled={savingEdit}>
-                      Cancel
-                    </AppButton>
-                    <AppButton variant="primary" onClick={handleSaveEdit} disabled={savingEdit}>
-                      {savingEdit ? (
-                        <Spinner animation="border" size="sm" className="" />
-                      ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="" />
-                      )}
-                      Save
-                    </AppButton>
-                  </>
-                )}
-              </div>
+      <DetailsPageHeader
+        record={{
+          ...category,
+          name: category?.name,
+        }}
+        can={categoryCan}
+        api={assetCategoryApi}
+        modelName="Asset Category"
+        isEditing={isEditing}
+        setIsEditing={setIsEditing}
+        onSubmitEdit={handleSaveEdit}
+        onCancelEdit={handleCancelEdit}
+        onBack={handleBack}
+        showDelete={categoryCan?.delete}
+        onDeleteSuccess={handleDeleteSuccess}
+        historyFetchData={() => assetCategoryApi.getHistory(categoryId)}
+        submitting={savingEdit}
+        saveDisabled={!editForm.name.trim()}
+      />
+
+      <Row className="g-3">
+        <Col lg={isEditing ? 12 : 4}>
+          <DetailsCard
+            title="Category Specifications"
+            isEditing={isEditing}
+            editContent={
+              <Form onSubmit={handleSaveEdit}>
+                <Row className="g-3">
+                  <DetailsFormField
+                    label="Category Name"
+                    required
+                    type="text"
+                    value={editForm.name}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+                    disabled={savingEdit}
+                    xl={isEditing ? 6 : 12}
+                    lg={isEditing ? 6 : 12}
+                    sm={12}
+                  />
+
+                  <DetailsFormField label="Depreciation Method" xl={isEditing ? 6 : 12} lg={isEditing ? 6 : 12} sm={12}>
+                    <Form.Select
+                      value={editForm.default_depreciation_method}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, default_depreciation_method: e.target.value }))}
+                      disabled={savingEdit}
+                      size="sm">
+                      {Object.entries(depreciationMethods).map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </Form.Select>
+                  </DetailsFormField>
+
+                  <DetailsFormField
+                    label="Default Useful Life (months)"
+                    type="number"
+                    min={1}
+                    value={editForm.default_useful_life_months}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, default_useful_life_months: e.target.value }))}
+                    disabled={savingEdit}
+                    xl={isEditing ? 4 : 12}
+                    lg={isEditing ? 4 : 12}
+                    sm={6}
+                    size="sm"
+                  />
+
+                  <DetailsFormField
+                    label="Default Residual Percent (%)"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.01"
+                    value={editForm.default_residual_percent}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, default_residual_percent: e.target.value }))}
+                    disabled={savingEdit}
+                    xl={isEditing ? 4 : 12}
+                    lg={isEditing ? 4 : 12}
+                    sm={6}
+                    size="sm"
+                  />
+
+                  <DetailsFormField
+                    label="Depreciation Rate (%)"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={editForm.default_depreciation_rate}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, default_depreciation_rate: e.target.value }))}
+                    disabled={savingEdit || !isRateRequired}
+                    placeholder={isRateRequired ? 'e.g. 10' : 'N/A'}
+                    xl={isEditing ? 4 : 12}
+                    lg={isEditing ? 4 : 12}
+                    sm={6}
+                    size="sm"
+                  />
+
+                  <DetailsFormField label="Default Convention" xl={isEditing ? 6 : 12} lg={isEditing ? 6 : 12} sm={12}>
+                    <Form.Select
+                      value={editForm.default_convention}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, default_convention: e.target.value }))}
+                      disabled={savingEdit}
+                      size="sm">
+                      {Object.entries(conventionChoices).map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </Form.Select>
+                  </DetailsFormField>
+
+                  <Col xl={isEditing ? 6 : 12} lg={isEditing ? 6 : 12} sm={12} className="d-flex align-items-end pb-1">
+                    <Form.Check
+                      type="switch"
+                      id="edit-default-is-depreciable"
+                      label="Default Is Depreciable"
+                      checked={editForm.default_is_depreciable}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, default_is_depreciable: e.target.checked }))}
+                      disabled={savingEdit}
+                    />
+                  </Col>
+
+                  <Col xs={12}>
+                    <Form.Group>
+                      <Form.Label className="text-muted fs-12 mb-1 select-none">Description</Form.Label>
+                      <Form.Control
+                        as="textarea"
+                        rows={3}
+                        value={editForm.description}
+                        onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
+                        disabled={savingEdit}
+                      />
+                    </Form.Group>
+                  </Col>
+                </Row>
+              </Form>
+            }
+          >
+            <DetailsField label="Method" value={depreciationMethods[category?.default_depreciation_method] || category?.default_depreciation_method || '—'} xl={6} lg={6} sm={6} xs={6} />
+            <DetailsField label="Convention" value={conventionChoices[category?.default_convention] || category?.default_convention || '—'} xl={6} lg={6} sm={6} xs={6} />
+            <DetailsField label="Useful Life" value={category?.default_useful_life_months ? `${category.default_useful_life_months} months` : '—'} fontMonospace xl={6} lg={6} sm={6} xs={6} />
+            <DetailsField label="Residual Percent" value={category?.default_residual_percent ? `${category.default_residual_percent}%` : '—'} fontMonospace xl={6} lg={6} sm={6} xs={6} />
+            <DetailsField label="Depreciation Rate" value={category?.default_depreciation_rate ? `${category.default_depreciation_rate}%` : '—'} fontMonospace xl={6} lg={6} sm={6} xs={6} />
+            <DetailsField label="Is Depreciable" xl={6} lg={6} sm={6} xs={6}>
+              <Badge bg={category?.default_is_depreciable ? 'success' : 'danger'} className="bg-opacity-10 text-capitalize" style={{ color: category?.default_is_depreciable ? 'var(--bs-success)' : 'var(--bs-danger)' }}>
+                {category?.default_is_depreciable ? 'Yes' : 'No'}
+              </Badge>
+            </DetailsField>
+            {category?.description && (
+              <DetailsField label="Description" value={category.description} xl={12} lg={12} sm={12} xs={12} />
+            )}
+          </DetailsCard>
+        </Col>
+
+        <Col lg={isEditing ? 12 : 8}>
+          <Card className="h-100">
+            <CardHeader className="py-2 border-bottom">
+              <h6 className="mb-0">Asset Field Requirements</h6>
             </CardHeader>
-            <CardBody>
-              <Row className="g-4">
-                <Col lg={editMode ? 12 : 4}>
-                  {editMode ? (
-                    <Row className="g-3 mb-4 pb-3 border-bottom">
-                      <Col md={6}>
-                        <Form.Group>
-                          <Form.Label>Name</Form.Label>
-                          <Form.Control
-                            value={editForm.name}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
-                            disabled={savingEdit}
-                          />
-                        </Form.Group>
-                      </Col>
-                      <Col md={6}>
-                        <Form.Group>
-                          <Form.Label>Depreciation Method</Form.Label>
-                          <Form.Select
-                            value={editForm.default_depreciation_method}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, default_depreciation_method: e.target.value }))}
-                            disabled={savingEdit}>
-                            {Object.entries(depreciationMethods).map(([key, label]) => (
-                              <option key={key} value={key}>
-                                {label}
-                              </option>
-                            ))}
-                          </Form.Select>
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group>
-                          <Form.Label>Default Useful Life (months)</Form.Label>
-                          <Form.Control
-                            type="number"
-                            min={1}
-                            value={editForm.default_useful_life_months}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, default_useful_life_months: e.target.value }))}
-                            disabled={savingEdit}
-                          />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group>
-                          <Form.Label>Default Residual Percent (%)</Form.Label>
-                          <Form.Control
-                            type="number"
-                            min={0}
-                            max={100}
-                            step="0.01"
-                            value={editForm.default_residual_percent}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, default_residual_percent: e.target.value }))}
-                            disabled={savingEdit}
-                          />
-                        </Form.Group>
-                      </Col>
-                      <Col md={4}>
-                        <Form.Group>
-                          <Form.Label>Depreciation Rate (%)</Form.Label>
-                          <Form.Control
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={editForm.default_depreciation_rate}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, default_depreciation_rate: e.target.value }))}
-                            disabled={savingEdit || !isRateRequired}
-                            placeholder={isRateRequired ? 'e.g. 10' : 'N/A'}
-                          />
-                        </Form.Group>
-                      </Col>
-                      <Col md={6}>
-                        <Form.Group>
-                          <Form.Label>Default Convention</Form.Label>
-                          <Form.Select
-                            value={editForm.default_convention}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, default_convention: e.target.value }))}
-                            disabled={savingEdit}>
-                            {Object.entries(conventionChoices).map(([key, label]) => (
-                              <option key={key} value={key}>
-                                {label}
-                              </option>
-                            ))}
-                          </Form.Select>
-                        </Form.Group>
-                      </Col>
-                      <Col md={6} className="d-flex align-items-end pb-1">
-                        <Form.Check
-                          type="switch"
-                          id="edit-default-is-depreciable"
-                          label="Default Is Depreciable"
-                          checked={editForm.default_is_depreciable}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, default_is_depreciable: e.target.checked }))}
-                          disabled={savingEdit}
-                        />
-                      </Col>
-                      <Col md={12}>
-                        <Form.Group>
-                          <Form.Label>Description</Form.Label>
-                          <Form.Control
-                            as="textarea"
-                            rows={3}
-                            value={editForm.description}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
-                            disabled={savingEdit}
-                          />
-                        </Form.Group>
-                      </Col>
-                    </Row>
-                  ) : (
-                    <div className="border-bottom pb-3 mb-4 border-md-bottom-0 pb-md-0 mb-md-0 border-lg-bottom-0 pb-lg-0 mb-lg-0">
-                      <div>
-                        <h3 className="fw-semibold text-dark mb-2">{category?.name || '-'}</h3>
-                        {category?.description && <p className="text-muted fs-14 mb-4">{category.description}</p>}
-                      </div>
-
-                      <div className="bg-light-subtle rounded border p-3">
-                        <h6 className="mb-3 text-uppercase text-muted fw-semibold" style={{ fontSize: '11px', letterSpacing: '0.5px' }}>
-                          Depreciation Settings
-                        </h6>
-                        <Row className="g-3">
-                          <Col sm={6}>
-                            <span className="d-block text-muted small mb-1">Method</span>
-                            <span className="text-dark fw-medium">
-                              {depreciationMethods[category?.default_depreciation_method] || category?.default_depreciation_method || '-'}
-                            </span>
-                          </Col>
-                          <Col sm={6}>
-                            <span className="d-block text-muted small mb-1">Convention</span>
-                            <span className="text-dark fw-medium">
-                              {conventionChoices[category?.default_convention] || category?.default_convention || '-'}
-                            </span>
-                          </Col>
-                          <Col sm={6}>
-                            <span className="d-block text-muted small mb-1">Useful Life</span>
-                            <span className="text-dark fw-medium">
-                              {category?.default_useful_life_months ? `${category.default_useful_life_months} months` : '-'}
-                            </span>
-                          </Col>
-                          <Col sm={6}>
-                            <span className="d-block text-muted small mb-1">Residual Percent</span>
-                            <span className="text-dark fw-medium">{category?.default_residual_percent ? `${category.default_residual_percent} %` : '-'}</span>
-                          </Col>
-                          <Col sm={6}>
-                            <span className="d-block text-muted small mb-1">Depreciation Rate</span>
-                            <span className="text-dark fw-medium">
-                              {category?.default_depreciation_rate ? `${category.default_depreciation_rate} %` : '-'}
-                            </span>
-                          </Col>
-                          <Col sm={6}>
-                            <span className="d-block text-muted small mb-1">Is Depreciable</span>
-                            <Badge bg={category?.default_is_depreciable ? 'success' : 'danger'} className="bg-opacity-10 text-capitalize" style={{ color: category?.default_is_depreciable ? 'var(--bs-success)' : 'var(--bs-danger)' }}>
-                              {category?.default_is_depreciable ? 'Yes' : 'No'}
-                            </Badge>
-                          </Col>
-                        </Row>
-                      </div>
-                    </div>
-                  )}
-                </Col>
-
-                <Col lg={editMode ? 12 : 8}>
-                  {!fieldReqCan.view ? (
-                    <div className="h-100 d-flex align-items-center justify-content-center border rounded p-3 bg-light-subtle">
-                      <div className="text-center py-4">
-                        <IconifyIcon icon="solar:lock-keyhole-broken" className="text-muted mb-2" style={{ fontSize: '2rem' }} />
-                        <p className="text-muted mb-0 fs-14">You do not have permission to view field requirements.</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className={`border rounded p-3 d-flex flex-column ${!editMode ? 'h-100' : ''}`}>
-                      <div className="d-flex justify-content-between align-items-center mb-3">
-                        <small className="text-muted">Asset Field Requirements For: {category?.name || '-'}</small>
-                      </div>
-
-                      <div className="flex-grow-1 overflow-auto">
-                        <Table responsive bordered className="align-middle mb-3">
-                          <thead className="table-light">
-                            <tr>
-                              <th>Field Name</th>
-                              <th style={{ width: 260 }}>Requirement</th>
-                              {(fieldReqCan.update || fieldReqCan.delete || fieldReqCan.auditView) && <th style={{ width: 180 }}>Action</th>}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {requirementsList.map((item) => (
-                              <tr key={item.id}>
-                                <td>{item.field_name || item.field || '-'}</td>
-                                <td>
-                                  {fieldReqCan.update ? (
-                                    <Form.Select
-                                      value={(item.requirement || 'OPTIONAL').toUpperCase()}
-                                      onChange={(e) => handleUpdateRequirementInline(item.id, e.target.value)}
-                                      disabled={savingRequirementId === item.id || deletingRequirementId === item.id}>
-                                      {requirementOptions.map((option) => (
-                                        <option key={option.value} value={option.value}>
-                                          {option.label}
-                                        </option>
-                                      ))}
-                                    </Form.Select>
-                                  ) : (
-                                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                      {requirementLevels[String(item.requirement).toUpperCase()] || item.requirement || 'OPTIONAL'}
-                                    </Badge>
-                                  )}
-                                </td>
-                                {(fieldReqCan.update || fieldReqCan.delete || fieldReqCan.auditView) && (
-                                  <td>
-                                    <div className="d-flex align-items-center gap-1">
-                                      {fieldReqCan.auditView && (
-                                        <AppButton
-                                          variant="soft-secondary"
-                                          size="sm"
-                                          onClick={() => handleOpenHistory(item)}
-                                          disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
-                                          title="View requirement history">
-                                          <IconifyIcon icon="solar:history-broken" />
-                                        </AppButton>
-                                      )}
-                                      {fieldReqCan.delete && (
-                                        <AppButton
-                                          variant="soft-danger"
-                                          size="sm"
-                                          onClick={() => confirmDeleteRequirement(item)}
-                                          disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
-                                          title="Delete requirement">
-                                          {deletingRequirementId === item.id ? (
-                                            <Spinner animation="border" size="sm" />
-                                          ) : (
-                                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                          )}
-                                        </AppButton>
-                                      )}
-                                    </div>
-                                  </td>
-                                )}
-                              </tr>
-                            ))}
-
-                            {fieldReqCan.create && (
-                              <tr>
-                                <td>
-                                  <UniversalSearchableDropdown
-                                    options={filteredRequirementFields}
-                                    value={newRequirement.field_name}
-                                    onChange={(e) => setNewRequirement((prev) => ({ ...prev, field_name: e.target.value }))}
-                                    placeholder="Select field..."
-                                    showIcon={false}
-                                    compact
-                                  />
-                                </td>
-                                <td>
-                                  <Form.Select
-                                    value={newRequirement.requirement}
-                                    onChange={(e) => setNewRequirement((prev) => ({ ...prev, requirement: e.target.value }))}
-                                    disabled={addingRequirement}>
-                                    {requirementOptions.map((option) => (
-                                      <option key={option.value} value={option.value}>
-                                        {option.label}
-                                      </option>
-                                    ))}
-                                  </Form.Select>
-                                </td>
-                                <td>
-                                  <AppButton
-                                    variant="soft-primary"
-                                    size="sm"
-                                    className="w-100"
-                                    onClick={handleAddRequirementInline}
-                                    disabled={addingRequirement || !newRequirement.field_name}>
-                                    {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                                  </AppButton>
-                                </td>
-                              </tr>
+            <CardBody className="p-3">
+              {!fieldReqCan.view ? (
+                <AccessDeniedView featureName="asset-field-requirement" />
+              ) : (
+                <div className="table-responsive">
+                  <Table hover size="sm" className="mb-0 align-middle">
+                    <thead className="bg-light">
+                      <tr>
+                        <th className="text-muted ps-2 py-2">Field Name</th>
+                        <th style={{ width: 260 }} className="text-muted py-2">Requirement</th>
+                        {(fieldReqCan.update || fieldReqCan.delete || fieldReqCan.auditView) && <th style={{ width: 180 }} className="text-muted pe-2 py-2">Action</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {requirementsList.map((item) => (
+                        <tr key={item.id}>
+                          <td className="ps-2 py-2 text-dark fw-medium">{item.field_name || item.field || '-'}</td>
+                          <td className="py-2">
+                            {fieldReqCan.update ? (
+                              <Form.Select
+                                value={(item.requirement || 'OPTIONAL').toUpperCase()}
+                                onChange={(e) => handleUpdateRequirementInline(item.id, e.target.value)}
+                                disabled={savingRequirementId === item.id || deletingRequirementId === item.id}
+                                size="sm">
+                                {requirementOptions.map((option) => (
+                                  <option key={option.value} value={option.value}>
+                                    {option.label}
+                                  </option>
+                                ))}
+                              </Form.Select>
+                            ) : (
+                              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                                {requirementLevels[String(item.requirement).toUpperCase()] || item.requirement || 'OPTIONAL'}
+                              </Badge>
                             )}
-                          </tbody>
-                        </Table>
-                      </div>
-                    </div>
-                  )}
-                </Col>
-              </Row>
+                          </td>
+                          {(fieldReqCan.update || fieldReqCan.delete || fieldReqCan.auditView) && (
+                            <td className="pe-2 py-2">
+                              <div className="d-flex align-items-center gap-1">
+                                {fieldReqCan.auditView && (
+                                  <AppButton
+                                    variant="soft-secondary"
+                                    size="sm"
+                                    onClick={() => handleOpenHistory(item)}
+                                    disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
+                                    title="View requirement history">
+                                    <IconifyIcon icon="solar:history-broken" />
+                                  </AppButton>
+                                )}
+                                {fieldReqCan.delete && (
+                                  <AppButton
+                                    variant="soft-danger"
+                                    size="sm"
+                                    onClick={() => confirmDeleteRequirement(item)}
+                                    disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
+                                    title="Delete requirement">
+                                    {deletingRequirementId === item.id ? (
+                                      <Spinner animation="border" size="sm" />
+                                    ) : (
+                                      <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
+                                    )}
+                                  </AppButton>
+                                )}
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+
+                      {fieldReqCan.create && (
+                        <tr>
+                          <td className="ps-2 py-2">
+                            <UniversalSearchableDropdown
+                              options={filteredRequirementFields}
+                              value={newRequirement.field_name}
+                              onChange={(e) => setNewRequirement((prev) => ({ ...prev, field_name: e.target.value }))}
+                              placeholder="Select field..."
+                              showIcon={false}
+                              compact
+                            />
+                          </td>
+                          <td className="py-2">
+                            <Form.Select
+                              value={newRequirement.requirement}
+                              onChange={(e) => setNewRequirement((prev) => ({ ...prev, requirement: e.target.value }))}
+                              disabled={addingRequirement}
+                              size="sm">
+                              {requirementOptions.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </Form.Select>
+                          </td>
+                          <td className="pe-2 py-2">
+                            <AppButton
+                              variant="soft-primary"
+                              size="sm"
+                              className="w-100"
+                              onClick={handleAddRequirementInline}
+                              disabled={addingRequirement || !newRequirement.field_name}>
+                              {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
+                            </AppButton>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </Table>
+                </div>
+              )}
             </CardBody>
           </Card>
         </Col>
       </Row>
 
-      <Row className="mt-4">
-        <Col xl={12}>
-          <h5 className="mb-3 fw-semibold">Sub Categories Of Asset: {category?.name || '-'}</h5>
-          <AssetSubCategoryTableSection
-            data={subCategoriesRows}
-            columns={subCategoryColumns}
-            actions={[]}
-            pagination={subCategoriesPagination}
-            tableLoading={subCategoriesTableLoading}
-            searchText={subCategoriesSearchText}
-            onSearchChange={setSubCategoriesSearchText}
-            onClearSearch={() => setSubCategoriesSearchText('')}
-            pageSize={subCategoriesPageSize}
-            onPageSizeChange={(size) => {
-              setSubCategoriesPageSize(size)
-              fetchSubCategories(1, size, activeSubCategoriesSearch.current)
-            }}
-            onPageChange={(page) => fetchSubCategories(page, subCategoriesPageSize, activeSubCategoriesSearch.current)}
-            company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
-            onRowClick={(row) => {
-              const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
-              router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${companyId}`)
-            }}
-            rowClassName={() => 'entity-list-row'}
-            emptyAction={{
-              label: 'Create Asset Sub Category',
-              icon: 'solar:add-circle-broken',
-              variant: 'primary',
-              onClick: () => {
-                const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
-                const params = new URLSearchParams()
-                if (companyId) params.set('company_id', String(companyId))
-                if (categoryId) params.set('category_id', String(categoryId))
-                params.set('open_create', '1')
-                router.push(`/asset-management/asset-sub-category?${params.toString()}`)
-              },
-            }}
-          />
-        </Col>
-      </Row>
-
-      <Row className="mt-4">
-        <Col xl={12}>
-          <h5 className="mb-3 fw-semibold">Assets Of Category: {category?.name || '-'}</h5>
-          <AssetTableSection
-            data={assetsRows}
-            columns={assetColumns}
-            actions={[]}
-            pagination={assetsPagination}
-            tableLoading={assetsTableLoading}
-            searchText={assetsSearchText}
-            onSearchChange={setAssetsSearchText}
-            onClearSearch={() => setAssetsSearchText('')}
-            pageSize={assetsPageSize}
-            onPageSizeChange={(size) => {
-              setAssetsPageSize(size)
-              fetchAssets(1, size, activeAssetsSearch.current)
-            }}
-            onPageChange={(page) => fetchAssets(page, assetsPageSize, activeAssetsSearch.current)}
-            company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
-            onRowClick={(row) => {
-              const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
-              router.push(`/asset-management/asset/${row.id}?company_id=${companyId}`)
-            }}
-            rowClassName={() => 'asset-list-row'}
-            emptyAction={{
-              label: 'Create Asset',
-              icon: 'solar:add-circle-broken',
-              variant: 'primary',
-              onClick: () => {
-                const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
-                const params = new URLSearchParams()
-                if (companyId) params.set('company_id', String(companyId))
-                if (categoryId) {
-                  params.set('category_id', String(categoryId))
-                  params.set('create_category_id', String(categoryId))
+      {!isEditing && (
+        <>
+          <Row className="mt-3">
+            <Col xl={12}>
+              <SmartTableSection
+                title="Asset Sub-categories"
+                titleIcon="solar:clipboard-list-broken"
+                titleBadge={subCategoriesPagination.totalRecords}
+                company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
+                data={subCategoriesRows}
+                columns={subCategoryColumns}
+                actions={subCategoryActions}
+                pagination={subCategoriesPagination}
+                tableLoading={subCategoriesTableLoading}
+                searchText={subCategoriesSearchText}
+                onSearchChange={setSubCategoriesSearchText}
+                pageSize={subCategoriesPageSize}
+                onPageSizeChange={(size) => {
+                  setSubCategoriesPageSize(size)
+                  fetchSubCategories(1, size, activeSubCategoriesSearch.current)
+                }}
+                onPageChange={(p) => fetchSubCategories(p, subCategoriesPageSize, activeSubCategoriesSearch.current)}
+                onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''}&from=asset-category&source_id=${categoryId}`)}
+                searchActions={
+                  subCategoryCan.create && (
+                    <AppButton
+                      variant="soft-primary"
+                      size="sm"
+                      className="d-flex align-items-center gap-1"
+                      onClick={() => {
+                        const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
+                        const params = new URLSearchParams()
+                        if (companyId) params.set('company_id', String(companyId))
+                        if (categoryId) params.set('category_id', String(categoryId))
+                        params.set('open_create', '1')
+                        router.push(`/asset-management/asset-sub-category?${params.toString()}`)
+                      }}
+                    >
+                      <IconifyIcon icon="solar:add-circle-broken" />
+                      Create Subcategory
+                    </AppButton>
+                  )
                 }
-                params.set('open_create', '1')
-                router.push(`/asset-management/asset?${params.toString()}`)
-              },
-            }}
-          />
-        </Col>
-      </Row>
+                emptyText="No Asset Sub Categories Found."
+                selectCompanyText="Select A Company To Load Asset Sub Categories."
+                emptyAction={
+                  subCategoryCan.create
+                    ? {
+                        label: 'Create Asset Sub Category',
+                        icon: 'solar:add-circle-broken',
+                        variant: 'soft-primary',
+                        onClick: () => {
+                          const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
+                          const params = new URLSearchParams()
+                          if (companyId) params.set('company_id', String(companyId))
+                          if (categoryId) params.set('category_id', String(categoryId))
+                          params.set('open_create', '1')
+                          router.push(`/asset-management/asset-sub-category?${params.toString()}`)
+                        },
+                      }
+                    : null
+                }
+              />
+            </Col>
+          </Row>
 
+          <Row className="mt-3">
+            <Col xl={12}>
+              <SmartTableSection
+                title="Assets Of Category"
+                titleIcon="solar:clipboard-list-broken"
+                titleBadge={assetsPagination.totalRecords}
+                company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
+                data={assetsRows}
+                columns={assetColumns}
+                actions={assetActions}
+                pagination={assetsPagination}
+                tableLoading={assetsTableLoading}
+                searchText={assetsSearchText}
+                onSearchChange={setAssetsSearchText}
+                pageSize={assetsPageSize}
+                onPageSizeChange={(size) => {
+                  setAssetsPageSize(size)
+                  fetchAssets(1, size, activeAssetsSearch.current)
+                }}
+                onPageChange={(p) => fetchAssets(p, assetsPageSize, activeAssetsSearch.current)}
+                onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company_id=${parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''}&from=asset-category&source_id=${categoryId}`)}
+                searchActions={
+                  assetCan.create && (
+                    <AppButton
+                      variant="soft-primary"
+                      size="sm"
+                      className="d-flex align-items-center gap-1"
+                      onClick={() => {
+                        const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
+                        const params = new URLSearchParams()
+                        if (companyId) params.set('company_id', String(companyId))
+                        if (categoryId) {
+                          params.set('category_id', String(categoryId))
+                          params.set('create_category_id', String(categoryId))
+                        }
+                        params.set('open_create', '1')
+                        router.push(`/asset-management/asset?${params.toString()}`)
+                      }}
+                    >
+                      <IconifyIcon icon="solar:add-circle-broken" />
+                      Create Asset
+                    </AppButton>
+                  )
+                }
+                emptyText="No Assets Found."
+                selectCompanyText="Select A Company To Load Assets."
+                emptyAction={
+                  assetCan.create
+                    ? {
+                        label: 'Create Asset',
+                        icon: 'solar:add-circle-broken',
+                        variant: 'soft-primary',
+                        onClick: () => {
+                          const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
+                          const params = new URLSearchParams()
+                          if (companyId) params.set('company_id', String(companyId))
+                          if (categoryId) {
+                            params.set('category_id', String(categoryId))
+                            params.set('create_category_id', String(categoryId))
+                          }
+                          params.set('open_create', '1')
+                          router.push(`/asset-management/asset?${params.toString()}`)
+                        },
+                      }
+                    : null
+                }
+              />
+            </Col>
+          </Row>
+        </>
+      )}
+
+      {/* Field Requirement Modals */}
       <DeleteConfirmModal
         show={showDeleteModal}
         onHide={() => {
@@ -1004,6 +1031,57 @@ const AssetCategoryDetailsPage = () => {
           setHistoryItem(null)
         }}
         modelName="Asset Category Field Requirement"
+      />
+
+      {/* Sub-Category Modals */}
+      <DeleteConfirmModal
+        show={showSubCategoryDeleteModal}
+        onHide={() => {
+          setShowSubCategoryDeleteModal(false)
+          setSelectedSubCategory(null)
+        }}
+        onConfirm={handleDeleteSubCategory}
+        title="Delete Asset Sub Category"
+        message="Are you sure you want to delete this sub-category?"
+        itemName={selectedSubCategory?.name || '-'}
+        submitting={deletingSubCategory}
+        error=""
+      />
+
+      <RecordHistoryModal
+        show={showSubCategoryHistoryModal}
+        fetchData={() => assetSubCategoryApi.getHistory(selectedSubCategory?.id)}
+        onHide={() => {
+          setShowSubCategoryHistoryModal(false)
+          setSelectedSubCategory(null)
+        }}
+        modelName="Asset Sub Category"
+      />
+
+      {/* Asset Modals */}
+      <DeleteConfirmModal
+        show={showAssetDeleteModal}
+        onHide={() => {
+          setShowAssetDeleteModal(false)
+          setSelectedAsset(null)
+          setAssetDeleteError('')
+        }}
+        onConfirm={handleDeleteAsset}
+        title="Delete Asset"
+        message="Are you sure you want to delete this asset?"
+        itemName={selectedAsset?.name || '-'}
+        submitting={deletingAsset}
+        error={assetDeleteError}
+      />
+
+      <RecordHistoryModal
+        show={showAssetHistoryModal}
+        fetchData={() => assetApi.getHistory(selectedAsset?.id)}
+        onHide={() => {
+          setShowAssetHistoryModal(false)
+          setSelectedAsset(null)
+        }}
+        modelName="Asset"
       />
     </PageAccessGuard>
   )
