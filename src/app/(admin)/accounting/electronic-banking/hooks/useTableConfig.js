@@ -4,7 +4,7 @@ import { formatAmount } from '@/utils/numberFormatter'
 import { EFT_STATUS_COLORS } from '../utils/eftApi'
 
 export const useTableConfig = ({
-  uiPermissions,
+  can,
   onView,
   onAction,
   onHistory,
@@ -61,7 +61,6 @@ export const useTableConfig = ({
         label: 'View Details',
         icon: 'solar:eye-broken',
         variant: 'soft-info',
-        visible: uiPermissions.canView,
         onClick: (r) => onView(r.id),
       },
       {
@@ -69,7 +68,7 @@ export const useTableConfig = ({
         label: 'Transmit',
         icon: 'solar:upload-broken',
         variant: 'soft-primary',
-        visible: uiPermissions.canUpdate,
+        visible: () => can.update,
         visibleWhen: (r) => r.status === 'GENERATED',
         disabled: busy,
         onClick: (r) => onAction(r, { key: 'transmit', label: 'Transmit', variant: 'primary', icon: 'solar:upload-broken' }),
@@ -79,7 +78,7 @@ export const useTableConfig = ({
         label: 'Acknowledge',
         icon: 'solar:check-read-broken',
         variant: 'soft-info',
-        visible: uiPermissions.canUpdate,
+        visible: () => can.update,
         visibleWhen: (r) => r.status === 'TRANSMITTED',
         disabled: busy,
         onClick: (r) => onAction(r, { key: 'acknowledge', label: 'Acknowledge', variant: 'info', icon: 'solar:check-read-broken', needs: 'ref' }),
@@ -89,7 +88,7 @@ export const useTableConfig = ({
         label: 'Settle',
         icon: 'solar:money-bag-broken',
         variant: 'soft-success',
-        visible: uiPermissions.canUpdate,
+        visible: () => can.update,
         visibleWhen: (r) => ['TRANSMITTED', 'ACKED'].includes(r.status),
         disabled: busy,
         onClick: (r) => onAction(r, { key: 'settle', label: 'Settle', variant: 'success', icon: 'solar:money-bag-broken', needs: 'ref' }),
@@ -99,7 +98,7 @@ export const useTableConfig = ({
         label: 'Reject',
         icon: 'solar:close-circle-broken',
         variant: 'soft-danger',
-        visible: uiPermissions.canUpdate,
+        visible: () => can.update,
         visibleWhen: (r) => ['GENERATED', 'TRANSMITTED', 'ACKED'].includes(r.status),
         disabled: busy,
         onClick: (r) => onAction(r, { key: 'reject', label: 'Reject', variant: 'soft-danger', icon: 'solar:close-circle-broken', needs: 'reason' }),
@@ -109,11 +108,11 @@ export const useTableConfig = ({
         label: 'Audit History',
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
-        visible: uiPermissions.canAuditView,
+        visible: () => can.auditView,
         onClick: (r) => onHistory(r),
       },
-    ].filter((a) => a.visible !== false),
-    [uiPermissions, onView, onAction, onHistory, busy],
+    ],
+    [can, onView, onAction, onHistory, busy],
   )
 
   return { columns, actions }

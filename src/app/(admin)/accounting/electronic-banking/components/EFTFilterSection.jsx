@@ -12,7 +12,7 @@ const EFTFilterSection = ({
   onStatusChange,
   companyOptions,
   statusOptions,
-  uiPermissions,
+  can,
   onGenerateClick,
   onClearClick,
   onHistoryClick,
@@ -45,7 +45,7 @@ const EFTFilterSection = ({
       </Row>
       <Row className="mt-2">
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {uiPermissions.canCreate && (
+          {can.create && (
             <AppButton
               variant="primary"
               size="sm"
@@ -53,7 +53,7 @@ const EFTFilterSection = ({
               onClick={onGenerateClick}
               className="d-inline-flex align-items-center gap-1"
             >
-              <IconifyIcon icon="solar:plus-broken" className="" /> Generate EFT File
+              <IconifyIcon icon="solar:plus-broken" /> Generate EFT File
             </AppButton>
           )}
           <AppButton
@@ -63,9 +63,9 @@ const EFTFilterSection = ({
             onClick={onClearClick}
             className="d-inline-flex align-items-center gap-1"
           >
-            <IconifyIcon icon="solar:restart-broken" className="" /> Clear
+            <IconifyIcon icon="solar:restart-broken" /> Clear
           </AppButton>
-          <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={onHistoryClick} />
+          <ModelHistoryButton show={can.auditViewModel} onClick={onHistoryClick} />
         </Col>
       </Row>
     </FilterContainer>
