@@ -14,9 +14,8 @@ const SignatoryEngineFilters = ({
     contents = [],
     contentFilter = "",
     onContentChange = () => {},
-    canCreate = false,
+    can,
     onCreateClick = () => {},
-    canAuditViewModel = false,
     onAuditHistoryClick = () => {},
     clearFilters = () => {},
 }) => {
@@ -51,7 +50,7 @@ const SignatoryEngineFilters = ({
             </Row>
             <Row className="mt-2">
                 <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-                    {canCreate && (
+                    {can.create && (
                         <AppButton
                             variant="primary"
                             size="sm"
@@ -71,11 +70,11 @@ const SignatoryEngineFilters = ({
                         disabled={!contentFilter}
                         className="d-inline-flex align-items-center gap-1"
                     >
-                        <IconifyIcon icon="solar:restart-broken" className="" />
+                        <IconifyIcon icon="solar:restart-broken" />
                         Clear Filters
                     </AppButton>
                     <ModelHistoryButton
-                        show={canAuditViewModel}
+                        show={can.auditViewModel}
                         onClick={onAuditHistoryClick}
                         style={{ height: 38 }}
                     />
