@@ -379,7 +379,7 @@ export default function DetailsActionsRenderer({
         return (
           <PublishButton
             key="action-publish"
-            variant="success"
+            variant="soft-success"
             size={size}
             onClick={() => setShowPublishModal(true)}
             loading={localSubmitting && activeAction === 'publish'}
@@ -406,7 +406,7 @@ export default function DetailsActionsRenderer({
         return (
           <AppButton
             key="action-export-pdf"
-            variant="primary"
+            variant="soft-primary"
             size={size}
             onClick={handleExportPdf}
             loading={exportingPdf}
@@ -422,7 +422,7 @@ export default function DetailsActionsRenderer({
         return (
           <AppButton
             key="action-export-excel"
-            variant="primary"
+            variant="soft-primary"
             size={size}
             onClick={handleExportExcel}
             loading={exportingExcel}
@@ -464,7 +464,7 @@ export default function DetailsActionsRenderer({
         return (
           <AppButton
             key="action-revise"
-            variant="warning"
+            variant="soft-warning"
             size={size}
             onClick={() => setShowReviseModal(true)}
             loading={localSubmitting && activeAction === 'revise'}
@@ -505,7 +505,7 @@ export default function DetailsActionsRenderer({
           onHide={() => !localSubmitting && setShowSubmitModal(false)}
           onConfirm={handleConfirmSubmit}
           actionName="Submit"
-          variant="success"
+          variant="soft-success"
           message={`Are you sure you want to submit this ${resolvedModelName.toLowerCase()} for approval?`}
           icon={submitIcon}
           submitting={localSubmitting && activeAction === 'submit'}
