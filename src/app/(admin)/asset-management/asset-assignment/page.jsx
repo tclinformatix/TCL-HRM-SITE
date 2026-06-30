@@ -174,25 +174,9 @@ const AssetAssignmentPage = () => {
   const { columns, actions } = useAssetAssignmentTableConfig({
     can,
     company,
-    removeModal: {
-      show: (row) => {
-        recordActions.setSelectedRecord({
-          ...row,
-          id: row.pk
-        })
-        recordActions.deleteConfirmModal.show()
-      }
-    },
-    recordHistoryModal: {
-      show: (row) => {
-        recordActions.setSelectedRecord({
-          ...row,
-          id: row.pk
-        })
-        recordActions.recordHistoryModal.show()
-      }
-    },
-    setSelected: () => {},
+    removeModal: recordActions.deleteConfirmModal,
+    recordHistoryModal: recordActions.recordHistoryModal,
+    setSelected: recordActions.setSelectedRecord,
     setRemoveError: () => {},
   })
 
