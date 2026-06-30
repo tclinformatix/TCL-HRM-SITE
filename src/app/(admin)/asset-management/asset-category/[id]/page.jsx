@@ -915,23 +915,6 @@ const AssetCategoryDetailsPage = () => {
                 }
                 emptyText="No Asset Sub Categories Found."
                 selectCompanyText="Select A Company To Load Asset Sub Categories."
-                emptyAction={
-                  subCategoryCan.create
-                    ? {
-                        label: 'Create Asset Sub Category',
-                        icon: 'solar:add-circle-broken',
-                        variant: 'soft-primary',
-                        onClick: () => {
-                          const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
-                          const params = new URLSearchParams()
-                          if (companyId) params.set('company_id', String(companyId))
-                          if (categoryId) params.set('category_id', String(categoryId))
-                          params.set('open_create', '1')
-                          router.push(`/asset-management/asset-sub-category?${params.toString()}`)
-                        },
-                      }
-                    : null
-                }
               />
             </Col>
           </Row>
@@ -982,26 +965,6 @@ const AssetCategoryDetailsPage = () => {
                 }
                 emptyText="No Assets Found."
                 selectCompanyText="Select A Company To Load Assets."
-                emptyAction={
-                  assetCan.create
-                    ? {
-                        label: 'Create Asset',
-                        icon: 'solar:add-circle-broken',
-                        variant: 'soft-primary',
-                        onClick: () => {
-                          const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
-                          const params = new URLSearchParams()
-                          if (companyId) params.set('company_id', String(companyId))
-                          if (categoryId) {
-                            params.set('category_id', String(categoryId))
-                            params.set('create_category_id', String(categoryId))
-                          }
-                          params.set('open_create', '1')
-                          router.push(`/asset-management/asset?${params.toString()}`)
-                        },
-                      }
-                    : null
-                }
               />
             </Col>
           </Row>
