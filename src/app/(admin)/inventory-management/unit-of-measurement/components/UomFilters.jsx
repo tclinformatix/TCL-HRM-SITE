@@ -57,15 +57,6 @@ const UomFilters = ({
               Create UOM
             </Button>
           )}
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-            disabled={!company}>
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
           <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
         </Col>
       </Row>
