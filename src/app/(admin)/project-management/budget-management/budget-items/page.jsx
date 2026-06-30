@@ -1,9 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Alert, Badge, Card, CardBody, CardHeader, Col, Collapse, Form, InputGroup, Row, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
+import { useSearchParams } from 'next/navigation';
+import { Badge, Card, CardBody, CardHeader, Col, Collapse, Row, Spinner } from 'react-bootstrap';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
@@ -12,11 +11,10 @@ import PageTitle from '@/components/ui/PageTitle';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import PaginationBar from '@/components/table/PaginationBar';
+import TableSearch from '@/components/table/TableSearch';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { useModal } from '@/hooks/useModalView';
 import { boqBudgetingApi, boqBudgetingLineApi } from '../utils/budgetApi';
@@ -26,13 +24,14 @@ import { showToast } from '@/utils/toast';
 import BudgetItemsTable from './[budgetHeaderId]/components/BudgetItemsTable';
 import SignatoryCard from '@/components/signatory/SignatoryCard';
 import BudgetItemAllModal from './components/BudgetItemAllModal';
+import BudgetItemFilters from './components/BudgetItemFilters';
+import { useBudgetItemTableConfig } from './hooks/useBudgetItemTableConfig';
 
 const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BudgetItemsAllPage = () => {
-    const router = useRouter();
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
 
@@ -116,7 +115,6 @@ const BudgetItemsAllPage = () => {
     };
 
     // ── Search refs ───────────────────────────────────────────────────────────
-    const searchTimerRef = useRef(null);
     const activeBackendSearch = useRef('');
     const allItemsRef = useRef([]);
 
@@ -135,15 +133,7 @@ const BudgetItemsAllPage = () => {
     const historyModal = useModal();
     const recordHistory = useModal();
 
-    // ── Tab title ─────────────────────────────────────────────────────────────
-    const companyName = useMemo(
-        () => companies.find(c => c.id === selectedCompanyId)?.company_name ?? '',
-        [companies, selectedCompanyId]
-    );
-    useEffect(() => {
-        document.title = companyName ? `Budget Items - ${companyName} - NEXORA` : 'Budget Items - NEXORA';
-        return () => { document.title = 'NEXORA'; };
-    }, [companyName]);
+
 
     // ── Step 1: Load companies on mount ───────────────────────────────────────
     useEffect(() => {
@@ -541,11 +531,13 @@ const BudgetItemsAllPage = () => {
     }, [selected, page, pageSize, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Table actions ─────────────────────────────────────────────────────────
-    const tableActions = useMemo(() => [
-        { key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-warning', visible: uiPermissions.canUpdate, onClick: r => openEditModal(r), disabled: itemLoading },
-        { key: 'delete', label: 'Delete', icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger', visible: uiPermissions.canDelete, onClick: r => openDeleteModal(r) },
-        { key: 'history', label: 'View History', icon: 'solar:history-broken', variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: r => openRecordHistory(r) },
-    ], [uiPermissions, itemLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+    const { actions: tableActions } = useBudgetItemTableConfig({
+        uiPermissions,
+        openEditModal,
+        openDeleteModal,
+        openRecordHistory,
+        itemLoading,
+    });
 
     // ── Dropdown options ──────────────────────────────────────────────────────
     const companyOptions = useMemo(() => companies.map(c => ({ value: c.id, label: c.company_name })), [companies]);
@@ -569,102 +561,34 @@ const BudgetItemsAllPage = () => {
 
                 <Row>
                     <Col xl={12}>
-
-                        {/* ── Company selector + actions ───────────────── */}
-                        <Card className="mb-3">
-                            <CardBody className="py-2">
-                                <Row className="align-items-end g-2">
-                                    <Col xs={12} sm={6} md={4}>
-                                        <UniversalSearchableDropdown
-                                            label="Company" required
-                                            options={companyOptions} value={selectedCompanyId}
-                                            onChange={e => handleCompanyChange(e.target.value)}
-                                            placeholder="Select company…" showIcon={false}
-                                        />
-                                    </Col>
-                                    <Col className="d-flex justify-content-end gap-2 pb-1">
-                                        {uiPermissions.canCreate && (
-                                            <AppButton variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading || !selectedCompanyId}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="" /> Add Budget Item
-                                            </AppButton>
-                                        )}
-                                        <ModelHistoryButton
-                                            show={uiPermissions.canAuditViewModel}
-                                            onClick={historyModal.show}
-                                        />
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
-
-                        {/* ── Filters ──────────────────────────────────── */}
-                        <Card className="mb-3 border">
-                            <CardHeader className="py-2 border-bottom">
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <span className="fw-medium d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:filter-broken" className="fs-16" /> Filters
-                                        {activeFilterCount > 0 && <Badge bg="primary" pill>{activeFilterCount}</Badge>}
-                                    </span>
-                                    {activeFilterCount > 0 && (
-                                        <AppButton variant="outline-secondary" size="sm" onClick={clearFilters}>
-                                            <IconifyIcon icon="solar:close-circle-broken" className="" /> Clear
-                                        </AppButton>
-                                    )}
-                                </div>
-                            </CardHeader>
-                            <CardBody className="py-2">
-                                <Row className="g-2 align-items-end">
-
-                                    <Col xs={12} sm={6} lg={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Project" options={projectOptions} value={selectedProjectCode}
-                                            onChange={e => handleProjectChange(e.target.value)}
-                                            placeholder={utilsLoading ? 'Loading…' : 'All projects'}
-                                            showIcon={false} disabled={!selectedCompanyId || utilsLoading}
-                                        />
-                                    </Col>
-
-                                    <Col xs={12} sm={6} lg={3}>
-                                        <UniversalSearchableDropdown
-                                            label="BOQ Header" options={boqHeaderOptions} value={selectedBoqHeaderPk}
-                                            onChange={e => handleBoqHeaderChange(e.target.value)}
-                                            placeholder="All BOQ headers"
-                                            showIcon={false} disabled={!selectedProjectCode}
-                                        />
-                                    </Col>
-
-                                    <Col xs={12} sm={6} lg={3}>
-                                        <UniversalSearchableDropdown
-                                            label="BOQ Item" options={boqItemOptions} value={selectedBoqItemPk}
-                                            onChange={e => handleBoqItemChange(e.target.value)}
-                                            placeholder="All BOQ items"
-                                            showIcon={false} disabled={!selectedBoqHeaderPk}
-                                        />
-                                    </Col>
-
-                                    <Col xs={12} sm={6} lg={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Budget Header" options={budgetHeaderOptions} value={selectedBudgetHeaderId}
-                                            onChange={e => handleBudgetHeaderChange(e.target.value)}
-                                            placeholder="All budget headers"
-                                            showIcon={false} disabled={!selectedBoqItemPk}
-                                        />
-                                    </Col>
-                                </Row>
-
-                                <Row className="g-2 align-items-end">
-                                    <Col xs={12} sm={6} lg={4} xl={3}>
-                                        <UniversalSearchableDropdown
-                                            label="Version" options={versionOptions} value={selectedVersionId}
-                                            onChange={e => handleVersionChange(e.target.value)}
-                                            placeholder="All versions"
-                                            showIcon={false} disabled={!selectedBudgetHeaderId || filterVersions.length === 0}
-                                        />
-                                    </Col>
-                                </Row>
-
-                            </CardBody>
-                        </Card>
+                        <BudgetItemFilters
+                            companyOptions={companyOptions}
+                            company={selectedCompanyId}
+                            onCompanyChange={handleCompanyChange}
+                            projectOptions={projectOptions}
+                            project={selectedProjectCode}
+                            onProjectChange={handleProjectChange}
+                            boqHeaderOptions={boqHeaderOptions}
+                            boqHeader={selectedBoqHeaderPk}
+                            onBoqHeaderChange={handleBoqHeaderChange}
+                            boqItemOptions={boqItemOptions}
+                            boqItem={selectedBoqItemPk}
+                            onBoqItemChange={handleBoqItemChange}
+                            budgetHeaderOptions={budgetHeaderOptions}
+                            budgetHeader={selectedBudgetHeaderId}
+                            onBudgetHeaderChange={handleBudgetHeaderChange}
+                            versionOptions={versionOptions}
+                            version={selectedVersionId}
+                            onVersionChange={handleVersionChange}
+                            onClearFilters={clearFilters}
+                            activeFilterCount={activeFilterCount}
+                            canCreate={uiPermissions.canCreate}
+                            canAuditViewModel={uiPermissions.canAuditViewModel}
+                            onCreateClick={openCreateModal}
+                            onHistoryClick={historyModal.show}
+                            utilsLoading={utilsLoading}
+                            itemLoading={itemLoading}
+                        />
 
                         {/* ── Grand Total Summary ───────────────────────── */}
                         {!tableLoading && grandTotal && (
@@ -713,25 +637,13 @@ const BudgetItemsAllPage = () => {
                                             </>
                                         )}
                                     </small>
-                                    <div style={{ maxWidth: 320, width: '100%' }}>
-                                        <InputGroup>
-                                            <InputGroup.Text className="bg-light border-end-0">
-                                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                className="border-start-0 bg-light"
-                                                placeholder="Search items…"
-                                                value={searchText}
-                                                onChange={e => setSearchText(e.target.value)}
-                                                disabled={!selectedCompanyId}
-                                            />
-                                            {searchText && (
-                                                <AppButton variant="outline-secondary" onClick={() => setSearchText('')}>
-                                                    <IconifyIcon icon="solar:close-circle-broken" />
-                                                </AppButton>
-                                            )}
-                                        </InputGroup>
-                                    </div>
+                                    <TableSearch
+                                        value={searchText}
+                                        onChange={setSearchText}
+                                        placeholder="Search items..."
+                                        disabled={!selectedCompanyId}
+                                        width={320}
+                                    />
                                 </div>
                             </CardHeader>
 
