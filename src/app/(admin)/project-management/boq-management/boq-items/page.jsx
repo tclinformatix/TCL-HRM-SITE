@@ -51,10 +51,6 @@ const BoqItemsAllPage = () => {
         canAuditViewModel: hasPermission('audit-view-model'),
     }), [hasPermission]);
 
-    // ── Alert ─────────────────────────────────────────────────────────────────
-    const showAlert = useCallback((message, type) => {
-        showToast(message, type);
-    }, []);
 
     // ── Feature permissions for inline create ────────────────────────────────
     const { hasPermission: hasFeaturePermission } = useBulkPagePermissions({
@@ -161,7 +157,7 @@ const BoqItemsAllPage = () => {
                 title: budgetCreateTitle.trim(),
                 vat: budgetCreateVat !== '' ? Number(budgetCreateVat) : 0,
             });
-            showAlert('Budgeting header created successfully.', 'success');
+            showToast('Budgeting header created successfully.', 'success');
             closeBudgetCreateModal();
             router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${selectedCompanyId}&from=boq-items`);
         } catch (err) {
@@ -187,7 +183,7 @@ const BoqItemsAllPage = () => {
                     patchUrl({ company: firstCompany });
                 }
             } catch (err) {
-                showAlert(err.message || 'Failed to load companies.', 'danger');
+                showToast(err.message || 'Failed to load companies.', 'danger');
             } finally {
                 setUtilsLoading(false);
             }
@@ -212,7 +208,7 @@ const BoqItemsAllPage = () => {
                 setUnits(data.units || []);
                 setWorkTypes(data.work_types || []);
             } catch (err) {
-                if (!cancelled) showAlert(err.message || 'Failed to load filter options.', 'danger');
+                if (!cancelled) showToast(err.message || 'Failed to load filter options.', 'danger');
             } finally {
                 if (!cancelled) setUtilsLoading(false);
             }
@@ -229,9 +225,9 @@ const BoqItemsAllPage = () => {
             setUnits(data.units || []);
             setWorkTypes(data.work_types || []);
         } catch (err) {
-            showAlert(err.message || 'Failed to refresh utils.', 'danger');
+            showToast(err.message || 'Failed to refresh utils.', 'danger');
         }
-    }, [selectedCompanyId, showAlert]);
+    }, [selectedCompanyId]);
 
     // ── Step 3: Load BOQ headers when project changes ─────────────────────────
     useEffect(() => {
@@ -277,11 +273,11 @@ const BoqItemsAllPage = () => {
                 totalRecords: data.count ?? 0,
             });
         } catch (err) {
-            showAlert(err.message || 'Failed to fetch BOQ items.', 'danger');
+            showToast(err.message || 'Failed to fetch BOQ items.', 'danger');
         } finally {
             setTableLoading(false);
         }
-    }, [selectedCompanyId, selectedProjectCode, selectedBoqHeaderCode, selectedWorkBreakdownId, showAlert]);
+    }, [selectedCompanyId, selectedProjectCode, selectedBoqHeaderCode, selectedWorkBreakdownId]);
 
     useEffect(() => {
         fetchItems(currentPage, pageSize, urlSearch);
@@ -374,7 +370,7 @@ const BoqItemsAllPage = () => {
             setModalError('');
             itemModal.show();
         } catch (err) {
-            showAlert(err.message || 'Failed to load item details.', 'danger');
+            showToast(err.message || 'Failed to load item details.', 'danger');
         } finally {
             setItemLoading(false);
         }
@@ -402,10 +398,10 @@ const BoqItemsAllPage = () => {
         try {
             if (modalMode === 'create') {
                 await boqLineItemApi.create(payload);
-                showAlert('BOQ item created successfully.', 'success');
+                showToast('BOQ item created successfully.', 'success');
             } else {
                 await boqLineItemApi.update(selected.id, payload);
-                showAlert('BOQ item updated successfully.', 'success');
+                showToast('BOQ item updated successfully.', 'success');
             }
             closeItemModal();
             fetchItems(currentPage, pageSize, urlSearch);
@@ -414,14 +410,14 @@ const BoqItemsAllPage = () => {
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selected, currentPage, pageSize, urlSearch, fetchItems, showAlert]);
+    }, [modalMode, selected, currentPage, pageSize, urlSearch, fetchItems]);
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDeleteConfirm = useCallback(async () => {
         setDeleting(true); setDeleteError('');
         try {
             await boqLineItemApi.delete(selected.id);
-            showAlert('BOQ item deleted successfully.', 'success');
+            showToast('BOQ item deleted successfully.', 'success');
             closeDeleteModal();
             fetchItems(currentPage, pageSize, urlSearch);
         } catch (err) {
@@ -429,7 +425,7 @@ const BoqItemsAllPage = () => {
         } finally {
             setDeleting(false);
         }
-    }, [selected, currentPage, pageSize, urlSearch, fetchItems, showAlert]);
+    }, [selected, currentPage, pageSize, urlSearch, fetchItems]);
 
     // ── Table Config ──────────────────────────────────────────────────────────
     const { columns, actions } = useBoqItemTableConfig({

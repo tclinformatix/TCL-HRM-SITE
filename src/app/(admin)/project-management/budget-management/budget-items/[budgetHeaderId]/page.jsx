@@ -90,10 +90,6 @@ const BudgetItemsPage = () => {
         }
     }, [data]);
 
-    // ── Alert ─────────────────────────────────────────────────────────────────
-    const showAlert = useCallback((message, type) => {
-        showToast(message, type);
-    }, []);
 
     // ── Tab title ─────────────────────────────────────────────────────────────
     useEffect(() => {
@@ -135,11 +131,11 @@ const BudgetItemsPage = () => {
                 setResolvedCompanyId(compId);
             }
         } catch (err) {
-            showAlert(err.message || 'Failed to load budgeting header data.', 'danger');
+            showToast(err.message || 'Failed to load budgeting header data.', 'danger');
         } finally {
             setLoading(false);
         }
-    }, [budgetHeaderId, companyId, searchParams, router, showAlert]);
+    }, [budgetHeaderId, companyId, searchParams, router]);
 
     useEffect(() => {
         fetchData();
@@ -157,14 +153,14 @@ const BudgetItemsPage = () => {
                 await boqBudgetingApi.resubmit(budgetHeaderId);
                 msg = 'Budget resubmitted successfully.';
             }
-            showAlert(msg, 'success');
+            showToast(msg, 'success');
             fetchData();
         } catch (err) {
-            showAlert(err.message || `Failed to ${action} budget.`, 'danger');
+            showToast(err.message || `Failed to ${action} budget.`, 'danger');
         } finally {
             setSubmitting(false);
         }
-    }, [budgetHeaderId, fetchData, showAlert]);
+    }, [budgetHeaderId, fetchData]);
 
     const handleFormChange = useCallback((key, value) => {
         setFormData((prev) => ({ ...prev, [key]: value }));
@@ -183,7 +179,7 @@ const BudgetItemsPage = () => {
     const handleSubmitEdit = useCallback(async (e) => {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
         if (!formData.title.trim()) {
-            showAlert('Title is required.', 'warning');
+            showToast('Title is required.', 'warning');
             return;
         }
 
@@ -193,15 +189,15 @@ const BudgetItemsPage = () => {
                 title: formData.title.trim(),
                 vat: formData.vat !== '' ? Number(formData.vat) : 0,
             });
-            showAlert('Budgeting header updated successfully.', 'success');
+            showToast('Budgeting header updated successfully.', 'success');
             setIsEditing(false);
             await fetchData();
         } catch (err) {
-            showAlert(err.message || 'Failed to update budgeting header.', 'danger');
+            showToast(err.message || 'Failed to update budgeting header.', 'danger');
         } finally {
             setSubmitting(false);
         }
-    }, [budgetHeaderId, formData, fetchData, showAlert]);
+    }, [budgetHeaderId, formData, fetchData]);
 
     const handleBack = () => {
         const fromParam = searchParams.get('from');
@@ -312,7 +308,6 @@ const BudgetItemsPage = () => {
                                     headerStatus={data.status_display}
                                     companyId={resolvedCompanyId}
                                     uiPermissions={uiPermissions}
-                                    showAlert={showAlert}
                                     onRefresh={fetchData}
                                     remainingAmount={remainingAmount}
                                     onGrandTotalChange={setGrandTotal}

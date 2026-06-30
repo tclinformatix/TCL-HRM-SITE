@@ -14,6 +14,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { boqLineItemApi, boqBudgetingApi } from '../../utils/boqItemApi';
 import BoqDetailTableSection from './BoqDetailTableSection';
 import { useBoqDetailTableConfig } from '../hooks/useBoqDetailTableConfig';
+import { showToast } from '@/utils/toast';
 
 const EMPTY_PAGINATION = {
     currentPage: 1, totalPage: 1,
@@ -29,7 +30,6 @@ const BoqItemsSection = ({
     project,
     projectWork,
     uiPermissions,
-    showAlert,
 }) => {
     const router = useRouter();
 
@@ -119,7 +119,7 @@ const BoqItemsSection = ({
                 title: budgetCreateTitle.trim(),
                 vat: budgetCreateVat !== '' ? Number(budgetCreateVat) : 0,
             });
-            showAlert('Budgeting header created successfully.', 'success');
+            showToast('Budgeting header created successfully.', 'success');
             closeBudgetCreateModal();
             router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${companyId}&from=boq-items&boq_header_id=${boqHeaderId}`);
         } catch (err) {
@@ -138,9 +138,9 @@ const BoqItemsSection = ({
             setUnits(data.units || []);
             setWorkTypes(data.work_types || []);
         } catch (err) {
-            showAlert(err.message || 'Failed to load item utils.', 'danger');
+            showToast(err.message || 'Failed to load item utils.', 'danger');
         }
-    }, [companyId, showAlert]);
+    }, [companyId]);
 
     useEffect(() => { refreshUtils(); }, [refreshUtils]);
 
@@ -159,11 +159,11 @@ const BoqItemsSection = ({
                 totalRecords: data.count ?? 0,
             });
         } catch (err) {
-            showAlert(err.message || 'Failed to fetch BOQ items.', 'danger');
+            showToast(err.message || 'Failed to fetch BOQ items.', 'danger');
         } finally {
             setTableLoading(false);
         }
-    }, [boqHeaderCode, showAlert]);
+    }, [boqHeaderCode]);
 
     useEffect(() => { fetchItems(); }, [fetchItems]);
 
@@ -208,7 +208,7 @@ const BoqItemsSection = ({
             setModalError('');
             itemModal.show();
         } catch (err) {
-            showAlert(err.message || 'Failed to load item details.', 'danger');
+            showToast(err.message || 'Failed to load item details.', 'danger');
         } finally {
             setItemLoading(false);
         }
@@ -240,10 +240,10 @@ const BoqItemsSection = ({
         try {
             if (modalMode === 'create') {
                 await boqLineItemApi.create({ boq_header: Number(boqHeaderId), ...payload });
-                showAlert('BOQ item created successfully.', 'success');
+                showToast('BOQ item created successfully.', 'success');
             } else {
                 await boqLineItemApi.update(selected.id, payload);
-                showAlert('BOQ item updated successfully.', 'success');
+                showToast('BOQ item updated successfully.', 'success');
             }
             closeItemModal();
             fetchItems(pagination.currentPage);
@@ -252,14 +252,14 @@ const BoqItemsSection = ({
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selected, boqHeaderId, pagination.currentPage, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [modalMode, selected, boqHeaderId, pagination.currentPage, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDeleteConfirm = useCallback(async () => {
         setDeleting(true); setDeleteError('');
         try {
             await boqLineItemApi.delete(selected.id);
-            showAlert('BOQ item deleted successfully.', 'success');
+            showToast('BOQ item deleted successfully.', 'success');
             closeDeleteModal();
             fetchItems(pagination.currentPage);
         } catch (err) {
@@ -267,7 +267,7 @@ const BoqItemsSection = ({
         } finally {
             setDeleting(false);
         }
-    }, [selected, pagination.currentPage, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [selected, pagination.currentPage, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Config hook ───────────────────────────────────────────────────────────
     const { columns, actions } = useBoqDetailTableConfig({

@@ -69,10 +69,6 @@ const BudgetItemsAllPage = () => {
         canResubmit: hasPermission('resubmit'),
     }), [hasPermission, isSuperUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── Alert ─────────────────────────────────────────────────────────────────
-    const showAlert = useCallback((message, type) => {
-        showToast(message, type);
-    }, []);
 
     // ── Filter state (local mirror for dependent dropdowns) ───────────────────
     const [selectedCompanyId, setSelectedCompanyId] = useState(urlCompany);
@@ -178,7 +174,7 @@ const BudgetItemsAllPage = () => {
                     }
                 }
             } catch (err) {
-                showAlert(err.message || 'Failed to load companies.', 'danger');
+                showToast(err.message || 'Failed to load companies.', 'danger');
             } finally {
                 setUtilsLoading(false);
             }
@@ -200,7 +196,7 @@ const BudgetItemsAllPage = () => {
                 setUnits(data.units || []);
                 setLabelMap(data.boq_item_types || {});
             } catch (err) {
-                if (!cancelled) showAlert(err.message || 'Failed to load filter options.', 'danger');
+                if (!cancelled) showToast(err.message || 'Failed to load filter options.', 'danger');
             } finally {
                 if (!cancelled) setUtilsLoading(false);
             }
@@ -353,11 +349,11 @@ const BudgetItemsAllPage = () => {
                 totalRecords: data.count ?? 0,
             });
         } catch (err) {
-            showAlert(err.message || 'Failed to fetch budget items.', 'danger');
+            showToast(err.message || 'Failed to fetch budget items.', 'danger');
         } finally {
             setTableLoading(false);
         }
-    }, [selectedCompanyId, selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk, selectedBudgetHeaderId, selectedVersionId, showAlert]);
+    }, [selectedCompanyId, selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk, selectedBudgetHeaderId, selectedVersionId]);
 
     // Re-fetch when filters or page/pageSize change
     useEffect(() => {
@@ -479,7 +475,7 @@ const BudgetItemsAllPage = () => {
             setModalMode('edit'); setModalError('');
             itemModal.show();
         } catch (err) {
-            showAlert(err.message || 'Failed to load item details.', 'danger');
+            showToast(err.message || 'Failed to load item details.', 'danger');
         } finally {
             setItemLoading(false);
         }
@@ -512,13 +508,13 @@ const BudgetItemsAllPage = () => {
                     ...(versionPk ? { version_id: String(versionPk) } : {}),
                     ...payload,
                 });
-                showAlert('Budget item created successfully.', 'success');
+                showToast('Budget item created successfully.', 'success');
             } else {
                 const versionPayload = budgetHeaderData?.boq_budget_latest_version_pk
                     ? { version_id: String(budgetHeaderData.boq_budget_latest_version_pk) }
                     : {};
                 await boqBudgetingLineApi.update(selected.id, { ...versionPayload, ...payload });
-                showAlert('Budget item updated successfully.', 'success');
+                showToast('Budget item updated successfully.', 'success');
             }
             closeItemModal();
             fetchItems(page, activeBackendSearch.current, pageSize);
@@ -527,14 +523,14 @@ const BudgetItemsAllPage = () => {
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selected, budgetHeaderData, page, pageSize, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [modalMode, selected, budgetHeaderData, page, pageSize, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDeleteConfirm = useCallback(async () => {
         setDeleting(true); setDeleteError('');
         try {
             await boqBudgetingLineApi.delete(selected.id);
-            showAlert('Budget item deleted successfully.', 'success');
+            showToast('Budget item deleted successfully.', 'success');
             closeDeleteModal();
             fetchItems(page, activeBackendSearch.current, pageSize);
         } catch (err) {
@@ -542,7 +538,7 @@ const BudgetItemsAllPage = () => {
         } finally {
             setDeleting(false);
         }
-    }, [selected, page, pageSize, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [selected, page, pageSize, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Table actions ─────────────────────────────────────────────────────────
     const tableActions = useMemo(() => [

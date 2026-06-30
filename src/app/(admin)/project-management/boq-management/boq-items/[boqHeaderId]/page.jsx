@@ -2,7 +2,7 @@
 
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Alert, Col, Row, Form } from 'react-bootstrap';
+import { Col, Row, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import PageTitle from '@/components/ui/PageTitle';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -55,10 +55,6 @@ const BoqItemsPage = () => {
         }
     }, [companyId]);
 
-    // ── Alert ─────────────────────────────────────────────────────────────────
-    const showAlert = useCallback((message, type) => {
-        showToast(message, type);
-    }, []);
 
     // ── Tab title ─────────────────────────────────────────────────────────────
     useEffect(() => {
@@ -104,11 +100,11 @@ const BoqItemsPage = () => {
                 setResolvedCompanyId(compId);
             }
         } catch (err) {
-            showAlert(err.message || 'Failed to load BOQ header data.', 'danger');
+            showToast(err.message || 'Failed to load BOQ header data.', 'danger');
         } finally {
             setLoading(false);
         }
-    }, [boqHeaderId, companyId, searchParams, router, showAlert]);
+    }, [boqHeaderId, companyId, searchParams, router]);
 
     useEffect(() => {
         fetchData();
@@ -140,7 +136,7 @@ const BoqItemsPage = () => {
     const handleSubmitEdit = useCallback(async (e) => {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
         if (!formData.title.trim()) {
-            showAlert('Title is required.', 'warning');
+            showToast('Title is required.', 'warning');
             return;
         }
 
@@ -150,15 +146,15 @@ const BoqItemsPage = () => {
                 title: formData.title.trim(),
                 status: formData.status,
             });
-            showAlert('BOQ header updated successfully.', 'success');
+            showToast('BOQ header updated successfully.', 'success');
             setIsEditing(false);
             await fetchData();
         } catch (err) {
-            showAlert(err.message || 'Failed to update BOQ header.', 'danger');
+            showToast(err.message || 'Failed to update BOQ header.', 'danger');
         } finally {
             setSubmitting(false);
         }
-    }, [boqHeaderId, formData, fetchData, showAlert]);
+    }, [boqHeaderId, formData, fetchData]);
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (itemsPermLoading || boqPermLoading) {
@@ -218,7 +214,6 @@ const BoqItemsPage = () => {
                                     project={data.project}
                                     projectWork={data.project_work}
                                     uiPermissions={uiPermissions}
-                                    showAlert={showAlert}
                                 />
                             </Col>
                         </Row>

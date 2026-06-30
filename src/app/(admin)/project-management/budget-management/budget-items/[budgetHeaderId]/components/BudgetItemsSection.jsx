@@ -16,6 +16,7 @@ import BudgetItemModal     from './BudgetItemModal';
 import { useModal }       from '@/hooks/useModalView';
 import { boqBudgetingApi, boqBudgetingLineApi } from '../../../utils/budgetApi';
 import formatDateText     from '@/utils/formatDateText';
+import { showToast }       from '@/utils/toast';
 
 const formatUom = (name, symbol) => {
     if (!name && !symbol) return '—';
@@ -48,7 +49,6 @@ const BudgetItemsSection = ({
     headerStatus,         // status_display string e.g. "Draft"
     companyId,
     uiPermissions,
-    showAlert,
     onRefresh,
     remainingAmount,
     onGrandTotalChange,
@@ -121,7 +121,7 @@ const BudgetItemsSection = ({
                 setUnits(data.units || []);
                 setLabelMap(types);  // already { raw_material: "Raw Material", ... }
             } catch (err) {
-                showAlert(err.message || 'Failed to load item utils.', 'danger');
+                showToast(err.message || 'Failed to load item utils.', 'danger');
             }
         })();
     }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -182,11 +182,11 @@ const BudgetItemsSection = ({
                 totalRecords: data.count ?? 0,
             });
         } catch (err) {
-            showAlert(err.message || 'Failed to fetch budget items.', 'danger');
+            showToast(err.message || 'Failed to fetch budget items.', 'danger');
         } finally {
             setTableLoading(false);
         }
-    }, [budgetHeaderId, selectedVersionId, showAlert, onGrandTotalChange]);
+    }, [budgetHeaderId, selectedVersionId, onGrandTotalChange]);
 
     useEffect(() => { fetchItems(); }, [fetchItems]);
 
@@ -269,7 +269,7 @@ const BudgetItemsSection = ({
             setModalError('');
             itemModal.show();
         } catch (err) {
-            showAlert(err.message || 'Failed to load item details.', 'danger');
+            showToast(err.message || 'Failed to load item details.', 'danger');
         } finally {
             setLoadingItemId(null);
         }
@@ -303,10 +303,10 @@ const BudgetItemsSection = ({
                     ...versionPayload,
                     ...payload,
                 });
-                showAlert('Budget item created successfully.', 'success');
+                showToast('Budget item created successfully.', 'success');
             } else {
                 await boqBudgetingLineApi.update(selected.id, { ...versionPayload, ...payload });
-                showAlert('Budget item updated successfully.', 'success');
+                showToast('Budget item updated successfully.', 'success');
             }
             closeItemModal();
             fetchItems(pagination.currentPage);
@@ -315,14 +315,14 @@ const BudgetItemsSection = ({
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selected, budgetHeaderId, pagination.currentPage, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [modalMode, selected, budgetHeaderId, pagination.currentPage, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDeleteConfirm = useCallback(async () => {
         setDeleting(true); setDeleteError('');
         try {
             await boqBudgetingLineApi.delete(selected.id);
-            showAlert('Budget item deleted successfully.', 'success');
+            showToast('Budget item deleted successfully.', 'success');
             closeDeleteModal();
             fetchItems(pagination.currentPage);
         } catch (err) {
@@ -330,7 +330,7 @@ const BudgetItemsSection = ({
         } finally {
             setDeleting(false);
         }
-    }, [selected, pagination.currentPage, fetchItems, showAlert]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [selected, pagination.currentPage, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const isDraft = headerStatus === 'Draft';
 
