@@ -1,20 +1,18 @@
-import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
-import { truncateText } from '@/utils/text';
+import { useMemo } from 'react'
+import { Badge } from 'react-bootstrap'
+import { truncateText } from '@/utils/text'
 
 const STATUS_BADGE = {
     draft: { bg: 'secondary', label: 'Draft' },
     pending: { bg: 'warning', label: 'Pending' },
     approved: { bg: 'success', label: 'Approved' },
-};
+}
 
 export const useBoqTableConfig = ({
     can,
-    setSelectedBoq,
-    setDeleteError,
-    setShowDeleteModal,
-    recordHistory,
-    router
+    onView,
+    onDelete,
+    onHistory,
 }) => {
     const columns = useMemo(
         () => [
@@ -58,7 +56,7 @@ export const useBoqTableConfig = ({
             },
         ],
         []
-    );
+    )
 
     const actions = useMemo(
         () => [
@@ -68,19 +66,15 @@ export const useBoqTableConfig = ({
                 icon: 'solar:eye-broken',
                 variant: 'soft-info',
                 visible: can.view,
-                onClick: (b) => router.push(`/project-management/boq-management/boq-items/${b.id}`),
+                onClick: onView,
             },
             {
                 key: 'delete',
                 label: 'Delete',
-                icon: 'solar:trash-bin-minimalistic-broken',
+                icon: 'solar:trash-bin-trash-broken',
                 variant: 'soft-danger',
                 visible: can.delete,
-                onClick: (b) => {
-                    setSelectedBoq(b);
-                    setDeleteError('');
-                    setShowDeleteModal(true);
-                },
+                onClick: onDelete,
             },
             {
                 key: 'history',
@@ -88,14 +82,11 @@ export const useBoqTableConfig = ({
                 icon: 'solar:history-broken',
                 variant: 'soft-secondary',
                 visible: can.auditView,
-                onClick: (b) => {
-                    setSelectedBoq(b);
-                    recordHistory.show();
-                },
+                onClick: onHistory,
             },
-        ].filter(action => action.visible !== false),
-        [can.delete, can.auditView, recordHistory, setSelectedBoq, setDeleteError, setShowDeleteModal]
-    );
+        ],
+        [can.view, can.delete, can.auditView, onView, onDelete, onHistory]
+    )
 
-    return { columns, actions };
-};
+    return { columns, actions }
+}

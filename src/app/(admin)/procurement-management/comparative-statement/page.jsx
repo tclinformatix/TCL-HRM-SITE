@@ -1,235 +1,125 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { toPositiveInt } from '@/utils/query'
-import { EMPTY_PAGINATION } from '@/utils/pagination'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import { useRouter } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import useUrlFilter from '@/hooks/useUrlFilter'
+import { useModulePermissions } from '@/hooks/useModulePermissions'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import useOpt from '@/hooks/useOpt'
 
 import { comparativeStatementApi } from './utils/comparativeStatementApi'
 import ComparativeStatementFilters from './components/ComparativeStatementFilters'
-import ComparativeStatementTableSection from './components/ComparativeStatementTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useComparativeStatementTableConfig } from './hooks/useComparativeStatementTableConfig'
 import CreateComparativeStatementModal from './components/CreateComparativeStatementModal'
 
+const FEATURE_NAME = 'comparative-statement'
+
 const ComparativeStatementsPage = () => {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions(
-    'comparative-statement',
-    ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'resubmit']
-  )
+  // 1. Permissions
+  const { loading: permissionsLoading, can: csPermissions } = useModulePermissions(FEATURE_NAME, [
+    'view', 'create', 'update', 'audit-view', 'audit-view-model', 'submit', 'resubmit'
+  ])
 
-  const can = useMemo(
-    () => ({
-      create: hasPermission('create'),
-      update: hasPermission('update'),
-      auditView: hasPermission('audit-view'),
-      auditViewModel: hasPermission('audit-view-model'),
-    }),
-    [hasPermission]
-  )
-
-  // Query Params
-  const rfq = searchParams.get('rfq') || ''
-  const status = searchParams.get('status') || ''
-  const dateFrom = searchParams.get('date_from') || ''
-  const dateTo = searchParams.get('date_to') || ''
-  const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
-  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams])
-  const searchTextFromUrl = searchParams.get('search') || ''
-
-  // Options State
-  const [companies, setCompanies] = useState([])
+  // 2. Utils Loader
   const [company, setCompany] = useState('')
-  const [rfqOptions, setRfqOptions] = useState([])
-  const [statusOptions, setStatusOptions] = useState([])
 
-  // Records state
-  const [statements, setStatements] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
-  const [initLoading, setInitLoading] = useState(true)
-  const [searchText, setSearchText] = useState(searchTextFromUrl)
-
-  const [selectedRecord, setSelectedRecord] = useState(null)
-
-  const recordHistory = useModal()
-  const historyModal = useModal()
-  const createModal = useModal()
-
-  // Fetch Comparative Statements List
-  const fetchStatements = useCallback(
-    async (compId, pageNum, size, filters = {}) => {
-      if (!compId) return
-      setTableLoading(true)
-      try {
-        const data = await comparativeStatementApi.list(compId, size, pageNum, filters)
-        setStatements(data.results || [])
-        setPagination({
-          currentPage: data.pagination?.current_page ?? 1,
-          totalPage: data.pagination?.total_pages ?? 1,
-          previousPage: data.pagination?.has_previous ? (data.pagination?.current_page - 1) : null,
-          nextPage: data.pagination?.has_next ? (data.pagination?.current_page + 1) : null,
-          totalRecords: data.pagination?.total_count ?? 0,
-        })
-      } catch (err) {
-        showToast(err.message || 'Failed to fetch Comparative Statements.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    []
-  )
-
-  // Fetch options for selected company
-  const loadCompanyUtils = useCallback(async (compId) => {
-    if (!compId) {
-      setRfqOptions([])
-      return
-    }
-
-    try {
-      const data = await comparativeStatementApi.getUtils({ company_id: compId })
-
-      // Map rfqs
-      const rawRfqs = data?.request_for_quotations || []
-      setRfqOptions(
-        rawRfqs.map((r) => ({
-          value: String(r.id),
-          label: r.rfq_no,
-        }))
-      )
-    } catch (err) {
-      setRfqOptions([])
-      showToast(err.message || 'Failed to load options for company.', 'danger')
-    }
+  const fetchCsUtils = useCallback(async (companyId) => {
+    const response = await comparativeStatementApi.getUtils({ company_id: companyId })
+    return response
   }, [])
 
-  // Initial load
-  useEffect(() => {
-    ; (async () => {
-      try {
-        const data = await comparativeStatementApi.getUtils()
-        const companyList = data.companies || []
-        setCompanies(companyList)
-
-        // Map status options
-        const rawStatuses = data?.status || {}
-        setStatusOptions(
-          Object.entries(rawStatuses).map(([key, val]) => ({
-            value: key,
-            label: String(val),
-          }))
-        )
-
-        if (companyList.length > 0) {
-          const urlCompanyId = searchParams.get('company_id') || searchParams.get('company')
-          let targetCompanyId = urlCompanyId
-
-          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
-            targetCompanyId = companyList[0].id.toString()
-          }
-
-          setCompany(targetCompanyId)
-          await loadCompanyUtils(targetCompanyId)
-
-          if (!urlCompanyId) {
-            patchUrl('company_id', targetCompanyId)
-          }
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to initialize companies.', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Company selection handler
-  const handleCompanyChange = useCallback(
-    async (id) => {
-      setCompany(id)
-      setStatements([])
-      setPagination(EMPTY_PAGINATION)
-      setSearchText('')
-      await loadCompanyUtils(id)
-      patchUrl({ company_id: id }, ['rfq', 'status', 'date_from', 'date_to', 'search', 'page'])
+  const {
+    initLoading,
+    companies = [],
+    status: rawStatuses = {},
+    request_for_quotations: rawRfqs = [],
+  } = useModuleUtils(
+    fetchCsUtils,
+    {
+      companies: [],
+      status: {},
+      request_for_quotations: { default: [], deps: [company] },
     },
-    [loadCompanyUtils, patchUrl]
+    {
+      companyId: company,
+      setCompanyId: setCompany,
+      urlKey: 'company_id',
+      errorMessage: 'Failed to load Comparative Statement options',
+    }
   )
 
-  // Filter change handlers
-  const handleFilterChange = useCallback(
-    (key, value) => {
-      patchUrl({ [key]: value, page: '1' })
-    },
-    [patchUrl]
-  )
+  // Options mapping
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const statusOptions = useOpt(rawStatuses)
+  const rfqOptions = useOpt(rawRfqs, 'id', 'rfq_no')
 
-  const handleResetFilter = useCallback(() => {
-    setSearchText('')
-    patchUrl({}, ['rfq', 'status', 'date_from', 'date_to', 'search', 'page'])
-  }, [patchUrl])
+  // 3. Filters setup
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: ['rfq', 'status', 'date_from', 'date_to'],
+    defaultPageSize: 10,
+    urlCompanyKey: 'company_id',
+  })
 
-  const activeFilters = useMemo(() => {
-    const filters = {}
-    if (rfq) filters.rfq = rfq
-    if (status) filters.status = status
-    if (dateFrom) filters.date_from = dateFrom
-    if (dateTo) filters.date_to = dateTo
-    if (searchTextFromUrl) filters.search = searchTextFromUrl
-    return filters
-  }, [rfq, status, dateFrom, dateTo, searchTextFromUrl])
+  // 4. Fetch Paginated List
+  const fetchCsList = useCallback(async (companyId, size, pageNum, filters) => {
+    return comparativeStatementApi.list(companyId, size, pageNum, filters)
+  }, [])
 
-  const canResetFilter = useMemo(
-    () => Boolean(rfq || status || dateFrom || dateTo || searchTextFromUrl),
-    [rfq, status, dateFrom, dateTo, searchTextFromUrl]
-  )
+  const {
+    dataList: statements,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchStatements,
+  } = useFetchList(fetchCsList, {
+    errorMessage: 'Failed to fetch Comparative Statements.',
+  })
 
-  // Fetch list on filter / pagination changes
   useEffect(() => {
-    if (!company || initLoading) return
+    if (company && !initLoading) {
+      fetchStatements(company, pageNo, pageSize, activeFilters)
+    }
+  }, [company, pageNo, pageSize, activeFilters, fetchStatements, initLoading])
 
-    const debounce = setTimeout(() => {
-      fetchStatements(company, page, pageSize, activeFilters)
-    }, 350)
+  // Modals & Record Actions Setup
+  const createModal = useModal()
 
-    return () => clearTimeout(debounce)
-  }, [company, page, pageSize, activeFilters, fetchStatements, initLoading])
-
-  // Sync Search Query parameter
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
-
-  const handlePageSizeChange = useCallback(
-    (size) => {
-      patchUrl({ page_size: String(size), page: '1' })
+  const recordActions = useRecordActions({
+    modelName: 'Comparative Statement',
+    basePath: '/procurement-management/comparative-statement',
+    selectedCompany: company,
+    urlCompanyKey: 'company_id',
+    historyApiFn: comparativeStatementApi.getHistory,
+    modelHistoryApiFn: comparativeStatementApi.getModelHistory,
+    recordLabel: (row) => row?.comparison_no || 'Comparative Statement',
+    onDeleteSuccess: () => {
+      fetchStatements(company, pageNo, pageSize, activeFilters)
     },
-    [patchUrl]
-  )
-
-  const companyOptions = useMemo(
-    () => companies.map((c) => ({ value: String(c.id), label: c.company_name })),
-    [companies]
-  )
+  })
 
   const handleViewDetails = useCallback(
     (row) => {
@@ -238,27 +128,32 @@ const ComparativeStatementsPage = () => {
     [router, company]
   )
 
-  // Table Configuration Hook
+  const can = useMemo(
+    () => ({
+      create: csPermissions.create,
+      update: csPermissions.update,
+      auditView: csPermissions.auditView,
+      auditViewModel: csPermissions.auditViewModel,
+    }),
+    [csPermissions]
+  )
+
   const { columns, actions } = useComparativeStatementTableConfig({
     can,
-    setSelectedRecord,
-    recordHistory,
+    setSelectedRecord: recordActions.setSelectedRecord,
+    recordHistory: recordActions.recordHistoryModal,
     onView: handleViewDetails,
   })
 
-  if (permissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
         subName="Procurement Management"
         title="Comparative Statement"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading Configuration...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="comparative-statement" requiredAction="view">
-      <>
+      >
         <PageTitle title="Comparative Statement" />
 
         <Row>
@@ -269,23 +164,22 @@ const ComparativeStatementsPage = () => {
               onCompanyChange={handleCompanyChange}
               rfqOptions={rfqOptions}
               statusOptions={statusOptions}
-              filters={{
-                rfq,
-                status,
-                date_from: dateFrom,
-                date_to: dateTo,
-              }}
+              filters={activeFilters}
               onFilterChange={handleFilterChange}
-              onResetFilter={handleResetFilter}
-              onClearFilters={handleResetFilter}
-              canResetFilter={canResetFilter}
+              onResetFilter={handleClearFilters}
+              onClearFilters={handleClearFilters}
+              canResetFilter={activeFilterCount > 0}
               canCreate={can.create}
               onCreateClick={createModal.show}
               canAuditViewModel={can.auditViewModel}
-              onOpenHistory={historyModal.show}
+              onOpenHistory={recordActions.modelHistoryModal.show}
             />
 
-            <ComparativeStatementTableSection
+            <SmartTableSection
+              title="All Comparative Statements"
+              titleIcon="solar:clipboard-list-broken"
+              titleBadge={pagination.totalRecords}
+              company={company}
               data={statements}
               columns={columns}
               actions={actions}
@@ -293,41 +187,16 @@ const ComparativeStatementsPage = () => {
               tableLoading={tableLoading}
               searchText={searchText}
               onSearchChange={setSearchText}
-              onClearSearch={() => setSearchText('')}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={handlePageSizeChange}
-              onPageChange={(page) => patchUrl({ page: String(page) })}
-              company={company}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
               onRowClick={handleViewDetails}
-              rowClassName={() => 'entity-list-row cursor-pointer'}
+              rowClassName="entity-list-row cursor-pointer"
+              emptyText="No Comparative Statements Found."
+              selectCompanyText="Select A Company To Load Comparative Statements."
             />
           </Col>
         </Row>
-
-        <HistoryViewModal
-          show={historyModal.open}
-          fetchData={() =>
-            comparativeStatementApi.getModelHistory
-              ? comparativeStatementApi.getModelHistory()
-              : Promise.resolve([])
-          }
-          onHide={historyModal.hide}
-          modelName="Comparative Statement Model History"
-        />
-
-        <RecordHistoryModal
-          show={recordHistory.open}
-          fetchData={() =>
-            comparativeStatementApi.getHistory
-              ? comparativeStatementApi.getHistory(selectedRecord?.id)
-              : Promise.resolve([])
-          }
-          onHide={() => {
-            recordHistory.hide()
-            setSelectedRecord(null)
-          }}
-          modelName="Comparative Statement"
-        />
 
         <CreateComparativeStatementModal
           show={createModal.open}
@@ -337,11 +206,13 @@ const ComparativeStatementsPage = () => {
             if (newCS?.id) {
               router.push(`/procurement-management/comparative-statement/${newCS.id}?company_id=${company}`)
             } else {
-              fetchStatements(company, page, pageSize, activeFilters)
+              fetchStatements(company, pageNo, pageSize, activeFilters)
             }
           }}
         />
-      </>
+
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

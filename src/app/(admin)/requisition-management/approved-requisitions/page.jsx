@@ -1,32 +1,30 @@
 'use client'
 
-import PageTitle from '@/components/ui/PageTitle'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { toPositiveInt } from '@/utils/query'
-import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import { useRequisitionTableConfig } from '../hooks/useRequisitionTableConfig'
-
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import { useModal } from '@/hooks/useModalView'
+import { useModulePermissions } from '@/hooks/useModulePermissions'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import useOpt from '@/hooks/useOpt'
+import { showToast } from '@/utils/toast'
 
 import ApprovedRequisitionFilters from './components/ApprovedRequisitionFilters'
-import RequisitionTableSection from '../components/RequisitionTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import ApprovedRequisitionStats from './components/ApprovedRequisitionStats'
-
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
 import { approvedRequisitionApi } from './utils/approvedRequisitionApi'
-import { showToast } from '@/utils/toast'
-import { raisedRequisitionApi } from '../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
+import { useRequisitionTableConfig } from '../hooks/useRequisitionTableConfig'
 import RaiseForPoModal from './modals/RaiseForPoModal'
+import { raisedRequisitionApi } from '../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-const SEARCH_KEYS = ['requisition_no', 'description']
+const FEATURE_NAME = 'approved-requisitions'
 
 const getTodayDateString = () => {
   const today = new Date()
@@ -38,277 +36,80 @@ const getTodayDateString = () => {
 
 const ApprovedRequisitionsPage = () => {
   const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
-  const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
-  const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
 
-  // ── Permissions ───────────────────────────────────────────────────────────
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('approved-requisitions', ['view', 'audit-view', 'audit-view-model'])
-  const { loading: raisedPermissionsLoading, hasPermission: hasRaisedPermission } = usePagePermissions('raised-requisitions-for-purchase', ['create'])
+  // 1. Permissions
+  const { loading: permissionsLoading, can: approvedPermissions } = useModulePermissions(FEATURE_NAME, [
+    'view', 'audit-view', 'audit-view-model'
+  ])
+  const { loading: raisedPermissionsLoading, can: raisePermissions } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
 
-  const can = useMemo(
-    () => ({
-      view: hasPermission('view'),
-      auditView: hasPermission('audit-view'),
-      auditViewModel: hasPermission('audit-view-model'),
-      raiseForPo: hasRaisedPermission('create'),
-    }),
-    [hasPermission, hasRaisedPermission],
-  )
-
-  const patchUrl = useUrlFilter()
-
-  // ── Search ────────────────────────────────────────────────────────────────
-  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
-  const searchTimerRef = useRef(null)
-  const activeBackendSearch = useRef('')
-  const requisitionsRef = useRef([])
-
-  // ── Pagination ────────────────────────────────────────────────────────────
-  const [pageSize, setPageSize] = useState(initialPageSizeRef.current)
-  const pageSizeRef = useRef(initialPageSizeRef.current)
-
-  // ── Table ─────────────────────────────────────────────────────────────────
-  const [managementUtils, setManagementUtils] = useState(null)
-  const [companies, setCompanies] = useState([])
+  // 2. Utils Loader
   const [company, setCompany] = useState('')
-  const [requisitions, setRequisitions] = useState([])
-  const [statistics, setStatistics] = useState(null)
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
 
-  useEffect(() => {
-    requisitionsRef.current = requisitions
-  }, [requisitions])
-
-  const [projectOptions, setProjectOptions] = useState([])
-  const [priorityOptions, setPriorityOptions] = useState([])
-
-  const companyName = useMemo(() => {
-    return companies.find((c) => String(c.id) === String(company))?.company_name || ''
-  }, [companies, company])
-
-  const loadFilterOptions = useCallback(async (companyId) => {
-    if (!companyId) return
-    try {
-      const data = await approvedRequisitionApi.getManagementUtils(companyId)
-      const projects = data.projects || []
-      setProjectOptions(
-        projects.map((p) => ({
-          value: p.project_code,
-          label: p.project_name || p.project_code,
-        })),
-      )
-    } catch {
-      // silent
-    }
+  const fetchApprovedUtils = useCallback(async (companyId) => {
+    const response = await approvedRequisitionApi.getManagementUtils(companyId)
+    return response
   }, [])
 
-  const displayRequisitions = useMemo(() => {
-    if (!searchText) return requisitions
-    const q = searchText.toLowerCase()
-    const filtered = requisitions.filter((row) =>
-      SEARCH_KEYS.some((k) =>
-        String(row[k] ?? '')
-          .toLowerCase()
-          .includes(q),
-      ),
-    )
-    return filtered.length > 0 ? filtered : requisitions
-  }, [requisitions, searchText])
-
-  // ── Loading flags ─────────────────────────────────────────────────────────
-  const [initLoading, setInitLoading] = useState(true)
-
-  // ── Modals ────────────────────────────────────────────────────────────────
-  const [selected, setSelected] = useState(null)
-  const historyModal = useModal()
-  const recordHistory = useModal()
-  const raiseForPoModal = useModal()
-  const [raisingForPo, setRaisingForPo] = useState(false)
-  const [raiseForPoError, setRaiseForPoError] = useState('')
-
-  // ── Tab Title ─────────────────────────────────────────────────────────────
-  useEffect(() => {
-    document.title = companyName ? `Approved Requisitions - ${companyName} - NEXORA` : 'Approved Requisitions - NEXORA'
-    return () => {
-      document.title = 'NEXORA'
+  const {
+    initLoading,
+    companies = [],
+    requisition_priority: rawPriorities = {},
+    projects = [],
+  } = useModuleUtils(
+    fetchApprovedUtils,
+    {
+      companies: [],
+      requisition_priority: {},
+      projects: { default: [], deps: [company] },
+    },
+    {
+      companyId: company,
+      setCompanyId: setCompany,
+      urlKey: 'company',
+      errorMessage: 'Failed to load approved requisition options',
     }
-  }, [companyName])
-
-  // ── Active Filters from URL ───────────────────────────────────────────────
-  const urlFilters = useMemo(
-    () => ({
-      approval_date_from: searchParams.get('approval_date_from') || '',
-      approval_date_to: searchParams.get('approval_date_to') || getTodayDateString(),
-      company: searchParams.get('company') || '',
-      project: searchParams.get('project') || '',
-      priority: searchParams.get('priority') || '',
-      raised_for_po: searchParams.get('raised_for_po') || '',
-    }),
-    [searchParams],
   )
 
-  // ── Fetch Requisitions ────────────────────────────────────────────────────
-  const fetchApprovedRequisitions = useCallback(
-    async (page, size, search, filters) => {
-      setTableLoading(true)
-      try {
-        const data = await approvedRequisitionApi.get(size, page, search || undefined, filters)
-        const resolvedPage = data.current_page ?? page ?? 1
-        const pg = data.pagination || {}
-        setRequisitions(data.results || [])
-        setStatistics(data.statistics || null)
-        setPagination({
-          currentPage: resolvedPage,
-          totalPage: pg.total_pages ?? 1,
-          previousPage: pg.previous_page ?? null,
-          nextPage: pg.next_page ?? null,
-          totalRecords: pg.total_count ?? data.count ?? 0,
-        })
-        patchUrl({
-          page: String(resolvedPage),
-          page_size: String(size),
-          search: search || undefined,
-          ...filters,
-        })
-      } catch (err) {
-        showToast(err.message || 'Failed to fetch approved requisitions.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    [patchUrl],
-  )
+  // Option mappers
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const priorityOptions = useOpt(rawPriorities)
+  const projectOptions = useOpt(projects, 'project_code', (p) => p.project_name || p.project_code)
 
-  // ── Bootstrap Initial Load ────────────────────────────────────────────────
+  // 3. Filters setup
+  const filtersHook = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: ['approval_date_from', 'approval_date_to', 'project', 'priority', 'raised_for_po'],
+    defaultPageSize: 10,
+  })
+
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    activeFilterCount,
+    handleClearFilters,
+    handleCompanyChange,
+  } = filtersHook
+
+  // Auto-populate approval_date_to if missing on mount
   useEffect(() => {
-    ; (async () => {
-      try {
-        const utilsData = await approvedRequisitionApi.getManagementUtils()
-        setManagementUtils(utilsData)
-
-        const companyList = utilsData.companies || []
-        setCompanies(companyList)
-
-        const priorityOpts = Object.entries(utilsData.requisition_priority || {}).map(([value, label]) => ({ value, label }))
-        setPriorityOptions(priorityOpts)
-
-        let targetCompanyId = searchParams.get('company') || searchParams.get('company_id')
-        if (companyList.length > 0) {
-          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
-            targetCompanyId = String(companyList[0].id)
-          }
-          setCompany(targetCompanyId)
-        }
-
-        const initialSearch = searchParams.get('search') || ''
-        const urlDateTo = searchParams.get('approval_date_to')
-        const todayStr = getTodayDateString()
-
-        let targetFilters = {
-          approval_date_from: searchParams.get('approval_date_from') || '',
-          approval_date_to: urlDateTo || todayStr,
-          company: targetCompanyId || undefined,
-          project: searchParams.get('project') || undefined,
-          priority: searchParams.get('priority') || undefined,
-          raised_for_po: searchParams.get('raised_for_po') || undefined,
-        }
-
-        // Sync URL parameters
-        const params = new URLSearchParams(searchParams.toString())
-        if (!urlDateTo) {
-          params.set('approval_date_to', todayStr)
-        }
-        if (targetCompanyId && !searchParams.get('company')) {
-          params.set('company', targetCompanyId)
-        }
-        router.replace(`${pathname}?${params.toString()}`)
-
-        await fetchApprovedRequisitions(initialPageRef.current, initialPageSizeRef.current, initialSearch, targetFilters)
-        await loadFilterOptions(targetCompanyId)
-      } catch (err) {
-        showToast(err.message || 'Failed to load approved requisitions.', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Debounced backend search fallback ─────────────────────────────────────
-  useEffect(() => {
-    clearTimeout(searchTimerRef.current)
-
-    if (!searchText) {
-      if (activeBackendSearch.current !== '') {
-        activeBackendSearch.current = ''
-        fetchApprovedRequisitions(1, pageSizeRef.current, '', urlFilters)
-      }
-      return
+    if (!searchParams.get('approval_date_to')) {
+      patchUrl({ approval_date_to: getTodayDateString() })
     }
+  }, [searchParams, patchUrl])
 
-    const q = searchText.toLowerCase()
-    const clientHasMatch = requisitionsRef.current.some((row) =>
-      SEARCH_KEYS.some((k) =>
-        String(row[k] ?? '')
-          .toLowerCase()
-          .includes(q),
-      ),
-    )
-
-    if (clientHasMatch) return
-
-    searchTimerRef.current = setTimeout(() => {
-      activeBackendSearch.current = searchText
-      fetchApprovedRequisitions(1, pageSizeRef.current, searchText, urlFilters)
-    }, 500)
-
-    return () => clearTimeout(searchTimerRef.current)
-  }, [searchText, fetchApprovedRequisitions, urlFilters]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Handlers ──────────────────────────────────────────────────────────────
-  const handlePageSizeChange = useCallback(
-    (size) => {
-      setPageSize(size)
-      pageSizeRef.current = size
-      activeBackendSearch.current = ''
-      setSearchText('')
-      fetchApprovedRequisitions(1, size, '', urlFilters)
-    },
-    [fetchApprovedRequisitions, urlFilters],
-  )
-
-  const handleCompanyChange = useCallback(
-    async (id) => {
-      setCompany(id)
-      setRequisitions([])
-      setStatistics(null)
-      setPagination(EMPTY_PAGINATION)
-      setSearchText('')
-      activeBackendSearch.current = ''
-
-      const newFilters = {
-        company: id,
-        approval_date_from: '',
-        approval_date_to: getTodayDateString(),
-        project: '',
-        priority: '',
-      }
-
-      await loadFilterOptions(id)
-      fetchApprovedRequisitions(1, pageSizeRef.current, '', newFilters)
-      patchUrl({ company: id, page: '1' }, ['approval_date_from', 'approval_date_to', 'project', 'priority', 'search'])
-    },
-    [fetchApprovedRequisitions, patchUrl, loadFilterOptions],
-  )
-
+  // Intercept/Validate Filter Changes
   const handleFilterChange = useCallback(
     (key, value) => {
       if (key === 'approval_date_from' || key === 'approval_date_to') {
         const now = new Date()
 
-        // 1. Can't be in the future
         if (value) {
           const selectedDate = new Date(value.replace(' ', 'T'))
           if (selectedDate > now) {
@@ -317,17 +118,19 @@ const ApprovedRequisitionsPage = () => {
           }
         }
 
-        // 2. From date can't exceed To date
-        if (key === 'approval_date_from' && value && urlFilters.approval_date_to) {
+        const dateToVal = activeFilters.approval_date_to || getTodayDateString()
+        const dateFromVal = activeFilters.approval_date_from || ''
+
+        if (key === 'approval_date_from' && value && dateToVal) {
           const fromDate = new Date(value.replace(' ', 'T'))
-          const toDate = new Date(urlFilters.approval_date_to.replace(' ', 'T'))
+          const toDate = new Date(dateToVal.replace(' ', 'T'))
           if (fromDate > toDate) {
             showToast('From date cannot exceed To date.', 'danger')
             return
           }
         }
-        if (key === 'approval_date_to' && value && urlFilters.approval_date_from) {
-          const fromDate = new Date(urlFilters.approval_date_from.replace(' ', 'T'))
+        if (key === 'approval_date_to' && value && dateFromVal) {
+          const fromDate = new Date(dateFromVal.replace(' ', 'T'))
           const toDate = new Date(value.replace(' ', 'T'))
           if (fromDate > toDate) {
             showToast('From date cannot exceed To date.', 'danger')
@@ -335,43 +138,87 @@ const ApprovedRequisitionsPage = () => {
           }
         }
       }
-
-      const newFilters = { ...urlFilters, [key]: value }
-      activeBackendSearch.current = ''
-      setSearchText('')
-      fetchApprovedRequisitions(1, pageSizeRef.current, '', newFilters)
+      filtersHook.handleFilterChange(key, value)
     },
-    [fetchApprovedRequisitions, urlFilters],
+    [filtersHook, activeFilters]
   )
 
-  const handleClearFilters = useCallback(() => {
-    setSearchText('')
-    activeBackendSearch.current = ''
-    const todayStr = getTodayDateString()
-    const defaultFilters = {
-      approval_date_from: '',
-      approval_date_to: todayStr,
-      company,
-      project: '',
-      priority: '',
-      raised_for_po: '',
+  // 4. Fetch Paginated List
+  const fetchApprovedList = useCallback(async (companyId, size, pageNum, filters) => {
+    const { search, ...restFilters } = filters || {}
+    const queryFilters = {
+      company: companyId,
+      approval_date_to: getTodayDateString(),
+      ...restFilters,
     }
-    fetchApprovedRequisitions(1, pageSizeRef.current, '', defaultFilters)
-  }, [fetchApprovedRequisitions, company])
+    return approvedRequisitionApi.get(
+      size,
+      pageNum,
+      search || undefined,
+      queryFilters
+    )
+  }, [])
 
-  const handleRaiseForPo = useCallback(
+  const [statistics, setStatistics] = useState(null)
+
+  const {
+    dataList: requisitions,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchApprovedRequisitions,
+  } = useFetchList(fetchApprovedList, {
+    errorMessage: 'Failed to fetch approved requisitions.',
+    mapData: (data) => {
+      setStatistics(data?.statistics || null)
+      return data?.results || []
+    }
+  })
+
+  useEffect(() => {
+    if (company && !initLoading) {
+      fetchApprovedRequisitions(company, pageNo, pageSize, activeFilters)
+    }
+  }, [company, pageNo, pageSize, activeFilters, fetchApprovedRequisitions, initLoading])
+
+  // Modals & Record actions
+  const raiseForPoModal = useModal()
+  const [raisingForPo, setRaisingForPo] = useState(false)
+  const [raiseForPoError, setRaiseForPoError] = useState('')
+  const [selectedRecord, setSelectedRecord] = useState(null)
+
+  const recordActions = useRecordActions({
+    modelName: 'Requisition',
+    basePath: '/requisition-management/approved-requisitions',
+    selectedCompany: company,
+    historyApiFn: approvedRequisitionApi.getHistory,
+    modelHistoryApiFn: approvedRequisitionApi.getHistory,
+    recordLabel: (row) => row?.requisition_no || 'Requisition',
+  })
+
+  const handleRaiseForPoClick = useCallback(
+    (row) => {
+      setSelectedRecord(row)
+      setRaiseForPoError('')
+      raiseForPoModal.show()
+    },
+    [raiseForPoModal]
+  )
+
+  const handleRaiseForPoSubmit = useCallback(
     async (payload) => {
       setRaisingForPo(true)
       setRaiseForPoError('')
       try {
         const result = await raisedRequisitionApi.create(payload)
         raiseForPoModal.hide()
-        setSelected(null)
+        setSelectedRecord(null)
         showToast('Successfully raised requisition for Purchase Order.', 'success')
         if (result?.id) {
           router.push(`/procurement-management/raised-requisitions-for-purchase/${result.id}?company_id=${company}&from=approved-requisitions`)
         } else {
-          fetchApprovedRequisitions(pagination.currentPage, pageSizeRef.current, activeBackendSearch.current, urlFilters)
+          fetchApprovedRequisitions(company, pageNo, pageSize, activeFilters)
         }
       } catch (err) {
         setRaiseForPoError(err.message || 'Failed to raise requisition for Purchase Order.')
@@ -379,51 +226,51 @@ const ApprovedRequisitionsPage = () => {
         setRaisingForPo(false)
       }
     },
-    [pagination.currentPage, urlFilters, fetchApprovedRequisitions, raiseForPoModal, router, company],
+    [pageNo, pageSize, activeFilters, fetchApprovedRequisitions, raiseForPoModal, router, company]
+  )
+
+  const can = useMemo(
+    () => ({
+      view: approvedPermissions.view,
+      auditView: approvedPermissions.auditView,
+      auditViewModel: approvedPermissions.auditViewModel,
+      raiseForPo: raisePermissions.create,
+    }),
+    [approvedPermissions, raisePermissions]
   )
 
   const { columns, actions } = useRequisitionTableConfig({
     can,
     onSubmit: () => {},
     onDelete: () => {},
-    onHistory: (r) => {
-      setSelected(r)
-      recordHistory.show()
-    },
-    onRaiseForPo: (r) => {
-      setSelected(r)
-      raiseForPoModal.show()
-    },
+    onHistory: recordActions.recordHistoryModal.show,
+    onRaiseForPo: handleRaiseForPoClick,
   })
 
-  const combinedPermissionsLoading = permissionsLoading || raisedPermissionsLoading
-
-  // ── Guard ─────────────────────────────────────────────────────────────────
-  if (combinedPermissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
-        subName="Requisition Management"
-        title="Approved Requisitions"
-        message={combinedPermissionsLoading ? 'Checking Permissions…' : 'Loading…'}
-      />
-    )
-  }
+  const handleRowClick = useCallback((row) => {
+    router.push(`/requisition-management/requisition-details/${row.id}?from=approved`)
+  }, [router])
 
   return (
-    <PageAccessGuard featureName="approved-requisitions" requiredAction="view">
-      <>
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || raisedPermissionsLoading || initLoading}
+        subName="Requisition Management"
+        title="Approved Requisitions"
+      >
         <PageTitle title="Approved Requisitions" />
 
         <Row>
           <Col xl={12}>
-            {/* ── Filters ─────────────────────────────────────── */}
             <ApprovedRequisitionFilters
-              filters={urlFilters}
+              filters={activeFilters}
               onFilterChange={handleFilterChange}
               onClearFilters={handleClearFilters}
-              canAuditViewModel={can.auditViewModel}
-              onOpenHistory={historyModal.show}
-              companyOptions={companies.map((c) => ({ value: String(c.id), label: c.company_name }))}
+              canAuditViewModel={approvedPermissions.auditViewModel}
+              onOpenHistory={recordActions.modelHistoryModal.show}
+              companyOptions={companyOptions}
               company={company}
               onCompanyChange={handleCompanyChange}
               projectOptions={projectOptions}
@@ -439,55 +286,44 @@ const ApprovedRequisitionsPage = () => {
               onRaisedForPOClick={(val) => handleFilterChange('raised_for_po', val)}
             />
 
-            {/* ── Table Section ────────────────────────────────── */}
-            <RequisitionTableSection
+            <SmartTableSection
               title="Approved Requisitions"
-              data={displayRequisitions}
+              titleIcon="solar:clipboard-list-broken"
+              titleBadge={pagination.totalRecords}
+              company={company}
+              data={requisitions}
               columns={columns}
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
               searchText={searchText}
               onSearchChange={setSearchText}
-              onClearSearch={() => setSearchText('')}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={handlePageSizeChange}
-              onPageChange={(page) => fetchApprovedRequisitions(page, pageSizeRef.current, activeBackendSearch.current, urlFilters)}
-              onRowClick={(row) => router.push(`/requisition-management/requisition-details/${row.id}?from=approved`)}
-              emptyText={searchText ? `No approved requisitions match "${searchText}".` : 'No approved requisitions found for the selected filters.'}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onRowClick={handleRowClick}
+              emptyText="No approved requisitions found."
+              selectCompanyText="Select a company to view approved requisitions."
             />
           </Col>
         </Row>
 
-        {/* ── Modals ──────────────────────────────────────────── */}
         <RaiseForPoModal
           show={raiseForPoModal.open}
           onHide={() => {
             raiseForPoModal.hide()
-            setSelected(null)
+            setSelectedRecord(null)
             setRaiseForPoError('')
           }}
-          onSave={handleRaiseForPo}
-          requisition={selected}
+          onSave={handleRaiseForPoSubmit}
+          requisition={selectedRecord}
           companyId={company}
           submitting={raisingForPo}
           error={raiseForPoError}
         />
 
-        <HistoryViewModal show={historyModal.open} fetchData={approvedRequisitionApi.getHistory} onHide={historyModal.hide} />
-
-        <RecordHistoryModal
-          show={recordHistory.open}
-          fetchData={() => approvedRequisitionApi.getHistory(selected?.id)}
-          onHide={() => {
-            recordHistory.hide()
-            setSelected(null)
-          }}
-          modelName="Requisition"
-        />
-
-
-      </>
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

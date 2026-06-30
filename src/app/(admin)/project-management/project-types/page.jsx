@@ -1,343 +1,181 @@
-'use client';
+'use client'
 
-import PageTitle from '@/components/ui/PageTitle';
-import { Col, Row, Alert } from 'react-bootstrap';
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import { useEffect, useState, useMemo, useCallback } from 'react'
+import { Col, Row } from 'react-bootstrap'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import PageTitle from '@/components/ui/PageTitle'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import { useModal } from '@/hooks/useModalView'
+import useFetchList from '@/hooks/useFetchList'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import useOpt from '@/hooks/useOpt'
+import { showToast } from '@/utils/toast'
 
-import CreateProjectTypeModal from './components/CreateProjectTypeModal';
-import ProjectTypeFilters from './components/ProjectTypeFilters';
-import ProjectTypeTableSection from './components/ProjectTypeTableSection';
-import { useProjectTypeTableConfig } from './hooks/useProjectTypeTableConfig';
+// Module-Specific API, Components, and Table Config
+import { projectTypeApi } from './utils/projectTypeApi'
+import ProjectTypeFilters from './components/ProjectTypeFilters'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import { useProjectTypeTableConfig } from './hooks/useProjectTypeTableConfig'
+import CreateProjectTypeModal from './components/CreateProjectTypeModal'
 
-// ── Modals ────────────────────────────────────────────────────────────────────
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+export default function ProjectTypesPage() {
+  const FEATURE_NAME = 'project-types'
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME)
+  const [company, setCompany] = useState('')
 
-// ── Hooks / API ───────────────────────────────────────────────────────────────
-import { usePagePermissions } from '@/hooks/usePermissions';
-import { useModal } from '@/hooks/useModalView';
-import { projectTypeApi } from './utils/projectTypeApi';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { toPositiveInt } from '@/utils/query';
-import { EMPTY_PAGINATION } from '@/utils/pagination';
-import useUrlFilter from '@/hooks/useUrlFilter';
-import useOpt from '@/hooks/useOpt';
-import { showToast } from '@/utils/toast';
+  // 1. Fetch Lookups (Utils)
+  const {
+    initLoading,
+    refetch: refetchUtils,
+    companies = [],
+  } = useModuleUtils(
+    projectTypeApi.getUtils,
+    {
+      companies: [],
+    },
+    { companyId: company, setCompanyId: setCompany }
+  )
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Page
-// ─────────────────────────────────────────────────────────────────────────────
-const ProjectTypesPage = () => {
-    const searchParams = useSearchParams();
-    const router = useRouter();
-    const patchUrl = useUrlFilter();
+  // 2. Sync Filters and Pagination with URL
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: [],
+  })
 
-    // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permissionsLoading, hasPermission } = usePagePermissions('project-types', [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
-    ]);
+  // Adapter for useFetchList positional arguments mapping to projectTypeApi positional args
+  const fetchProjectTypesList = useCallback(async (companyId, size, pageNum, filters) => {
+    return projectTypeApi.get(companyId, pageNum, size, filters?.search || '')
+  }, [])
 
-    const can = useMemo(() => ({
-        create: hasPermission('create'),
-        update: hasPermission('update'),
-        delete: hasPermission('delete'),
-        auditView: hasPermission('audit-view'),
-        auditViewModel: hasPermission('audit-view-model'),
-    }), [hasPermission]);
+  // 3. Fetch Paginated List
+  const {
+    dataList: projectTypes,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchProjectTypes,
+  } = useFetchList(fetchProjectTypesList, {
+    errorMessage: 'Failed to fetch project types.',
+  })
 
-    // ── Alert ─────────────────────────────────────────────────────────────────
-    const showAlert = useCallback((message, type) => {
-        showToast(message, type);
-    }, []);
-
-    // ── URL-derived State & Memos ─────────────────────────────────────────────
-    const company = searchParams.get('company') || '';
-    const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams]);
-    const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), 10), [searchParams]);
-    const searchTextFromUrl = searchParams.get('search') || '';
-
-    // ── State ──────────────────────────────────────────────────────────────────
-    const [companies, setCompanies] = useState([]);
-    const [projectTypes, setProjectTypes] = useState([]);
-    const [paginationInfo, setPaginationInfo] = useState(EMPTY_PAGINATION);
-    const [searchText, setSearchText] = useState(searchTextFromUrl);
-
-    // ── Loading ───────────────────────────────────────────────────────────────
-    const [loading, setLoading] = useState(false);
-    const [utilsLoading, setUtilsLoading] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
-    const [deleting, setDeleting] = useState(false);
-
-    // ── Selected row ──────────────────────────────────────────────────────────
-    const [selectedProjectType, setSelectedProjectType] = useState(null);
-    const [deleteError, setDeleteError] = useState('');
-
-    // ── Modals ────────────────────────────────────────────────────────────────
-    const projectTypeModal = useModal();
-    const deleteModal = useModal();
-    const historyModal = useModal();
-    const recordHistory = useModal();
-
-    const selectedCompanyName = useMemo(
-        () => companies.find(c => c.id === company)?.company_name ?? '',
-        [companies, company]
-    );
-
-    // ── Initial load ──────────────────────────────────────────────────────────
-    useEffect(() => { fetchUtils(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-    useEffect(() => {
-        document.title = selectedCompanyName
-            ? `Project Type - ${selectedCompanyName} - NEXORA`
-            : 'Project Type - NEXORA';
-
-        return () => { document.title = 'NEXORA'; };
-    }, [selectedCompanyName]);
-
-    // ── API ───────────────────────────────────────────────────────────────────
-    const fetchUtils = async () => {
-        setUtilsLoading(true);
-        try {
-            const data = await projectTypeApi.getUtils();
-            const list = data.companies || [];
-            setCompanies(list);
-
-            const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-
-            if (urlCompanyId) {
-                if (!searchParams.get('company') && searchParams.get('company_id')) {
-                    patchUrl('company', urlCompanyId);
-                }
-            } else if (list.length > 0) {
-                const firstCompanyId = list[0].id.toString();
-                patchUrl('company', firstCompanyId);
-            }
-        } catch (err) {
-            showAlert(err.message || 'Failed to load filter options', 'danger');
-        } finally {
-            setUtilsLoading(false);
-        }
-    };
-
-    const fetchProjectTypes = useCallback(async (companyId, page, size, filters = {}) => {
-        if (!companyId) return;
-        setLoading(true);
-        try {
-            const data = await projectTypeApi.get(companyId, page, size, filters.search || '');
-            setProjectTypes(data.results || []);
-            setPaginationInfo({
-                currentPage: data.current_page ?? 1,
-                totalPage: data.total_pages ?? 1,
-                previousPage: data.previous,
-                nextPage: data.next,
-                totalRecords: data.count ?? 0,
-            });
-        } catch (err) {
-            showAlert(err.message || 'Failed to fetch project types', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    }, [showAlert]);
-
-    const activeFilters = useMemo(() => {
-        const filters = {};
-        if (searchTextFromUrl) filters.search = searchTextFromUrl;
-        return filters;
-    }, [searchTextFromUrl]);
-
-    // ── Backend Filtering & Pagination triggers ──────────────────────────────
-    useEffect(() => {
-        if (!company || utilsLoading) return;
-
-        const debounce = setTimeout(() => {
-            fetchProjectTypes(company, page, pageSize, activeFilters);
-        }, 350);
-
-        return () => clearTimeout(debounce);
-    }, [company, page, pageSize, activeFilters, fetchProjectTypes, utilsLoading]);
-
-    useEffect(() => {
-        const timeout = setTimeout(() => {
-            if (searchText !== (searchParams.get('search') || '')) {
-                patchUrl({ search: searchText, page: '1' });
-            }
-        }, 450);
-        return () => clearTimeout(timeout);
-    }, [searchText, patchUrl, searchParams]);
-
-    useEffect(() => {
-        setSearchText(searchTextFromUrl);
-    }, [searchTextFromUrl]);
-
-    // ── Handlers ──────────────────────────────────────────────────────────────
-    const handleCompanyChange = useCallback((id) => {
-        setProjectTypes([]);
-        setPaginationInfo(EMPTY_PAGINATION);
-        setSearchText('');
-        patchUrl({ company: id }, ['search', 'page', 'page_size']);
-    }, [patchUrl]);
-
-    const handlePageChange = useCallback((page) => {
-        patchUrl({ page: String(page) });
-    }, [patchUrl]);
-
-    const handlePageSizeChange = useCallback((size) => {
-        patchUrl({ page_size: String(size), page: '1' });
-    }, [patchUrl]);
-
-    const openCreateModal = useCallback(() => {
-        setSelectedProjectType(null);
-        projectTypeModal.show();
-    }, [projectTypeModal]);
-
-    const handleSaveProjectType = useCallback(async (data) => {
-        setSubmitting(true);
-        try {
-            await projectTypeApi.create(data);
-            showAlert('Project type created successfully', 'success');
-            projectTypeModal.hide();
-            await fetchProjectTypes(company, page, pageSize, activeFilters);
-        } catch (err) {
-            showAlert(err.message || 'Failed to create project type', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    }, [company, page, pageSize, activeFilters, projectTypeModal, fetchProjectTypes, showAlert]);
-
-    const handleDeleteConfirm = useCallback(async () => {
-        if (!selectedProjectType) return;
-        setDeleting(true);
-        setDeleteError('');
-        try {
-            await projectTypeApi.delete(selectedProjectType.id);
-            showAlert('Project type deleted successfully', 'success');
-            deleteModal.hide();
-            setSelectedProjectType(null);
-            await fetchProjectTypes(company, page, pageSize, activeFilters);
-        } catch (err) {
-            setDeleteError(err.message || 'Failed to delete project type');
-        } finally {
-            setDeleting(false);
-        }
-    }, [selectedProjectType, company, page, pageSize, activeFilters,
-        deleteModal, fetchProjectTypes, showAlert]);
-
-    // ── Company options for UniversalSearchableDropdown ───────────────────────
-    const companyOptions = useOpt(companies, 'id', 'company_name');
-
-    // ── Table config hook ─────────────────────────────────────────────────────
-    const { columns, actions } = useProjectTypeTableConfig({
-        can,
-        onView: (pt) => router.push(`/project-management/project-types/${pt.id}?company=${company}`),
-        onDelete: (pt) => {
-            setSelectedProjectType(pt);
-            setDeleteError('');
-            deleteModal.show();
-        },
-        onHistory: (pt) => {
-            setSelectedProjectType(pt);
-            recordHistory.show();
-        },
-    });
-
-    // ── Guard ─────────────────────────────────────────────────────────────────
-    if (permissionsLoading) {
-        return (
-            <LoadingComponent
-                subName="Project Management"
-                title="Project Type Management"
-                message="Checking Permissions…"
-            />
-        );
+  useEffect(() => {
+    if (company && !initLoading) {
+      fetchProjectTypes(company, pageNo, pageSize, activeFilters)
     }
+  }, [company, pageNo, pageSize, activeFilters, fetchProjectTypes, initLoading])
 
-    // ── Render ────────────────────────────────────────────────────────────────
-    return (
-        <PageAccessGuard featureName="project-types" requiredAction="view">
-            <>
-                <PageTitle title="Project Types" />
+  // Create Modal Setup
+  const createModal = useModal()
+  const [submitting, setSubmitting] = useState(false)
 
-                {/* ── Main Content ────────────────────────────────────── */}
-                <Row>
-                    <Col xl={12}>
-                        {utilsLoading ? (
-                            <LoadingComponent
-                                subName="Project Management"
-                                title="Project Types"
-                                message="Loading…"
-                            />
-                        ) : (
-                            <>
-                                <ProjectTypeFilters
-                                    companyOptions={companyOptions}
-                                    company={company}
-                                    onCompanyChange={handleCompanyChange}
-                                    canCreate={can.create}
-                                    canAuditViewModel={can.auditViewModel}
-                                    onCreateProjectType={openCreateModal}
-                                    onOpenHistory={historyModal.show}
-                                    utilsLoading={utilsLoading}
-                                />
+  const handleSaveProjectType = async (data) => {
+    setSubmitting(true)
+    try {
+      await projectTypeApi.create(data)
+      showToast('Project type created successfully.', 'success')
+      createModal.hide()
+      fetchProjectTypes(company, pageNo, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to create project type.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
-                                <ProjectTypeTableSection
-                                    company={company}
-                                    projectTypes={projectTypes}
-                                    columns={columns}
-                                    actions={actions}
-                                    pagination={paginationInfo}
-                                    tableLoading={loading}
-                                    pageSize={pageSize}
-                                    onPageSizeChange={handlePageSizeChange}
-                                    onPageChange={handlePageChange}
-                                    onRowClick={(row) => router.push(`/project-management/project-types/${row.id}?company=${company}`)}
-                                    searchText={searchText}
-                                    onSearchChange={setSearchText}
-                                    onClearSearch={() => setSearchText('')}
-                                />
-                            </>
-                        )}
-                    </Col>
-                </Row>
+  // Row actions setup
+  const recordActions = useRecordActions({
+    modelName: 'Project Type',
+    basePath: '/project-management/project-types',
+    selectedCompany: company,
+    deleteApiFn: projectTypeApi.delete,
+    historyApiFn: projectTypeApi.getHistory,
+    modelHistoryApiFn: projectTypeApi.getHistory,
+    recordLabel: (row) => row?.type_name || 'Project Type',
+    onDeleteSuccess: () => {
+      refetchUtils()
+      fetchProjectTypes(company, pageNo, pageSize, activeFilters)
+    },
+  })
 
-                {/* ── Modals ──────────────────────────────────────────── */}
-                <CreateProjectTypeModal
-                    show={projectTypeModal.open}
-                    onHide={projectTypeModal.hide}
-                    onSubmit={handleSaveProjectType}
-                    companies={companies}
-                    preselectedCompany={company}
-                    submitting={submitting}
-                />
+  // Table columns & actions hook
+  const { columns, actions } = useProjectTypeTableConfig({
+    can,
+    onView: recordActions.handleView,
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
+  })
 
-                <DeleteConfirmModal
-                    show={deleteModal.open}
-                    onHide={() => { deleteModal.hide(); setSelectedProjectType(null); setDeleteError(''); }}
-                    onConfirm={handleDeleteConfirm}
-                    title="Delete Project Type"
-                    message="Are you sure you want to delete this project type?"
-                    itemName={selectedProjectType?.type_name}
-                    submitting={deleting}
-                    error={deleteError}
-                />
+  const companyOptions = useOpt(companies, 'id', 'company_name')
 
-                <HistoryViewModal
-                    show={historyModal.open}
-                    fetchData={projectTypeApi.getHistory}
-                    onHide={historyModal.hide}
-                />
+  return (
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName="Project Management"
+        title="Project Types"
+      >
+        <PageTitle title="Project Types" />
 
-                <RecordHistoryModal
-                    show={recordHistory.open}
-                    fetchData={() => projectTypeApi.getHistory(selectedProjectType?.id)}
-                    onHide={() => { recordHistory.hide(); setSelectedProjectType(null); }}
-                    modelName="Project Type"
-                />
-            </>
-        </PageAccessGuard>
-    );
-};
+        <Row>
+          <Col xl={12}>
+            <ProjectTypeFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              canCreate={can.create}
+              canAuditViewModel={can.auditViewModel}
+              onCreateProjectType={createModal.show}
+              onOpenHistory={recordActions.modelHistoryModal.show}
+              utilsLoading={initLoading}
+            />
 
-export default ProjectTypesPage;
+            <SmartTableSection
+              data={projectTypes}
+              columns={columns}
+              actions={actions}
+              searchPlaceholder="search by type name..."
+              pagination={pagination}
+              tableLoading={tableLoading}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              company={company}
+              onRowClick={recordActions.handleView}
+              emptyText="No project types found."
+              selectCompanyText="Select a company to load project types."
+            />
+          </Col>
+        </Row>
+
+        <CreateProjectTypeModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          onSubmit={handleSaveProjectType}
+          companies={companies}
+          preselectedCompany={company}
+          submitting={submitting}
+        />
+
+        {/* Global Action Modals (Delete / History / Model History) */}
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
+    </PageAccessGuard>
+  )
+}

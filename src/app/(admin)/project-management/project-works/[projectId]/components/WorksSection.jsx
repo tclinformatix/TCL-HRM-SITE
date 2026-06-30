@@ -35,17 +35,7 @@ const WORK_STATUS = {
     closed: { bg: 'success', label: 'Closed' },
 };
 
-const FALLBACK_STATUS_OPTIONS = [
-    { value: '', label: 'All Statuses' },
-    { value: 'pending', label: 'Pending' },
-    { value: 'planned', label: 'Planned' },
-    { value: 'in_progress', label: 'In Progress' },
-    { value: 'paused', label: 'Paused' },
-    { value: 'delayed', label: 'Delayed' },
-    { value: 'cancelled', label: 'Cancelled' },
-    { value: 'completed', label: 'Completed' },
-    { value: 'closed', label: 'Closed' },
-];
+
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -89,16 +79,15 @@ const WorksSection = ({
     }, [searchText, patchUrl, urlSearch]);
 
     // ── Status options (fetched from utils API) ───────────────────────────────
-    const [statusOptions, setStatusOptions] = useState(FALLBACK_STATUS_OPTIONS);
+    const [statusOptions, setStatusOptions] = useState([]);
 
     useEffect(() => {
         if (!companyId) return;
         projectWorkApi.getUtils({ companyId }).then(data => {
             if (data.project_work_status) {
-                setStatusOptions([
-                    { value: '', label: 'All Statuses' },
-                    ...Object.entries(data.project_work_status).map(([value, label]) => ({ value, label })),
-                ]);
+                setStatusOptions(
+                    Object.entries(data.project_work_status).map(([value, label]) => ({ value, label }))
+                );
             }
         }).catch(() => { });
     }, [companyId]);
@@ -213,7 +202,7 @@ const WorksSection = ({
 
     // ── Save (create / edit) ──────────────────────────────────────────────────
     const handleSaveWork = useCallback(async ({ payload }) => {
-        setSubmitting(true); setModalError('');
+        setSubmitting(true);
         try {
             if (modalMode === 'create') {
                 await projectWorkApi.create(payload);
@@ -225,7 +214,7 @@ const WorksSection = ({
             closeWorkModal();
             fetchWorks(urlStatus, urlSearch, page, pageSize);
         } catch (err) {
-            setModalError(err.message || 'Failed to save work.');
+            showAlert(err.message || 'Failed to save work.', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -495,7 +484,6 @@ const WorksSection = ({
                 onHide={closeWorkModal}
                 onSave={handleSaveWork}
                 submitting={submitting}
-                error={modalError}
             />
 
             <DeleteConfirmModal
