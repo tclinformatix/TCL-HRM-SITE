@@ -47,6 +47,9 @@ const TermsAndConditionsPage = () => {
 
   const fetchTcUtils = useCallback(async () => {
     const response = await termsAndConditionsApi.getUtils()
+    if (response && Array.isArray(response.companies)) {
+      response.companies = response.companies.flat()
+    }
     return response
   }, [])
 

@@ -24,16 +24,18 @@ export function useUrlParamSync(state, setState, patchUrl, paramName) {
   // 1. Sync from URL to State (e.g. on initial load or back/forward navigation)
   useEffect(() => {
     const urlValue = searchParams.get(paramName)
-    if (urlValue && urlValue !== String(state)) {
+    if (urlValue && urlValue !== 'undefined' && urlValue !== String(state)) {
       setStateRef.current(urlValue)
     }
   }, [searchParams, state, paramName])
 
   // 2. Sync from State to URL (e.g. when state is changed programmatically or by user input)
   useEffect(() => {
-    const urlValue = searchParams.get(paramName)
-    if (urlValue !== String(state)) {
-      if (state) {
+    const urlValue = searchParams.get(paramName) || ''
+    const stateStr = state !== undefined && state !== null && state !== 'undefined' ? String(state) : ''
+    
+    if (urlValue !== stateStr) {
+      if (stateStr !== '') {
         patchUrlRef.current(paramName, state)
       } else {
         patchUrlRef.current({}, [paramName])

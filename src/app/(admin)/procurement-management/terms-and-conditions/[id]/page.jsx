@@ -84,7 +84,22 @@ const TermsAndConditionsDetailsPage = () => {
   }, [loadDetails])
 
   const handleBack = () => {
-    const defaultCompany = details?.company || searchParams.get('company') || ''
+    let defaultCompany = ''
+    if (details) {
+      if (details.company && typeof details.company === 'string' && details.company !== 'undefined') {
+        defaultCompany = details.company
+      } else if (details.company && typeof details.company === 'object' && details.company.id) {
+        defaultCompany = details.company.id
+      } else if (details.company_id && typeof details.company_id === 'string' && details.company_id !== 'undefined') {
+        defaultCompany = details.company_id
+      }
+    }
+    if (!defaultCompany) {
+      const urlCompany = searchParams.get('company')
+      if (urlCompany && urlCompany !== 'undefined') {
+        defaultCompany = urlCompany
+      }
+    }
     router.push(`/procurement-management/terms-and-conditions?company=${defaultCompany}`)
   }
 
@@ -94,7 +109,24 @@ const TermsAndConditionsDetailsPage = () => {
 
   const handleStartEdit = async () => {
     setIsEditing(true)
-    const activeCompanyId = searchParams.get('company') || details?.company || details?.company_id
+    
+    let activeCompanyId = ''
+    if (details) {
+      if (details.company && typeof details.company === 'string' && details.company !== 'undefined') {
+        activeCompanyId = details.company
+      } else if (details.company && typeof details.company === 'object' && details.company.id) {
+        activeCompanyId = details.company.id
+      } else if (details.company_id && typeof details.company_id === 'string' && details.company_id !== 'undefined') {
+        activeCompanyId = details.company_id
+      }
+    }
+    if (!activeCompanyId) {
+      const urlCompany = searchParams.get('company')
+      if (urlCompany && urlCompany !== 'undefined') {
+        activeCompanyId = urlCompany
+      }
+    }
+
     if (activeCompanyId && suppliers.length === 0) {
       setLoadingSuppliers(true)
       try {
@@ -167,7 +199,23 @@ const TermsAndConditionsDetailsPage = () => {
 
     setSubmitting(true)
     try {
-      const activeCompanyId = searchParams.get('company') || details?.company || details?.company_id
+      let activeCompanyId = ''
+      if (details) {
+        if (details.company && typeof details.company === 'string' && details.company !== 'undefined') {
+          activeCompanyId = details.company
+        } else if (details.company && typeof details.company === 'object' && details.company.id) {
+          activeCompanyId = details.company.id
+        } else if (details.company_id && typeof details.company_id === 'string' && details.company_id !== 'undefined') {
+          activeCompanyId = details.company_id
+        }
+      }
+      if (!activeCompanyId) {
+        const urlCompany = searchParams.get('company')
+        if (urlCompany && urlCompany !== 'undefined') {
+          activeCompanyId = urlCompany
+        }
+      }
+
       const numericOrStringSuppliers = selectedSupplierIds.map((id) =>
         isNaN(Number(id)) ? id : Number(id)
       )
