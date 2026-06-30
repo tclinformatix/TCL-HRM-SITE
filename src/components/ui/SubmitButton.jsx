@@ -6,7 +6,7 @@ const SubmitButton = React.forwardRef(({
   disabled,
   loading,
   label = 'Submit',
-  variant = 'success',
+  variant = 'soft-success',
   size = 'sm',
   icon = 'solar:check-circle-broken',
   className,

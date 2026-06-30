@@ -29,20 +29,28 @@ const thStyle = {
 // ActionButton
 // ─────────────────────────────────────────────────────────────────────────────
 const ActionButton = memo(({ action, record }) => {
-  const { label, icon, variant = 'light', visible, visibleWhen, onClick, disabled = false } = action
+  const { label, icon, variant = 'light', visible, visibleWhen, onClick, disabled = false, loading = false } = action
   const globalVisible = typeof visible === 'function' ? visible(record) : visible !== false
   if (!globalVisible) return null
   if (typeof visibleWhen === 'function' && !visibleWhen(record)) return null
+
+  const isLoading = typeof loading === 'function' ? loading(record) : loading
+  const isDisabled = typeof disabled === 'function' ? disabled(record) : disabled
+
   return (
     <Button
       variant={variant}
       size="sm"
       title={label}
       onClick={() => onClick?.(record)}
-      disabled={typeof disabled === 'function' ? disabled(record) : disabled}
+      disabled={isDisabled || isLoading}
       className="d-inline-flex align-items-center justify-content-center"
       style={{ width: '32px', height: '32px', padding: 0 }}>
-      {icon && <IconifyIcon icon={icon} className="fs-18" />}
+      {isLoading ? (
+        <Spinner animation="border" size="sm" style={{ width: '0.9rem', height: '0.9rem' }} />
+      ) : (
+        icon && <IconifyIcon icon={icon} className="fs-18" />
+      )}
     </Button>
   )
 })

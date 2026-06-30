@@ -100,7 +100,8 @@ const BudgetItemsSection = ({
     const [submitting,     setSubmitting]     = useState(false);
     const [deleteError,    setDeleteError]    = useState('');
     const [deleting,       setDeleting]       = useState(false);
-    const [itemLoading,    setItemLoading]    = useState(false);
+    const [loadingItemId,  setLoadingItemId]  = useState(null);
+    const itemLoading =    loadingItemId !== null;
     const [canUpdateCheck, setCanUpdateCheck] = useState(null);
 
     const itemModal     = useModal();
@@ -251,7 +252,7 @@ const BudgetItemsSection = ({
     };
 
     const openEditModal = async (row) => {
-        setItemLoading(true);
+        setLoadingItemId(row.id);
         try {
             // Check if update is allowed
             const check = await boqBudgetingLineApi.canUpdate(row.id);
@@ -270,7 +271,7 @@ const BudgetItemsSection = ({
         } catch (err) {
             showAlert(err.message || 'Failed to load item details.', 'danger');
         } finally {
-            setItemLoading(false);
+            setLoadingItemId(null);
         }
     };
 
@@ -338,10 +339,10 @@ const BudgetItemsSection = ({
 
     // ── Table actions ─────────────────────────────────────────────────────────
     const tableActions = useMemo(() => [
-        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate && isDraft,    onClick: r => openEditModal(r),    disabled: itemLoading },
+        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate && isDraft,    onClick: r => openEditModal(r),    disabled: itemLoading, loading: r => loadingItemId === r.id },
         { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete && isDraft,    onClick: r => openDeleteModal(r) },
         { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: r => openRecordHistory(r) },
-    ], [uiPermissions, itemLoading, isDraft]); // eslint-disable-line react-hooks/exhaustive-deps
+    ], [uiPermissions, itemLoading, loadingItemId, isDraft]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -429,7 +430,7 @@ const BudgetItemsSection = ({
                     </div>
 
                     {/* ── Loading ──────────────────────────────────── */}
-                    {(tableLoading || itemLoading) && (
+                    {tableLoading && (
                         <div className="text-center py-4">
                             <Spinner animation="border" size="sm" className="me-2" />
                             <small className="text-muted">Loading…</small>
