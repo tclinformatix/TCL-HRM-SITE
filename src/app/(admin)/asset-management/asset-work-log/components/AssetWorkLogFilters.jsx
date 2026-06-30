@@ -32,7 +32,7 @@ const AssetWorkLogFilters = ({
     <FilterContainer activeFilterCount={activeFilterCount}>
       <Row className="g-2 align-items-stretch">
         {/* Company dropdown */}
-        <Col xs={12} sm={6} md={3} className="d-flex">
+        <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Company"
@@ -46,7 +46,7 @@ const AssetWorkLogFilters = ({
         </Col>
 
         {/* Asset filter dropdown */}
-        <Col xs={12} sm={6} md={3} className="d-flex">
+        <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Asset"
@@ -60,7 +60,7 @@ const AssetWorkLogFilters = ({
         </Col>
 
         {/* Project filter dropdown */}
-        <Col xs={12} sm={6} md={2} className="d-flex">
+        <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Project"
@@ -74,7 +74,7 @@ const AssetWorkLogFilters = ({
         </Col>
 
         {/* Operator filter dropdown */}
-        <Col xs={12} sm={6} md={2} className="d-flex">
+        <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             label="Operator"
@@ -88,7 +88,7 @@ const AssetWorkLogFilters = ({
         </Col>
 
         {/* Date From picker */}
-        <Col xs={6} sm={6} md={1} className="d-flex">
+        <Col xs={6} sm={6} md={4} lg={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label className="mb-2">Date From</Form.Label>
             <Form.Control
@@ -102,7 +102,7 @@ const AssetWorkLogFilters = ({
         </Col>
 
         {/* Date To picker */}
-        <Col xs={6} sm={6} md={1} className="d-flex">
+        <Col xs={6} sm={6} md={4} lg={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label className="mb-2">Date To</Form.Label>
             <Form.Control
