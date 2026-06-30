@@ -21,6 +21,8 @@ import EntityLink from '@/components/planning/EntityLink'
 import InsightPanel from '@/components/planning/InsightPanel'
 import { planningCommonApi } from '../_shared/planningApi'
 import { portfolioApi } from '../structure/utils/structureApi'
+import { dashboardApi } from '../analytics/utils/dashboardApi'
+import { insightApi, toPanelInsight } from '../_features/ai/aiApi'
 
 const CockpitPage = () => {
   const searchParams = useSearchParams()
@@ -35,16 +37,35 @@ const CockpitPage = () => {
   const [loading, setLoading] = useState(false)
   const [portfolios, setPortfolios] = useState([]) // [{ portfolio, health }]
   const [tier4, setTier4] = useState(false)
+  const [insights, setInsights] = useState([])
+  const [insightsLoading, setInsightsLoading] = useState(false)
+
+  const loadInsights = useCallback(async () => {
+    setInsightsLoading(true)
+    try {
+      const d = await insightApi.list({ status: 'new' }).catch(() => null)
+      setInsights((d?.results || []).slice(0, 8).map(toPanelInsight))
+    } finally {
+      setInsightsLoading(false)
+    }
+  }, [])
+
+  const ackInsight = useCallback(async (ins) => {
+    try { await insightApi.acknowledge(ins.id); loadInsights() } catch (err) { showToast(err.message || 'Failed.', 'danger') }
+  }, [loadInsights])
+  const dismissInsight = useCallback(async (ins) => {
+    try { await insightApi.dismiss(ins.id); loadInsights() } catch (err) { showToast(err.message || 'Failed.', 'danger') }
+  }, [loadInsights])
 
   const loadCockpit = useCallback(async (compId) => {
     if (!compId) return
     setLoading(true)
     try {
-      // Tier 4 — full cockpit bundle (preferred).
-      const t4 = await planningCommonApi.portfolioHealth(compId).catch(() => null)
-      if (t4?.data?.portfolios) {
+      // Tier 4 — full cockpit bundle (preferred). Portfolio-health (no portfolio) → {portfolios:[{portfolio_id,name,health}]}.
+      const t4 = await dashboardApi.portfolioHealth(compId).catch(() => null)
+      if (t4?.portfolios) {
         setTier4(true)
-        setPortfolios(t4.data.portfolios.map((p) => ({ portfolio: p, health: p.health || p.composite })))
+        setPortfolios(t4.portfolios.map((p) => ({ portfolio: { id: p.portfolio_id, name: p.name }, health: p.health })))
         return
       }
       // Tier 1 fallback — list portfolios + structure-only health rollup.
@@ -77,6 +98,7 @@ const CockpitPage = () => {
           const target = urlCompany && list.some((c) => String(c.id) === String(urlCompany)) ? urlCompany : String(list[0].id)
           setCompany(target)
           await loadCockpit(target)
+          loadInsights()
           if (!urlCompany) patchUrl('company_id', target)
         }
       } catch (err) {
@@ -190,7 +212,13 @@ const CockpitPage = () => {
           </Col>
 
           <Col lg={4}>
-            <InsightPanel emptyText="My AI early-warnings will appear here once Tier 4 ships." />
+            <InsightPanel
+              insights={insights}
+              loading={insightsLoading}
+              onAck={ackInsight}
+              onDismiss={dismissInsight}
+              emptyText="No open AI early-warnings across your portfolios."
+            />
             <Card className="border">
               <CardBody>
                 <div className="d-flex align-items-center gap-2 mb-2">

@@ -18,7 +18,7 @@ import formatDate from '@/utils/formatDate'
 import RagChip from '@/components/planning/RagChip'
 import KpiStat from '@/components/planning/KpiStat'
 import InsightPanel from '@/components/planning/InsightPanel'
-import { planningProfileApi } from './utils/projectsApi'
+import { planningProfileApi } from '../utils/projectsApi'
 import { programApi, categoryApi, businessUnitApi, strategicGoalApi } from '../../structure/utils/structureApi'
 import EditProfileModal from './components/EditProfileModal'
 import AlignGoalModal from './components/AlignGoalModal'
@@ -30,6 +30,8 @@ import ForecastTab from '../../_features/forecast/ForecastTab'
 import RiskTab from '../../_features/risk/RiskTab'
 import StakeholdersTab from '../../_features/stakeholder/StakeholdersTab'
 import QualityTab from '../../_features/quality/QualityTab'
+import AiInsightsTab from '../../_features/ai/AiInsightsTab'
+import { insightApi, toPanelInsight } from '../../_features/ai/aiApi'
 
 const TABS = [
   { eventKey: 'overview', label: 'Overview', icon: 'solar:widget-5-broken', tier: null },
@@ -42,7 +44,7 @@ const TABS = [
   { eventKey: 'stakeholders', label: 'Stakeholders', icon: 'solar:users-group-two-rounded-broken', tier: 'Tier 3' },
   { eventKey: 'quality', label: 'Quality', icon: 'solar:medal-ribbon-broken', tier: 'Tier 3' },
   { eventKey: 'construction', label: 'Construction', icon: 'solar:buildings-2-broken', tier: 'Tier 5' },
-  { eventKey: 'ai', label: 'AI Insights', icon: 'solar:magic-stick-3-broken', tier: 'Tier 4' },
+  { eventKey: 'ai', label: 'AI Insights', icon: 'solar:magic-stick-3-broken', tier: null },
 ]
 
 const InfoRow = ({ label, children }) => (
@@ -75,6 +77,31 @@ const ProjectWorkspacePage = () => {
 
   const [editOpen, setEditOpen] = useState(false)
   const [alignOpen, setAlignOpen] = useState(false)
+
+  const [panelInsights, setPanelInsights] = useState([])
+  const [insightsLoading, setInsightsLoading] = useState(false)
+
+  const loadInsights = useCallback(async () => {
+    setInsightsLoading(true)
+    try {
+      const d = await insightApi.list({ scope: projectCode, scope_level: 'project', status: 'new' }).catch(() => null)
+      setPanelInsights((d?.results || []).map(toPanelInsight))
+    } finally {
+      setInsightsLoading(false)
+    }
+  }, [projectCode])
+
+  useEffect(() => { loadInsights() }, [loadInsights])
+
+  const ackInsight = useCallback(async (ins) => {
+    try { await insightApi.acknowledge(ins.id); showToast('Insight acknowledged.', 'success'); loadInsights() }
+    catch (err) { showToast(err.message || 'Failed.', 'danger') }
+  }, [loadInsights])
+
+  const dismissInsight = useCallback(async (ins) => {
+    try { await insightApi.dismiss(ins.id); showToast('Insight dismissed.', 'success'); loadInsights() }
+    catch (err) { showToast(err.message || 'Failed.', 'danger') }
+  }, [loadInsights])
 
   const loadProfile = useCallback(async () => {
     setLoading(true)
@@ -160,12 +187,19 @@ const ProjectWorkspacePage = () => {
               <Col xs={6} md={2}><KpiStat label="EAC" value="—" icon="solar:wallet-money-broken" variant="success" to={{ type: 'budget_version', id: '', projectCode }} /></Col>
               <Col xs={6} md={2}><KpiStat label="Exposure" value="—" icon="solar:danger-triangle-broken" variant="warning" to={{ type: 'risk', id: '', projectCode }} /></Col>
               <Col xs={6} md={2}><KpiStat label="Top Risk" value="—" icon="solar:bell-broken" variant="danger" to={{ type: 'risk', id: '', projectCode }} /></Col>
-              <Col xs={6} md={2}><KpiStat label="AI Warnings" value="—" icon="solar:magic-stick-3-broken" variant="secondary" /></Col>
+              <Col xs={6} md={2}><KpiStat label="AI Warnings" value={panelInsights.length || '—'} icon="solar:magic-stick-3-broken" variant={panelInsights.length ? 'danger' : 'secondary'} onClick={() => setActiveTab('ai')} /></Col>
             </Row>
           </CardBody>
         </Card>
 
-        <InsightPanel emptyText="AI early-warnings for this project appear here once Tier 4 ships." />
+        <InsightPanel
+          insights={panelInsights}
+          loading={insightsLoading}
+          onAck={ackInsight}
+          onDismiss={dismissInsight}
+          emptyText="No open AI early-warnings for this project."
+          hideWhenEmpty={false}
+        />
 
         {/* Tabs */}
         <Card className="border">
@@ -247,6 +281,8 @@ const ProjectWorkspacePage = () => {
               <StakeholdersTab projectCode={projectCode} companyId={companyId} />
             ) : activeTab === 'quality' ? (
               <QualityTab projectCode={projectCode} companyId={companyId} />
+            ) : activeTab === 'ai' ? (
+              <AiInsightsTab projectCode={projectCode} can={{ run: canUpdate }} />
             ) : (
               <InfoAlert variant="info" alignStart>
                 <strong>{activeTabCfg.label}</strong> is not available yet — ships in <strong>{activeTabCfg.tier}</strong>.
