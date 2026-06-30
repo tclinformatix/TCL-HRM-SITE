@@ -1,28 +1,28 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import { useModulePermissions } from '@/hooks/useModulePermissions'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import useOpt from '@/hooks/useOpt'
+import { showToast } from '@/utils/toast'
+
 import { assetCategoryApi } from '../asset-category/utils/assetCategoryApi'
 import { assetSubCategorySignatoryApi } from './utils/assetSubCategorySignatoryApi'
-import AssetSubCategorySignatoryFilters from './components/AssetSubCategorySignatoryFilters'
-import AssetSubCategorySignatoryTableSection from './components/AssetSubCategorySignatoryTableSection'
-import AssetSubCategorySignatoryModal from './modals/AssetSubCategorySignatoryModal'
-import { showToast } from '@/utils/toast'
-import useUrlFilter from '@/hooks/useUrlFilter'
 import { useAssetSubCategorySignatoryTableConfig } from './hooks/useAssetSubCategorySignatoryTableConfig'
-import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
-import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
+import AssetSubCategorySignatoryFilters from './components/AssetSubCategorySignatoryFilters'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import AssetSubCategorySignatoryModal from './modals/AssetSubCategorySignatoryModal'
 import { getCreatedRecordId, getItemId, getRecordId } from '@/utils/data'
-import useOpt from '@/hooks/useOpt'
+
+const FEATURE_NAME = 'asset-subcategory-signatory'
 
 const getExcludedEmployeeIdsFromLayers = (layers) => {
   const excluded = new Set()
@@ -42,284 +42,161 @@ const getExcludedEmployeeIdsFromLayers = (layers) => {
 
 const AssetSubCategorySignatoryPage = () => {
   const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
-  const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
-  const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-subcategory-signatory', [
-    'view',
-    'create',
-    'delete',
-    'audit-view-model',
+  // ── Permissions ───────────────────────────────────────────────────────────
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+    'view', 'create', 'delete', 'audit-view-model'
   ])
 
-  const can = useMemo(
-    () => ({
-      create: hasPermission('create'),
-      delete: hasPermission('delete'),
-      auditViewModel: hasPermission('audit-view-model'),
-    }),
-    [hasPermission],
-  )
-
-  const [companies, setCompanies] = useState([])
-  const [categories, setCategories] = useState([])
-  const [subCategories, setSubCategories] = useState([])
+  // ── Company Selected State ────────────────────────────────────────────────
   const [company, setCompany] = useState('')
-  const [category, setCategory] = useState(normalizeQueryValue(searchParams.get('category_id')))
-  const [subCategory, setSubCategory] = useState(normalizeQueryValue(searchParams.get('sub_category_id')))
-  const [rows, setRows] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
-  const [initLoading, setInitLoading] = useState(true)
-  const [pageSize, setPageSize] = useState(initialPageSizeRef.current)
-  const recordHistory = useModal()
-  const createModal = useModal()
-  const deleteModal = useModal()
-  const [creating, setCreating] = useState(false)
-  const [selectedRow, setSelectedRow] = useState(null)
-  const [deleting, setDeleting] = useState(false)
 
-  const patchUrl = useUrlFilter()
+  // ── Utils Loader ──────────────────────────────────────────────────────────
+  const fetchUtils = useCallback(async (companyId) => {
+    if (!companyId) {
+      const data = await assetSubCategorySignatoryApi.getUtils()
+      return {
+        companies: data.companies || [],
+      }
+    }
+    const categoriesData = await assetCategoryApi.get(companyId, 200, 1)
+    return {
+      categories: categoriesData.results || [],
+    }
+  }, [])
 
-  const updateQuery = useCallback(
-    (page, size, compId, categoryId, subCategoryId) => {
-      patchUrl({
-        page: String(page),
-        page_size: String(size),
-        company_id: compId,
-        category_id: categoryId,
-        sub_category_id: subCategoryId,
-      })
+  const {
+    initLoading,
+    companies = [],
+    categories = [],
+  } = useModuleUtils(
+    fetchUtils,
+    {
+      companies: [],
+      categories: { default: [], deps: [company] },
     },
-    [patchUrl],
+    {
+      companyId: company,
+      setCompanyId: setCompany,
+      urlKey: 'company_id',
+      errorMessage: 'Failed to load options',
+    }
   )
 
-  const loadCategories = useCallback(async (companyId) => {
-    if (!companyId) {
-      setCategories([])
-      return []
-    }
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const categoryOptions = useOpt(categories, 'id', 'name')
 
-    const data = await assetCategoryApi.get(companyId, 200, 1)
-    const list = data.results || []
-    setCategories(list)
-    return list
-  }, [])
+  // ── URL Filters sync ──────────────────────────────────────────────────────
+  const {
+    pageNo,
+    pageSize,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+    handleClearFilters: handleResetFilter,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: ['category_id', 'sub_category_id'],
+    defaultPageSize: 10,
+    urlCompanyKey: 'company_id',
+  })
+
+  // Intercept category change to clear sub category from URL
+  const handleCategoryFilterChange = useCallback(
+    (value) => {
+      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+    },
+    [patchUrl]
+  )
+
+  // ── Dynamic Sub Categories Dropdown Loader ────────────────────────────────
+  const [subCategories, setSubCategories] = useState([])
 
   const loadSubCategories = useCallback(async (companyId, categoryId) => {
     if (!companyId || !categoryId) {
       setSubCategories([])
-      return []
+      return
     }
-
-    const data = await assetSubCategorySignatoryApi.getUtils(companyId, categoryId)
-    const list = data.sub_categories || []
-    setSubCategories(list)
-    return list
+    try {
+      const data = await assetSubCategorySignatoryApi.getUtils(companyId, categoryId)
+      setSubCategories(data.sub_categories || [])
+    } catch (err) {
+      setSubCategories([])
+      showToast(err.message || 'Failed to load sub categories.', 'danger')
+    }
   }, [])
 
   useEffect(() => {
-    if (initLoading) return
-
-    const nextCategoryId = normalizeQueryValue(searchParams.get('category_id'))
-    const nextSubCategoryId = normalizeQueryValue(searchParams.get('sub_category_id'))
-
-    if (nextCategoryId !== category) {
-      setCategory(nextCategoryId)
+    if (company && activeFilters.category_id) {
+      loadSubCategories(company, activeFilters.category_id)
+    } else {
+      setSubCategories([])
     }
+  }, [company, activeFilters.category_id, loadSubCategories])
 
-    if (nextSubCategoryId !== subCategory) {
-      setSubCategory(nextSubCategoryId)
-    }
-  }, [category, initLoading, searchParams, subCategory])
-
-  const fetchLayers = useCallback(
-    async (compId, categoryId, subCategoryId, page, size) => {
-      if (!isValidId(compId) || !isValidId(categoryId) || !isValidId(subCategoryId)) return
-
-      setTableLoading(true)
-      try {
-        const data = await assetSubCategorySignatoryApi.getList({
-          companyId: compId,
-          categoryId,
-          subCategoryId,
-          pageSize: size,
-          page,
-        })
-        const resolvedPage = data.current_page ?? 1
-        setRows(data.results || [])
-        setPagination({
-          currentPage: resolvedPage,
-          totalPage: data.total_pages ?? 1,
-          previousPage: data.previous,
-          nextPage: data.next,
-          totalRecords: data.count ?? 0,
-        })
-        updateQuery(resolvedPage, size, compId, categoryId, subCategoryId)
-      } catch (err) {
-        showToast(err.message || 'Failed to fetch asset sub-category signatories.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [showToast, updateQuery],
-  )
-
-  useEffect(() => {
-    let active = true
-
-      ; (async () => {
-        try {
-          const data = await assetCategoryApi.getUtils(null)
-          const companyList = data.companies || []
-          if (!active) return
-          setCompanies(companyList)
-
-          if (!companyList.length) return
-
-          const urlCompanyId = searchParams.get('company_id') || searchParams.get('company')
-          let targetCompanyId = urlCompanyId
-          if (!targetCompanyId || !companyList.some((item) => String(item.id) === String(targetCompanyId))) {
-            targetCompanyId = String(companyList[0].id)
-          }
-
-          setCompany(targetCompanyId)
-
-          const categoryList = await loadCategories(targetCompanyId)
-
-          const urlCategoryId = normalizeQueryValue(searchParams.get('category_id'))
-          const resolvedCategoryId = urlCategoryId && categoryList.some((item) => String(item.id) === String(urlCategoryId)) ? urlCategoryId : ''
-          if (!active) return
-          setCategory(resolvedCategoryId)
-
-          const subCategoryList = resolvedCategoryId ? await loadSubCategories(targetCompanyId, resolvedCategoryId) : []
-
-          const urlSubCategoryId = normalizeQueryValue(searchParams.get('sub_category_id'))
-          const resolvedSubCategoryId =
-            urlSubCategoryId && subCategoryList.some((item) => String(getItemId(item)) === String(urlSubCategoryId)) ? urlSubCategoryId : ''
-          if (!active) return
-          setSubCategory(resolvedSubCategoryId)
-
-          const params = new URLSearchParams(searchParams.toString())
-          params.set('company_id', targetCompanyId)
-          if (resolvedCategoryId) params.set('category_id', resolvedCategoryId)
-          else params.delete('category_id')
-          if (resolvedSubCategoryId) params.set('sub_category_id', resolvedSubCategoryId)
-          else params.delete('sub_category_id')
-          params.set('page', String(initialPageRef.current))
-          params.set('page_size', String(initialPageSizeRef.current))
-          router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-
-          if (isValidId(resolvedCategoryId) && isValidId(resolvedSubCategoryId)) {
-            await fetchLayers(targetCompanyId, resolvedCategoryId, resolvedSubCategoryId, initialPageRef.current, initialPageSizeRef.current)
-          }
-        } catch (err) {
-          showToast(err.message || 'Failed to load asset sub-category signatories.', 'danger')
-        } finally {
-          if (active) setInitLoading(false)
-        }
-      })()
-
-    return () => {
-      active = false
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-  const categoryOptions = useOpt(categories, 'id', 'name')
   const subCategoryOptions = useOpt(subCategories, (item) => getItemId(item), 'name')
 
-  const { columns, actions } = useAssetSubCategorySignatoryTableConfig({
-    router,
-    searchParams,
-    can,
-    setSelectedRow,
-    setDeleteError: () => { },
-    deleteModal,
-    recordHistory,
+  // ── Fetch paginated list ──────────────────────────────────────────────────
+  const fetchListFn = useCallback(async (companyId, size, pageNum, filters) => {
+    const data = await assetSubCategorySignatoryApi.getList({
+      companyId,
+      categoryId: filters.category_id,
+      subCategoryId: filters.sub_category_id,
+      pageSize: size,
+      page: pageNum,
+    })
+    return data
+  }, [])
+
+  const {
+    dataList: layers,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchLayers,
+  } = useFetchList(fetchListFn, {
+    errorMessage: 'Failed to fetch signatory layers.',
   })
 
-  const handleCompanyChange = useCallback(
-    async (nextCompanyId) => {
-      try {
-        setCompany(nextCompanyId)
-        setCategory('')
-        setSubCategory('')
-        setRows([])
-        setPagination(EMPTY_PAGINATION)
+  // Fetch list when parameters change (only if all filters are selected)
+  useEffect(() => {
+    if (company && activeFilters.category_id && activeFilters.sub_category_id && !initLoading) {
+      fetchLayers(company, pageNo, pageSize, activeFilters)
+    }
+  }, [company, pageNo, pageSize, activeFilters, fetchLayers, initLoading])
 
-        await loadCategories(nextCompanyId)
-
-        patchUrl({ company_id: nextCompanyId }, ['category_id', 'sub_category_id'])
-      } catch (err) {
-        showToast(err.message || 'Failed to load signatory filters.', 'danger')
-      }
+  // ── Record actions setup ──────────────────────────────────────────────────
+  const recordActions = useRecordActions({
+    modelName: 'Asset Sub Category Signatory',
+    basePath: '/asset-management/asset-subcategory-signatory',
+    selectedCompany: company,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: assetSubCategorySignatoryApi.delete,
+    historyApiFn: assetSubCategorySignatoryApi.getHistory,
+    modelHistoryApiFn: () => assetSubCategorySignatoryApi.getModelHistory(),
+    onDeleteSuccess: () => {
+      fetchLayers(company, pageNo, pageSize, activeFilters)
     },
-    [loadCategories, pathname, router, showToast],
-  )
+    recordLabel: (row) => row?.name,
+  })
 
-  const handleCategoryChange = useCallback(
-    async (nextCategoryId) => {
-      try {
-        setCategory(nextCategoryId)
-        setSubCategory('')
-        setRows([])
-        setPagination(EMPTY_PAGINATION)
+  // Overriding recordActions.handleView to pass all filters in the URL params
+  const handleView = useCallback((row) => {
+    const id = getRecordId(row)
+    if (!id) return
+    const params = searchParams.toString()
+    router.push(
+      params ? `/asset-management/asset-subcategory-signatory/${id}?${params}` : `/asset-management/asset-subcategory-signatory/${id}`
+    )
+  }, [searchParams, router])
 
-        const subCategoryList = await loadSubCategories(company, nextCategoryId)
-        setSubCategories(subCategoryList)
-
-        patchUrl({ company_id: company, category_id: nextCategoryId }, ['sub_category_id'])
-      } catch (err) {
-        showToast(err.message || 'Failed to load sub categories.', 'danger')
-      }
-    },
-    [company, loadSubCategories, pathname, router, showToast],
-  )
-
-  const handleSubCategoryChange = useCallback(
-    async (nextSubCategoryId) => {
-      try {
-        if (!isValidId(nextSubCategoryId)) {
-          setSubCategory('')
-          setRows([])
-          setPagination(EMPTY_PAGINATION)
-
-          patchUrl({ company_id: company, category_id: category }, ['sub_category_id'])
-          return
-        }
-
-        setSubCategory(nextSubCategoryId)
-        setRows([])
-        setPagination(EMPTY_PAGINATION)
-
-        patchUrl({ company_id: company, category_id: category, sub_category_id: nextSubCategoryId })
-
-        if (isValidId(company) && isValidId(category) && isValidId(nextSubCategoryId)) {
-          await fetchLayers(company, category, nextSubCategoryId, 1, pageSize)
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load signatory layers.', 'danger')
-      }
-    },
-    [company, category, fetchLayers, pageSize, pathname, router, showToast],
-  )
-
-  const selectedCompanyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name, [companies, company])
-  const selectedCategoryName = useMemo(() => categories.find((item) => String(item.id) === String(category))?.name, [categories, category])
-  const selectedSubCategoryName = useMemo(
-    () => subCategories.find((item) => String(getItemId(item)) === String(subCategory))?.name,
-    [subCategories, subCategory],
-  )
-
-  const excludedEmployeeIds = useMemo(() => getExcludedEmployeeIdsFromLayers(rows), [rows])
-
-  const handleOpenCreate = useCallback(() => {
-    createModal.show()
-  }, [createModal])
+  // ── Create Modal state & handlers ─────────────────────────────────────────
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [creating, setCreating] = useState(false)
 
   const handleSaveCreate = useCallback(
     async (payload) => {
@@ -327,85 +204,55 @@ const AssetSubCategorySignatoryPage = () => {
       try {
         const created = await assetSubCategorySignatoryApi.create(payload)
         const createdId = getCreatedRecordId(created)
-        createModal.hide()
+        setShowCreateModal(false)
 
-        if (isValidId(createdId)) {
+        if (createdId) {
           const params = searchParams.toString()
           router.push(
             params
               ? `/asset-management/asset-subcategory-signatory/${createdId}?${params}`
-              : `/asset-management/asset-subcategory-signatory/${createdId}`,
+              : `/asset-management/asset-subcategory-signatory/${createdId}`
           )
           return
         }
 
-        await fetchLayers(company, category, subCategory, pagination.currentPage, pageSize)
+        fetchLayers(company, pageNo, pageSize, activeFilters)
       } catch (err) {
         showToast(err.message || 'Failed to create signatory layer.', 'danger')
       } finally {
         setCreating(false)
       }
     },
-    [category, company, createModal, fetchLayers, pageSize, pagination.currentPage, router, searchParams, subCategory],
+    [company, pageNo, pageSize, activeFilters, fetchLayers, router, searchParams],
   )
 
-
-  const handleDeleteConfirm = useCallback(async () => {
-    const id = getRecordId(selectedRow)
-    if (!isValidId(id)) return
-
-    setDeleting(true)
-    try {
-      await assetSubCategorySignatoryApi.delete(id)
-      deleteModal.hide()
-      setSelectedRow(null)
-      await fetchLayers(company, category, subCategory, pagination.currentPage, pageSize)
-    } catch (err) {
-      showToast(err.message || 'Failed to delete signatory layer.', 'danger')
-    } finally {
-      setDeleting(false)
-    }
-  }, [category, company, deleteModal, fetchLayers, pageSize, pagination.currentPage, selectedRow, subCategory])
-
-
-  const handlePageChange = useCallback(
-    async (page) => {
-      if (!isValidId(company) || !isValidId(category) || !isValidId(subCategory)) return
-      await fetchLayers(company, category, subCategory, page, pageSize)
-    },
-    [company, category, subCategory, fetchLayers, pageSize],
+  const selectedCompanyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name, [companies, company])
+  const selectedCategoryName = useMemo(() => categories.find((item) => String(item.id) === String(activeFilters.category_id))?.name, [categories, activeFilters.category_id])
+  const selectedSubCategoryName = useMemo(
+    () => subCategories.find((item) => String(getItemId(item)) === String(activeFilters.sub_category_id))?.name,
+    [subCategories, activeFilters.sub_category_id],
   )
 
-  const handlePageSizeChange = useCallback(
-    async (nextPageSize) => {
-      setPageSize(nextPageSize)
-      if (!isValidId(company) || !isValidId(category) || !isValidId(subCategory)) return
-      await fetchLayers(company, category, subCategory, 1, nextPageSize)
-    },
-    [company, category, subCategory, fetchLayers],
-  )
+  const excludedEmployeeIds = useMemo(() => getExcludedEmployeeIdsFromLayers(layers), [layers])
 
-  const companyName = useMemo(() => companies.find((item) => String(item.id) === String(company))?.company_name, [companies, company])
-  useEffect(() => {
-    document.title = companyName ? `Asset Sub Category Signatories - ${companyName} - NEXORA` : 'Asset Sub Category Signatories - NEXORA'
-    return () => {
-      document.title = 'NEXORA'
-    }
-  }, [companyName])
+  // Table Columns & Actions
+  const { columns, actions } = useAssetSubCategorySignatoryTableConfig({
+    can,
+    onView: handleView,
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.modelHistoryModal.show,
+  })
 
-  if (permissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
         subName="Asset Management"
         title="Asset Sub Category Signatories"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="asset-subcategory-signatory" requiredAction="view">
-      <>
+      >
         <PageTitle title="Asset Sub Category Signatories" />
 
         <Row>
@@ -415,38 +262,34 @@ const AssetSubCategorySignatoryPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               categoryOptions={categoryOptions}
-              category={category}
-              onCategoryChange={handleCategoryChange}
+              category={activeFilters.category_id || ''}
+              onCategoryChange={handleCategoryFilterChange}
               subCategoryOptions={subCategoryOptions}
-              subCategory={subCategory}
-              onSubCategoryChange={handleSubCategoryChange}
+              subCategory={activeFilters.sub_category_id || ''}
+              onSubCategoryChange={(val) => handleFilterChange('sub_category_id', val)}
               canCreate={can.create}
-              onOpenCreate={handleOpenCreate}
+              onOpenCreate={() => setShowCreateModal(true)}
               canAuditViewModel={can.auditViewModel}
-              onOpenHistory={recordHistory.show}
+              onOpenHistory={recordActions.modelHistoryModal.show}
             />
 
-            <AssetSubCategorySignatoryTableSection
-              data={rows}
+            <SmartTableSection
+              title="Asset Sub Category Signatories"
+              titleIcon="solar:clipboard-list-broken"
+              titleBadge={pagination.totalRecords}
+              company={company}
+              data={layers}
               columns={columns}
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
               pageSize={pageSize}
-              onPageSizeChange={handlePageSizeChange}
-              onPageChange={handlePageChange}
-              onRowClick={(row) => {
-                const id = getRecordId(row)
-                if (!id) return
-                const params = searchParams.toString()
-                router.push(
-                  params ? `/asset-management/asset-subcategory-signatory/${id}?${params}` : `/asset-management/asset-subcategory-signatory/${id}`,
-                )
-              }}
-              rowClassName={() => 'entity-list-row'}
-              company={company}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              onRowClick={handleView}
+              rowClassName="entity-list-row cursor-pointer"
               emptyText={
-                !company || !category || !subCategory
+                !company || !activeFilters.category_id || !activeFilters.sub_category_id
                   ? 'Select company, category, and sub category to load approval layers.'
                   : 'No approval layers found for this sub-category.'
               }
@@ -454,37 +297,24 @@ const AssetSubCategorySignatoryPage = () => {
           </Col>
         </Row>
 
-        <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={() => {
-            deleteModal.hide()
-            setSelectedRow(null)
-          }}
-          onConfirm={handleDeleteConfirm}
-          title="Delete Signatory Layer"
-          message="Are you sure you want to delete this signatory layer?"
-          itemName={selectedRow?.name}
-          submitting={deleting}
-        />
-
-        <HistoryViewModal show={recordHistory.open} fetchData={assetSubCategorySignatoryApi.getModelHistory} onHide={recordHistory.hide} />
-
         <AssetSubCategorySignatoryModal
-          show={createModal.open}
+          show={showCreateModal}
           onHide={() => {
-            createModal.hide()
+            setShowCreateModal(false)
           }}
           onSave={handleSaveCreate}
           submitting={creating}
           companyId={company}
           companyName={selectedCompanyName}
-          categoryId={category}
+          categoryId={activeFilters.category_id}
           categoryName={selectedCategoryName}
-          subCategoryId={subCategory}
+          subCategoryId={activeFilters.sub_category_id}
           subCategoryName={selectedSubCategoryName}
           excludedEmployeeIds={excludedEmployeeIds}
         />
-      </>
+
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

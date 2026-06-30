@@ -29,14 +29,13 @@ const handleApiError = async (response) => {
 
 export const assetSubCategorySignatoryApi = {
   getUtils: async (companyId, categoryId) => {
-    if (!isValidId(companyId) || !isValidId(categoryId)) {
-      throw new Error('Company and category are required')
+    const params = new URLSearchParams()
+    if (companyId !== undefined && companyId !== null && companyId !== '') {
+      params.set('company_id', String(companyId))
     }
-
-    const params = new URLSearchParams({
-      company_id: String(companyId),
-      category_id: String(categoryId),
-    })
+    if (categoryId !== undefined && categoryId !== null && categoryId !== '') {
+      params.set('category_id', String(categoryId))
+    }
 
     const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset-sub-category-approval-level/utils?${params.toString()}`, {
       headers: getHeaders(),
