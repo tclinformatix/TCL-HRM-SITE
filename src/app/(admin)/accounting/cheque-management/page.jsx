@@ -2,49 +2,82 @@
 
 import { Suspense, useMemo, useCallback } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import PageTitle from '@/components/ui/PageTitle'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import ChequeManagement from './components/ChequeManagement'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const ChequeManagementPage = () => {
-  const featuresConfig = useMemo(() => ({
-    'cheque-management': ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'],
-    'pdc-register': ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'],
-    'cheque-book': ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'],
-    'deposit-slip': ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'],
-    'print-templates': ['view', 'create', 'update', 'delete', 'export'],
-  }), [])
+  const { loading: regLoading, can: canReg } = useModulePermissions('cheque-management', [
+    'view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'
+  ])
+  const { loading: pdcLoading, can: canPdc } = useModulePermissions('pdc-register', [
+    'view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'
+  ])
+  const { loading: bookLoading, can: canBook } = useModulePermissions('cheque-book', [
+    'view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'
+  ])
+  const { loading: slipLoading, can: canSlip } = useModulePermissions('deposit-slip', [
+    'view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'
+  ])
+  const { loading: tempLoading, can: canTemp } = useModulePermissions('print-templates', [
+    'view', 'create', 'update', 'delete', 'export'
+  ])
 
-  const { loading: permissionsLoading, hasPermission, isSuperUser } = useBulkPagePermissions(featuresConfig)
+  const permissionsLoading = regLoading || pdcLoading || bookLoading || slipLoading || tempLoading
 
   const uiPermissions = useMemo(() => {
-    const getPermissions = (feature) => ({
-      canView: hasPermission(feature, 'view'),
-      canCreate: hasPermission(feature, 'create'),
-      canUpdate: hasPermission(feature, 'update'),
-      canDelete: hasPermission(feature, 'delete'),
-      canExport: hasPermission(feature, 'export'),
-      canAuditView: hasPermission(feature, 'audit-view'),
-      canAuditViewModel: hasPermission(feature, 'audit-view-model'),
-      isSuperUser,
-    })
-
     return {
-      register: getPermissions('cheque-management'),
-      pdc: getPermissions('pdc-register'),
-      books: getPermissions('cheque-book'),
-      slips: getPermissions('deposit-slip'),
-      templates: getPermissions('print-templates'),
+      register: {
+        canView: canReg.view,
+        canCreate: canReg.create,
+        canUpdate: canReg.update,
+        canDelete: canReg.delete,
+        canExport: canReg.export,
+        canAuditView: canReg['audit-view'],
+        canAuditViewModel: canReg['audit-view-model'],
+      },
+      pdc: {
+        canView: canPdc.view,
+        canCreate: canPdc.create,
+        canUpdate: canPdc.update,
+        canDelete: canPdc.delete,
+        canExport: canPdc.export,
+        canAuditView: canPdc['audit-view'],
+        canAuditViewModel: canPdc['audit-view-model'],
+      },
+      books: {
+        canView: canBook.view,
+        canCreate: canBook.create,
+        canUpdate: canBook.update,
+        canDelete: canBook.delete,
+        canExport: canBook.export,
+        canAuditView: canBook['audit-view'],
+        canAuditViewModel: canBook['audit-view-model'],
+      },
+      slips: {
+        canView: canSlip.view,
+        canCreate: canSlip.create,
+        canUpdate: canSlip.update,
+        canDelete: canSlip.delete,
+        canExport: canSlip.export,
+        canAuditView: canSlip['audit-view'],
+        canAuditViewModel: canSlip['audit-view-model'],
+      },
+      templates: {
+        canView: canTemp.view,
+        canCreate: canTemp.create,
+        canUpdate: canTemp.update,
+        canDelete: canTemp.delete,
+        canExport: canTemp.export,
+      },
     }
-  }, [hasPermission, isSuperUser])
+  }, [canReg, canPdc, canBook, canSlip, canTemp])
 
   const showAlert = useCallback((message, type = 'success') => {
-    showToast(message, type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : 'success')
+    showToast(message, type)
   }, [])
 
   if (permissionsLoading) {

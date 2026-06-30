@@ -1,13 +1,13 @@
+'use client'
+
 import { useState, useEffect, useCallback } from 'react'
-import { Card, CardHeader, CardBody, Modal, Spinner, Row, Col } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import AppButton from '@/components/ui/AppButton'
+import { Modal, Spinner, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/table/TableView'
-import PaginationBar from '@/components/table/PaginationBar'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
 import FilterContainer from '@/components/ui/FilterContainer'
-import TableSearch from '@/components/table/TableSearch'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useChequeBookTableConfig } from '../hooks/useChequeBookTableConfig'
 import ChequeBookModal from '../modals/ChequeBookModal'
@@ -15,29 +15,15 @@ import ChequeLeavesModal from '../modals/ChequeLeavesModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import AppButton from '@/components/ui/AppButton'
 import { chequeApi } from '../utils/chequeApi'
-import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
 
 const BOOK_STATUSES = [
   { value: 'ACTIVE', label: 'Active' },
   { value: 'CLOSED', label: 'Closed' },
 ]
 
-/** Cheque books for the selected bank account (pick one in the scope bar). */
 const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermissions, showAlert }) => {
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
-
-  const page = Number(searchParams.get('page') || '1')
-  const pageSize = Number(searchParams.get('page_size') || '20')
-  const statusFilter = searchParams.get('status') || ''
-  const searchParam = searchParams.get('search') || ''
-
-  const [loading, setLoading] = useState(true)
-  const [items, setItems] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [searchText, setSearchText] = useState(searchParam)
-
   const [showModal, setShowModal] = useState(false)
   const [editBook, setEditBook] = useState(null)
   const [leavesBook, setLeavesBook] = useState(null)
@@ -52,43 +38,58 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
     setShowRecordHistory(true)
   }, [])
 
-  const setStatusFilter = useCallback((val) => patchUrl({ status: val, page: '1' }), [patchUrl])
+  // ── URL Filters sync ──────────────────────────────────────────────────────
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+  } = useModuleFilters({
+    selectedCompany: companyId,
+    setSelectedCompany: () => {},
+    filterKeys: ['status'],
+    defaultPageSize: 20,
+    urlCompanyKey: 'company',
+  })
+
+  // ── Fetch paginated list ──────────────────────────────────────────────────
+  const fetchListFn = useCallback(async (companyUUID, size, pageNum, filters) => {
+    const res = await chequeApi.books.fetch({
+      bank_account: bankAccount || undefined,
+      company_id: companyUUID,
+      status: filters.status || undefined,
+      search: filters.search || undefined,
+      page: pageNum,
+      page_size: size,
+    })
+    return res
+  }, [bankAccount])
+
+  const {
+    dataList: items,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    fetchList: fetchChequeBooks,
+  } = useFetchList(fetchListFn, {
+    errorMessage: 'Failed to fetch cheque books.',
+  })
 
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [searchText, patchUrl, searchParams])
-
-  const fetchData = useCallback(async () => {
-    if (!companyId || companyId === 'undefined' || companyId === 'null') return
-    try {
-      setLoading(true)
-      const res = await chequeApi.books.fetch({
-        bank_account: bankAccount || undefined,
-        company_id: companyId,
-        status: statusFilter || undefined,
-        search: searchParam || undefined,
-        page,
-        page_size: pageSize,
-      })
-      setItems(toArray(res?.results ?? res?.data ?? res))
-      setPagination(parsePagination(res))
-    } catch (e) {
-      showAlert(`Failed to load cheque books: ${e.message}`, 'danger')
-    } finally {
-      setLoading(false)
+    if (companyId) {
+      fetchChequeBooks(companyId, pageNo, pageSize, activeFilters)
     }
-  }, [companyId, bankAccount, statusFilter, searchParam, page, pageSize]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [companyId, pageNo, pageSize, activeFilters, fetchChequeBooks])
 
-  useEffect(() => {
-    if (uiPermissions.canView) fetchData()
-  }, [fetchData, uiPermissions.canView])
-
-  const filtered = items
+  const fetchData = useCallback(() => {
+    if (companyId) {
+      fetchChequeBooks(companyId, pageNo, pageSize, activeFilters)
+    }
+  }, [companyId, pageNo, pageSize, activeFilters, fetchChequeBooks])
 
   const confirmClose = async () => {
     try {
@@ -96,7 +97,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
       await chequeApi.books.close(bookToClose.id)
       showAlert('Cheque book closed', 'success')
       setBookToClose(null)
-      await fetchData()
+      fetchData()
     } catch (e) {
       showAlert(e.message, 'danger')
     } finally {
@@ -112,17 +113,25 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
     handleShowRecordHistory,
   })
 
+  const activeFilterCount = Object.keys(activeFilters).filter((k) => k !== 'company' && k !== 'search').length
+
   return (
-    <>
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={false}
+      subName="Accounting"
+      title="Cheque Books"
+    >
       <div className="px-3 pt-3">
-        <FilterContainer activeFilterCount={statusFilter ? 1 : 0}>
+        <FilterContainer activeFilterCount={activeFilterCount}>
           <Row className="g-2 align-items-end">
             <Col md={3}>
               <UniversalSearchableDropdown
                 label="Status"
                 options={BOOK_STATUSES}
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                value={activeFilters.status || ''}
+                onChange={(e) => handleFilterChange('status', e.target.value)}
                 placeholder="All statuses"
                 showIcon={false}
               />
@@ -139,8 +148,9 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
                     setEditBook(null)
                     setShowModal(true)
                   }}
-                  className="d-inline-flex align-items-center gap-1">
-                  <IconifyIcon icon="solar:plus-broken" className="" /> Add Cheque Book
+                  className="d-inline-flex align-items-center gap-1"
+                >
+                  <IconifyIcon icon="solar:plus-broken" /> Add Cheque Book
                 </AppButton>
               )}
               <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={() => setShowModelHistory(true)} />
@@ -150,53 +160,25 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
       </div>
 
       <div className="px-3 pb-3">
-        <Card className="border mb-2">
-          <CardHeader className="py-2 border-bottom">
-            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-              <small className="text-muted">
-                {companyId && !loading && (
-                  <>
-                    Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-                    <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                    {pagination.totalRecords > 0 && (
-                      <>
-                        {' '}
-                        - <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
-                        {pagination.totalRecords !== 1 ? 's' : ''}
-                      </>
-                    )}
-                  </>
-                )}
-              </small>
-              <TableSearch value={searchText} onChange={setSearchText} placeholder="Search by Book Number, Book Name, Prefix" />
-            </div>
-          </CardHeader>
-
-          <CardBody className="p-0">
-            <TableView
-              data={filtered}
-              columns={columns}
-              actions={actions}
-              loading={loading}
-              emptyText={bankAccount ? 'No cheque books found.' : 'Pick a bank account above to view cheque books.'}
-              onRowClick={(r) => setLeavesBook(r)}
-              rowClassName={() => 'cursor-pointer'}
-              srStartsFrom={Number((pagination.currentPage - 1) * pageSize)}
-            />
-
-            {!loading && pagination.totalPage > 0 && (
-              <div className="p-3 border-top">
-                <PaginationBar
-                  info={pagination}
-                  onPage={(p) => patchUrl({ page: String(p) })}
-                  pageSize={pageSize}
-                  onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
-                  disabled={loading}
-                />
-              </div>
-            )}
-          </CardBody>
-        </Card>
+        <SmartTableSection
+          title="Cheque Books"
+          titleIcon="solar:notebook-broken"
+          titleBadge={pagination.totalRecords}
+          company={companyId}
+          data={items}
+          columns={columns}
+          actions={actions}
+          pagination={pagination}
+          tableLoading={loading}
+          searchText={searchText}
+          onSearchChange={setSearchText}
+          pageSize={pageSize}
+          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onPageChange={(p) => patchUrl({ page: String(p) })}
+          onRowClick={(r) => setLeavesBook(r)}
+          rowClassName="entity-list-row cursor-pointer"
+          emptyText={bankAccount ? 'No cheque books found.' : 'Pick a bank account above to view cheque books.'}
+        />
       </div>
 
       <ChequeBookModal
@@ -235,7 +217,6 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
         modelName="Cheque Book"
       />
 
-      {/* Close confirmation */}
       <Modal show={!!bookToClose} onHide={() => setBookToClose(null)} centered>
         <Modal.Header closeButton>
           <Modal.Title>
@@ -254,7 +235,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
           <AppButton variant="danger" onClick={confirmClose} disabled={busy}>
             {busy ? (
               <>
-                <Spinner animation="border" size="sm" className="" />
+                <Spinner animation="border" size="sm" />
                 Closing…
               </>
             ) : (
@@ -263,7 +244,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
           </AppButton>
         </Modal.Footer>
       </Modal>
-    </>
+    </ModuleStateGuard>
   )
 }
 
