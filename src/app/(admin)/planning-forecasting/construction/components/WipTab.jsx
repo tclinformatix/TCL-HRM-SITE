@@ -16,6 +16,8 @@ import StatusBadge from '@/components/planning/StatusBadge'
 import ApprovalSummary from '@/components/planning/ApprovalSummary'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
 import { wipApi } from '../utils/wipApi'
+import { lookupApi } from '../utils/constructionApi'
+import LookupSelect from './LookupSelect'
 
 const SUB_TABS = [
   { eventKey: 'ledger', label: 'Balances & Ledger', icon: 'solar:notebook-bookmark-broken' },
@@ -24,7 +26,7 @@ const SUB_TABS = [
 ]
 const n = (v) => Number(v) || 0
 
-const WipTab = ({ projectOptions, can }) => {
+const WipTab = ({ companyId, projectOptions, can }) => {
   const [activeTab, setActiveTab] = useState('ledger')
   const [project, setProject] = useState('')
   return (
@@ -36,7 +38,7 @@ const WipTab = ({ projectOptions, can }) => {
         <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
         <CardBody>
           {activeTab === 'ledger' && <LedgerView project={project} />}
-          {activeTab === 'relief' && <ReliefView project={project} projectOptions={projectOptions} can={can} />}
+          {activeTab === 'relief' && <ReliefView project={project} projectOptions={projectOptions} companyId={companyId} can={can} />}
           {activeTab === 'report' && <ReportView project={project} />}
         </CardBody>
       </Card>
@@ -92,7 +94,7 @@ const LedgerView = ({ project }) => {
   )
 }
 
-const ReliefView = ({ project, projectOptions, can }) => {
+const ReliefView = ({ project, projectOptions, companyId, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [acting, setActing] = useState(false)
@@ -145,12 +147,12 @@ const ReliefView = ({ project, projectOptions, can }) => {
           </>
         )}
       </Col>
-      <CreateReliefModal show={createModal.open} onHide={createModal.hide} project={project} projectOptions={projectOptions} onSaved={(id) => load(id)} />
+      <CreateReliefModal show={createModal.open} onHide={createModal.hide} project={project} projectOptions={projectOptions} companyId={companyId} onSaved={(id) => load(id)} />
     </Row>
   )
 }
 
-const CreateReliefModal = ({ show, onHide, project, projectOptions, onSaved }) => {
+const CreateReliefModal = ({ show, onHide, project, projectOptions, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show) setForm({ project: project || '', relief_date: new Date().toISOString().slice(0, 10) }) }, [show, project])
@@ -174,7 +176,7 @@ const CreateReliefModal = ({ show, onHide, project, projectOptions, onSaved }) =
             <Col md={12}><Form.Label>Project <span className="text-danger">*</span></Form.Label><UniversalSearchableDropdown options={projectOptions} value={form.project || ''} onChange={(e) => set('project', e.target.value)} placeholder="Select project" showIcon={false} /></Col>
             <Col md={6}><Form.Label>Amount <span className="text-danger">*</span></Form.Label><Form.Control type="number" step="0.001" value={form.amount || ''} onChange={(e) => set('amount', e.target.value)} /></Col>
             <Col md={6}><Form.Label>Relief Date</Form.Label><Form.Control type="date" value={form.relief_date || ''} onChange={(e) => set('relief_date', e.target.value)} /></Col>
-            <Col md={6}><Form.Label>Cost Center</Form.Label><Form.Control value={form.cost_center || ''} onChange={(e) => set('cost_center', e.target.value)} placeholder="cost center id (optional)" /></Col>
+            <Col md={6}><LookupSelect label="Cost Center (optional)" fetcher={companyId ? () => lookupApi.costCenters(companyId) : null} fetchKey={`cc-${companyId}-${show}`} value={form.cost_center} onChange={(v) => set('cost_center', v)} placeholder="Select cost center" /></Col>
             <Col md={6}><Form.Label>Contract</Form.Label><Form.Control value={form.contract || ''} onChange={(e) => set('contract', e.target.value)} placeholder="contract id (optional)" /></Col>
             <Col md={12}><Form.Label>Narration</Form.Label><Form.Control as="textarea" rows={2} value={form.narration || ''} onChange={(e) => set('narration', e.target.value)} /></Col>
           </Row>

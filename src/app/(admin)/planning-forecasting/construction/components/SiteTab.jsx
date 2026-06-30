@@ -13,7 +13,8 @@ import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import EntityLink from '@/components/planning/EntityLink'
-import { dprApi, equipmentLogApi, materialReconciliationApi, productivityNormApi } from '../utils/constructionApi'
+import { dprApi, equipmentLogApi, materialReconciliationApi, productivityNormApi, lookupApi } from '../utils/constructionApi'
+import LookupSelect from './LookupSelect'
 
 const SUB_TABS = [
   { eventKey: 'dpr', label: 'Daily Progress', icon: 'solar:notebook-broken' },
@@ -37,7 +38,7 @@ const SiteTab = ({ companyId, projectOptions, can }) => {
           {activeTab === 'dpr' && <DprView companyId={companyId} project={project} projectOptions={projectOptions} can={can} />}
           {activeTab === 'equipment' && <EquipmentView companyId={companyId} project={project} projectOptions={projectOptions} can={can} />}
           {activeTab === 'reconciliation' && <ReconView companyId={companyId} project={project} projectOptions={projectOptions} can={can} />}
-          {activeTab === 'norms' && <NormsView companyId={companyId} can={can} />}
+          {activeTab === 'norms' && <NormsView companyId={companyId} projectOptions={projectOptions} can={can} />}
         </CardBody>
       </Card>
     </>
@@ -204,6 +205,7 @@ const CreateReconModal = ({ show, onHide, companyId, projectOptions, onSaved }) 
           <InfoAlert variant="info" className="mb-3"><IconifyIcon icon="solar:info-circle-broken" className="me-1" />Wastage qty / % / value compute automatically from theoretical vs consumed.</InfoAlert>
           <Row className="g-3">
             <Col md={6}><Form.Label>Project <span className="text-danger">*</span></Form.Label><UniversalSearchableDropdown options={projectOptions} value={form.project || ''} onChange={(e) => set('project', e.target.value)} placeholder="Select project" showIcon={false} /></Col>
+            <Col md={6}><LookupSelect label="BOQ Line (optional)" fetcher={form.project ? () => lookupApi.boqLines(form.project) : null} fetchKey={`boq-${form.project}-${show}`} value={form.boq_line} onChange={(v) => set('boq_line', v)} placeholder="Select BOQ line" disabledHint="Select a project first" /></Col>
             <Col md={6}><Form.Label>Item Ref</Form.Label><Form.Control value={form.item_ref || ''} onChange={(e) => set('item_ref', e.target.value)} /></Col>
             <Col md={3}><Form.Label>Theoretical</Form.Label><Form.Control type="number" step="0.001" value={form.theoretical_qty || ''} onChange={(e) => set('theoretical_qty', e.target.value)} /></Col>
             <Col md={3}><Form.Label>Issued <span className="text-danger">*</span></Form.Label><Form.Control type="number" step="0.001" value={form.issued_qty || ''} onChange={(e) => set('issued_qty', e.target.value)} /></Col>
@@ -217,7 +219,7 @@ const CreateReconModal = ({ show, onHide, companyId, projectOptions, onSaved }) 
   )
 }
 
-const NormsView = ({ companyId, can }) => {
+const NormsView = ({ companyId, projectOptions, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const createModal = useModal()
@@ -232,15 +234,15 @@ const NormsView = ({ companyId, can }) => {
           <tbody>{rows.map((r) => <tr key={r.id}><td className="small">{r.boq_code || r.boq_line || '—'}</td><td className="small">{r.crew_definition || '—'}</td><td>{r.expected_output_per_day ?? '—'}</td><td className="small">{r.unit || '—'}</td><td>{r.is_active ? <Badge bg="success">Yes</Badge> : <Badge bg="secondary">No</Badge>}</td>{can.delete && <td className="text-end"><AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(r)} /></td>}</tr>)}</tbody>
         </Table>
       )}
-      <CreateNormModal show={createModal.open} onHide={createModal.hide} companyId={companyId} onSaved={load} />
+      <CreateNormModal show={createModal.open} onHide={createModal.hide} companyId={companyId} projectOptions={projectOptions} onSaved={load} />
     </>
   )
 }
 
-const CreateNormModal = ({ show, onHide, companyId, onSaved }) => {
+const CreateNormModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ is_active: true }) }, [show])
+  useEffect(() => { if (show) setForm({ is_active: true, project: '' }) }, [show])
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
   const submit = async (e) => {
     e.preventDefault()
@@ -258,7 +260,8 @@ const CreateNormModal = ({ show, onHide, companyId, onSaved }) => {
             <Col md={12}><Form.Label>Crew Definition <span className="text-danger">*</span></Form.Label><Form.Control value={form.crew_definition || ''} onChange={(e) => set('crew_definition', e.target.value)} placeholder="e.g. 1 mason + 2 helpers" /></Col>
             <Col md={6}><Form.Label>Expected Output / Day <span className="text-danger">*</span></Form.Label><Form.Control type="number" step="0.001" value={form.expected_output_per_day || ''} onChange={(e) => set('expected_output_per_day', e.target.value)} /></Col>
             <Col md={6}><Form.Label>Unit</Form.Label><Form.Control value={form.unit || ''} onChange={(e) => set('unit', e.target.value)} placeholder="e.g. m³" /></Col>
-            <Col md={6}><Form.Label>BOQ Line</Form.Label><Form.Control value={form.boq_line || ''} onChange={(e) => set('boq_line', e.target.value)} placeholder="BOQ line id (optional)" /></Col>
+            <Col md={6}><Form.Label>Project (for BOQ)</Form.Label><UniversalSearchableDropdown options={[{ value: '', label: '—' }, ...(projectOptions || [])]} value={form.project || ''} onChange={(e) => set('project', e.target.value)} placeholder="Select project" showIcon={false} /></Col>
+            <Col md={6}><LookupSelect label="BOQ Line (optional)" fetcher={form.project ? () => lookupApi.boqLines(form.project) : null} fetchKey={`boq-${form.project}-${show}`} value={form.boq_line} onChange={(v) => set('boq_line', v)} placeholder="Select BOQ line" disabledHint="Select a project first" /></Col>
             <Col md={12}><Form.Check label="Active" checked={!!form.is_active} onChange={(e) => set('is_active', e.target.checked)} /></Col>
           </Row>
         </Modal.Body>

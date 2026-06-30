@@ -14,7 +14,8 @@ import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import ApprovalSummary from '@/components/planning/ApprovalSummary'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
-import { contractApi, ipcApi, raBillApi, subcontractPackageApi, measurementApi, revenueRecognitionApi } from '../utils/constructionApi'
+import { contractApi, ipcApi, raBillApi, subcontractPackageApi, measurementApi, revenueRecognitionApi, lookupApi } from '../utils/constructionApi'
+import LookupSelect from './LookupSelect'
 
 const SUB_TABS = [
   { eventKey: 'ipc', label: 'Client IPC', icon: 'solar:bill-check-broken' },
@@ -129,7 +130,7 @@ const IpcView = ({ companyId, can }) => {
         )}
       </Col>
       <CreateIpcModal show={createModal.open} onHide={createModal.hide} companyId={companyId} onSaved={(id) => load(id)} />
-      <PostReceiptModal show={receiptModal.open} onHide={receiptModal.hide} ipc={detail} onSaved={() => { load(selectedId); loadDetail(selectedId) }} />
+      <PostReceiptModal show={receiptModal.open} onHide={receiptModal.hide} companyId={companyId} ipc={detail} onSaved={() => { load(selectedId); loadDetail(selectedId) }} />
     </Row>
   )
 }
@@ -214,7 +215,7 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
   )
 }
 
-const PostReceiptModal = ({ show, onHide, ipc, onSaved }) => {
+const PostReceiptModal = ({ show, onHide, companyId, ipc, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show && ipc) setForm({ amount: ipc.net_certified_amount, receipt_date: new Date().toISOString().slice(0, 10) }) }, [show, ipc])
@@ -232,7 +233,7 @@ const PostReceiptModal = ({ show, onHide, ipc, onSaved }) => {
         <Modal.Body>
           <GLPreviewPanel lines={[{ account: 'Bank', debit: n(form.amount) }, { account: 'Accounts Receivable', credit: n(form.amount) }]} title="GL Preview — receipt" note="Creates a real Receipt (Dr Bank / Cr AR)." />
           <Row className="g-3">
-            <Col md={12}><Form.Label>Bank Account <span className="text-danger">*</span></Form.Label><Form.Control value={form.bank_account || ''} onChange={(e) => setForm((f) => ({ ...f, bank_account: e.target.value }))} placeholder="bank account id" /></Col>
+            <Col md={12}><LookupSelect label="Bank Account" required fetcher={companyId ? () => lookupApi.bankAccounts(companyId) : null} fetchKey={`bank-${companyId}-${show}`} value={form.bank_account} onChange={(v) => setForm((f) => ({ ...f, bank_account: v }))} placeholder="Select bank account" /></Col>
             <Col md={6}><Form.Label>Amount</Form.Label><Form.Control type="number" step="0.001" value={form.amount || ''} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} /></Col>
             <Col md={6}><Form.Label>Receipt Date <span className="text-danger">*</span></Form.Label><Form.Control type="date" value={form.receipt_date || ''} onChange={(e) => setForm((f) => ({ ...f, receipt_date: e.target.value }))} /></Col>
           </Row>
@@ -310,7 +311,7 @@ const RaView = ({ companyId, can }) => {
         )}
       </Col>
       <CreateRaModal show={createModal.open} onHide={createModal.hide} companyId={companyId} onSaved={(id) => load(id)} />
-      <PayRaModal show={payModal.open} onHide={payModal.hide} ra={detail} onSaved={() => { load(selectedId); loadDetail(selectedId) }} />
+      <PayRaModal show={payModal.open} onHide={payModal.hide} companyId={companyId} ra={detail} onSaved={() => { load(selectedId); loadDetail(selectedId) }} />
     </Row>
   )
 }
@@ -339,6 +340,7 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
           <Row className="g-3">
             <Col md={6}><Form.Label>Package <span className="text-danger">*</span></Form.Label><UniversalSearchableDropdown options={packageOptions} value={form.package || ''} onChange={(e) => set('package', e.target.value)} placeholder="Select package" showIcon={false} /></Col>
             <Col md={6}><Form.Label>Gross Work Value <span className="text-danger">*</span></Form.Label><Form.Control type="number" step="0.001" value={form.gross_work_value || ''} onChange={(e) => set('gross_work_value', e.target.value)} /></Col>
+            <Col md={6}><LookupSelect label="Subcontractor (override)" fetcher={companyId ? () => lookupApi.subcontractors(companyId) : null} fetchKey={`sc-${companyId}-${show}`} value={form.subcontractor} onChange={(v) => set('subcontractor', v)} placeholder="Defaults to package's" /></Col>
             <Col md={6}><Form.Label>Period From</Form.Label><Form.Control type="date" value={form.period_from || ''} onChange={(e) => set('period_from', e.target.value)} /></Col>
             <Col md={6}><Form.Label>Period To</Form.Label><Form.Control type="date" value={form.period_to || ''} onChange={(e) => set('period_to', e.target.value)} /></Col>
             <Col md={3}><Form.Label className="small">Escalation</Form.Label><Form.Control type="number" step="0.001" value={form.escalation_amount || ''} onChange={(e) => set('escalation_amount', e.target.value)} /></Col>
@@ -353,7 +355,7 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
   )
 }
 
-const PayRaModal = ({ show, onHide, ra, onSaved }) => {
+const PayRaModal = ({ show, onHide, companyId, ra, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show && ra) setForm({ amount: ra.net_payable_amount, payment_date: new Date().toISOString().slice(0, 10) }) }, [show, ra])
@@ -371,7 +373,7 @@ const PayRaModal = ({ show, onHide, ra, onSaved }) => {
         <Modal.Body>
           <GLPreviewPanel lines={[{ account: 'Accounts Payable', debit: n(form.amount) }, { account: 'Bank', credit: n(form.amount) }]} title="GL Preview — payment" note="Creates a real Payment (Dr AP / Cr Bank)." />
           <Row className="g-3">
-            <Col md={12}><Form.Label>Bank Account <span className="text-danger">*</span></Form.Label><Form.Control value={form.bank_account || ''} onChange={(e) => setForm((f) => ({ ...f, bank_account: e.target.value }))} placeholder="bank account id" /></Col>
+            <Col md={12}><LookupSelect label="Bank Account" required fetcher={companyId ? () => lookupApi.bankAccounts(companyId) : null} fetchKey={`bank-${companyId}-${show}`} value={form.bank_account} onChange={(v) => setForm((f) => ({ ...f, bank_account: v }))} placeholder="Select bank account" /></Col>
             <Col md={6}><Form.Label>Amount</Form.Label><Form.Control type="number" step="0.001" value={form.amount || ''} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} /></Col>
             <Col md={6}><Form.Label>Payment Date <span className="text-danger">*</span></Form.Label><Form.Control type="date" value={form.payment_date || ''} onChange={(e) => setForm((f) => ({ ...f, payment_date: e.target.value }))} /></Col>
           </Row>

@@ -13,7 +13,8 @@ import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import EntityLink from '@/components/planning/EntityLink'
 import ApprovalSummary from '@/components/planning/ApprovalSummary'
-import { contractApi, contractMilestoneApi, CONTRACT_TYPES } from '../utils/constructionApi'
+import { contractApi, contractMilestoneApi, lookupApi, CONTRACT_TYPES } from '../utils/constructionApi'
+import LookupSelect from './LookupSelect'
 
 const Info = ({ label, children }) => (
   <Col md={4} className="mb-2"><div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.62rem' }}>{label}</div><div>{children ?? '—'}</div></Col>
@@ -149,13 +150,13 @@ const ContractsTab = ({ companyId, projectOptions, can }) => {
           )}
       </Col>
 
-      <CreateContractModal show={createModal.open} onHide={createModal.hide} projectOptions={projectOptions} onSaved={(id) => load(id)} />
+      <CreateContractModal show={createModal.open} onHide={createModal.hide} companyId={companyId} projectOptions={projectOptions} onSaved={(id) => load(id)} />
       <MilestoneModal show={msModal.open} onHide={msModal.hide} contractId={detail?.id} onSaved={() => loadDetail(selectedId)} />
     </Row>
   )
 }
 
-const CreateContractModal = ({ show, onHide, projectOptions, onSaved }) => {
+const CreateContractModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show) setForm({ contract_type: 'item_rate', retention_pct: '', mobilization_advance_pct: '', advance_recovery_pct: '', has_escalation: false }) }, [show])
@@ -191,7 +192,7 @@ const CreateContractModal = ({ show, onHide, projectOptions, onSaved }) => {
             <Col md={6}><Form.Label>Client Ref</Form.Label><Form.Control value={form.client_ref || ''} onChange={(e) => set('client_ref', e.target.value)} /></Col>
             <Col md={4}><Form.Label>Contract Type</Form.Label><Form.Select value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)}>{CONTRACT_TYPES.map((t) => <option key={t} value={t}>{t.replace(/_/g, ' ')}</option>)}</Form.Select></Col>
             <Col md={4}><Form.Label>Contract Value <span className="text-danger">*</span></Form.Label><Form.Control type="number" step="0.001" value={form.contract_value || ''} onChange={(e) => set('contract_value', e.target.value)} /></Col>
-            <Col md={4}><Form.Label>Cost Center <span className="text-muted small">(GL tag)</span></Form.Label><Form.Control value={form.cost_center || ''} onChange={(e) => set('cost_center', e.target.value)} placeholder="cost center id" /></Col>
+            <Col md={4}><LookupSelect label="Cost Center (GL tag)" fetcher={companyId ? () => lookupApi.costCenters(companyId) : null} fetchKey={`cc-${companyId}-${show}`} value={form.cost_center} onChange={(v) => set('cost_center', v)} placeholder="Select cost center" /></Col>
             <Col md={3}><Form.Label>Retention %</Form.Label><Form.Control type="number" step="0.01" value={form.retention_pct} onChange={(e) => set('retention_pct', e.target.value)} /></Col>
             <Col md={3}><Form.Label>Retention Cap %</Form.Label><Form.Control type="number" step="0.01" value={form.retention_cap_pct || ''} onChange={(e) => set('retention_cap_pct', e.target.value)} /></Col>
             <Col md={3}><Form.Label>Advance %</Form.Label><Form.Control type="number" step="0.01" value={form.mobilization_advance_pct} onChange={(e) => set('mobilization_advance_pct', e.target.value)} /></Col>

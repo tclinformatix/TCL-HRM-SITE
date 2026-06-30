@@ -13,7 +13,8 @@ import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import EntityLink from '@/components/planning/EntityLink'
 import ApprovalSummary from '@/components/planning/ApprovalSummary'
-import { variationOrderApi, contractApi, VO_TYPES, VO_LINE_ACTIONS } from '../utils/constructionApi'
+import { variationOrderApi, contractApi, lookupApi, VO_TYPES, VO_LINE_ACTIONS } from '../utils/constructionApi'
+import LookupSelect from './LookupSelect'
 
 const n = (v) => Number(v) || 0
 
@@ -95,7 +96,7 @@ const VariationOrdersTab = ({ companyId, can }) => {
         )}
       </Col>
       <CreateVoModal show={createModal.open} onHide={createModal.hide} companyId={companyId} onSaved={(id) => load(id)} />
-      <VoLineModal show={lineModal.open} onHide={lineModal.hide} voId={detail?.id} onSaved={() => loadDetail(selectedId)} />
+      <VoLineModal show={lineModal.open} onHide={lineModal.hide} voId={detail?.id} project={detail?.project} onSaved={() => loadDetail(selectedId)} />
     </Row>
   )
 }
@@ -139,7 +140,7 @@ const CreateVoModal = ({ show, onHide, companyId, onSaved }) => {
   )
 }
 
-const VoLineModal = ({ show, onHide, voId, onSaved }) => {
+const VoLineModal = ({ show, onHide, voId, project, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show) setForm({ action: 'add' }) }, [show])
@@ -161,7 +162,7 @@ const VoLineModal = ({ show, onHide, voId, onSaved }) => {
         <Modal.Body>
           <Row className="g-3">
             <Col md={6}><Form.Label>Action</Form.Label><Form.Select value={form.action} onChange={(e) => set('action', e.target.value)}>{VO_LINE_ACTIONS.map((a) => <option key={a} value={a}>{a.replace(/_/g, ' ')}</option>)}</Form.Select></Col>
-            {form.action !== 'new_item' && <Col md={6}><Form.Label>BOQ Line</Form.Label><Form.Control value={form.boq_line || ''} onChange={(e) => set('boq_line', e.target.value)} placeholder="BOQ line id" /></Col>}
+            {form.action !== 'new_item' && <Col md={6}><LookupSelect label="BOQ Line" fetcher={project ? () => lookupApi.boqLines(project) : null} fetchKey={`boq-${project}-${show}`} value={form.boq_line} onChange={(v) => set('boq_line', v)} placeholder="Select BOQ line" disabledHint="Open VO to load BOQ" /></Col>}
             {form.action === 'new_item' && <><Col md={6}><Form.Label>New Item Code</Form.Label><Form.Control value={form.new_item_code || ''} onChange={(e) => set('new_item_code', e.target.value)} /></Col><Col md={12}><Form.Label>New Item Description</Form.Label><Form.Control value={form.new_item_desc || ''} onChange={(e) => set('new_item_desc', e.target.value)} /></Col></>}
             <Col md={4}><Form.Label>Quantity</Form.Label><Form.Control type="number" step="0.001" value={form.quantity || ''} onChange={(e) => set('quantity', e.target.value)} /></Col>
             <Col md={4}><Form.Label>Rate</Form.Label><Form.Control type="number" step="0.001" value={form.rate || ''} onChange={(e) => set('rate', e.target.value)} /></Col>

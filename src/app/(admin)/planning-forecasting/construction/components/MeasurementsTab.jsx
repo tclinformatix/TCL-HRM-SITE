@@ -12,7 +12,8 @@ import { formatAmount } from '@/utils/numberFormatter'
 import KpiStat from '@/components/planning/KpiStat'
 import StatusBadge from '@/components/planning/StatusBadge'
 import EntityLink from '@/components/planning/EntityLink'
-import { measurementApi } from '../utils/constructionApi'
+import { measurementApi, lookupApi } from '../utils/constructionApi'
+import LookupSelect from './LookupSelect'
 
 const MeasurementsTab = ({ companyId, projectOptions, can }) => {
   const [project, setProject] = useState('')
@@ -122,7 +123,7 @@ const CreateMeasurementModal = ({ show, onHide, project, onSaved }) => {
         <Modal.Body>
           <InfoAlert variant="info" className="mb-3"><IconifyIcon icon="solar:info-circle-broken" className="me-1" />Cumulative auto-computes; over-measurement beyond BOQ quantity is blocked (raise a VO to lift the cap).</InfoAlert>
           <Row className="g-3">
-            <Col md={12}><Form.Label>BOQ Line <span className="text-danger">*</span></Form.Label><Form.Control value={form.boq_line || ''} onChange={(e) => set('boq_line', e.target.value)} placeholder="BOQ line id" /></Col>
+            <Col md={12}><LookupSelect label="BOQ Line" required fetcher={project ? () => lookupApi.boqLines(project) : null} fetchKey={`boq-${project}-${show}`} value={form.boq_line} onChange={(v) => set('boq_line', v)} placeholder="Select BOQ line" /></Col>
             <Col md={6}><Form.Label>Current Qty <span className="text-danger">*</span></Form.Label><Form.Control type="number" step="0.001" value={form.current_qty || ''} onChange={(e) => set('current_qty', e.target.value)} /></Col>
             <Col md={6}><Form.Label>Schedule Task</Form.Label><Form.Control value={form.schedule_task || ''} onChange={(e) => set('schedule_task', e.target.value)} placeholder="task id (optional)" /></Col>
             <Col md={6}><Form.Label>Work Order</Form.Label><Form.Control value={form.work_order || ''} onChange={(e) => set('work_order', e.target.value)} placeholder="work order id (optional)" /></Col>

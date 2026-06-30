@@ -172,6 +172,18 @@ export const productivityNormApi = {
   remove: (id) => DELETE(`${C}/productivity-norms/${id}/delete/`),
 }
 
+// ── Reference-data picker sources (backend lookups) ──
+const LOOKUPS = `${C}/lookups`
+export const lookupApi = {
+  costCenters: (companyId, search) => GET(`${LOOKUPS}/cost-centers/${qs({ company_id: companyId, search })}`),
+  bankAccounts: (companyId, search) => GET(`${LOOKUPS}/bank-accounts/${qs({ company_id: companyId, search })}`),
+  subcontractors: (companyId, search) => GET(`${LOOKUPS}/subcontractors/${qs({ company_id: companyId, search })}`),
+  boqLines: (projectCodeOrId, search) => GET(`${LOOKUPS}/boq-lines/${qs({ project: projectCodeOrId, search })}`),
+}
+
+/** Map a lookup result row ({id, label}) → UniversalSearchableDropdown option. */
+export const toOption = (row) => ({ value: String(row.id), label: row.label })
+
 // ── Enum option helpers ──
 export const CONTRACT_TYPES = ['lump_sum', 'item_rate', 'cost_plus', 'epc', 'percentage_rate']
 export const VO_TYPES = ['addition', 'omission', 'rate_change', 'extra_item']

@@ -12,7 +12,8 @@ import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
-import { subcontractPackageApi, workOrderApi, materialToScApi } from '../utils/constructionApi'
+import { subcontractPackageApi, workOrderApi, materialToScApi, lookupApi } from '../utils/constructionApi'
+import LookupSelect from './LookupSelect'
 
 const SUB_TABS = [
   { eventKey: 'packages', label: 'Packages', icon: 'solar:box-broken' },
@@ -89,7 +90,7 @@ const PackagesView = ({ companyId, projectOptions, can }) => {
         )}
       </Col>
       <CreatePackageModal show={createModal.open} onHide={createModal.hide} companyId={companyId} projectOptions={projectOptions} onSaved={(id) => load(id)} />
-      <PackageLineModal show={lineModal.open} onHide={lineModal.hide} packageId={detail?.id} onSaved={() => loadDetail(selectedId)} />
+      <PackageLineModal show={lineModal.open} onHide={lineModal.hide} packageId={detail?.id} project={detail?.project_code} onSaved={() => loadDetail(selectedId)} />
     </Row>
   )
 }
@@ -117,7 +118,7 @@ const CreatePackageModal = ({ show, onHide, companyId, projectOptions, onSaved }
           <Row className="g-3">
             <Col md={6}><Form.Label>Project <span className="text-danger">*</span></Form.Label><UniversalSearchableDropdown options={projectOptions} value={form.project || ''} onChange={(e) => set('project', e.target.value)} placeholder="Select project" showIcon={false} /></Col>
             <Col md={6}><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title || ''} onChange={(e) => set('title', e.target.value)} /></Col>
-            <Col md={6}><Form.Label>Subcontractor <span className="text-danger">*</span></Form.Label><Form.Control value={form.subcontractor || ''} onChange={(e) => set('subcontractor', e.target.value)} placeholder="subcontractor id" /></Col>
+            <Col md={6}><LookupSelect label="Subcontractor" required fetcher={companyId ? () => lookupApi.subcontractors(companyId) : null} fetchKey={`sc-${companyId}-${show}`} value={form.subcontractor} onChange={(v) => set('subcontractor', v)} placeholder="Select subcontractor" /></Col>
             <Col md={3}><Form.Label>Package Value <span className="text-danger">*</span></Form.Label><Form.Control type="number" step="0.001" value={form.package_value || ''} onChange={(e) => set('package_value', e.target.value)} /></Col>
             <Col md={3}><Form.Label>Execution Mode</Form.Label><Form.Select value={form.execution_mode} onChange={(e) => set('execution_mode', e.target.value)}><option value="subcontract">Subcontract</option><option value="self">Self-execution</option></Form.Select></Col>
             <Col md={4}><Form.Label>Retention %</Form.Label><Form.Control type="number" step="0.01" value={form.retention_pct || ''} onChange={(e) => set('retention_pct', e.target.value)} /></Col>
@@ -132,7 +133,7 @@ const CreatePackageModal = ({ show, onHide, companyId, projectOptions, onSaved }
   )
 }
 
-const PackageLineModal = ({ show, onHide, packageId, onSaved }) => {
+const PackageLineModal = ({ show, onHide, packageId, project, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show) setForm({}) }, [show])
@@ -151,6 +152,7 @@ const PackageLineModal = ({ show, onHide, packageId, onSaved }) => {
         <Modal.Body>
           <Row className="g-3">
             <Col md={12}><Form.Label>Description <span className="text-danger">*</span></Form.Label><Form.Control value={form.description || ''} onChange={(e) => set('description', e.target.value)} /></Col>
+            <Col md={12}><LookupSelect label="Link BOQ Line (optional)" fetcher={project ? () => lookupApi.boqLines(project) : null} fetchKey={`boq-${project}-${show}`} value={form.boq_line} onChange={(v) => set('boq_line', v)} placeholder="Select BOQ line" disabledHint="No project on package" /></Col>
             <Col md={4}><Form.Label>Quantity</Form.Label><Form.Control type="number" step="0.001" value={form.quantity || ''} onChange={(e) => set('quantity', e.target.value)} /></Col>
             <Col md={4}><Form.Label>Unit</Form.Label><Form.Control value={form.unit || ''} onChange={(e) => set('unit', e.target.value)} /></Col>
             <Col md={4}><Form.Label>Amount</Form.Label><Form.Control type="number" step="0.001" value={form.amount || ''} onChange={(e) => set('amount', e.target.value)} /></Col>
@@ -211,7 +213,10 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, projectOptions, onSaved
             <Col md={3}><Form.Label>Value <span className="text-danger">*</span></Form.Label><Form.Control type="number" step="0.001" value={form.value || ''} onChange={(e) => set('value', e.target.value)} /></Col>
             <Col md={3}><Form.Label>Issued To</Form.Label><Form.Select value={form.issued_to_type} onChange={(e) => set('issued_to_type', e.target.value)}><option value="subcontractor">Subcontractor</option><option value="own_team">Own Team</option></Form.Select></Col>
             <Col md={6}><Form.Label>Package</Form.Label><Form.Control value={form.package || ''} onChange={(e) => set('package', e.target.value)} placeholder="package id (optional)" /></Col>
-            <Col md={6}><Form.Label>{form.issued_to_type === 'own_team' ? 'Team' : 'Subcontractor'}</Form.Label><Form.Control value={form.issued_to_type === 'own_team' ? (form.team || '') : (form.subcontractor || '')} onChange={(e) => set(form.issued_to_type === 'own_team' ? 'team' : 'subcontractor', e.target.value)} placeholder="id" /></Col>
+            <Col md={6}>{form.issued_to_type === 'own_team'
+              ? <><Form.Label>Team</Form.Label><Form.Control value={form.team || ''} onChange={(e) => set('team', e.target.value)} placeholder="team id" /></>
+              : <LookupSelect label="Subcontractor" fetcher={companyId ? () => lookupApi.subcontractors(companyId) : null} fetchKey={`sc-${companyId}-${show}-${form.issued_to_type}`} value={form.subcontractor} onChange={(v) => set('subcontractor', v)} placeholder="Select subcontractor" />}
+            </Col>
             <Col md={6}><Form.Label>Start Date</Form.Label><Form.Control type="date" value={form.start_date || ''} onChange={(e) => set('start_date', e.target.value)} /></Col>
             <Col md={6}><Form.Label>Due Date</Form.Label><Form.Control type="date" value={form.due_date || ''} onChange={(e) => set('due_date', e.target.value)} /></Col>
             <Col md={12}><Form.Label>Scope Description</Form.Label><Form.Control as="textarea" rows={2} value={form.scope_description || ''} onChange={(e) => set('scope_description', e.target.value)} /></Col>
@@ -263,6 +268,7 @@ const CreateMaterialModal = ({ show, onHide, companyId, onSaved }) => {
           <Row className="g-3">
             <Col md={6}><Form.Label>Package <span className="text-danger">*</span></Form.Label><Form.Control value={form.package || ''} onChange={(e) => set('package', e.target.value)} placeholder="package id" /></Col>
             <Col md={6}><Form.Label>Work Order</Form.Label><Form.Control value={form.work_order || ''} onChange={(e) => set('work_order', e.target.value)} placeholder="work order id (optional)" /></Col>
+            <Col md={6}><LookupSelect label="Subcontractor" fetcher={companyId ? () => lookupApi.subcontractors(companyId) : null} fetchKey={`sc-${companyId}-${show}`} value={form.subcontractor} onChange={(v) => set('subcontractor', v)} placeholder="Select subcontractor (optional)" /></Col>
             <Col md={6}><Form.Label>Item Ref</Form.Label><Form.Control value={form.item_ref || ''} onChange={(e) => set('item_ref', e.target.value)} /></Col>
             <Col md={3}><Form.Label>Issued Qty</Form.Label><Form.Control type="number" step="0.001" value={form.issued_qty || ''} onChange={(e) => set('issued_qty', e.target.value)} /></Col>
             <Col md={3}><Form.Label>Issue Value <span className="text-danger">*</span></Form.Label><Form.Control type="number" step="0.001" value={form.issue_value || ''} onChange={(e) => set('issue_value', e.target.value)} /></Col>
