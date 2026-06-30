@@ -1,17 +1,18 @@
-import { useMemo } from 'react';
-import { formatCeil3Decimals } from '@/utils/numberFormatter';
+import { useMemo } from 'react'
+import { formatCeil3Decimals } from '@/utils/numberFormatter'
 import CopyButton from '@/components/ui/CopyButton'
 
-const formatQuantity = (value) => formatCeil3Decimals(value);
-const formatAmount = (value) => formatCeil3Decimals(value);
+const formatQuantity = (value) => formatCeil3Decimals(value)
+const formatAmount = (value) => formatCeil3Decimals(value)
 
 export const useBoqItemTableConfig = ({
     uiPermissions,
     selectedCompanyId,
-    openEditModal,
-    openBudgetCreateModal,
-    openDeleteModal,
-    openRecordHistory,
+    onEdit,
+    onBudget,
+    onCreateBudget,
+    onDelete,
+    onHistory,
     router,
 }) => {
     const columns = useMemo(() => [
@@ -151,7 +152,7 @@ export const useBoqItemTableConfig = ({
             label: 'Estimated Cost',
             render: (_, row) => formatAmount((Number(row.quantity) || 0) * (Number(row.rate) || 0)),
         },
-    ], [selectedCompanyId, router]);
+    ], [selectedCompanyId, router])
 
     const actions = useMemo(() => [
         {
@@ -160,7 +161,7 @@ export const useBoqItemTableConfig = ({
             icon: 'solar:pen-2-broken',
             variant: 'soft-warning',
             visible: uiPermissions.canUpdate,
-            onClick: openEditModal,
+            onClick: onEdit,
         },
         {
             key: 'budgeting',
@@ -169,7 +170,7 @@ export const useBoqItemTableConfig = ({
             variant: 'soft-info',
             visible: true,
             visibleWhen: (row) => !!row.boq_budgeting_header_pk,
-            onClick: (row) => router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${selectedCompanyId}&from=boq-items`),
+            onClick: onBudget,
         },
         {
             key: 'create-budgeting',
@@ -178,15 +179,15 @@ export const useBoqItemTableConfig = ({
             variant: 'soft-success',
             visible: true,
             visibleWhen: (row) => !row.boq_budgeting_header_pk,
-            onClick: openBudgetCreateModal,
+            onClick: onCreateBudget,
         },
         {
             key: 'delete',
             label: 'Delete',
-            icon: 'solar:trash-bin-minimalistic-broken',
+            icon: 'solar:trash-bin-trash-broken',
             variant: 'soft-danger',
             visible: uiPermissions.canDelete,
-            onClick: openDeleteModal,
+            onClick: onDelete,
         },
         {
             key: 'history',
@@ -194,9 +195,9 @@ export const useBoqItemTableConfig = ({
             icon: 'solar:history-broken',
             variant: 'soft-secondary',
             visible: uiPermissions.canAuditView,
-            onClick: openRecordHistory,
+            onClick: onHistory,
         },
-    ].filter(action => action.visible !== false), [uiPermissions, selectedCompanyId, router, openEditModal, openBudgetCreateModal, openDeleteModal, openRecordHistory]);
+    ], [uiPermissions, onEdit, onBudget, onCreateBudget, onDelete, onHistory])
 
-    return { columns, actions };
-};
+    return { columns, actions }
+}
