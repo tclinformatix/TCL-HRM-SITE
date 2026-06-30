@@ -26,6 +26,10 @@ import ScopeTab from '../../_features/scope/ScopeTab'
 import ScheduleTab from '../../_features/wbs/ScheduleTab'
 import BudgetTab from '../../_features/budget/BudgetTab'
 import AllocationTab from '../../resources/components/AllocationTab'
+import ForecastTab from '../../_features/forecast/ForecastTab'
+import RiskTab from '../../_features/risk/RiskTab'
+import StakeholdersTab from '../../_features/stakeholder/StakeholdersTab'
+import QualityTab from '../../_features/quality/QualityTab'
 
 const TABS = [
   { eventKey: 'overview', label: 'Overview', icon: 'solar:widget-5-broken', tier: null },
@@ -235,6 +239,14 @@ const ProjectWorkspacePage = () => {
               companyId ? <AllocationTab companyId={companyId} can={{ view: true, create: true, update: true, delete: true }} /> : (
                 <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company, then resource allocation loads here.</InfoAlert>
               )
+            ) : activeTab === 'forecast' ? (
+              <ForecastTab projectCode={projectCode} companyId={companyId} />
+            ) : activeTab === 'risk' ? (
+              <RiskTab projectCode={projectCode} companyId={companyId} />
+            ) : activeTab === 'stakeholders' ? (
+              <StakeholdersTab projectCode={projectCode} companyId={companyId} />
+            ) : activeTab === 'quality' ? (
+              <QualityTab projectCode={projectCode} companyId={companyId} />
             ) : (
               <InfoAlert variant="info" alignStart>
                 <strong>{activeTabCfg.label}</strong> is not available yet — ships in <strong>{activeTabCfg.tier}</strong>.

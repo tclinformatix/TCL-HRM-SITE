@@ -1,0 +1,74 @@
+import { PM_BASE, getHeaders, handleApiError } from '../../_shared/planningApi'
+
+/**
+ * Risk API (register + responses + analytics + issues + assumptions/constraints + lessons).
+ * Verified against risk_feature/views.py + risk_serializer.py. Base path /api/project-management/risk/...
+ * Risks/issues filter by project (accepts project_code). probability_level/impact_level are 1-N ints.
+ */
+
+const RK = `${PM_BASE}/risk`
+const qs = (params = {}) => {
+  const p = new URLSearchParams()
+  Object.entries(params).forEach(([k, v]) => (v ?? '') !== '' && p.set(k, String(v)))
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
+const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
+const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+
+const REG = `${RK}/register`
+const RESP = `${RK}/responses`
+const ANALYTICS = `${RK}/analytics`
+const ISSUES = `${RK}/issues`
+const LESSONS = `${RK}/lessons`
+
+export const riskApi = {
+  list: (companyId, projectCode, filters = {}) => GET(`${REG}/fetch-risks/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  get: (id) => GET(`${REG}/${id}/get-risk/`),
+  create: (data) => POST(`${REG}/create-risk/`, data),
+  update: (id, data) => PATCH(`${REG}/${id}/update-risk/`, data),
+  remove: (id) => DELETE(`${REG}/${id}/delete-risk/`),
+  assess: (id, data) => POST(`${REG}/${id}/assess/`, data),
+  submitAcceptance: (id) => POST(`${REG}/${id}/submit-acceptance/`, {}),
+  escalate: (id, data) => POST(`${REG}/${id}/escalate/`, data ?? {}),
+  close: (id, data) => POST(`${REG}/${id}/close/`, data ?? {}),
+}
+
+export const riskResponseApi = {
+  list: (riskId) => GET(`${RESP}/fetch-responses/${qs({ risk: riskId })}`),
+  create: (data) => POST(`${RESP}/create-response/`, data),
+  update: (id, data) => PATCH(`${RESP}/${id}/update-response/`, data),
+  remove: (id) => DELETE(`${RESP}/${id}/delete-response/`),
+  submit: (id) => POST(`${RESP}/${id}/submit/`, {}),
+}
+
+export const riskAnalyticsApi = {
+  exposure: (companyId, projectCode, params = {}) => GET(`${ANALYTICS}/exposure/${qs({ company_id: companyId, project: projectCode, ...params })}`),
+  heatmap: (companyId, projectCode, params = {}) => GET(`${ANALYTICS}/heatmap/${qs({ company_id: companyId, project: projectCode, ...params })}`),
+}
+
+export const issueApi = {
+  list: (companyId, projectCode, filters = {}) => GET(`${ISSUES}/fetch-issues/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  create: (data) => POST(`${ISSUES}/create-issue/`, data),
+  update: (id, data) => PATCH(`${ISSUES}/${id}/update-issue/`, data),
+  remove: (id) => DELETE(`${ISSUES}/${id}/delete-issue/`),
+}
+
+// Assumptions / Constraints / Dependencies share the generic scoped-log ViewSet (fetch-items/...).
+const scopedLog = (path) => ({
+  list: (companyId, projectCode, filters = {}) => GET(`${RK}/${path}/fetch-items/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  create: (data) => POST(`${RK}/${path}/create-item/`, data),
+  update: (id, data) => PATCH(`${RK}/${path}/${id}/update-item/`, data),
+  remove: (id) => DELETE(`${RK}/${path}/${id}/delete-item/`),
+})
+export const assumptionApi = scopedLog('assumptions')
+export const constraintApi = scopedLog('constraints')
+
+export const lessonApi = {
+  list: (companyId, projectCode, filters = {}) => GET(`${LESSONS}/fetch-lessons/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  create: (data) => POST(`${LESSONS}/create-lesson/`, data),
+  update: (id, data) => PATCH(`${LESSONS}/${id}/update-lesson/`, data),
+  remove: (id) => DELETE(`${LESSONS}/${id}/delete-lesson/`),
+}
