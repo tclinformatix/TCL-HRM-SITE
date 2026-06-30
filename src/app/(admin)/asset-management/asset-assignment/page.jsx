@@ -2,294 +2,195 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import { useModulePermissions } from '@/hooks/useModulePermissions'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useOpt from '@/hooks/useOpt'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import { showToast } from '@/utils/toast'
 import useTimedState from '@/hooks/useTimedState'
-import { assetCategoryApi } from '../asset-category/utils/assetCategoryApi'
+import { showToast } from '@/utils/toast'
+
 import { assetAssignmentApi } from './utils/assetAssignmentApi'
 import AssetAssignmentFilters from './components/AssetAssignmentFilters'
-import AssetAssignmentTableSection from './components/AssetAssignmentTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import AssetAssignmentCreateModal from './modals/AssetAssignmentCreateModal'
-import { EMPTY_PAGINATION, DEFAULT_PAGE_SIZE } from '@/utils/pagination'
-import { toPositiveInt } from '@/utils/query'
-import useCompanyFilter from '@/hooks/useCompanyFilter'
 import { useAssetAssignmentTableConfig } from './hooks/useAssetAssignmentTableConfig'
 
-const AssetAssignmentPage = () => {
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
-  const removeModal = useModal()
-  const historyModal = useModal()
-  const recordHistoryModal = useModal()
+const FEATURE_NAME = 'asset-assignment'
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-assignment', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-    'audit-view-model',
+const AssetAssignmentPage = () => {
+  // 1. Permissions
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
-  const can = useMemo(
-    () => ({
-      view: hasPermission('view'),
-      create: hasPermission('create'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
-      auditView: hasPermission('audit-view'),
-      auditViewModel: hasPermission('audit-view-model'),
-    }),
-    [hasPermission],
-  )
+  // 2. Utils Loader
+  const [company, setCompany] = useState('')
 
-  const {
-    companies,
-    companyId: company,
-    handleCompanyChange,
-    loading: companyLoading,
-  } = useCompanyFilter(
-    async () => {
-      const data = await assetCategoryApi.getUtils(null)
-      return data.companies || []
-    },
-    {
-      onCompanySelected: (id) => loadStatusUtils(id),
-    },
-  )
-
-  const status = searchParams.get('status') || ''
-  const assetId = searchParams.get('asset_id') || ''
-  const locationId = searchParams.get('location_id') || ''
-  const projectCode = searchParams.get('project_code') || ''
-  const operatorEmployeeId = searchParams.get('operator_employee_id') || ''
-  const assignedFrom = searchParams.get('assigned_from') || ''
-  const assignedTo = searchParams.get('assigned_to') || ''
-  const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
-  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
-
-  const [statuses, setStatuses] = useState([])
-  const [assignments, setAssignments] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
-  const [localSearchText, setLocalSearchText] = useState(searchParams.get('search') || '')
-  const [showCreateModal, setShowCreateModal] = useState(false)
-  const [createSubmitting, setCreateSubmitting] = useState(false)
-  const [createError, setCreateError] = useTimedState('')
-  const [selected, setSelected] = useState(null)
-  const [removeError, setRemoveError] = useTimedState('')
-  const [removing, setRemoving] = useState(false)
-  const [assets, setAssets] = useState([])
-  const [employees, setEmployees] = useState([])
-  const [locations, setLocations] = useState([])
-  const [projects, setProjects] = useState([])
-
-  const loadStatusUtils = useCallback(async (companyId) => {
-    if (!companyId) {
-      setStatuses([])
-      setAssets([])
-      setEmployees([])
-      setLocations([])
-      setProjects([])
-      return
-    }
-
-    try {
-      const data = await assetAssignmentApi.getUtils(companyId)
-      const statusEntries = Object.entries(data.status || {})
-      setStatuses(statusEntries.map(([value, label]) => ({ id: value, name: label })))
-      setAssets(data.assets || [])
-      setEmployees(data.employees || [])
-      setLocations(data.locations || [])
-      setProjects(data.projects || [])
-    } catch (err) {
-      setStatuses([])
-      setAssets([])
-      setEmployees([])
-      setLocations([])
-      setProjects([])
-      showToast(err.message || 'Failed to load assignment options.', 'danger')
-    }
+  const fetchUtils = useCallback(async (companyId) => {
+    const response = await assetAssignmentApi.getUtils(companyId)
+    return response
   }, [])
 
-  // Simplified Company selection: handled by useCompanyFilter
+  const {
+    initLoading,
+    companies = [],
+    assets = [],
+    employees = [],
+    locations = [],
+    projects = [],
+    status: rawStatuses = {},
+  } = useModuleUtils(
+    fetchUtils,
+    {
+      companies: [],
+      assets: { default: [], deps: [company] },
+      employees: { default: [], deps: [company] },
+      locations: { default: [], deps: [company] },
+      projects: { default: [], deps: [company] },
+    },
+    {
+      companyId: company,
+      setCompanyId: setCompany,
+      urlKey: 'company',
+      errorMessage: 'Failed to load assignment options',
+    }
+  )
+
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const statusOptions = useOpt(statuses, 'id', 'name')
+  const statusOptions = useMemo(() => {
+    return Object.entries(rawStatuses || {}).map(([value, label]) => ({ value, label }))
+  }, [rawStatuses])
   const assetOptions = useOpt(assets, 'asset_pk', (item) => `${item.asset_name} (${item.asset_code})`)
   const operatorOptions = useOpt(employees, 'employee_id', (emp) => emp.employee_id ? `${emp.employee_full_name} (${emp.employee_id})` : emp.employee_full_name)
   const locationOptions = useOpt(locations, 'id', 'location_name')
   const projectOptions = useOpt(projects, 'project_code', 'project_name')
 
-  const canResetFilter = useMemo(() => Boolean(String(status || '').trim()), [status])
-
-  // Expand canResetFilter to consider all filter params
-  const anyFilterSet = useMemo(() => {
-    return Boolean(
-      (status && String(status).trim()) ||
-      (assetId && String(assetId).trim()) ||
-      (locationId && String(locationId).trim()) ||
-      (projectCode && String(projectCode).trim()) ||
-      (operatorEmployeeId && String(operatorEmployeeId).trim()) ||
-      (assignedFrom && String(assignedFrom).trim()) ||
-      (assignedTo && String(assignedTo).trim()) ||
-      (localSearchText && localSearchText.trim()),
-    )
-  }, [status, assetId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo, localSearchText])
-
-  const handleStatusChange = useCallback(
-    (value) => {
-      patchUrl('status', value, null)
-    },
-    [patchUrl],
-  )
-
-  const handleAssetChange = useCallback((value) => patchUrl('asset_id', value, null), [patchUrl])
-  const handleLocationChange = useCallback((value) => patchUrl('location_id', value, null), [patchUrl])
-  const handleProjectChange = useCallback((value) => patchUrl('project_code', value, null), [patchUrl])
-  const handleOperatorChange = useCallback((value) => patchUrl('operator_employee_id', value, null), [patchUrl])
-  const handleAssignedFromChange = useCallback((value) => patchUrl('assigned_from', value, null), [patchUrl])
-  const handleAssignedToChange = useCallback((value) => patchUrl('assigned_to', value, null), [patchUrl])
-
-  const handleResetFilter = useCallback(() => {
-    setLocalSearchText('')
-    patchUrl({}, [
+  // 3. Filters setup
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: [
       'status',
-      'search',
-      'page',
       'asset_id',
       'location_id',
       'project_code',
       'operator_employee_id',
       'assigned_from',
       'assigned_to',
-    ])
-  }, [patchUrl])
+    ],
+    defaultPageSize: 10,
+    urlCompanyKey: 'company',
+  })
 
-  const handleOpenCreate = useCallback(() => setShowCreateModal(true), [])
-  const handleOpenHistory = useCallback(() => historyModal.show(), [historyModal])
-
-  const fetchAssignments = useCallback(async (companyId, page, size, filters = {}) => {
-    if (!companyId) return
-    setTableLoading(true)
-    try {
-      const data = await assetAssignmentApi.getList({ companyId, pageSize: size, page, filters })
-      setAssignments(data.results || [])
-      setPagination({
-        currentPage: data.current_page || 1,
-        totalPage: data.total_pages || 1,
-        totalRecords: data.count || 0,
-        nextPage: data.next,
-        previousPage: data.previous,
-      })
-    } catch (err) {
-      setAssignments([])
-      setPagination(EMPTY_PAGINATION)
-      showToast(err.message || 'Failed to load asset assignments.', 'danger')
-    } finally {
-      setTableLoading(false)
+  // 4. Fetch Paginated List
+  const fetchListFn = useCallback(async (companyId, size, pageNum, filters) => {
+    const data = await assetAssignmentApi.getList({
+      companyId,
+      pageSize: size,
+      page: pageNum,
+      filters
+    })
+    // Map pk to id for compatibility with standard row actions
+    if (data && Array.isArray(data.results)) {
+      data.results = data.results.map((row) => ({
+        ...row,
+        id: row.pk,
+      }))
     }
+    return data
   }, [])
 
-  const activeFilters = useMemo(() => {
-    const filters = {}
-    if (status) filters.status = status
-    const search = searchParams.get('search') || ''
-    if (search.trim()) filters.search = search.trim()
-    if (assetId) filters.asset_id = assetId
-    if (locationId) filters.location_id = locationId
-    if (projectCode) filters.project_code = projectCode
-    if (operatorEmployeeId) filters.operator_employee_id = operatorEmployeeId
-    if (assignedFrom) filters.assigned_from = assignedFrom
-    if (assignedTo) filters.assigned_to = assignedTo
-    return filters
-  }, [status, assetId, locationId, projectCode, operatorEmployeeId, assignedFrom, assignedTo])
+  const {
+    dataList: assignments,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchAssignments,
+  } = useFetchList(fetchListFn, {
+    errorMessage: 'Failed to fetch asset assignments.',
+  })
 
   useEffect(() => {
-    if (!company || companyLoading) return
+    if (company && !initLoading) {
+      fetchAssignments(company, pageNo, pageSize, activeFilters)
+    }
+  }, [company, pageNo, pageSize, activeFilters, fetchAssignments, initLoading])
 
-    fetchAssignments(company, page, pageSize, activeFilters)
-  }, [company, page, pageSize, activeFilters, fetchAssignments, companyLoading])
+  // Modals & Record Actions Setup
+  const recordActions = useRecordActions({
+    modelName: 'Asset Assignment',
+    basePath: '/asset-management/asset-assignment',
+    selectedCompany: company,
+    urlCompanyKey: 'company',
+    deleteApiFn: assetAssignmentApi.remove,
+    historyApiFn: assetAssignmentApi.getHistory,
+    modelHistoryApiFn: assetAssignmentApi.getModelHistory,
+    onDeleteSuccess: () => fetchAssignments(company, pageNo, pageSize, activeFilters),
+    recordLabel: (row) => row?.asset_name,
+    successMessage: 'Asset assignment removed successfully.',
+    errorMessage: 'Failed to remove asset assignment.',
+  })
 
-  // Sync local search text with URL with debounce
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (localSearchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: localSearchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [localSearchText, patchUrl, searchParams])
+  // Creation modal state & action
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [createSubmitting, setCreateSubmitting] = useState(false)
+  const [createError, setCreateError] = useTimedState('')
 
   const handleCreateAssignment = useCallback(
     async (payload) => {
       setCreateSubmitting(true)
       setCreateError('')
-
       try {
         await assetAssignmentApi.create(payload)
         setShowCreateModal(false)
         showToast('Asset assignment created successfully.', 'success')
-        await fetchAssignments(company, page, pageSize, activeFilters)
+        await fetchAssignments(company, pageNo, pageSize, activeFilters)
       } catch (err) {
         setCreateError(err.message || 'Failed to create asset assignment.')
       } finally {
         setCreateSubmitting(false)
       }
     },
-    [activeFilters, company, fetchAssignments, pageSize, page],
+    [activeFilters, company, fetchAssignments, pageSize, pageNo],
   )
-
-  const handleRemoveConfirm = useCallback(async () => {
-    if (!selected) return
-
-    setRemoving(true)
-    setRemoveError('')
-    try {
-      await assetAssignmentApi.remove(selected.pk)
-      showToast('Asset assignment removed successfully.', 'success')
-      removeModal.hide()
-      setSelected(null)
-      await fetchAssignments(company, page, pageSize, activeFilters)
-    } catch (err) {
-      setRemoveError(err.message || 'Failed to remove asset assignment.')
-    } finally {
-      setRemoving(false)
-    }
-  }, [selected, removeModal, fetchAssignments, company, page, pageSize, activeFilters])
 
   const { columns, actions } = useAssetAssignmentTableConfig({
     can,
     company,
-    removeModal,
-    recordHistoryModal,
-    setSelected,
-    setRemoveError,
+    removeModal: recordActions.deleteConfirmModal,
+    recordHistoryModal: recordActions.recordHistoryModal,
+    setSelected: recordActions.setSelectedRecord,
+    setRemoveError: () => {},
   })
 
-  if (permissionsLoading || companyLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
         subName="Asset Management"
         title="Asset Assignments"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="asset-assignment" requiredAction="view">
-      <>
+      >
         <PageTitle title="Asset Assignments" />
+
         <Row>
           <Col xl={12}>
             <AssetAssignmentFilters
@@ -297,63 +198,59 @@ const AssetAssignmentPage = () => {
               company={company}
               onCompanyChange={handleCompanyChange}
               statusOptions={statusOptions}
-              status={status}
-              onStatusChange={handleStatusChange}
+              status={activeFilters.status || ''}
+              onStatusChange={(v) => handleFilterChange('status', v)}
               assetOptions={assetOptions}
-              asset={assetId}
-              onAssetChange={handleAssetChange}
+              asset={activeFilters.asset_id || ''}
+              onAssetChange={(v) => handleFilterChange('asset_id', v)}
               operatorOptions={operatorOptions}
-              operator={operatorEmployeeId}
-              onOperatorChange={handleOperatorChange}
+              operator={activeFilters.operator_employee_id || ''}
+              onOperatorChange={(v) => handleFilterChange('operator_employee_id', v)}
               locationOptions={locationOptions}
-              location={locationId}
-              onLocationChange={handleLocationChange}
-              project={projectCode}
-              onProjectChange={handleProjectChange}
-              assignedFrom={assignedFrom}
-              assignedTo={assignedTo}
-              onAssignedFromChange={handleAssignedFromChange}
-              onAssignedToChange={handleAssignedToChange}
-              onResetFilter={handleResetFilter}
-              canResetFilter={anyFilterSet}
+              location={activeFilters.location_id || ''}
+              onLocationChange={(v) => handleFilterChange('location_id', v)}
+              project={activeFilters.project_code || ''}
+              onProjectChange={(v) => handleFilterChange('project_code', v)}
+              assignedFrom={activeFilters.assigned_from || ''}
+              assignedTo={activeFilters.assigned_to || ''}
+              onAssignedFromChange={(v) => handleFilterChange('assigned_from', v)}
+              onAssignedToChange={(v) => handleFilterChange('assigned_to', v)}
+              onResetFilter={handleClearFilters}
+              canResetFilter={activeFilterCount > 0}
               canCreate={can.create}
               canAuditViewModel={can.auditViewModel}
-              onCreateAssignment={handleOpenCreate}
-              onOpenHistory={handleOpenHistory}
+              onCreateAssignment={() => setShowCreateModal(true)}
+              onOpenHistory={recordActions.modelHistoryModal.show}
               disabled={showCreateModal}
             />
 
-            <AssetAssignmentTableSection
+            <SmartTableSection
+              title="Asset Assignments"
+              titleIcon="solar:clipboard-list-broken"
+              titleBadge={pagination.totalRecords}
+              company={company}
               data={assignments}
               columns={columns}
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
-              searchText={localSearchText}
-              onSearchChange={setLocalSearchText}
-              onClearSearch={() => {
-                setLocalSearchText('')
-                patchUrl({ search: '' })
-              }}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => {
-                patchUrl({ page_size: String(size), page: '1' })
-              }}
-              onPageChange={(p) => {
-                patchUrl('page', String(p))
-              }}
-              company={company}
-              onRowClick={(row) => window.location.assign(`/asset-management/asset-assignment/${row.pk}?company=${company}`)}
-              rowClassName={() => 'entity-list-row'}
-              searchDisabled={showCreateModal}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onRowClick={(row) => router.push(`/asset-management/asset-assignment/${row.pk}?company=${company}`)}
+              rowClassName="entity-list-row cursor-pointer"
+              emptyText="No Asset Assignments Found."
+              selectCompanyText="Select A Company To Load Asset Assignments."
               emptyAction={
                 can.create
                   ? {
-                    label: 'Create Assignment',
-                    icon: 'solar:add-circle-broken',
-                    variant: 'primary',
-                    onClick: handleOpenCreate,
-                  }
+                      label: 'Create Assignment',
+                      icon: 'solar:add-circle-broken',
+                      variant: 'primary',
+                      onClick: () => setShowCreateModal(true),
+                    }
                   : null
               }
             />
@@ -369,35 +266,15 @@ const AssetAssignmentPage = () => {
           onSave={handleCreateAssignment}
           submitting={createSubmitting}
           error={createError}
-          companyName={companyOptions.find((item) => item.value === company)?.label || ''}
+          companyName={companyOptions.find((item) => String(item.value) === String(company))?.label || ''}
           assetOptions={assetOptions}
           operatorOptions={operatorOptions}
           locationOptions={locationOptions}
           projectOptions={projectOptions}
         />
 
-        <DeleteConfirmModal
-          show={removeModal.open}
-          onHide={removeModal.hide}
-          onConfirm={handleRemoveConfirm}
-          title="Remove Asset Assignment"
-          message="Are you sure you want to remove this asset assignment?"
-          itemName={selected?.asset_name || ''}
-          submitting={removing}
-          error={removeError}
-          confirmLabel="Remove"
-          confirmVariant="danger"
-        />
-
-        <RecordHistoryModal
-          show={recordHistoryModal.open}
-          onHide={recordHistoryModal.hide}
-          fetchData={() => assetAssignmentApi.getHistory(selected?.pk)}
-          modelName="Asset Assignment"
-        />
-
-        <HistoryViewModal show={historyModal.open} onHide={historyModal.hide} fetchData={assetAssignmentApi.getModelHistory} />
-      </>
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }

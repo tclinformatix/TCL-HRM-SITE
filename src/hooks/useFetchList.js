@@ -62,7 +62,7 @@ export function useFetchList(fetchApiFn, options = {}) {
 
   const fetchList = useCallback(
     async (companyId, pageNum, size, activeFilters) => {
-      if (!companyId) {
+      if (!companyId || companyId === 'undefined') {
         setDataList([])
         setPagination(EMPTY_PAGINATION)
         return

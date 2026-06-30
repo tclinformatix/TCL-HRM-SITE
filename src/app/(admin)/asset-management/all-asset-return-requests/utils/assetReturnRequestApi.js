@@ -17,7 +17,15 @@ export const assetReturnRequestApi = {
     // Utility Data
     async getUtils(params) {
         try {
-            const queryParams = new URLSearchParams(params).toString();
+            const cleanParams = {};
+            if (params) {
+                Object.entries(params).forEach(([key, value]) => {
+                    if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
+                        cleanParams[key] = String(value);
+                    }
+                });
+            }
+            const queryParams = new URLSearchParams(cleanParams).toString();
             const response = await fetch(`${BaseURL}/api/asset-management/utils/asset-return-request/utils/?${queryParams}`, {
                 headers: getAuthHeaders(),
             });

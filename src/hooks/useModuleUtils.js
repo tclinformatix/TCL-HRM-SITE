@@ -27,10 +27,18 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
   } = options
 
   const searchParams = useSearchParams()
+  const searchParamsRef = useRef(searchParams)
+  useEffect(() => {
+    searchParamsRef.current = searchParams
+  }, [searchParams])
+
   const [initLoading, setInitLoading] = useState(!skipMount)
   
   // Support external state management to avoid circular reference in configuration
-  const [internalCompany, setInternalCompany] = useState(() => searchParams.get(urlKey) || '')
+  const [internalCompany, setInternalCompany] = useState(() => {
+    const val = searchParams.get(urlKey)
+    return val && val !== 'undefined' ? val : ''
+  })
   
   const selectedCompany = companyId !== undefined ? companyId : internalCompany
   const setSelectedCompany = setCompanyId !== undefined ? setCompanyId : setInternalCompany
@@ -103,9 +111,10 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
 
         // Auto-select company from URL query or first available company
         const list = utils?.companies || []
-        const currentUrlId = searchParams.get(urlKey)
-        if (currentUrlId && list.some((c) => String(c.id) === String(currentUrlId))) {
-          setSelectedCompany(String(currentUrlId))
+        const currentUrlId = searchParamsRef.current.get(urlKey)
+        const urlId = currentUrlId && currentUrlId !== 'undefined' ? currentUrlId : null
+        if (urlId && list.some((c) => String(c.id) === String(urlId))) {
+          setSelectedCompany(String(urlId))
         } else if (list.length > 0) {
           setSelectedCompany(String(list[0].id))
         }
@@ -119,7 +128,7 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     return () => {
       active = false
     }
-  }, [searchParams, urlKey, errorMessage, skipMount, refetchTrigger])
+  }, [urlKey, errorMessage, skipMount, refetchTrigger])
 
   // 3. Dependent Fetches
   const prevDepsRef = useRef([])

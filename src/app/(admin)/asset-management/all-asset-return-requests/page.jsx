@@ -2,302 +2,222 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import { showToast } from '@/utils/toast'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import { useModulePermissions } from '@/hooks/useModulePermissions'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useOpt from '@/hooks/useOpt'
+
 import { assetReturnRequestApi } from './utils/assetReturnRequestApi'
 import AssetReturnRequestFilters from './components/AssetReturnRequestFilters'
-import AssetReturnRequestTableSection from './components/AssetReturnRequestTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useAssetReturnRequestTableConfig } from './hooks/useAssetReturnRequestTableConfig'
-import { EMPTY_PAGINATION, DEFAULT_PAGE_SIZE } from '@/utils/pagination'
-import { toPositiveInt } from '@/utils/query'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
+
+const FEATURE_NAME = 'asset-return-request'
 
 const AllAssetReturnRequestsPage = () => {
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
-  const historyModal = useModal()
-  const recordHistoryModal = useModal()
-
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-return-request', [
-    'view',
-    'update',
-    'delete',
-    'audit-view',
-    'audit-view-model'
+  // 1. Permissions
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+    'view', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
-  const can = useMemo(() => ({
-    view: hasPermission('view'),
-    update: hasPermission('update'),
-    delete: hasPermission('delete'),
-    auditView: hasPermission('audit-view'),
-    auditViewModel: hasPermission('audit-view-model'),
-  }), [hasPermission])
-
-  const status = searchParams.get('status') || ''
-  const categoryId = searchParams.get('category_id') || ''
-  const subCategoryId = searchParams.get('sub_category_id') || ''
-  const assignmentId = searchParams.get('assignment_id') || ''
-  const search = searchParams.get('search') || ''
-  const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams])
-  const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams])
-
-  const [companies, setCompanies] = useState([])
+  // 2. Utils Loader
   const [company, setCompany] = useState('')
-  const [initLoading, setInitLoading] = useState(true)
+  const categoryId = searchParams => searchParams.get('category_id') || ''
+  const searchParams = useMemo(() => new URLSearchParams(typeof window !== 'undefined' ? window.location.search : ''), [])
+  const catIdFromUrl = searchParams.get('category_id') || ''
 
-  const [statusFilterOptions, setStatusFilterOptions] = useState([])
-  const [categoryOptions, setCategoryOptions] = useState([])
-  const [subCategoryOptions, setSubCategoryOptions] = useState([])
-  const [assignmentOptions, setAssignmentOptions] = useState([])
+  const fetchUtils = useCallback(async (companyId) => {
+    const response = await assetReturnRequestApi.getUtils({
+      company_id: companyId,
+      category_id: catIdFromUrl || null
+    })
+    return response
+  }, [catIdFromUrl])
 
-  const [requests, setRequests] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
-  const [localSearchText, setLocalSearchText] = useState(search)
-  const [selectedRequest, setSelectedRequest] = useState(null)
-
-  const fetchRequests = useCallback(async (companyId, page, size, filters = {}) => {
-    if (!companyId) return
-    setTableLoading(true)
-    try {
-      const data = await assetReturnRequestApi.getAllRequests({
-        company_id: companyId,
-        page,
-        page_size: size,
-        ...filters,
-      })
-      setRequests(data.results || [])
-      setPagination({
-        currentPage: data.current_page || 1,
-        totalPage: data.total_pages || 1,
-        totalRecords: data.count || 0,
-        nextPage: data.next,
-        previousPage: data.previous,
-      })
-    } catch (err) {
-      setRequests([])
-      setPagination(EMPTY_PAGINATION)
-      showToast(err.message || 'Failed to fetch return requests.', 'danger')
-    } finally {
-      setTableLoading(false)
+  const {
+    initLoading,
+    companies = [],
+    categories = [],
+    sub_categories = [],
+    assignments = [],
+    status: rawStatuses = {},
+  } = useModuleUtils(
+    fetchUtils,
+    {
+      companies: [],
+      categories: { default: [], deps: [company] },
+      sub_categories: { default: [], deps: [company, catIdFromUrl] },
+      assignments: { default: [], deps: [company, catIdFromUrl] },
+      status: {},
+    },
+    {
+      companyId: company,
+      setCompanyId: setCompany,
+      urlKey: 'company',
+      errorMessage: 'Failed to load asset return request options',
     }
-  }, [])
+  )
 
-  const loadOptions = useCallback(async (companyId, catId = null) => {
-    if (!companyId) {
-      setCategoryOptions([])
-      setSubCategoryOptions([])
-      setStatusFilterOptions([])
-      setAssignmentOptions([])
-      return
-    }
-    try {
-      if (!catId) {
-        const data = await assetReturnRequestApi.getUtils({ company_id: companyId })
-        setCategoryOptions(data.categories || [])
-        const statusList = Object.entries(data.status || {}).map(([id, name]) => ({ value: id, label: name }))
-        setStatusFilterOptions(statusList)
-
-        const urlCatId = searchParams.get('category_id')
-        if (urlCatId) {
-          const subData = await assetReturnRequestApi.getUtils({ company_id: companyId, category_id: urlCatId })
-          setSubCategoryOptions(subData.sub_categories || [])
-          setAssignmentOptions(subData.assignments || [])
-        } else {
-          setSubCategoryOptions([])
-          setAssignmentOptions([])
-        }
-      } else {
-        const data = await assetReturnRequestApi.getUtils({ company_id: companyId, category_id: catId })
-        setSubCategoryOptions(data.sub_categories || [])
-        setAssignmentOptions(data.assignments || [])
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to load options.', 'danger')
-    }
-  }, [searchParams])
-
-  useEffect(() => {
-    ; (async () => {
-      try {
-        const data = await assetReturnRequestApi.getUtils({})
-        const list = data.companies || []
-        setCompanies(list)
-
-        if (list.length > 0) {
-          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
-          let targetCompanyId = urlCompanyId
-
-          if (!targetCompanyId || !list.some((c) => String(c.id) === String(targetCompanyId))) {
-            targetCompanyId = list[0].id.toString()
-          }
-
-          setCompany(targetCompanyId)
-          await loadOptions(targetCompanyId)
-
-          if (!urlCompanyId) {
-            patchUrl({ company: targetCompanyId })
-          }
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load companies.', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, [loadOptions, patchUrl, searchParams])
-
-  useEffect(() => {
-    if (!company || initLoading) return
-    const filters = {
-      status,
-      category_id: categoryId,
-      sub_category_id: subCategoryId,
-      assignment_id: assignmentId,
-      search,
-    }
-    const debounce = setTimeout(() => {
-      fetchRequests(company, page, pageSize, filters)
-    }, 350)
-    return () => clearTimeout(debounce)
-  }, [company, page, pageSize, status, categoryId, subCategoryId, assignmentId, search, fetchRequests, initLoading])
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (localSearchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: localSearchText, page: '1' })
-      }
-    }, 450)
-    return () => clearTimeout(timeout)
-  }, [localSearchText, patchUrl, searchParams])
-
+  // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const filterCategoryOptions = useOpt(categoryOptions, 'id', 'name')
-  const filterSubCategoryOptions = useOpt(subCategoryOptions, 'id', 'name')
+  const statusFilterOptions = useMemo(() => {
+    return Object.entries(rawStatuses || {}).map(([id, name]) => ({ value: id, label: name }))
+  }, [rawStatuses])
+  const filterCategoryOptions = useOpt(categories, 'id', 'name')
+  const filterSubCategoryOptions = useOpt(sub_categories, 'id', 'name')
   const filterAssignmentOptions = useMemo(() => {
-    return (assignmentOptions || []).map((item) => ({
+    return (assignments || []).map((item) => ({
       value: String(item.pk),
       label: `${item.asset_name} (${item.asset_code})`,
     }))
-  }, [assignmentOptions])
+  }, [assignments])
 
-  const handleCompanyChange = useCallback(
-    async (id) => {
-      setCompany(id)
-      await loadOptions(id)
-      patchUrl({ company: id }, ['status', 'category_id', 'sub_category_id', 'assignment_id', 'search', 'page'])
-    },
-    [loadOptions, patchUrl],
-  )
+  // 3. Filters setup
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange: baseHandleFilterChange,
+    handleClearFilters,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: ['status', 'category_id', 'sub_category_id', 'assignment_id'],
+    defaultPageSize: 10,
+    urlCompanyKey: 'company',
+  })
 
-  const handleFilterChange = useCallback(async (key, value) => {
+  // Override to handle sub_category & assignment clearing when category changes
+  const handleFilterChange = useCallback((key, value) => {
     if (key === 'category_id') {
       patchUrl({ category_id: value, page: '1' }, ['sub_category_id', 'assignment_id'])
-      await loadOptions(company, value)
     } else {
-      patchUrl({ [key]: value, page: '1' })
+      baseHandleFilterChange(key, value)
     }
-  }, [patchUrl, company, loadOptions])
+  }, [baseHandleFilterChange, patchUrl])
 
-  const handleResetFilter = useCallback(async () => {
-    setLocalSearchText('')
-    patchUrl({}, ['status', 'category_id', 'sub_category_id', 'assignment_id', 'search', 'page'])
-    await loadOptions(company)
-  }, [patchUrl, company, loadOptions])
+  // 4. Fetch Paginated List
+  const fetchListFn = useCallback(async (companyId, size, pageNum, filters) => {
+    const data = await assetReturnRequestApi.getAllRequests({
+      company_id: companyId,
+      page: pageNum,
+      page_size: size,
+      ...filters,
+    })
+    // Map pk to id for compatibility with standard row actions
+    if (data && Array.isArray(data.results)) {
+      data.results = data.results.map((row) => ({
+        ...row,
+        id: row.pk,
+      }))
+    }
+    return data
+  }, [])
+
+  const {
+    dataList: requests,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchRequests,
+  } = useFetchList(fetchListFn, {
+    errorMessage: 'Failed to fetch asset return requests.',
+  })
+
+  useEffect(() => {
+    if (company && !initLoading) {
+      fetchRequests(company, pageNo, pageSize, activeFilters)
+    }
+  }, [company, pageNo, pageSize, activeFilters, fetchRequests, initLoading])
+
+  // Modals & Record Actions Setup
+  const recordActions = useRecordActions({
+    modelName: 'Asset Return Request',
+    basePath: '/asset-management/all-asset-return-requests',
+    selectedCompany: company,
+    urlCompanyKey: 'company',
+    historyApiFn: assetReturnRequestApi.getRequestHistory,
+    modelHistoryApiFn: assetReturnRequestApi.getRequestModelHistory,
+    recordLabel: (row) => `Asset Return Request #${row?.pk}`,
+  })
 
   const { columns, actions } = useAssetReturnRequestTableConfig({
     can,
-    onView: (row) => router.push(`/asset-management/all-asset-return-requests/${row.pk}?company=${company}`),
+    onView: recordActions.handleView,
     onHistory: (row) => {
-      setSelectedRequest(row)
-      recordHistoryModal.show()
+      recordActions.setSelectedRecord({
+        ...row,
+        id: row.pk,
+      })
+      recordActions.recordHistoryModal.show()
     },
   })
 
-  if (permissionsLoading || initLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
         subName="Asset Management"
         title="All Asset Return Requests"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
+      >
+        <PageTitle title="All Asset Return Requests" />
 
-  return (
-    <PageAccessGuard featureName="asset-return-request" requiredAction="view">
-      <PageTitle title="All Asset Return Requests" />
-      <Row>
-        <Col xl={12}>
-          <AssetReturnRequestFilters
-            companyOptions={companyOptions}
-            company={company}
-            onCompanyChange={handleCompanyChange}
-            statusOptions={statusFilterOptions}
-            categoryOptions={filterCategoryOptions}
-            subCategoryOptions={filterSubCategoryOptions}
-            assignmentOptions={filterAssignmentOptions}
-            filters={{
-              status,
-              category_id: categoryId,
-              sub_category_id: subCategoryId,
-              assignment_id: assignmentId,
-            }}
-            onFilterChange={handleFilterChange}
-            onResetFilter={handleResetFilter}
-            canResetFilter={Boolean(status || categoryId || subCategoryId || assignmentId || search)}
-            canAuditViewModel={can.auditViewModel}
-            onOpenHistory={historyModal.show}
-          />
+        <Row>
+          <Col xl={12}>
+            <AssetReturnRequestFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              statusOptions={statusFilterOptions}
+              categoryOptions={filterCategoryOptions}
+              subCategoryOptions={filterSubCategoryOptions}
+              assignmentOptions={filterAssignmentOptions}
+              filters={activeFilters}
+              onFilterChange={handleFilterChange}
+              onResetFilter={handleClearFilters}
+              canResetFilter={activeFilterCount > 0}
+              canAuditViewModel={can.auditViewModel}
+              onOpenHistory={recordActions.modelHistoryModal.show}
+            />
 
-          <AssetReturnRequestTableSection
-            data={requests}
-            columns={columns}
-            actions={actions}
-            pagination={pagination}
-            tableLoading={tableLoading}
-            searchText={localSearchText}
-            onSearchChange={setLocalSearchText}
-            onClearSearch={() => {
-              setLocalSearchText('')
-              patchUrl({ search: '' })
-            }}
-            pageSize={pageSize}
-            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-            onPageChange={(p) => patchUrl({ page: String(p) })}
-            company={company}
-            onRowClick={(row) => router.push(`/asset-management/all-asset-return-requests/${row.pk}?company=${company}`)}
-            rowClassName={() => 'entity-list-row'}
-          />
-        </Col>
-      </Row>
+            <SmartTableSection
+              title="All Asset Return Requests"
+              titleIcon="solar:clipboard-list-broken"
+              titleBadge={pagination.totalRecords}
+              company={company}
+              data={requests}
+              columns={columns}
+              actions={actions}
+              pagination={pagination}
+              tableLoading={tableLoading}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onRowClick={recordActions.handleView}
+              rowClassName="entity-list-row cursor-pointer"
+              emptyText="No Asset Return Requests Found."
+              selectCompanyText="Select A Company To Load Asset Return Requests."
+            />
+          </Col>
+        </Row>
 
-      <RecordHistoryModal
-        show={recordHistoryModal.open}
-        onHide={() => {
-          recordHistoryModal.hide()
-          setSelectedRequest(null)
-        }}
-        fetchData={() => assetReturnRequestApi.getRequestHistory(selectedRequest?.pk)}
-        modelName={`Asset Return Request #${selectedRequest?.pk}`}
-      />
-
-      <HistoryViewModal
-        show={historyModal.open}
-        onHide={historyModal.hide}
-        fetchData={assetReturnRequestApi.getRequestModelHistory}
-      />
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }
