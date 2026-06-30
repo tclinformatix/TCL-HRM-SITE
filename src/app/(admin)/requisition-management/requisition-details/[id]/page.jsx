@@ -513,30 +513,30 @@ const RequisitionDetailsPage = () => {
                 <DetailsField label="Description" value={requisition.description} xl={6} lg={6} sm={12} fwSemibold={false} />
                 <DetailsField label="Remarks" value={requisition.remarks} xl={6} lg={6} sm={12} fwSemibold={false} />
 
-                <DetailsField label="Requested By" value={requisition.requested_by_name} />
+                <DetailsField label="Requested By" value={`${requisition.requested_by_name}${requisition.requested_by ? ` (${requisition.requested_by})` : ''}`} />
                 <DetailsField label="Required By" value={fmtDate(requisition.required_by_date)} fontMonospace />
                 <DetailsField label="Expected Delivery" value={fmtDate(requisition.expected_delivery_date)} fontMonospace />
 
                 <DetailsField label="Created By">
                   <span className="text-dark fs-13 fw-semibold">
-                    {requisition.created_by_name}
+                    {`${requisition.created_by_name}${requisition.created_by ? ` (${requisition.created_by})` : ''}`}
                     <small className="d-block text-muted fw-normal font-monospace">{fmtDate(requisition.created_at)}</small>
                   </span>
                 </DetailsField>
 
-                {requisition.submitted_by_name && (
+                {(requisition.submitted_by_name || requisition.submitted_by) && (
                   <DetailsField label="Submitted By">
                     <span className="text-dark fs-13 fw-semibold">
-                      {requisition.submitted_by_name}
+                      {`${requisition.submitted_by_name}${requisition.submitted_by ? ` (${requisition.submitted_by})` : ''}`}
                       <small className="d-block text-muted fw-normal font-monospace">{fmtDate(requisition.submitted_at)}</small>
                     </span>
                   </DetailsField>
                 )}
 
-                {requisition.last_updated_by_name && (
+                {(requisition.last_updated_by_name || requisition.last_updated_by) && (
                   <DetailsField label="Last Updated By">
                     <span className="text-dark fs-13 fw-semibold">
-                      {requisition.last_updated_by_name}
+                      {`${requisition.last_updated_by_name}${requisition.last_updated_by ? ` (${requisition.last_updated_by})` : ''}`}
                       <small className="d-block text-muted fw-normal font-monospace">{fmtDate(requisition.last_updated_at)}</small>
                     </span>
                   </DetailsField>
