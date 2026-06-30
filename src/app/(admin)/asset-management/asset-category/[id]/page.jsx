@@ -23,6 +23,8 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import AssetSubCategoryModal from '../../asset-sub-category/modals/AssetSubCategoryModal'
+import AssetModal from '../../asset/modals/AssetModal'
 
 const EMPTY_EDIT_FORM = {
   name: '',
@@ -266,6 +268,46 @@ const AssetCategoryDetailsPage = () => {
       setDeletingAsset(false)
     }
   }, [selectedAsset, assetsPageSize, fetchAssets])
+
+  // ── Create Subcategory / Asset Modals States ──────────────────────────────
+  const [showSubCategoryCreateModal, setShowSubCategoryCreateModal] = useState(false)
+  const [submittingSubCategoryCreate, setSubmittingSubCategoryCreate] = useState(false)
+
+  const [showAssetCreateModal, setShowAssetCreateModal] = useState(false)
+  const [submittingAssetCreate, setSubmittingAssetCreate] = useState(false)
+
+  const handleSaveSubCategoryCreate = useCallback(async (payload) => {
+    const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
+    if (!companyId) return
+    setSubmittingSubCategoryCreate(true)
+    try {
+      await assetSubCategoryApi.create({
+        ...payload,
+        company_id: companyId,
+      })
+      showToast('Asset sub-category created successfully.', 'success')
+      setShowSubCategoryCreateModal(false)
+      fetchSubCategories(1, subCategoriesPageSize, activeSubCategoriesSearch.current)
+    } catch (err) {
+      showToast(err.message || 'Failed to create asset sub-category.', 'danger')
+    } finally {
+      setSubmittingSubCategoryCreate(false)
+    }
+  }, [category, parentCompanyId, subCategoriesPageSize, fetchSubCategories])
+
+  const handleSaveAssetCreate = useCallback(async (payload) => {
+    setSubmittingAssetCreate(true)
+    try {
+      await assetApi.create(payload)
+      showToast('Asset created successfully.', 'success')
+      setShowAssetCreateModal(false)
+      fetchAssets(1, assetsPageSize, activeAssetsSearch.current)
+    } catch (err) {
+      showToast(err.message || 'Failed to create asset.', 'danger')
+    } finally {
+      setSubmittingAssetCreate(false)
+    }
+  }, [assetsPageSize, fetchAssets])
 
   useEffect(() => {
     const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || null
@@ -899,14 +941,7 @@ const AssetCategoryDetailsPage = () => {
                       variant="soft-primary"
                       size="sm"
                       className="d-flex align-items-center gap-1"
-                      onClick={() => {
-                        const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
-                        const params = new URLSearchParams()
-                        if (companyId) params.set('company_id', String(companyId))
-                        if (categoryId) params.set('category_id', String(categoryId))
-                        params.set('open_create', '1')
-                        router.push(`/asset-management/asset-sub-category?${params.toString()}`)
-                      }}
+                      onClick={() => setShowSubCategoryCreateModal(true)}
                     >
                       <IconifyIcon icon="solar:add-circle-broken" />
                       Create Subcategory
@@ -946,17 +981,7 @@ const AssetCategoryDetailsPage = () => {
                       variant="soft-primary"
                       size="sm"
                       className="d-flex align-items-center gap-1"
-                      onClick={() => {
-                        const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
-                        const params = new URLSearchParams()
-                        if (companyId) params.set('company_id', String(companyId))
-                        if (categoryId) {
-                          params.set('category_id', String(categoryId))
-                          params.set('create_category_id', String(categoryId))
-                        }
-                        params.set('open_create', '1')
-                        router.push(`/asset-management/asset?${params.toString()}`)
-                      }}
+                      onClick={() => setShowAssetCreateModal(true)}
                     >
                       <IconifyIcon icon="solar:add-circle-broken" />
                       Create Asset
@@ -1045,6 +1070,29 @@ const AssetCategoryDetailsPage = () => {
           setSelectedAsset(null)
         }}
         modelName="Asset"
+      />
+
+      {/* Creation Modals */}
+      <AssetSubCategoryModal
+        show={showSubCategoryCreateModal}
+        mode="create"
+        initialCategoryId={categoryId}
+        categories={[category].filter(Boolean)}
+        onHide={() => setShowSubCategoryCreateModal(false)}
+        onSave={handleSaveSubCategoryCreate}
+        submitting={submittingSubCategoryCreate}
+      />
+
+      <AssetModal
+        show={showAssetCreateModal}
+        company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''}
+        companyName={category?.company_name || ''}
+        categoryOptions={[category].filter(Boolean)}
+        subCategoryOptions={subCategoriesRows}
+        initialCategoryId={categoryId}
+        onHide={() => setShowAssetCreateModal(false)}
+        onSave={handleSaveAssetCreate}
+        submitting={submittingAssetCreate}
       />
     </PageAccessGuard>
   )

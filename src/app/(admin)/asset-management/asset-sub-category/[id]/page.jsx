@@ -20,6 +20,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { useAssetTableConfig } from '../../asset/hooks/useAssetTableConfig'
 import { assetApi } from '../../asset/utils/assetApi'
 import { authManager } from '@/utils/secureTokenManager'
+import AssetModal from '../../asset/modals/AssetModal'
 
 const EMPTY_EDIT_FORM = {
   name: '',
@@ -215,6 +216,24 @@ const AssetSubCategoryDetailsPage = (props) => {
       setDeletingAsset(false)
     }
   }, [selectedAsset, assetsPageSize, fetchAssets])
+
+  // ── Asset Creation Modal States ───────────────────────────────────────────
+  const [showAssetCreateModal, setShowAssetCreateModal] = useState(false)
+  const [submittingAssetCreate, setSubmittingAssetCreate] = useState(false)
+
+  const handleSaveAssetCreate = useCallback(async (payload) => {
+    setSubmittingAssetCreate(true)
+    try {
+      await assetApi.create(payload)
+      showToast('Asset created successfully.', 'success')
+      setShowAssetCreateModal(false)
+      fetchAssets(1, assetsPageSize, activeAssetsSearch.current)
+    } catch (err) {
+      showToast(err.message || 'Failed to create asset.', 'danger')
+    } finally {
+      setSubmittingAssetCreate(false)
+    }
+  }, [assetsPageSize, fetchAssets])
 
   const { columns: assetColumns, actions: assetActions } = useAssetTableConfig({
     can: assetCan,
@@ -898,22 +917,7 @@ const AssetSubCategoryDetailsPage = (props) => {
                   variant="soft-primary"
                   size="sm"
                   className="d-flex align-items-center gap-1"
-                  onClick={() => {
-                    const companyId =
-                      parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || ''
-                    const params = new URLSearchParams()
-                    if (companyId) params.set('company_id', String(companyId))
-                    if (subCategoryId) {
-                      params.set('sub_category_id', String(subCategoryId))
-                      params.set('create_sub_category_id', String(subCategoryId))
-                    }
-                    if (subCategoryCategoryId) {
-                      params.set('category_id', String(subCategoryCategoryId))
-                      params.set('create_category_id', String(subCategoryCategoryId))
-                    }
-                    params.set('open_create', '1')
-                    router.push(`/asset-management/asset?${params.toString()}`)
-                  }}
+                  onClick={() => setShowAssetCreateModal(true)}
                 >
                   <IconifyIcon icon="solar:add-circle-broken" />
                   Create Asset
@@ -975,6 +979,20 @@ const AssetSubCategoryDetailsPage = (props) => {
           setSelectedAsset(null)
         }}
         modelName="Asset"
+      />
+
+      {/* Creation Modals */}
+      <AssetModal
+        show={showAssetCreateModal}
+        company={parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || ''}
+        companyName={subCategory?.company_name || ''}
+        categoryOptions={categories}
+        subCategoryOptions={[subCategory].filter(Boolean)}
+        initialCategoryId={subCategoryCategoryId}
+        initialSubCategoryId={subCategoryId}
+        onHide={() => setShowAssetCreateModal(false)}
+        onSave={handleSaveAssetCreate}
+        submitting={submittingAssetCreate}
       />
     </PageAccessGuard>
   )
