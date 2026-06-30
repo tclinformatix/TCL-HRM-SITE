@@ -810,24 +810,21 @@ const AssetSubCategoryDetailsPage = (props) => {
                                         <AppButton
                                           variant="soft-secondary"
                                           size="sm"
+                                          icon="solar:history-broken"
                                           onClick={() => handleOpenHistory(item)}
-                                          title="View requirement history">
-                                          <IconifyIcon icon="solar:history-broken" />
-                                        </AppButton>
+                                          title="View requirement history"
+                                        />
                                       )}
                                       {fieldReqCan.delete && (
                                         <AppButton
                                           variant="soft-danger"
                                           size="sm"
+                                          icon="solar:trash-bin-minimalistic-broken"
+                                          loading={deletingRequirementId === item.id}
                                           onClick={() => confirmDeleteRequirement(item)}
                                           disabled={deletingRequirementId === item.id || savingRequirementId === item.id}
-                                          title="Delete requirement">
-                                          {deletingRequirementId === item.id ? (
-                                            <Spinner animation="border" size="sm" />
-                                          ) : (
-                                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                                          )}
-                                        </AppButton>
+                                          title="Delete requirement"
+                                        />
                                       )}
                                     </div>
                                   </td>
@@ -860,15 +857,15 @@ const AssetSubCategoryDetailsPage = (props) => {
                                   </Form.Select>
                                 </td>
                                 <td>
-                                  <div className="d-flex align-items-center justify-content-center">
+                                  <div className="d-flex align-items-center justify-content-center gap-1">
                                     <AppButton
                                       variant="soft-primary"
                                       size="sm"
-                                      className="w-100"
+                                      icon="solar:add-circle-broken"
+                                      loading={addingRequirement}
                                       onClick={handleAddRequirementInline}
-                                      disabled={addingRequirement || !newRequirement.field_name || deletingRequirementId !== null}>
-                                      {addingRequirement ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:add-circle-broken" />}
-                                    </AppButton>
+                                      disabled={addingRequirement || !newRequirement.field_name || deletingRequirementId !== null}
+                                    />
                                   </div>
                                 </td>
                               </tr>
@@ -916,10 +913,9 @@ const AssetSubCategoryDetailsPage = (props) => {
                 <AppButton
                   variant="soft-primary"
                   size="sm"
-                  className="d-flex align-items-center gap-1"
+                  icon="solar:add-circle-broken"
                   onClick={() => setShowAssetCreateModal(true)}
                 >
-                  <IconifyIcon icon="solar:add-circle-broken" />
                   Create Asset
                 </AppButton>
               )

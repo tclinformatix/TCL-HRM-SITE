@@ -1,13 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
@@ -892,15 +891,16 @@ const AssetCategoryDetailsPage = () => {
                             </Form.Select>
                           </td>
                           <td className="pe-2 py-2">
-                            <AppButton
-                              variant="soft-primary"
-                              size="sm"
-                              className="w-100"
-                              icon="solar:add-circle-broken"
-                              loading={addingRequirement}
-                              onClick={handleAddRequirementInline}
-                              disabled={addingRequirement || !newRequirement.field_name}>
-                            </AppButton>
+                            <div className="d-flex align-items-center gap-1">
+                              <AppButton
+                                variant="soft-primary"
+                                size="sm"
+                                icon="solar:add-circle-broken"
+                                loading={addingRequirement}
+                                onClick={handleAddRequirementInline}
+                                disabled={addingRequirement || !newRequirement.field_name}
+                              />
+                            </div>
                           </td>
                         </tr>
                       )}
@@ -941,10 +941,9 @@ const AssetCategoryDetailsPage = () => {
                     <AppButton
                       variant="soft-primary"
                       size="sm"
-                      className="d-flex align-items-center gap-1"
+                      icon="solar:add-circle-broken"
                       onClick={() => setShowSubCategoryCreateModal(true)}
                     >
-                      <IconifyIcon icon="solar:add-circle-broken" />
                       Create Subcategory
                     </AppButton>
                   )
@@ -981,10 +980,9 @@ const AssetCategoryDetailsPage = () => {
                     <AppButton
                       variant="soft-primary"
                       size="sm"
-                      className="d-flex align-items-center gap-1"
+                      icon="solar:add-circle-broken"
                       onClick={() => setShowAssetCreateModal(true)}
                     >
-                      <IconifyIcon icon="solar:add-circle-broken" />
                       Create Asset
                     </AppButton>
                   )
