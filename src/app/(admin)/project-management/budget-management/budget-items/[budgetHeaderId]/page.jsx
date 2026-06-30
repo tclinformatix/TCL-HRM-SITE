@@ -12,7 +12,6 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { projectApi } from '../../../project/utils/projectApi';
 import { boqBudgetingApi } from '../../utils/budgetApi';
 import { showToast } from '@/utils/toast';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 import BudgetInfoSection from './components/BudgetInfoSection';
@@ -78,7 +77,6 @@ const BudgetItemsPage = () => {
     }, [companyId]);
 
     const [submitting, setSubmitting] = useState(false);
-    const [showReviseModal, setShowReviseModal] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState({ title: '', vat: '' });
     const [showAnalysis, setShowAnalysis] = useState(false);
@@ -158,9 +156,6 @@ const BudgetItemsPage = () => {
             } else if (action === 'resubmit') {
                 await boqBudgetingApi.resubmit(budgetHeaderId);
                 msg = 'Budget resubmitted successfully.';
-            } else if (action === 'revise') {
-                await boqBudgetingApi.resubmitAfterApproved(budgetHeaderId);
-                msg = 'Budget revised successfully.';
             }
             showAlert(msg, 'success');
             fetchData();
@@ -222,35 +217,7 @@ const BudgetItemsPage = () => {
         }
     };
 
-    const extraActions = useMemo(() => {
-        if (!data) return null;
-        return (
-            <>
-                {data.can_resubmit_after_approved && can?.submit && (
-                    <AppButton
-                        variant="warning"
-                        size="sm"
-                        disabled={submitting}
-                        onClick={() => setShowReviseModal(true)}
-                        icon="solar:pen-new-square-broken"
-                    >
-                        {submitting ? 'Revising...' : 'Revise'}
-                    </AppButton>
-                )}
-                {data.status_display === 'Rejected' && can?.update && (
-                    <AppButton
-                        variant="soft-warning"
-                        size="sm"
-                        disabled={submitting}
-                        onClick={() => setIsEditing(true)}
-                        icon="solar:pen-2-broken"
-                    >
-                        Edit Budget
-                    </AppButton>
-                )}
-            </>
-        );
-    }, [data, can?.submit, can?.update, submitting]);
+
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permLoading || budgetMgmtPermLoading) {
@@ -275,7 +242,10 @@ const BudgetItemsPage = () => {
                                 name: data?.title,
                                 code: data?.boq_header_code,
                             }}
-                            can={canBudgetManagement}
+                            can={{
+                                ...canBudgetManagement,
+                                submit: can?.submit,
+                            }}
                             api={{
                                 ...boqBudgetingApi,
                                 submitApproval: () => handleWorkflowAction('submit'),
@@ -285,7 +255,6 @@ const BudgetItemsPage = () => {
                             onBack={handleBack}
                             enableWorkflow={true}
                             onWorkflowSuccess={fetchData}
-                            extraActions={extraActions}
                             showDelete={canBudgetManagement?.delete}
                             showHistory={canBudgetManagement?.auditView}
                             onDeleteSuccess={() => router.push(`/project-management/budget-management?company_id=${resolvedCompanyId}`)}
@@ -366,21 +335,6 @@ const BudgetItemsPage = () => {
                                 )}
                             </Col>
                         </Row>
-
-                        <ActionConfirmModal
-                            show={showReviseModal}
-                            onHide={() => setShowReviseModal(false)}
-                            onConfirm={async () => {
-                                await handleWorkflowAction('revise');
-                                  setShowReviseModal(false);
-                            }}
-                            actionName="Revise"
-                            variant="warning"
-                            icon="solar:pen-new-square-broken"
-                            message="Are you sure you want to revise this budget? This will create a new draft version from the approved budget."
-                            itemName={data?.title}
-                            submitting={submitting}
-                        />
                     </>
                 )}
             </>

@@ -72,7 +72,7 @@ const BudgetInfoSection = ({ data, isEditing, formData, onChange }) => {
     );
 
     return (
-        <DetailsCard title="Budgeting Header Information" isEditing={isEditing} editContent={editContent}>
+        <DetailsCard title="Budgeting Header Information" isEditing={isEditing} editContent={editContent} className="h-auto">
             <DetailsField label="Title" xl={3} lg={4} sm={6} value={data?.title} />
             <DetailsField label="BOQ Header Code" xl={3} lg={4} sm={6}>
                 {data?.boq_header_code ? (

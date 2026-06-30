@@ -27,7 +27,7 @@ export default function DetailsActionsRenderer({
   api,
   id,
   modelName = '',
-  actions = ['submit', 'resubmit', 'reverse', 'publish', 'cancel', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history'],
+  actions = ['submit', 'resubmit', 'reverse', 'publish', 'cancel', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history', 'revise'],
   
   onWorkflowSuccess,
   enableWorkflow,
@@ -80,6 +80,7 @@ export default function DetailsActionsRenderer({
   const [showReverseModal, setShowReverseModal] = useState(false)
   const [showPublishModal, setShowPublishModal] = useState(false)
   const [showCancelModal, setShowCancelModal] = useState(false)
+  const [showReviseModal, setShowReviseModal] = useState(false)
 
   const [localSubmitting, setLocalSubmitting] = useState(false)
   const [activeAction, setActiveAction] = useState(null) // 'submit', 'resubmit', 'reverse', 'publish', 'cancel'
@@ -102,6 +103,7 @@ export default function DetailsActionsRenderer({
   const hasExportExcelApi = api && (typeof api.exportExcel === 'function' || typeof api.getExportExcel === 'function' || typeof api.excelExport === 'function')
   const apiDelete = onDelete || (api && (api.delete || api.deleteRecord || api.deleteCategory || api.deleteTransfer || api.deleteItem))
   const apiHistory = historyFetchData || (api && (api.getHistory || api.getPoHistory || api.getTransferHistory || api.getAdjustmentHistory || api.getHistoryList))
+  const apiRevise = api && (api.revise || api.resubmitAfterApproved || api.reviseBudget || api.reviseHeader)
 
   // Workflow Resolver
   const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
@@ -114,8 +116,8 @@ export default function DetailsActionsRenderer({
   const resolvedCanCancel = (can?.cancel !== undefined ? can.cancel : true) && record?.can_cancel
   const resolvedCanExport = can?.export !== undefined ? can.export : true
   const resolvedCanExcelExport = can?.excelExport || can?.excel_export || can?.exportExcel || false
-  const statusValue = record?.status || record?.comparison_status || record?.requisition_status
-  const isDraftOrNoStatus = statusValue ? (statusValue.toUpperCase() === 'DRAFT') : true
+  const resolvedStatus = (record?.status || record?.status_display || record?.comparison_status || record?.requisition_status || '').toUpperCase()
+  const isDraftOrNoStatus = resolvedStatus ? (resolvedStatus === 'DRAFT') : true
 
   const resolvedCanUpdate = canUpdate === false
     ? false
@@ -127,11 +129,12 @@ export default function DetailsActionsRenderer({
       : (canDelete !== undefined ? canDelete : (can?.delete || false)) && isDraftOrNoStatus
   )
   const resolvedCanHistory = showHistory && (historyFetchData || (canHistory !== undefined ? canHistory : (can?.auditView || false)))
+  const resolvedCanRevise = (can?.submit || false) && !!record?.can_resubmit_after_approved
 
   // Detail/Record State Checks
-  const resolvedCanSubmitDetail = record ? (record.can_submit ?? (record.status ? record.status === 'DRAFT' : true)) : false
-  const resolvedCanResubmitDetail = record ? (record.can_resubmit ?? (record.status ? record.status === 'REJECTED' : false)) : false
-  const resolvedCanReverseDetail = record ? (record.can_reverse ?? (record.is_reversed === false && record.status === 'APPROVED')) : false
+  const resolvedCanSubmitDetail = record ? (record.can_submit ?? (resolvedStatus ? resolvedStatus === 'DRAFT' : true)) : false
+  const resolvedCanResubmitDetail = record ? (record.can_resubmit ?? (resolvedStatus ? resolvedStatus === 'REJECTED' : false)) : false
+  const resolvedCanReverseDetail = record ? (record.can_reverse ?? (record.is_reversed === false && resolvedStatus === 'APPROVED')) : false
 
   // Fallbacks Dynamic Generation
   const recordName = record?.name || record?.title || record?.po_no || record?.transfer_no || record?.adjustment_no || record?.count_no || record?.received_no || record?.grn_no || record?.inspection_no || record?.issue_no || record?.note_no || record?.debit_note_no || record?.opening_stock_no || record?.reference_no || record?.requisition_no || record?.no || record?.code || ''
@@ -224,6 +227,22 @@ export default function DetailsActionsRenderer({
       if (onWorkflowSuccess) await onWorkflowSuccess(res?.data || res)
     } catch (err) {
       showToast(err.message || `Failed to cancel ${resolvedModelName.toLowerCase()}.`, 'danger')
+    } finally {
+      setLocalSubmitting(false)
+      setActiveAction(null)
+    }
+  }
+
+  const handleConfirmRevise = async () => {
+    setLocalSubmitting(true)
+    setActiveAction('revise')
+    try {
+      await apiRevise(targetId)
+      showToast(`${resolvedModelName} revised successfully.`, 'success')
+      setShowReviseModal(false)
+      if (onWorkflowSuccess) await onWorkflowSuccess()
+    } catch (err) {
+      showToast(err.message || `Failed to revise ${resolvedModelName.toLowerCase()}.`, 'danger')
     } finally {
       setLocalSubmitting(false)
       setActiveAction(null)
@@ -440,6 +459,21 @@ export default function DetailsActionsRenderer({
           />
         )
 
+      case 'revise':
+        if (!resolvedCanRevise || !apiRevise || isEditing) return null
+        return (
+          <AppButton
+            key="action-revise"
+            variant="warning"
+            size={size}
+            onClick={() => setShowReviseModal(true)}
+            loading={localSubmitting && activeAction === 'revise'}
+            icon="solar:pen-new-square-broken"
+          >
+            {localSubmitting && activeAction === 'revise' ? 'Revising...' : 'Revise'}
+          </AppButton>
+        )
+
       case 'history':
         if (!resolvedCanHistory || !resolvedHistoryFetchData || isEditing) return null
         return (
@@ -573,6 +607,21 @@ export default function DetailsActionsRenderer({
           message={`Are you sure you want to cancel this ${resolvedModelName.toLowerCase()}?`}
           icon="solar:close-circle-broken"
           submitting={localSubmitting && activeAction === 'cancel'}
+        />
+      )}
+
+      {/* Revise Confirmation Modal */}
+      {showReviseModal && (
+        <ActionConfirmModal
+          show={showReviseModal}
+          onHide={() => !localSubmitting && setShowReviseModal(false)}
+          onConfirm={handleConfirmRevise}
+          actionName="Revise"
+          variant="warning"
+          message={`Are you sure you want to revise this ${resolvedModelName.toLowerCase()}? This will create a new draft version from the approved ${resolvedModelName.toLowerCase()}.`}
+          icon="solar:pen-new-square-broken"
+          itemName={recordName}
+          submitting={localSubmitting && activeAction === 'revise'}
         />
       )}
 
