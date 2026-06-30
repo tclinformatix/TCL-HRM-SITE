@@ -137,6 +137,9 @@ Provides lightweight modal show/hide state management.
 
 ## 4. Standardized page.jsx Registry Boilerplate
 
+> [!TIP]
+> For a comprehensive guide on List/Registry page design standards, including table columns, grid alignments, filter sections, and hooks orchestration, check the [List Page Architecture Guide](ListPageArchitecture.md).
+
 This boilerplate demonstrates how to integrate all the core hooks and components together.
 
 ```jsx
