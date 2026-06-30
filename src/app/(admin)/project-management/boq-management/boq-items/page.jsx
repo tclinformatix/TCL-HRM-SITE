@@ -299,8 +299,8 @@ export default function BoqItemsAllPage() {
                             onClearFilters={handleClearFilters}
                             activeFilterCount={activeFilterCount}
 
-                            canCreate={uiPermissions.canCreate}
-                            canAuditViewModel={uiPermissions.canAuditViewModel}
+                            canCreate={uiPermissions.create}
+                            canAuditViewModel={uiPermissions.auditViewModel}
                             onCreateClick={openCreateModal}
                             onHistoryClick={recordActions.modelHistoryModal.show}
                             utilsLoading={initLoading}

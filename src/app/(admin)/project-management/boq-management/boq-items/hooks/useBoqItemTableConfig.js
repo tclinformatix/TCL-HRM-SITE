@@ -168,7 +168,7 @@ export const useBoqItemTableConfig = ({
             label: 'Edit',
             icon: 'solar:pen-2-broken',
             variant: 'soft-warning',
-            visible: uiPermissions.canUpdate,
+            visible: uiPermissions.update,
             onClick: onEdit,
         },
         {
@@ -194,7 +194,7 @@ export const useBoqItemTableConfig = ({
             label: 'Delete',
             icon: 'solar:trash-bin-trash-broken',
             variant: 'soft-danger',
-            visible: uiPermissions.canDelete,
+            visible: uiPermissions.delete,
             onClick: onDelete,
         },
         {
@@ -202,7 +202,7 @@ export const useBoqItemTableConfig = ({
             label: 'View History',
             icon: 'solar:history-broken',
             variant: 'soft-secondary',
-            visible: uiPermissions.canAuditView,
+            visible: uiPermissions.auditView,
             onClick: onHistory,
         },
     ], [uiPermissions, onEdit, onBudget, onCreateBudget, onDelete, onHistory])
