@@ -7,10 +7,9 @@ export const useAssetSubCategoryTableConfig = ({
   company,
   router,
   can,
-  setSelected,
-  setDeleteError,
-  deleteModal,
-  recordHistory,
+  onView,
+  onDelete,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -77,9 +76,7 @@ export const useAssetSubCategoryTableConfig = ({
         icon: 'solar:eye-broken',
         variant: 'soft-info',
         visible: true,
-        onClick: (item) => {
-          router.push(`/asset-management/asset-sub-category/${item.id}?company=${company}`)
-        },
+        onClick: onView,
       },
       {
         key: 'delete',
@@ -87,11 +84,7 @@ export const useAssetSubCategoryTableConfig = ({
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
         visible: can.delete,
-        onClick: (item) => {
-          setSelected(item)
-          setDeleteError('')
-          deleteModal.show()
-        },
+        onClick: onDelete,
       },
       {
         key: 'history',
@@ -99,13 +92,10 @@ export const useAssetSubCategoryTableConfig = ({
         icon: 'solar:history-broken',
         variant: 'soft-secondary',
         visible: can.auditView,
-        onClick: (item) => {
-          setSelected(item)
-          recordHistory.show()
-        },
+        onClick: onHistory,
       },
     ],
-    [can, deleteModal, recordHistory, setSelected, setDeleteError],
+    [can.auditView, can.delete, onView, onDelete, onHistory],
   )
 
   return { columns, actions }

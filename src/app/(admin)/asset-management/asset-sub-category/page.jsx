@@ -1,135 +1,68 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Col, Row } from 'react-bootstrap'
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
+import { Col, Row } from 'react-bootstrap'
+import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
-import { normalizeQueryValue, isValidId, toPositiveInt } from '@/utils/query'
-import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
-import { getItemId, getRecordId } from '@/utils/data'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import { useModulePermissions } from '@/hooks/useModulePermissions'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useOpt from '@/hooks/useOpt'
-
-import AssetSubCategoryFilters from './components/AssetSubCategoryFilters'
-import AssetSubCategoryTableSection from './components/AssetSubCategoryTableSection'
-import AssetSubCategoryFieldRequirementsModal from './modals/AssetSubCategoryFieldRequirementsModal'
-import AssetSubCategoryModal from './modals/AssetSubCategoryModal'
-import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
 import { showToast } from '@/utils/toast'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import useTimedState from '@/hooks/useTimedState'
+
+import { assetSubCategoryApi } from './utils/assetSubCategoryApi'
 import { useAssetSubCategoryTableConfig } from './hooks/useAssetSubCategoryTableConfig'
+import AssetSubCategoryFilters from './components/AssetSubCategoryFilters'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import AssetSubCategoryModal from './modals/AssetSubCategoryModal'
 
-const SEARCH_KEYS = ['name', 'code_prefix', 'category_name']
-
+const FEATURE_NAME = 'asset-sub-category'
 
 const AssetSubCategoryPage = () => {
   const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
-  const initialPageRef = useRef(toPositiveInt(searchParams.get('page'), 1))
-  const initialPageSizeRef = useRef(toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE))
-  const autoOpenCreateHandledRef = useRef(false)
-  const [company, setCompany] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category_id') || '')
-  const [createPrefillCategoryId, setCreatePrefillCategoryId] = useState(searchParams.get('category_id') || '')
-
-  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
-  const searchTimerRef = useRef(null)
-  const activeBackendSearch = useRef('')
-  const rowsRef = useRef([])
-
-  const [pageSize, setPageSize] = useState(initialPageSizeRef.current)
-  const pageSizeRef = useRef(initialPageSizeRef.current)
-
-  const [rows, setRows] = useState([])
-  const [pagination, setPagination] = useState(EMPTY_PAGINATION)
-  const [tableLoading, setTableLoading] = useState(false)
-  const [initLoading, setInitLoading] = useState(true)
-
-  const [selected, setSelected] = useState(null)
-  const [modalMode, setModalMode] = useState('view')
+  const pathname = usePathname()
   const [submitting, setSubmitting] = useState(false)
-  const [deleting, setDeleting] = useState(false)
+  const autoOpenCreateHandledRef = useRef(false)
 
-  const subCategoryModal = useModal()
-  const deleteModal = useModal()
-  const historyModal = useModal()
-  const recordHistory = useModal()
-  const fieldRequirementsModal = useModal()
-
-  const [fieldChoices, setFieldChoices] = useState({})
-  const [requirementLevels, setRequirementLevels] = useState({})
-  const [requirementsSubCategory, setRequirementsSubCategory] = useState(null)
-  const [requirementsFields, setRequirementsFields] = useState([])
-  const [requirementsList, setRequirementsList] = useState([])
-  const [inheritedRequirements, setInheritedRequirements] = useState([])
-  const [requirementsLoading, setRequirementsLoading] = useState(false)
-
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-sub-category', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-    'audit-view-model',
+  // ── Permissions ───────────────────────────────────────────────────────────
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
-  const { loading: fieldReqPermissionsLoading, hasPermission: hasFieldReqPermission } = usePagePermissions('asset-field-requirement', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-  ])
+  // ── Company Selected State ────────────────────────────────────────────────
+  const [company, setCompany] = useState('')
 
-  const can = useMemo(
-    () => ({
-      create: hasPermission('create'),
-      view: hasPermission('view'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
-      auditView: hasPermission('audit-view'),
-      auditViewModel: hasPermission('audit-view-model'),
-    }),
-    [hasPermission],
-  )
+  // ── Utils Loader ──────────────────────────────────────────────────────────
+  const fetchUtils = useCallback(async (companyId) => {
+    const response = await assetSubCategoryApi.getUtils(companyId || null)
+    return response
+  }, [])
 
-  const fieldReqCan = useMemo(
-    () => ({
-      view: hasFieldReqPermission('view'),
-      create: hasFieldReqPermission('create'),
-      update: hasFieldReqPermission('update'),
-      delete: hasFieldReqPermission('delete'),
-      auditView: hasFieldReqPermission('audit-view'),
-    }),
-    [hasFieldReqPermission],
-  )
-
-
-  const patchUrl = useUrlFilter()
-
-  const updateQuery = useCallback(
-    (page, size, search, categoryId, compId) => {
-      patchUrl({
-        page: String(page),
-        page_size: String(size),
-        company: compId,
-        search: search,
-        category_id: categoryId,
-      })
+  const {
+    initLoading,
+    companies = [],
+    categories = [],
+  } = useModuleUtils(
+    fetchUtils,
+    {
+      companies: [],
+      categories: { default: [], deps: [company] },
     },
-    [patchUrl],
+    {
+      companyId: company,
+      setCompanyId: setCompany,
+      urlKey: 'company',
+      errorMessage: 'Failed to load sub-category options',
+    }
   )
 
-  const [companies, setCompanies] = useState([])
-  const [categories, setCategories] = useState([])
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const categoryOptions = useOpt(categories, 'id', 'name')
   const categoryMap = useMemo(() => {
     const map = {}
     categories.forEach((c) => {
@@ -138,376 +71,152 @@ const AssetSubCategoryPage = () => {
     return map
   }, [categories])
 
-  const parentCategoryForRequirements = useMemo(() => {
-    const categoryId = requirementsSubCategory?.category
-    if (!categoryId) return null
+  // ── URL Filters sync ──────────────────────────────────────────────────────
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+    handleClearFilters: handleResetFilter,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: ['category_id'],
+    defaultPageSize: 10,
+    urlCompanyKey: 'company',
+  })
 
-    return {
-      id: categoryId,
-      name: categoryMap[categoryId] || `#${categoryId}`,
+  // ── Fetch paginated list ──────────────────────────────────────────────────
+  const fetchListFn = useCallback(async (companyId, size, pageNum, filters) => {
+    const data = await assetSubCategoryApi.get(companyId, size, pageNum, filters.search || undefined, filters.category_id || undefined)
+    return data
+  }, [])
+
+  const {
+    dataList: subCategories,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchSubCategories,
+  } = useFetchList(fetchListFn, {
+    errorMessage: 'Failed to fetch sub-categories.',
+  })
+
+  // Fetch list when parameters change
+  useEffect(() => {
+    if (company && !initLoading) {
+      fetchSubCategories(company, pageNo, pageSize, activeFilters)
     }
-  }, [requirementsSubCategory?.category, categoryMap])
+  }, [company, pageNo, pageSize, activeFilters, fetchSubCategories, initLoading])
 
-  useEffect(() => {
-    rowsRef.current = rows
-  }, [rows])
-
-  const displayRows = useMemo(() => {
-    if (!searchText) return rows
-    const q = searchText.toLowerCase()
-    const filtered = rows.filter((row) =>
-      SEARCH_KEYS.some((key) =>
-        String(row[key] ?? '')
-          .toLowerCase()
-          .includes(q),
-      ),
-    )
-    return filtered.length > 0 ? filtered : rows
-  }, [rows, searchText])
-
-  const companyName = useMemo(() => companies.find((c) => c.id === company)?.company_name ?? '', [companies, company])
-  useEffect(() => {
-    document.title = companyName ? `Asset Sub Categories - ${companyName} - NEXORA` : 'Asset Sub Categories - NEXORA'
-    return () => {
-      document.title = 'NEXORA'
-    }
-  }, [companyName])
-
-  const handleUpdateFieldRequirement = useCallback(
-    async (requirementId, data) => {
-      const updated = await assetSubCategoryApi.updateFieldRequirement(requirementsSubCategory.id, requirementId, {
-        requirement: data.requirement,
-      })
-
-      setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? { ...item, ...updated } : item)))
-      return updated
+  // ── Record actions setup ──────────────────────────────────────────────────
+  const recordActions = useRecordActions({
+    modelName: 'Asset Sub Category',
+    basePath: '/asset-management/asset-sub-category',
+    selectedCompany: company,
+    urlCompanyKey: 'company',
+    deleteApiFn: assetSubCategoryApi.delete,
+    historyApiFn: assetSubCategoryApi.getHistory,
+    modelHistoryApiFn: () => assetSubCategoryApi.getHistory(null),
+    onDeleteSuccess: () => {
+      fetchSubCategories(company, pageNo, pageSize, activeFilters)
     },
-    [requirementsSubCategory],
-  )
+    recordLabel: (row) => row?.name,
+  })
 
-  const fetchSubCategories = useCallback(
-    async (companyId, page, size, search, categoryId) => {
-      if (!companyId) return
-      setTableLoading(true)
-      try {
-        const data = await assetSubCategoryApi.get(companyId, size, page, search || undefined, categoryId || undefined)
-        const resolvedPage = data.current_page ?? 1
-        setRows(data.results || [])
-        setPagination({
-          currentPage: resolvedPage,
-          totalPage: data.total_pages ?? 1,
-          previousPage: data.previous,
-          nextPage: data.next,
-          totalRecords: data.count ?? 0,
-        })
-        updateQuery(resolvedPage, size, search, categoryId, companyId)
-      } catch (err) {
-        showToast(err.message || 'Failed to fetch asset sub-categories.', 'danger')
-      } finally {
-        setTableLoading(false)
-      }
-    },
-    [updateQuery],
-  )
+  // ── Create/Edit Modal state & handlers ────────────────────────────────────
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [modalMode, setModalMode] = useState('create')
+  const [selectedSubCategory, setSelectedSubCategory] = useState(null)
+  const [createPrefillCategoryId, setCreatePrefillCategoryId] = useState('')
 
-  const loadCategories = useCallback(
-    async (companyId) => {
-      if (!companyId) {
-        setCategories([])
-        return
-      }
-      try {
-        const data = await assetSubCategoryApi.getUtils(companyId)
-        setCategories(data.categories || [])
-        setFieldChoices(data.asset_field_choices || {})
-        setRequirementLevels(data.asset_field_requirement_level || {})
-      } catch (err) {
-        setCategories([])
-        setFieldChoices({})
-        setRequirementLevels({})
-        showToast(err.message || 'Failed to load asset categories.', 'danger')
-      }
-    },
-    [],
-  )
-
-  const openRequirementsModal = useCallback(
-    async (subCategory) => {
-      setRequirementsSubCategory(subCategory)
-      setRequirementsLoading(true)
-
-      try {
-        let currentFieldChoices = fieldChoices
-        let currentRequirementLevels = requirementLevels
-
-        if (Object.keys(currentFieldChoices).length === 0) {
-          const utilsData = await assetSubCategoryApi.getUtils(company)
-          currentFieldChoices = utilsData.asset_field_choices || {}
-          currentRequirementLevels = utilsData.asset_field_requirement_level || {}
-          setFieldChoices(currentFieldChoices)
-          setRequirementLevels(currentRequirementLevels)
-          if (utilsData.categories) {
-            setCategories(utilsData.categories)
-          }
-        }
-
-        const details = await assetSubCategoryApi.getById(subCategory.id)
-        setInheritedRequirements(Array.isArray(details?.inherited_field_requirements) ? details.inherited_field_requirements : [])
-        setRequirementsList(Array.isArray(details?.asset_sub_category_field_requirements) ? details.asset_sub_category_field_requirements : [])
-
-        const fieldsArray = Object.entries(currentFieldChoices || {}).map(([key, label]) => ({
-          value: key,
-          label,
-        }))
-        setRequirementsFields(fieldsArray)
-      } catch (err) {
-        showToast(err.message || 'Failed to load field requirements.', 'danger')
-        setInheritedRequirements([])
-        setRequirementsList([])
-      } finally {
-        setRequirementsLoading(false)
-      }
-
-      fieldRequirementsModal.show()
-    },
-    [company, fieldChoices, requirementLevels, fieldRequirementsModal],
-  )
-
-  const handleAddFieldRequirement = useCallback(
-    async (data) => {
-      const payload = {
-        field_name: data.field_name,
-        requirement: data.requirement,
-        company_id: company,
-      }
-
-      const result = await assetSubCategoryApi.setFieldRequirement(requirementsSubCategory.id, payload)
-      setRequirementsList((prev) => {
-        const existingIndex = prev.findIndex((item) => item.id === result.id)
-        if (existingIndex >= 0) {
-          const updated = [...prev]
-          updated[existingIndex] = result
-          return updated
-        }
-        return [...prev, result]
-      })
-      return result
-    },
-    [company, requirementsSubCategory],
-  )
-
-  useEffect(() => {
-    ; (async () => {
-      try {
-        const data = await assetSubCategoryApi.getUtils(null)
-        const companyList = data.companies || []
-        setCompanies(companyList)
-
-        if (companyList.length > 0) {
-          // URL as source of truth
-          const urlCompanyId = searchParams.get('company') || searchParams.get('company_id')
-          let targetCompanyId = urlCompanyId
-
-          if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
-            targetCompanyId = companyList[0].id.toString()
-          }
-
-          setCompany(targetCompanyId)
-
-          const initialSearch = searchParams.get('search') || ''
-          const initialCategory = searchParams.get('category_id') || ''
-
-          await Promise.all([
-            loadCategories(targetCompanyId),
-            fetchSubCategories(targetCompanyId, initialPageRef.current, initialPageSizeRef.current, initialSearch, initialCategory),
-          ])
-
-          // Sync URL if needed
-          if (!urlCompanyId) {
-            const params = new URLSearchParams(searchParams.toString())
-            params.set('company', targetCompanyId)
-            router.replace(`${pathname}?${params.toString()}`)
-          }
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to load companies.', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    const shouldOpenCreate = searchParams.get('open_create') === '1'
-    if (!shouldOpenCreate || autoOpenCreateHandledRef.current) return
-    if (!can.create || permissionsLoading || initLoading) return
-
-    const categoryId = searchParams.get('category_id') || ''
-    setCreatePrefillCategoryId(categoryId)
+  const handleOpenCreate = useCallback((categoryId = '') => {
     setModalMode('create')
-    setSelected(null)
-    autoOpenCreateHandledRef.current = true
-    subCategoryModal.show()
+    setSelectedSubCategory(null)
+    setCreatePrefillCategoryId(categoryId || activeFilters.category_id || '')
+    setShowCreateModal(true)
+  }, [activeFilters.category_id])
 
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete('open_create')
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-  }, [can.create, initLoading, pathname, permissionsLoading, router, searchParams, subCategoryModal])
-
-  useEffect(() => {
-    clearTimeout(searchTimerRef.current)
-
-    if (!searchText) {
-      if (activeBackendSearch.current !== '') {
-        activeBackendSearch.current = ''
-        fetchSubCategories(company, 1, pageSizeRef.current, '', selectedCategory)
-      }
-      return
-    }
-
-    const q = searchText.toLowerCase()
-    const clientHasMatch = rowsRef.current.some((row) =>
-      SEARCH_KEYS.some((key) =>
-        String(row[key] ?? '')
-          .toLowerCase()
-          .includes(q),
-      ),
-    )
-
-    if (clientHasMatch) return
-
-    searchTimerRef.current = setTimeout(() => {
-      activeBackendSearch.current = searchText
-      fetchSubCategories(company, 1, pageSizeRef.current, searchText, selectedCategory)
-    }, 500)
-
-    return () => clearTimeout(searchTimerRef.current)
-  }, [searchText, fetchSubCategories, company, selectedCategory])
-
-  const handleCompanyChange = useCallback(
-    async (id) => {
-      setCompany(id)
-      setSearchText('')
-      setSelectedCategory('')
-      setRows([])
-      setPagination(EMPTY_PAGINATION)
-      activeBackendSearch.current = ''
-      await Promise.all([loadCategories(id), fetchSubCategories(id, 1, pageSizeRef.current, '', '')])
-    },
-    [fetchSubCategories, loadCategories],
-  )
-
-  const handleCategoryChange = useCallback(
-    (categoryId) => {
-      setSelectedCategory(categoryId)
-      setSearchText('')
-      activeBackendSearch.current = ''
-      fetchSubCategories(company, 1, pageSizeRef.current, '', categoryId)
-    },
-    [company, fetchSubCategories],
-  )
-
-  const handlePageSizeChange = useCallback(
-    (size) => {
-      setPageSize(size)
-      pageSizeRef.current = size
-      activeBackendSearch.current = ''
-      setSearchText('')
-      fetchSubCategories(company, 1, size, '', selectedCategory)
-    },
-    [company, selectedCategory, fetchSubCategories],
-  )
+  const handleOpenEdit = useCallback((subCategory) => {
+    setModalMode('edit')
+    setSelectedSubCategory(subCategory)
+    setCreatePrefillCategoryId('')
+    setShowCreateModal(true)
+  }, [])
 
   const handleSave = useCallback(
     async (payload) => {
       setSubmitting(true)
-
       try {
         if (modalMode === 'create') {
           const newSubCategory = await assetSubCategoryApi.create({
             ...payload,
             company_id: company,
           })
-          subCategoryModal.hide()
-          setSelected(null)
+          showToast('Asset sub-category created successfully.', 'success')
+          setShowCreateModal(false)
           router.push(`/asset-management/asset-sub-category/${newSubCategory.id}?company=${company}`)
-          return
         } else {
-          if (Object.keys(payload).length === 0) {
-            subCategoryModal.hide()
-            return
-          }
-          await assetSubCategoryApi.update(selected.id, payload)
+          await assetSubCategoryApi.update(selectedSubCategory.id, payload)
           showToast('Asset sub-category updated successfully.', 'success')
+          setShowCreateModal(false)
+          fetchSubCategories(company, pageNo, pageSize, activeFilters)
         }
-
-        subCategoryModal.hide()
-        setSelected(null)
-        fetchSubCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current, selectedCategory)
       } catch (err) {
         showToast(err.message || 'Failed to save asset sub-category.', 'danger')
       } finally {
         setSubmitting(false)
       }
     },
-    [modalMode, selected, company, selectedCategory, pagination.currentPage, fetchSubCategories, subCategoryModal, router],
+    [modalMode, company, selectedSubCategory, pageNo, pageSize, activeFilters, fetchSubCategories, router],
   )
 
-  const handleDeleteConfirm = useCallback(async () => {
-    setDeleting(true)
+  // ── Auto open create modal from query param ───────────────────────────────
+  useEffect(() => {
+    const shouldOpenCreate = searchParams.get('open_create') === '1'
+    if (!shouldOpenCreate || autoOpenCreateHandledRef.current) return
+    if (!can.create || permissionsLoading || initLoading) return
 
-    try {
-      await assetSubCategoryApi.delete(selected.id)
-      showToast('Asset sub-category deleted successfully.', 'success')
-      deleteModal.hide()
-      setSelected(null)
-      fetchSubCategories(company, pagination.currentPage, pageSizeRef.current, activeBackendSearch.current, selectedCategory)
-    } catch (err) {
-      showToast(err.message || 'Failed to delete asset sub-category.', 'danger')
-    } finally {
-      setDeleting(false)
-    }
-  }, [selected, company, selectedCategory, pagination.currentPage, deleteModal, fetchSubCategories])
+    const categoryId = searchParams.get('category_id') || ''
+    handleOpenCreate(categoryId)
+    autoOpenCreateHandledRef.current = true
 
-  const openModal = useCallback(
-    (mode, item = null, prefill = {}) => {
-      setModalMode(mode)
-      setSelected(item)
-      setCreatePrefillCategoryId(String(prefill?.categoryId || selectedCategory || ''))
-      subCategoryModal.show()
-    },
-    [subCategoryModal, selectedCategory],
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('open_create')
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+  }, [can.create, initLoading, pathname, permissionsLoading, router, searchParams, handleOpenCreate])
+
+  const canResetFilter = useMemo(
+    () => Boolean(activeFilters.category_id || activeFilters.search),
+    [activeFilters],
   )
-
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-  const categoryOptions = useOpt(categories, 'id', 'name')
 
   const { columns, actions } = useAssetSubCategoryTableConfig({
     categoryMap,
     company,
     router,
     can,
-    setSelected,
-    setDeleteError: () => { },
-    deleteModal,
-    recordHistory,
+    onView: recordActions.handleView,
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
   })
 
-  if (permissionsLoading || initLoading || fieldReqPermissionsLoading) {
-    return (
-      <LoadingComponent
+  return (
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
         subName="Asset Management"
         title="Asset Sub Categories"
-        message={permissionsLoading || fieldReqPermissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  return (
-    <PageAccessGuard featureName="asset-sub-category" requiredAction="view">
-      <>
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
         <PageTitle title="Asset Sub Categories" />
-
 
         <Row>
           <Col xl={12}>
@@ -515,38 +224,52 @@ const AssetSubCategoryPage = () => {
               companyOptions={companyOptions}
               company={company}
               onCompanyChange={handleCompanyChange}
+              categoryOptions={categoryOptions}
+              category={activeFilters.category_id || ''}
+              onCategoryChange={(val) => handleFilterChange('category_id', val)}
               canCreate={can.create}
               canAuditViewModel={can.auditViewModel}
-              onCreateSubCategory={() => openModal('create', null, { categoryId: selectedCategory })}
-              onOpenHistory={historyModal.show}
-              categoryOptions={categoryOptions}
-              category={selectedCategory}
-              onCategoryChange={handleCategoryChange}
+              onCreateSubCategory={() => handleOpenCreate()}
+              onOpenHistory={recordActions.modelHistoryModal.show}
             />
 
-            <AssetSubCategoryTableSection
-              data={displayRows}
+            <SmartTableSection
+              title="Asset Sub Categories"
+              titleIcon="solar:clipboard-list-broken"
+              titleBadge={pagination.totalRecords}
+              company={company}
+              data={subCategories}
               columns={columns}
-              actions={actions}
+              actions={[
+                ...actions,
+                {
+                  key: 'edit',
+                  label: 'Edit',
+                  icon: 'solar:pen-2-broken',
+                  variant: 'soft-warning',
+                  visible: can.update,
+                  onClick: handleOpenEdit,
+                }
+              ]}
               pagination={pagination}
               tableLoading={tableLoading}
               searchText={searchText}
               onSearchChange={setSearchText}
-              onClearSearch={() => setSearchText('')}
               pageSize={pageSize}
-              onPageSizeChange={handlePageSizeChange}
-              onPageChange={(page) => fetchSubCategories(company, page, pageSizeRef.current, activeBackendSearch.current, selectedCategory)}
-              company={company}
-              onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}?company=${company}`)}
-              rowClassName={() => 'entity-list-row'}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              onRowClick={recordActions.handleView}
+              rowClassName="entity-list-row cursor-pointer"
+              emptyText="No Asset Sub Categories Found."
+              selectCompanyText="Select A Company To Load Asset Sub Categories."
               emptyAction={
                 can.create
                   ? {
-                    label: 'Create Asset Sub Category',
-                    icon: 'solar:add-circle-broken',
-                    variant: 'primary',
-                    onClick: () => openModal('create', null, { categoryId: selectedCategory }),
-                  }
+                      label: 'Create Asset Sub Category',
+                      icon: 'solar:add-circle-broken',
+                      variant: 'primary',
+                      onClick: () => handleOpenCreate(),
+                    }
                   : null
               }
             />
@@ -554,63 +277,21 @@ const AssetSubCategoryPage = () => {
         </Row>
 
         <AssetSubCategoryModal
-          show={subCategoryModal.open}
+          show={showCreateModal}
           mode={modalMode}
-          item={selected}
+          item={selectedSubCategory}
           categories={categories}
           initialCategoryId={createPrefillCategoryId}
           onHide={() => {
-            subCategoryModal.hide()
-            setSelected(null)
+            setShowCreateModal(false)
+            setSelectedSubCategory(null)
           }}
           onSave={handleSave}
           submitting={submitting}
         />
 
-        <AssetSubCategoryFieldRequirementsModal
-          show={fieldRequirementsModal.open}
-          subCategory={requirementsSubCategory}
-          parentCategory={parentCategoryForRequirements}
-          onHide={() => {
-            fieldRequirementsModal.hide()
-            setRequirementsSubCategory(null)
-          }}
-          onAddRequirement={handleAddFieldRequirement}
-          onUpdateRequirement={handleUpdateFieldRequirement}
-          fields={requirementsFields}
-          requirementLevels={requirementLevels}
-          inheritedRequirements={inheritedRequirements}
-          requirements={requirementsList}
-          loading={requirementsLoading}
-          can={fieldReqCan}
-        />
-
-        <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={() => {
-            deleteModal.hide()
-            setSelected(null)
-          }}
-          onConfirm={handleDeleteConfirm}
-          title="Delete Asset Sub Category"
-          message="Are you sure you want to delete this asset sub-category?"
-          itemName={selected?.name}
-          submitting={deleting}
-        />
-
-        <HistoryViewModal show={historyModal.open} fetchData={assetSubCategoryApi.getHistory} onHide={historyModal.hide} />
-
-        <RecordHistoryModal
-          show={recordHistory.open}
-          fetchData={() => assetSubCategoryApi.getHistory(selected?.id)}
-          onHide={() => {
-            recordHistory.hide()
-            setSelected(null)
-          }}
-          modelName="Asset Sub Category"
-        />
-
-      </>
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
     </PageAccessGuard>
   )
 }
