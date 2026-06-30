@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Badge } from "react-bootstrap";
 
 export const useSignatoryLayerTableConfig = ({
-    uiPermissions,
+    can,
     openView,
     openEdit,
     setSelectedLayer,
@@ -23,13 +23,13 @@ export const useSignatoryLayerTableConfig = ({
         {
             key: "layer_number",
             label: "Layer",
-            align:"center",
+            align: "center",
             render: (val) => <Badge bg="primary" className="fs-6">Layer {val}</Badge>,
         },
         {
             key: "signatories_count",
             label: "Signatories",
-            align:"center",
+            align: "center",
             render: (val) => <Badge bg="success" className="fs-6">{val}</Badge>,
         },
     ], []);
@@ -40,7 +40,6 @@ export const useSignatoryLayerTableConfig = ({
             label: "View",
             icon: "solar:eye-broken",
             variant: "soft-info",
-            visible: uiPermissions.canView,
             onClick: openView,
         },
         {
@@ -48,7 +47,7 @@ export const useSignatoryLayerTableConfig = ({
             label: "Edit",
             icon: "solar:pen-2-broken",
             variant: "soft-primary",
-            visible: uiPermissions.canUpdate,
+            visible: () => can.update,
             onClick: openEdit,
         },
         {
@@ -56,7 +55,7 @@ export const useSignatoryLayerTableConfig = ({
             label: "Delete",
             icon: "solar:trash-bin-minimalistic-broken",
             variant: "soft-danger",
-            visible: uiPermissions.canDelete,
+            visible: () => can.delete,
             onClick: (record) => {
                 setSelectedLayer(record);
                 setShowDelete(true);
@@ -67,13 +66,13 @@ export const useSignatoryLayerTableConfig = ({
             label: "Audit History",
             icon: "solar:history-broken",
             variant: "soft-secondary",
-            visible: uiPermissions.canAuditView,
+            visible: () => can.auditView,
             onClick: (record) => {
                 setSelectedLayer(record);
                 setShowRecordHistory(true);
             },
         },
-    ].filter((a) => a.visible), [uiPermissions, openView, openEdit, setSelectedLayer, setShowDelete, setShowRecordHistory]);
+    ], [can, openView, openEdit, setSelectedLayer, setShowDelete, setShowRecordHistory]);
 
     return { columns, actions };
 };
