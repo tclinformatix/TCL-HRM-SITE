@@ -874,11 +874,17 @@ const AssetDetailsPage = () => {
     fuelTypes: fuelUtils?.fuel_type || {},
     router,
     company: asset?.company || '',
-    setDeleteError: setFuelDeleteError,
-    setShowDeleteModal: setShowFuelDeleteModal,
-    setSelectedLog: setSelectedFuelLog,
-    recordHistory: {
-      show: () => fuelRecordHistory.show(),
+    onView: (log) => {
+      router.push(`/asset-management/asset-fuel-log/${log.id}?company=${asset?.company || ''}`)
+    },
+    onDelete: (log) => {
+      setSelectedFuelLog(log)
+      setFuelDeleteError('')
+      setShowFuelDeleteModal(true)
+    },
+    onHistory: (log) => {
+      setSelectedFuelLog(log)
+      fuelRecordHistory.show()
     },
   })
 
