@@ -9,7 +9,7 @@ const CashFilterSection = ({
   companyId,
   onCompanyChange,
   companyOptions,
-  uiPermissions,
+  can,
   onRestrictClick,
   onClearClick,
   onHistoryClick,
@@ -32,7 +32,7 @@ const CashFilterSection = ({
       </Row>
       <Row className="mt-2">
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {uiPermissions.canCreate && (
+          {can.create && (
             <AppButton
               variant="primary"
               size="sm"
@@ -40,7 +40,7 @@ const CashFilterSection = ({
               onClick={onRestrictClick}
               className="d-inline-flex align-items-center gap-1"
             >
-              <IconifyIcon icon="solar:lock-keyhole-broken" className="" /> Restrict Cash
+              <IconifyIcon icon="solar:lock-keyhole-broken" /> Restrict Cash
             </AppButton>
           )}
           <AppButton
@@ -50,9 +50,9 @@ const CashFilterSection = ({
             onClick={onClearClick}
             className="d-inline-flex align-items-center gap-1"
           >
-            <IconifyIcon icon="solar:restart-broken" className="" /> Clear
+            <IconifyIcon icon="solar:restart-broken" /> Clear
           </AppButton>
-          <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={onHistoryClick} />
+          <ModelHistoryButton show={can.auditViewModel} onClick={onHistoryClick} />
         </Col>
       </Row>
     </FilterContainer>

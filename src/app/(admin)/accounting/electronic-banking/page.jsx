@@ -58,7 +58,7 @@ const ElectronicBankingPage = () => {
     {
       companyId: company,
       setCompanyId: setCompany,
-      urlKey: 'company_id',
+      urlKey: 'company',
       errorMessage: 'Failed to load Electronic Banking options',
     }
   )
@@ -84,7 +84,7 @@ const ElectronicBankingPage = () => {
     setSelectedCompany: setCompany,
     filterKeys: ['status'],
     defaultPageSize: 20,
-    urlCompanyKey: 'company_id',
+    urlCompanyKey: 'company',
   })
 
   // 4. Fetch Paginated List
@@ -131,7 +131,7 @@ const ElectronicBankingPage = () => {
   const recordActions = useRecordActions({
     modelName: 'Electronic Banking',
     selectedCompany: company,
-    urlCompanyKey: 'company_id',
+    urlCompanyKey: 'company',
     historyApiFn: eftApi.getHistory,
     modelHistoryApiFn: eftApi.getModelHistory,
     recordLabel: (row) => row?.file_ref || 'EFT File',
