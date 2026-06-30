@@ -36,11 +36,12 @@ export const assetAssignmentApi = {
   },
 
   getUtils: async (companyId) => {
-    if (!isValidId(companyId)) {
-      throw new Error('Company ID is required')
+    const params = new URLSearchParams()
+    if (isValidId(companyId)) {
+      params.set('company_id', String(companyId))
     }
 
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset-assignment/utils?company_id=${companyId}`, {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/asset-assignment/utils?${params.toString()}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
