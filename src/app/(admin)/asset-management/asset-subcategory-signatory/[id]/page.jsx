@@ -4,21 +4,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
 import { assetSubCategorySignatoryApi } from '../utils/assetSubCategorySignatoryApi'
 import { showToast } from '@/utils/toast'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import useTimedState from '@/hooks/useTimedState'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 
 const toText = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -44,19 +42,17 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const params = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const recordHistory = useModal()
   const recordId = params?.id
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-subcategory-signatory', ['view', 'update', 'audit-view'])
-
-  const can = useMemo(
-    () => ({
-      update: hasPermission('update'),
-      auditView: hasPermission('audit-view'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can: signatoryCan } = useModulePermissions('asset-subcategory-signatory', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
 
   const [detail, setDetail] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -171,13 +167,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     loadDetail()
   }, [loadDetail])
 
-  useEffect(() => {
-    const title = detail?.name ? `Asset Sub Category Signatory - ${detail.name} - NEXORA` : 'Asset Sub Category Signatory - NEXORA'
-    document.title = title
-    return () => {
-      document.title = 'NEXORA'
-    }
-  }, [detail?.name])
+
 
   const signatories = useMemo(() => getSignatories(detail), [detail])
 
@@ -278,6 +268,11 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     router.push(query ? `/asset-management/asset-subcategory-signatory?${query}` : '/asset-management/asset-subcategory-signatory')
   }, [router, searchParams])
 
+  const handleDeleteSuccess = useCallback(() => {
+    const query = searchParams.toString()
+    router.push(query ? `/asset-management/asset-subcategory-signatory?${query}` : '/asset-management/asset-subcategory-signatory')
+  }, [router, searchParams])
+
   if (permissionsLoading || pageLoading) {
     return (
       <LoadingComponent
@@ -293,178 +288,144 @@ const AssetSubCategorySignatoryDetailsPage = () => {
       <>
         <PageTitle title="Asset Sub Category Signatory Details" />
 
-        <Row className="mb-3">
-          <Col xl={12}>
-            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-              <div className="d-flex align-items-center gap-2">
-                <AppButton variant="outline-secondary" size="sm" onClick={handleBack}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
-                  Back
-                </AppButton>
-                <h5 className="mb-0">{toText(detail?.name)}</h5>
-              </div>
+        <DetailsPageHeader
+          record={{
+            ...detail,
+            name: detail?.name,
+          }}
+          can={signatoryCan}
+          api={assetSubCategorySignatoryApi}
+          modelName="Asset Sub Category Signatory"
+          isEditing={editMode}
+          setIsEditing={setEditMode}
+          onSubmitEdit={handleSaveEdit}
+          onCancelEdit={handleCancelEdit}
+          onBack={handleBack}
+          showDelete={signatoryCan?.delete}
+          onDeleteSuccess={handleDeleteSuccess}
+          historyFetchData={() => assetSubCategorySignatoryApi.getHistory(recordId)}
+          submitting={savingEdit}
+          saveDisabled={!editForm.name.trim() || !editForm.level_number || editForm.signatory_employee_ids.length === 0}
+        />
 
-              <div className="d-flex align-items-center gap-2">
-                {can.update && !editMode && (
-                  <AppButton variant="warning" size="sm" onClick={handleStartEdit}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="" />
-                    Edit Layer
-                  </AppButton>
-                )}
-                {can.update && editMode && (
-                  <>
-                    <AppButton variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
-                      Cancel
-                    </AppButton>
-                    <AppButton variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
-                      {savingEdit ? (
-                        <Spinner animation="border" size="sm" className="" />
-                      ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="" />
-                      )}
-                      Save
-                    </AppButton>
-                  </>
-                )}
-                <ModelHistoryButton
-                  show={can.auditView}
-                  size="sm"
-                  onClick={recordHistory.show}
-                />
-              </div>
-            </div>
+        <Row className="mt-3">
+          <Col lg={12}>
+            <DetailsCard
+              title="Signatory Layer Specifications"
+              isEditing={editMode}
+              editContent={
+                <Form onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }}>
+                  <Row className="g-3">
+                    <DetailsFormField
+                      label="Level Number"
+                      required
+                      type="number"
+                      min="1"
+                      placeholder="Example: 1"
+                      value={editForm.level_number}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, level_number: e.target.value }))}
+                      disabled={savingEdit}
+                      xl={3}
+                      lg={3}
+                      sm={12}
+                    />
+                    <DetailsFormField
+                      label="Layer Name"
+                      required
+                      type="text"
+                      placeholder="e.g. First Layer"
+                      value={editForm.name}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+                      disabled={savingEdit}
+                      xl={9}
+                      lg={9}
+                      sm={12}
+                    />
+                    <DetailsFormField
+                      label="Category"
+                      type="text"
+                      value={toText(detail?.category_name)}
+                      disabled
+                      xl={6}
+                      lg={6}
+                      sm={12}
+                    />
+                    <DetailsFormField
+                      label="Sub Category"
+                      type="text"
+                      value={toText(detail?.sub_category_name)}
+                      disabled
+                      xl={6}
+                      lg={6}
+                      sm={12}
+                    />
+                    <Col md={12}>
+                      <Form.Group>
+                        {loadingChoices ? (
+                          <div className="alert alert-light mb-0">
+                            <Spinner animation="border" size="sm" className="me-2" />
+                            Loading employees...
+                          </div>
+                        ) : (
+                          <SearchableCheckboxList
+                            label="Signatory Employees"
+                            required
+                            items={formattedEmployees}
+                            selectedIds={editForm.signatory_employee_ids}
+                            onToggle={toggleEmployee}
+                            onSelectAll={handleSelectAll}
+                            placeholder="Search employee by name, ID, or designation..."
+                            disabled={savingEdit}
+                            maxHeight="320px"
+                          />
+                        )}
+                      </Form.Group>
+                    </Col>
+                  </Row>
+                </Form>
+              }
+            >
+              <DetailsField label="Layer Name" value={toText(detail?.name)} xl={3} lg={3} sm={6} xs={6} />
+              <DetailsField label="Level" value={toText(detail?.level_number)} xl={3} lg={3} sm={6} xs={6} />
+              <DetailsField label="Signatory Count" value={toText(detail?.signatory_count ?? signatories.length)} xl={3} lg={3} sm={6} xs={6} />
+              <DetailsField label="Category" value={toText(detail?.category_name)} xl={3} lg={3} sm={6} xs={6} />
+              <DetailsField label="Sub Category" value={toText(detail?.sub_category_name)} xl={12} lg={12} sm={12} xs={12} />
+            </DetailsCard>
           </Col>
         </Row>
 
-        <Row>
+        <Row className="mt-3">
           <Col xl={12}>
             <Card>
-              <CardBody>
-                {editMode && (
-                  <>
-                    <Row className="g-3 mb-4">
-                      <Col md={3}>
-                        <Form.Group>
-                          <Form.Label>Level Number</Form.Label>
-                          <Form.Control
-                            type="number"
-                            min="1"
-                            placeholder="Example: 1"
-                            value={editForm.level_number}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, level_number: e.target.value }))}
-                            disabled={savingEdit}
-                          />
-                        </Form.Group>
-                      </Col>
-                      <Col md={9}>
-                        <Form.Group>
-                          <Form.Label>Layer Name</Form.Label>
-                          <Form.Control
-                            type="text"
-                            placeholder="e.g. First Layer"
-                            value={editForm.name}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
-                            disabled={savingEdit}
-                          />
-                        </Form.Group>
-                      </Col>
-                      <Col md={6}>
-                        <Form.Group>
-                          <Form.Label>Category</Form.Label>
-                          <Form.Control value={toText(detail?.category_name)} disabled />
-                        </Form.Group>
-                      </Col>
-                      <Col md={6}>
-                        <Form.Group>
-                          <Form.Label>Sub Category</Form.Label>
-                          <Form.Control value={toText(detail?.sub_category_name)} disabled />
-                        </Form.Group>
-                      </Col>
-                      <Col md={12}>
-                        <Form.Group>
-                          {loadingChoices ? (
-                            <div className="alert alert-light mb-0">
-                              <Spinner animation="border" size="sm" className="me-2" />
-                              Loading employees...
-                            </div>
-                          ) : (
-                            <SearchableCheckboxList
-                              label="Signatory Employees"
-                              required
-                              items={formattedEmployees}
-                              selectedIds={editForm.signatory_employee_ids}
-                              onToggle={toggleEmployee}
-                              onSelectAll={handleSelectAll}
-                              placeholder="Search employee by name, ID, or designation..."
-                              disabled={savingEdit}
-                              maxHeight="320px"
-                            />
-                          )}
-                        </Form.Group>
-                      </Col>
-                    </Row>
-                  </>
-                )}
-
-                <Row className="g-3">
-                  <Col md={3}>
-                    <small className="text-muted d-block">Level</small>
-                    <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 mt-1">
-                      {toText(detail?.level_number)}
-                    </Badge>
-                  </Col>
-                  <Col md={3}>
-                    <small className="text-muted d-block">Signatory Count</small>
-                    <Badge bg="info" className="bg-opacity-10 text-info fw-normal fs-14 mt-1">
-                      {toText(detail?.signatory_count ?? signatories.length)}
-                    </Badge>
-                  </Col>
-                  <Col md={3}>
-                    <small className="text-muted d-block">Category</small>
-                    <div className="fw-medium mt-1">{toText(detail?.category_name)}</div>
-                  </Col>
-                  <Col md={3}>
-                    <small className="text-muted d-block">Sub Category</small>
-                    <div className="fw-medium mt-1">{toText(detail?.sub_category_name)}</div>
-                  </Col>
-                </Row>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-
-        <Row className="mt-1">
-          <Col xl={12}>
-            <Card>
-              <CardBody>
-                <div className="d-flex align-items-center justify-content-between mb-3">
-                  <h6 className="mb-0">Signatories</h6>
-                  <small className="text-muted">{signatories.length} total</small>
+              <CardBody className="p-3">
+                <div className="d-flex align-items-center justify-content-between mb-3 ps-2">
+                  <h6 className="mb-0 fw-semibold">Signatories</h6>
+                  <small className="text-muted pe-2">{signatories.length} total</small>
                 </div>
 
                 {signatories.length === 0 ? (
-                  <div className="alert alert-light mb-0">
+                  <div className="alert alert-light mb-0 m-2">
                     <IconifyIcon icon="solar:inbox-broken" className="me-2" />
                     No signatories found for this layer.
                   </div>
                 ) : (
                   <div className="table-responsive">
-                    <Table hover className="mb-0 align-middle">
-                      <thead className="bg-light-subtle">
+                    <Table hover size="sm" className="mb-0 align-middle">
+                      <thead className="bg-light">
                         <tr>
-                          <th style={{ width: 40 }}>#</th>
-                          <th>Employee ID</th>
-                          <th>Name</th>
-                          <th>Designation</th>
+                          <th style={{ width: 60 }} className="text-muted ps-2 py-2">#</th>
+                          <th className="text-muted py-2">Employee ID</th>
+                          <th className="text-muted py-2">Name</th>
+                          <th className="text-muted pe-2 py-2">Designation</th>
                         </tr>
                       </thead>
                       <tbody>
                         {signatories.map((item, index) => (
                           <tr key={`${getEmployeeId(item)}-${index}`}>
-                            <td>{index + 1}</td>
-                            <td>{toText(getEmployeeId(item))}</td>
-                            <td>{toText(getEmployeeName(item))}</td>
-                            <td>{toText(getEmployeeDesignation(item))}</td>
+                            <td className="ps-2 py-2 text-muted">{index + 1}</td>
+                            <td className="py-2 text-dark fw-medium fs-13">{toText(getEmployeeId(item))}</td>
+                            <td className="py-2 text-dark fw-medium fs-13">{toText(getEmployeeName(item))}</td>
+                            <td className="pe-2 py-2 fs-13 text-muted">{toText(getEmployeeDesignation(item))}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -475,13 +436,6 @@ const AssetSubCategorySignatoryDetailsPage = () => {
             </Card>
           </Col>
         </Row>
-
-        <RecordHistoryModal
-          show={recordHistory.open}
-          fetchData={() => assetSubCategorySignatoryApi.getHistory(recordId)}
-          onHide={recordHistory.hide}
-          modelName="Asset Sub Category Signatory"
-        />
       </>
     </PageAccessGuard>
   )
