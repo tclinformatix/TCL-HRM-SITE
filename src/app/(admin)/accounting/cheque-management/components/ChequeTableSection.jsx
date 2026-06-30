@@ -7,6 +7,7 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useChequeTableConfig } from '../hooks/useChequeTableConfig'
@@ -18,8 +19,6 @@ import ChequeReprintModal from '../modals/ChequeReprintModal'
 import DepositChoiceModal from '../modals/DepositChoiceModal'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { chequeApi } from '../utils/chequeApi'
 import { DIRECTIONS, CHEQUE_STATUSES } from '../utils/helper'
 
@@ -36,9 +35,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const [reprintCheque, setReprintCheque] = useState(null)
   const [actionLoading, setActionLoading] = useState(null)
   const [depositChoiceCheque, setDepositChoiceCheque] = useState(null)
-  const [showModelHistory, setShowModelHistory] = useState(false)
-  const [selectedChequeForHistory, setSelectedChequeForHistory] = useState(null)
-  const [showRecordHistory, setShowRecordHistory] = useState(false)
 
   // ── URL Filters sync ──────────────────────────────────────────────────────
   const filterKeys = useMemo(() => {
@@ -109,6 +105,15 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     }
   }, [companyId, pageNo, pageSize, activeFilters, fetchCheques])
 
+  // ── Record actions setup ──────────────────────────────────────────────────
+  const recordActions = useRecordActions({
+    modelName: isPdc ? 'PDC Register' : 'Cheque Register',
+    selectedCompany: companyId,
+    urlCompanyKey: 'company',
+    historyApiFn: chequeApi.cheques.getHistory,
+    modelHistoryApiFn: chequeApi.cheques.getModelHistory,
+  })
+
   const openPrint = (cheque) => {
     if ((cheque.print_count || 0) > 0) setReprintCheque(cheque)
     else setPrintCheque(cheque)
@@ -158,11 +163,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     }
   }
 
-  const handleShowRecordHistory = useCallback((cheque) => {
-    setSelectedChequeForHistory(cheque)
-    setShowRecordHistory(true)
-  }, [])
-
   const { columns, actions } = useChequeTableConfig({
     uiPermissions,
     actionLoading,
@@ -171,7 +171,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     openEdit,
     isEditable,
     handleAction,
-    handleShowRecordHistory,
+    handleShowRecordHistory: recordActions.recordHistoryModal.show,
   })
 
   const activeFilterCount = Object.keys(activeFilters).filter((k) => k !== 'company' && k !== 'search').length
@@ -235,7 +235,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
               )}
               <ModelHistoryButton
                 show={uiPermissions.canAuditViewModel}
-                onClick={() => setShowModelHistory(true)}
+                onClick={recordActions.modelHistoryModal.show}
               />
             </Col>
           </Row>
@@ -310,19 +310,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
         onHide={() => setDepositChoiceCheque(null)}
       />
 
-      <HistoryViewModal
-        show={showModelHistory}
-        fetchData={() => chequeApi.cheques.getModelHistory()}
-        onHide={() => setShowModelHistory(false)}
-        modelName={isPdc ? 'PDC Register' : 'Cheque Register'}
-      />
-
-      <RecordHistoryModal
-        show={showRecordHistory}
-        fetchData={() => chequeApi.cheques.getHistory(selectedChequeForHistory?.id)}
-        onHide={() => { setShowRecordHistory(false); setSelectedChequeForHistory(null) }}
-        modelName={isPdc ? 'PDC Register' : 'Cheque Register'}
-      />
+      <ModuleActionModals recordActions={recordActions} />
     </ModuleStateGuard>
   )
 }

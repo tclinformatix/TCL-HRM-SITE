@@ -8,12 +8,11 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useDepositSlipTableConfig } from '../hooks/useDepositSlipTableConfig'
 import DepositSlipModal from '../modals/DepositSlipModal'
 import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
 import AppButton from '@/components/ui/AppButton'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import FilterContainer from '@/components/ui/FilterContainer'
 import { chequeApi } from '../utils/chequeApi'
@@ -23,14 +22,6 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
 
   const [showModal, setShowModal] = useState(false)
   const [chequesSlip, setChequesSlip] = useState(null)
-  const [showModelHistory, setShowModelHistory] = useState(false)
-  const [selectedSlipForHistory, setSelectedSlipForHistory] = useState(null)
-  const [showRecordHistory, setShowRecordHistory] = useState(false)
-
-  const handleShowRecordHistory = useCallback((slip) => {
-    setSelectedSlipForHistory(slip)
-    setShowRecordHistory(true)
-  }, [])
 
   // ── URL Filters sync ──────────────────────────────────────────────────────
   const {
@@ -106,10 +97,19 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
     }
   }, [searchParams, patchUrl, showAlert])
 
+  // ── Record actions setup ──────────────────────────────────────────────────
+  const recordActions = useRecordActions({
+    modelName: 'Deposit Slip',
+    selectedCompany: companyId,
+    urlCompanyKey: 'company',
+    historyApiFn: chequeApi.slips.getHistory,
+    modelHistoryApiFn: chequeApi.slips.getModelHistory,
+  })
+
   const { columns, actions } = useDepositSlipTableConfig({
     uiPermissions,
     setChequesSlip,
-    handleShowRecordHistory,
+    handleShowRecordHistory: recordActions.recordHistoryModal.show,
   })
 
   return (
@@ -137,7 +137,7 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
               )}
               <ModelHistoryButton
                 show={uiPermissions.canAuditViewModel}
-                onClick={() => setShowModelHistory(true)}
+                onClick={recordActions.modelHistoryModal.show}
               />
             </Col>
           </Row>
@@ -192,22 +192,7 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
         showAlert={showAlert}
       />
 
-      <HistoryViewModal
-        show={showModelHistory}
-        fetchData={() => chequeApi.slips.getModelHistory()}
-        onHide={() => setShowModelHistory(false)}
-        modelName="Deposit Slip"
-      />
-
-      <RecordHistoryModal
-        show={showRecordHistory}
-        fetchData={() => chequeApi.slips.getHistory(selectedSlipForHistory?.id)}
-        onHide={() => {
-          setShowRecordHistory(false)
-          setSelectedSlipForHistory(null)
-        }}
-        modelName="Deposit Slip"
-      />
+      <ModuleActionModals recordActions={recordActions} />
     </ModuleStateGuard>
   )
 }

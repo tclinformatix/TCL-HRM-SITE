@@ -7,13 +7,12 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useChequeBookTableConfig } from '../hooks/useChequeBookTableConfig'
 import ChequeBookModal from '../modals/ChequeBookModal'
 import ChequeLeavesModal from '../modals/ChequeLeavesModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import AppButton from '@/components/ui/AppButton'
 import { chequeApi } from '../utils/chequeApi'
@@ -29,14 +28,6 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
   const [leavesBook, setLeavesBook] = useState(null)
   const [bookToClose, setBookToClose] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [showModelHistory, setShowModelHistory] = useState(false)
-  const [selectedBookForHistory, setSelectedBookForHistory] = useState(null)
-  const [showRecordHistory, setShowRecordHistory] = useState(false)
-
-  const handleShowRecordHistory = useCallback((book) => {
-    setSelectedBookForHistory(book)
-    setShowRecordHistory(true)
-  }, [])
 
   // ── URL Filters sync ──────────────────────────────────────────────────────
   const {
@@ -91,6 +82,15 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
     }
   }, [companyId, pageNo, pageSize, activeFilters, fetchChequeBooks])
 
+  // ── Record actions setup ──────────────────────────────────────────────────
+  const recordActions = useRecordActions({
+    modelName: 'Cheque Book',
+    selectedCompany: companyId,
+    urlCompanyKey: 'company',
+    historyApiFn: chequeApi.books.getHistory,
+    modelHistoryApiFn: chequeApi.books.getModelHistory,
+  })
+
   const confirmClose = async () => {
     try {
       setBusy(true)
@@ -110,7 +110,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
     setLeavesBook,
     setEditBook,
     setBookToClose,
-    handleShowRecordHistory,
+    handleShowRecordHistory: recordActions.recordHistoryModal.show,
   })
 
   const activeFilterCount = Object.keys(activeFilters).filter((k) => k !== 'company' && k !== 'search').length
@@ -153,7 +153,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
                   <IconifyIcon icon="solar:plus-broken" /> Add Cheque Book
                 </AppButton>
               )}
-              <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={() => setShowModelHistory(true)} />
+              <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={recordActions.modelHistoryModal.show} />
             </Col>
           </Row>
         </FilterContainer>
@@ -200,23 +200,6 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
 
       <ChequeLeavesModal book={leavesBook} onHide={() => setLeavesBook(null)} showAlert={showAlert} />
 
-      <HistoryViewModal
-        show={showModelHistory}
-        fetchData={() => chequeApi.books.getModelHistory()}
-        onHide={() => setShowModelHistory(false)}
-        modelName="Cheque Book"
-      />
-
-      <RecordHistoryModal
-        show={showRecordHistory}
-        fetchData={() => chequeApi.books.getHistory(selectedBookForHistory?.id)}
-        onHide={() => {
-          setShowRecordHistory(false)
-          setSelectedBookForHistory(null)
-        }}
-        modelName="Cheque Book"
-      />
-
       <Modal show={!!bookToClose} onHide={() => setBookToClose(null)} centered>
         <Modal.Header closeButton>
           <Modal.Title>
@@ -244,6 +227,8 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
           </AppButton>
         </Modal.Footer>
       </Modal>
+
+      <ModuleActionModals recordActions={recordActions} />
     </ModuleStateGuard>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Tab, Nav, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -43,6 +43,14 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
       setLastValidTab(activeTab)
     }
   }, [activeTab, uiPermissions])
+
+  const lastTabRef = useRef(activeTab)
+  useEffect(() => {
+    if (lastTabRef.current !== activeTab) {
+      lastTabRef.current = activeTab
+      patchUrl({}, ['page', 'page_size', 'search', 'direction', 'status'])
+    }
+  }, [activeTab, patchUrl])
 
   const companyId = searchParams.get('company') || ''
   const bankAccount = searchParams.get('bank') || ''
