@@ -31,6 +31,7 @@ import RiskTab from '../../_features/risk/RiskTab'
 import StakeholdersTab from '../../_features/stakeholder/StakeholdersTab'
 import QualityTab from '../../_features/quality/QualityTab'
 import AiInsightsTab from '../../_features/ai/AiInsightsTab'
+import WorkspaceConstructionTab from '../../construction/components/WorkspaceConstructionTab'
 import { insightApi, toPanelInsight } from '../../_features/ai/aiApi'
 
 const TABS = [
@@ -43,7 +44,7 @@ const TABS = [
   { eventKey: 'risk', label: 'Risk', icon: 'solar:danger-triangle-broken', tier: 'Tier 3' },
   { eventKey: 'stakeholders', label: 'Stakeholders', icon: 'solar:users-group-two-rounded-broken', tier: 'Tier 3' },
   { eventKey: 'quality', label: 'Quality', icon: 'solar:medal-ribbon-broken', tier: 'Tier 3' },
-  { eventKey: 'construction', label: 'Construction', icon: 'solar:buildings-2-broken', tier: 'Tier 5' },
+  { eventKey: 'construction', label: 'Construction', icon: 'solar:buildings-2-broken', tier: null },
   { eventKey: 'ai', label: 'AI Insights', icon: 'solar:magic-stick-3-broken', tier: null },
 ]
 
@@ -283,6 +284,8 @@ const ProjectWorkspacePage = () => {
               <QualityTab projectCode={projectCode} companyId={companyId} />
             ) : activeTab === 'ai' ? (
               <AiInsightsTab projectCode={projectCode} can={{ run: canUpdate }} />
+            ) : activeTab === 'construction' ? (
+              <WorkspaceConstructionTab projectCode={projectCode} companyId={companyId} />
             ) : (
               <InfoAlert variant="info" alignStart>
                 <strong>{activeTabCfg.label}</strong> is not available yet — ships in <strong>{activeTabCfg.tier}</strong>.
