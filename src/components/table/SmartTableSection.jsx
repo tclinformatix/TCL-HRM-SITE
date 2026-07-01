@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Card, CardBody, CardHeader, Badge } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Badge, Collapse } from 'react-bootstrap'
 import TableView from '@/components/table/TableView'
 import TableSearch from '@/components/table/TableSearch'
 import PaginationBar from '@/components/table/PaginationBar'
@@ -35,9 +35,9 @@ const SmartTableSection = ({
   searchActions = null,
   bulkActionsSection = null,
   collapsible = false,
-  defaultCollapsed = false,
+  defaultCollapsed = true,
 }) => {
-  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed)
+  const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
 
   return (
     <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
@@ -80,8 +80,8 @@ const SmartTableSection = ({
         </CardHeader>
       )}
 
-      {!isCollapsed && (
-        <>
+      <Collapse in={!isCollapsed}>
+        <div>
           <CardHeader className="py-2 border-bottom bg-transparent">
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <div className="d-flex align-items-center gap-3 flex-wrap">
@@ -140,8 +140,8 @@ const SmartTableSection = ({
               </div>
             )}
           </CardBody>
-        </>
-      )}
+        </div>
+      </Collapse>
     </Card>
   )
 }

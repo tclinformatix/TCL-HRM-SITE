@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table, Collapse } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -820,8 +820,9 @@ const AssetCategoryDetailsPage = () => {
                 </AppButton>
               </div>
             </CardHeader>
-            {!isFieldReqCollapsed && (
-              <CardBody className="p-3">
+            <Collapse in={!isFieldReqCollapsed}>
+              <div>
+                <CardBody className="p-3">
                 {!fieldReqCan.view ? (
                   <AccessDeniedView featureName="asset-field-requirement" />
                 ) : (
@@ -931,8 +932,9 @@ const AssetCategoryDetailsPage = () => {
                   </Table>
                   </div>
                 )}
-              </CardBody>
-            )}
+                </CardBody>
+              </div>
+            </Collapse>
           </Card>
         </Col>
       </Row>
