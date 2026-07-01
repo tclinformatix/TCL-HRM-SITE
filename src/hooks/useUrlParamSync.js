@@ -14,7 +14,9 @@ import { useSearchParams } from 'next/navigation'
 export function useUrlParamSync(state, setState, patchUrl, paramName) {
   const searchParams = useSearchParams()
 
-  // Use refs for functions to ensure hook stability and prevent loop re-triggers
+  const stateRef = useRef(state)
+  stateRef.current = state
+
   const setStateRef = useRef(setState)
   setStateRef.current = setState
 
@@ -24,10 +26,10 @@ export function useUrlParamSync(state, setState, patchUrl, paramName) {
   // 1. Sync from URL to State (e.g. on initial load or back/forward navigation)
   useEffect(() => {
     const urlValue = searchParams.get(paramName)
-    if (urlValue && urlValue !== 'undefined' && urlValue !== String(state)) {
+    if (urlValue && urlValue !== 'undefined' && urlValue !== String(stateRef.current)) {
       setStateRef.current(urlValue)
     }
-  }, [searchParams, state, paramName])
+  }, [searchParams, paramName])
 
   // 2. Sync from State to URL (e.g. when state is changed programmatically or by user input)
   useEffect(() => {

@@ -39,7 +39,7 @@ const AssetSubCategoryPage = () => {
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
   const fetchUtils = useCallback(async (companyId) => {
-    const response = await assetSubCategoryApi.getUtils(companyId || null)
+    const response = await assetSubCategoryApi.getUtils(companyId)
     return response
   }, [])
 
