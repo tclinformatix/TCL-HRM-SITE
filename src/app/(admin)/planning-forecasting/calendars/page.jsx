@@ -8,7 +8,6 @@ import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
 import { calendarApi } from './utils/calendarApi'
-import { planningCommonApi } from '../_shared/planningApi'
 import CalendarFilters from './components/CalendarFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useCalendarTableConfig } from './hooks/useCalendarTableConfig'
@@ -35,7 +34,7 @@ const CalendarsPage = () => {
     companies = [],
     calender_type = {},
   } = useModuleUtils(
-    planningCommonApi.getUtils,
+    calendarApi.utils,
     {
       companies: [],
       calender_type: {},

@@ -18,7 +18,6 @@ import useOpt from '@/hooks/useOpt'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import { calendarApi } from '../utils/calendarApi'
-import { planningCommonApi } from '../../_shared/planningApi'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { WEEKDAYS, computeHours } from '../utils/calendarUtils'
 import CalendarTabsSection from '../components/CalendarTabsSection'
@@ -57,7 +56,7 @@ const CalendarDetailPage = () => {
   const { loading: permissionsLoading, can } = useModulePermissions('planning-calendar')
 
   const { calender_type = {} } = useModuleUtils(
-    planningCommonApi.getUtils,
+    calendarApi.utils,
     {
       calender_type: {},
     },
@@ -189,7 +188,6 @@ const CalendarDetailPage = () => {
   }
 
   const handleDeleteSuccess = () => {
-    showToast('Calendar deleted successfully.', 'success')
     const defaultCompany = calendar?.company || searchParams.get('company_id') || ''
     router.push(`/planning-forecasting/calendars?company_id=${defaultCompany}`)
   }
@@ -313,6 +311,7 @@ const CalendarDetailPage = () => {
           onSubmitEdit={handleSubmitEdit}
           onCancelEdit={handleCancelEdit}
           onDeleteSuccess={handleDeleteSuccess}
+          onDelete={async () => await calendarApi.remove(calendarId)}
           historyFetchData={() => calendarApi.history(calendarId)}
         />
 

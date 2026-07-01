@@ -2,16 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
-// import PageAccessGuard from '@/components/guards/PageAccessGuard' // TEMP: permission gating disabled for design review
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import FilterContainer from '@/components/ui/FilterContainer'
 import InfoAlert from '@/components/ui/InfoAlert'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-// import { usePagePermissions } from '@/hooks/usePermissions' // TEMP: permission gating disabled for design review
-import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 
 import KpiStat from '@/components/planning/KpiStat'
@@ -24,21 +18,50 @@ import { portfolioApi } from '../structure/utils/structureApi'
 import { dashboardApi } from '../analytics/utils/dashboardApi'
 import { insightApi, toPanelInsight } from '../_features/ai/aiApi'
 
-const CockpitPage = () => {
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
-  // TEMP (design review): permission gating bypassed.
-  // const { loading: permissionsLoading } = usePagePermissions('pf-dashboard', ['view'])
-  const permissionsLoading = false
+// Centralized ERP Architecture Hooks and Components
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useOpt from '@/hooks/useOpt'
+import CockpitFilters from './components/CockpitFilters'
 
-  const [companies, setCompanies] = useState([])
+const CockpitPage = () => {
   const [company, setCompany] = useState('')
-  const [initLoading, setInitLoading] = useState(true)
-  const [loading, setLoading] = useState(false)
   const [portfolios, setPortfolios] = useState([]) // [{ portfolio, health }]
   const [tier4, setTier4] = useState(false)
   const [insights, setInsights] = useState([])
   const [insightsLoading, setInsightsLoading] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [apiError, setApiError] = useState(null)
+
+  // 1. Fetch Module Permissions
+  const { loading: permissionsLoading } = useModulePermissions('pf-dashboard')
+
+  // 2. Fetch Lookups (Utils)
+  const {
+    initLoading,
+    companies = [],
+  } = useModuleUtils(
+    planningCommonApi.getUtils,
+    {
+      companies: [],
+    },
+    {
+      companyId: company,
+      setCompanyId: setCompany,
+      urlKey: 'company_id',
+    }
+  )
+
+  // 3. Sync Filters and URL state using global hook
+  const {
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    urlCompanyKey: 'company_id',
+  })
 
   const loadInsights = useCallback(async () => {
     setInsightsLoading(true)
@@ -60,6 +83,8 @@ const CockpitPage = () => {
   const loadCockpit = useCallback(async (compId) => {
     if (!compId) return
     setLoading(true)
+    setPortfolios([])
+    setApiError(null)
     try {
       // Tier 4 — full cockpit bundle (preferred). Portfolio-health (no portfolio) → {portfolios:[{portfolio_id,name,health}]}.
       const t4 = await dashboardApi.portfolioHealth(compId).catch(() => null)
@@ -81,6 +106,7 @@ const CockpitPage = () => {
       setPortfolios(withHealth)
     } catch (err) {
       showToast(err.message || 'Failed to load cockpit.', 'danger')
+      setApiError(err)
       setPortfolios([])
     } finally {
       setLoading(false)
@@ -88,38 +114,13 @@ const CockpitPage = () => {
   }, [])
 
   useEffect(() => {
-    ;(async () => {
-      try {
-        const data = await planningCommonApi.getUtils()
-        const list = data?.companies || []
-        setCompanies(list)
-        if (list.length) {
-          const urlCompany = searchParams.get('company_id')
-          const target = urlCompany && list.some((c) => String(c.id) === String(urlCompany)) ? urlCompany : String(list[0].id)
-          setCompany(target)
-          await loadCockpit(target)
-          loadInsights()
-          if (!urlCompany) patchUrl('company_id', target)
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to initialize.', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    if (company && !initLoading) {
+      loadCockpit(company)
+      loadInsights()
+    }
+  }, [company, initLoading, loadCockpit, loadInsights])
 
-  const handleCompanyChange = useCallback(
-    async (id) => {
-      setCompany(id)
-      setPortfolios([])
-      await loadCockpit(id)
-      patchUrl('company_id', id)
-    },
-    [loadCockpit, patchUrl],
-  )
-
-  const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.company_name })), [companies])
+  const companyOptions = useOpt(companies, 'id', 'company_name')
 
   const kpis = useMemo(() => {
     const agg = { green: 0, amber: 0, red: 0, unknown: 0 }
@@ -134,31 +135,23 @@ const CockpitPage = () => {
     }
   }, [portfolios])
 
-  if (permissionsLoading || initLoading) {
-    return <LoadingComponent message={permissionsLoading ? 'Checking permissions…' : 'Loading cockpit…'} />
-  }
-
   return (
-    /* TEMP: <PageAccessGuard featureName="pf-dashboard" requiredAction="view"> disabled for design review */
-    <>
-      <>
+    <PageAccessGuard featureName="pf-dashboard" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName="Planning & Forecasting"
+        title="Portfolio Cockpit"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
         <PageTitle title="Portfolio Cockpit" />
 
-        <FilterContainer activeFilterCount={0}>
-          <Row className="g-2">
-            <Col xs={12} sm={6} md={4} lg={3}>
-              <UniversalSearchableDropdown
-                options={companyOptions}
-                value={company}
-                label="Company"
-                onChange={(e) => handleCompanyChange(e.target.value)}
-                placeholder="Select Company"
-                showIcon={false}
-                required
-              />
-            </Col>
-          </Row>
-        </FilterContainer>
+        <CockpitFilters
+          companyOptions={companyOptions}
+          company={company}
+          onCompanyChange={handleCompanyChange}
+        />
 
         {!tier4 && (
           <InfoAlert variant="info">
@@ -230,8 +223,8 @@ const CockpitPage = () => {
             </Card>
           </Col>
         </Row>
-      </>
-    </>
+      </ModuleStateGuard>
+    </PageAccessGuard>
   )
 }
 
