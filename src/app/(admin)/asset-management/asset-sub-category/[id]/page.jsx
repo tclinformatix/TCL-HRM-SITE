@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table, Collapse } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -97,7 +97,7 @@ const AssetSubCategoryDetailsPage = (props) => {
   const [requirementsList, setRequirementsList] = useState([])
   const [inheritedRequirements, setInheritedRequirements] = useState([])
   const [defaultCompanyId, setDefaultCompanyId] = useState(null)
-  const [isFieldReqCollapsed, setIsFieldReqCollapsed] = useState(true)
+
 
   const handleBack = useCallback(() => {
     const companyId = parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || ''
@@ -688,32 +688,12 @@ const AssetSubCategoryDetailsPage = (props) => {
       <Row className="mt-3">
         <Col lg={12}>
           <Card>
-            <CardHeader
-              className="py-2 border-bottom cursor-pointer select-none"
-              onClick={() => setIsFieldReqCollapsed(!isFieldReqCollapsed)}
-            >
+            <CardHeader className="py-2 border-bottom">
               <div className="d-flex align-items-center justify-content-between">
                 <h6 className="mb-0">Asset Field Requirements</h6>
-                <AppButton
-                  variant="soft-secondary"
-                  size="sm"
-                  className="p-1 border-0 shadow-none d-flex align-items-center justify-content-center"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setIsFieldReqCollapsed(!isFieldReqCollapsed)
-                  }}
-                  style={{ width: 24, height: 24 }}
-                >
-                  <IconifyIcon
-                    icon={isFieldReqCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}
-                    className="fs-16"
-                  />
-                </AppButton>
               </div>
             </CardHeader>
-            <Collapse in={!isFieldReqCollapsed}>
-              <div>
-                <CardBody className="p-3">
+            <CardBody className="p-3">
               {!fieldReqCan.view ? (
                 <AccessDeniedView featureName="asset-field-requirement" />
               ) : (
@@ -879,8 +859,6 @@ const AssetSubCategoryDetailsPage = (props) => {
                 </Row>
               )}
               </CardBody>
-              </div>
-            </Collapse>
           </Card>
         </Col>
       </Row>
