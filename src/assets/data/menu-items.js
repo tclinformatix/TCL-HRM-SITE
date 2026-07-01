@@ -831,6 +831,62 @@ export const MENU_ITEMS = [
     ],
   },
   {
+    key: 'planning-forecasting',
+    label: 'Planning & Forecasting',
+    icon: 'ri-bar-chart-box-line',
+    children: [
+      {
+        // slug: pf-dashboard
+        key: 'pf-dashboard',
+        label: 'Portfolio Cockpit',
+        url: '/planning-forecasting/cockpit',
+        parentKey: 'planning-forecasting',
+      },
+      {
+        // slug: planning-program (Projects Explorer lists ProgramProject-linked projects)
+        key: 'planning-program',
+        label: 'Projects',
+        url: '/planning-forecasting/projects',
+        parentKey: 'planning-forecasting',
+      },
+      {
+        // slug: planning-portfolio (Portfolios/Programs/Goals/BU/Categories/Templates)
+        key: 'planning-portfolio',
+        label: 'Portfolios & Programs',
+        url: '/planning-forecasting/structure',
+        parentKey: 'planning-forecasting',
+      },
+      {
+        // slug: planning-calendar
+        key: 'planning-calendar',
+        label: 'Calendars',
+        url: '/planning-forecasting/calendars',
+        parentKey: 'planning-forecasting',
+      },
+      {
+        // slug: resource-planning
+        key: 'resource-planning',
+        label: 'Resource Pool',
+        url: '/planning-forecasting/resources',
+        parentKey: 'planning-forecasting',
+      },
+      {
+        // slug: pf-reports (Dashboards + Reports + AI)
+        key: 'pf-reports',
+        label: 'Dashboards & Reports',
+        url: '/planning-forecasting/analytics',
+        parentKey: 'planning-forecasting',
+      },
+      {
+        // slug: construction-contract (Construction + WIP)
+        key: 'construction-contract',
+        label: 'Construction & WIP',
+        url: '/planning-forecasting/construction',
+        parentKey: 'planning-forecasting',
+      },
+    ],
+  },
+  {
     key: 'requisition-management',
     label: 'Requisition Management',
     icon: 'ri:clipboard-line',
