@@ -1,18 +1,16 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, Col, Form, Modal, Row, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Form, Modal, Row } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import AppButton from '@/components/ui/AppButton'
-import CardTabs from '@/components/ui/CardTabs'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useModal } from '@/hooks/useModalView'
 import useTabState from '@/hooks/useTabState'
 import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -23,12 +21,7 @@ import { calendarApi } from '../utils/calendarApi'
 import { planningCommonApi } from '../../_shared/planningApi'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { WEEKDAYS, computeHours } from '../utils/calendarUtils'
-
-const SUB_TABS = [
-  { eventKey: 'weekly', label: 'Weekly Template', icon: 'solar:calendar-mark-broken' },
-  { eventKey: 'holidays', label: 'Holidays', icon: 'solar:confetti-broken' },
-  { eventKey: 'shifts', label: 'Shifts', icon: 'solar:clock-circle-broken' },
-]
+import CalendarTabsSection from '../components/CalendarTabsSection'
 
 const CalendarDetailPage = () => {
   const params = useParams()
@@ -408,227 +401,23 @@ const CalendarDetailPage = () => {
               </CardBody>
             </Card>
 
-            <Card className="border">
-              <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
-              <CardBody className="p-3">
-                {/* Weekly template */}
-                {activeTab === 'weekly' && (
-                  <>
-                    <div className="d-flex justify-content-between align-items-center mb-2">
-                      <span className="text-muted small">
-                        Set the working window per weekday. End-dates downstream are computed from this.
-                      </span>
-                      <div className="d-flex gap-2">
-                        <AppButton
-                          variant="soft-secondary"
-                          size="sm"
-                          icon="solar:copy-broken"
-                          onClick={copyToWorking}
-                        >
-                          Copy to working days
-                        </AppButton>
-                        {can.update && (
-                          <AppButton
-                            variant="primary"
-                            size="sm"
-                            icon="solar:diskette-broken"
-                            loading={savingWorkdays}
-                            onClick={saveWorkdays}
-                          >
-                            Save Template
-                          </AppButton>
-                        )}
-                      </div>
-                    </div>
-                    <Table responsive bordered className="align-middle mb-0">
-                      <thead className="bg-light-subtle">
-                        <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                          <th>Weekday</th>
-                          <th className="text-center">Working</th>
-                          <th>Start</th>
-                          <th>End</th>
-                          <th>Break (min)</th>
-                          <th className="text-end">Hours</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {workdays.map((w, i) => (
-                          <tr key={i}>
-                            <td className="fw-medium">{WEEKDAYS[i]}</td>
-                            <td className="text-center">
-                              <Form.Check
-                                type="switch"
-                                checked={w.is_working}
-                                onChange={(e) => setWd(i, 'is_working', e.target.checked)}
-                              />
-                            </td>
-                            <td>
-                              <Form.Control
-                                size="sm"
-                                type="time"
-                                value={w.work_start || ''}
-                                disabled={!w.is_working}
-                                onChange={(e) => setWd(i, 'work_start', e.target.value)}
-                                style={{ maxWidth: 130 }}
-                              />
-                            </td>
-                            <td>
-                              <Form.Control
-                                size="sm"
-                                type="time"
-                                value={w.work_end || ''}
-                                disabled={!w.is_working}
-                                onChange={(e) => setWd(i, 'work_end', e.target.value)}
-                                style={{ maxWidth: 130 }}
-                              />
-                            </td>
-                            <td>
-                              <Form.Control
-                                size="sm"
-                                type="number"
-                                min="0"
-                                value={w.break_minutes}
-                                disabled={!w.is_working}
-                                onChange={(e) => setWd(i, 'break_minutes', e.target.value)}
-                                style={{ maxWidth: 110 }}
-                              />
-                            </td>
-                            <td className="text-end fw-semibold">
-                              {w.is_working ? computeHours(w.work_start, w.work_end, w.break_minutes) : '—'}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  </>
-                )}
-
-                {/* Holidays */}
-                {activeTab === 'holidays' && (
-                  <>
-                    <div className="d-flex justify-content-end gap-2 mb-2">
-                      {can.update && (
-                        <AppButton
-                          variant="soft-info"
-                          size="sm"
-                          icon="solar:import-broken"
-                          onClick={importModal.show}
-                        >
-                          Import
-                        </AppButton>
-                      )}
-                      {can.update && (
-                        <AppButton
-                          variant="primary"
-                          size="sm"
-                          icon="solar:add-circle-broken"
-                          onClick={holidayModal.show}
-                        >
-                          Add Holiday
-                        </AppButton>
-                      )}
-                    </div>
-                    {holidays.length === 0 ? (
-                      <InfoAlert variant="info" className="mb-0">
-                        No holidays yet. Add them or import from HRM.
-                      </InfoAlert>
-                    ) : (
-                      <Table responsive bordered hover className="align-middle mb-0">
-                        <thead className="bg-light-subtle">
-                          <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                            <th>Date</th>
-                            <th>Name</th>
-                            <th>Flags</th>
-                            <th className="text-end">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {holidays.map((h) => (
-                            <tr key={h.id}>
-                              <td className="font-monospace">{formatDate(h.date)}</td>
-                              <td>{h.name}</td>
-                              <td>
-                                {h.recurring && (
-                                  <Badge bg="info" className="me-1">
-                                    Annual
-                                  </Badge>
-                                )}
-                                {h.is_working_override && <Badge bg="warning">Forced working</Badge>}
-                              </td>
-                              <td className="text-end">
-                                {can.delete && (
-                                  <AppButton
-                                    variant="soft-danger"
-                                    size="sm"
-                                    icon="solar:trash-bin-trash-broken"
-                                    onClick={() => deleteHoliday(h)}
-                                  />
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </Table>
-                    )}
-                  </>
-                )}
-
-                {/* Shifts */}
-                {activeTab === 'shifts' && (
-                  <>
-                    <div className="d-flex justify-content-end mb-2">
-                      {can.update && (
-                        <AppButton
-                          variant="primary"
-                          size="sm"
-                          icon="solar:add-circle-broken"
-                          onClick={shiftModal.show}
-                        >
-                          Add Shift
-                        </AppButton>
-                      )}
-                    </div>
-                    {shifts.length === 0 ? (
-                      <InfoAlert variant="info" className="mb-0">
-                        No shifts defined.
-                      </InfoAlert>
-                    ) : (
-                      <Table responsive bordered hover className="align-middle mb-0">
-                        <thead className="bg-light-subtle">
-                          <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                            <th>Shift</th>
-                            <th>Start</th>
-                            <th>End</th>
-                            <th>Hours</th>
-                            <th className="text-end">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {shifts.map((s) => (
-                            <tr key={s.id}>
-                              <td className="fw-medium">{s.shift_name}</td>
-                              <td className="font-monospace">{s.start_time}</td>
-                              <td className="font-monospace">{s.end_time}</td>
-                              <td>{s.hours ?? '—'}</td>
-                              <td className="text-end">
-                                {can.delete && (
-                                  <AppButton
-                                    variant="soft-danger"
-                                    size="sm"
-                                    icon="solar:trash-bin-trash-broken"
-                                    onClick={() => deleteShift(s)}
-                                  />
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </Table>
-                    )}
-                  </>
-                )}
-              </CardBody>
-            </Card>
+            <CalendarTabsSection
+              activeTab={activeTab}
+              setActiveTab={setActiveTab}
+              workdays={workdays}
+              setWd={setWd}
+              copyToWorking={copyToWorking}
+              can={can}
+              savingWorkdays={savingWorkdays}
+              saveWorkdays={saveWorkdays}
+              importModal={importModal}
+              holidayModal={holidayModal}
+              shiftModal={shiftModal}
+              holidays={holidays}
+              shifts={shifts}
+              deleteHoliday={deleteHoliday}
+              deleteShift={deleteShift}
+            />
           </>
         )}
 
