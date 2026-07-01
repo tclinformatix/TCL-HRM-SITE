@@ -252,18 +252,7 @@ const AssetSubCategoryDetailsPage = (props) => {
     return map
   }, [categories])
 
-  const subCategoryCategoryId = useMemo(() => {
-    const raw =
-      subCategory?.category ??
-      subCategory?.category_id ??
-      subCategory?.asset_category ??
-      subCategory?.asset_category_id ??
-      subCategory?.parent_category ??
-      null
-
-    if (raw === null || raw === undefined || raw === '') return null
-    return String(raw)
-  }, [subCategory])
+  const subCategoryCategoryId = subCategory?.category_id 
 
   const parentCategoryForRequirements = useMemo(() => {
     const categoryId = subCategoryCategoryId

@@ -254,7 +254,11 @@ const AssetModal = ({
     if (assetUtilsSubCategories.length > 0) {
       return assetUtilsSubCategories
     }
-    return subCategoryOptions.filter((item) => !categoryValue || String(item.category) === categoryValue)
+    return subCategoryOptions.filter((item) => {
+      if (!categoryValue) return true
+      const catId = item?.category_id
+      return catId !== null && catId !== undefined && String(catId) === categoryValue
+    })
   }, [assetUtilsSubCategories, subCategoryOptions, categoryValue])
 
   const selectedSubCategoryDetails = useMemo(
