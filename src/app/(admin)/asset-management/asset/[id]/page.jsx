@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Dropdown, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Dropdown, Form, Modal, Row, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, usePathname, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -10,7 +10,11 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useOpt from '@/hooks/useOpt'
+import { isValidIpAddress } from '@/utils/validators'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import { useModal } from '@/hooks/useModalView'
 import { assetApi } from '../utils/assetApi'
 import { showToast } from '@/utils/toast'
@@ -122,33 +126,7 @@ const normalizeRequirement = (value) =>
     .trim()
     .toUpperCase()
 
-const isValidIPv4 = (value) => {
-  const parts = String(value || '').split('.')
-  if (parts.length !== 4) return false
 
-  return parts.every((part) => {
-    if (!/^\d+$/.test(part)) return false
-    const n = Number(part)
-    return n >= 0 && n <= 255
-  })
-}
-
-const isValidIPv6 = (value) => {
-  const ip = String(value || '')
-  if (!ip.includes(':')) return false
-
-  try {
-    const parsed = new URL(`http://[${ip}]`)
-    return parsed.hostname === `[${ip}]`
-  } catch {
-    return false
-  }
-}
-
-const isValidIpAddress = (value) => {
-  if (!value) return true
-  return isValidIPv4(value) || isValidIPv6(value)
-}
 
 const toDateInputValue = (value) => {
   if (!value) return ''
@@ -244,7 +222,7 @@ const AssetDetailsPage = () => {
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset', [
+  const { loading: permissionsLoading, can } = useModulePermissions('asset', [
     'view',
     'create',
     'update',
@@ -252,15 +230,6 @@ const AssetDetailsPage = () => {
     'audit-view',
     'audit-view-model',
   ])
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('view'),
-      update: hasPermission('update'),
-      auditView: hasPermission('audit-view'),
-    }),
-    [hasPermission],
-  )
 
   const [asset, setAsset] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -278,24 +247,13 @@ const AssetDetailsPage = () => {
   const [error, setError] = useTimedState('')
 
   // Work Log Permissions check
-  const { loading: workLogPermissionsLoading, hasPermission: hasWorkLogPermission } = usePagePermissions('asset-work-log', [
+  const { loading: workLogPermissionsLoading, can: workLogCan } = useModulePermissions('asset-work-log', [
     'view',
     'create',
     'update',
     'delete',
     'audit-view',
   ])
-
-  const workLogCan = useMemo(
-    () => ({
-      view: hasWorkLogPermission('view'),
-      create: hasWorkLogPermission('create'),
-      update: hasWorkLogPermission('update'),
-      delete: hasWorkLogPermission('delete'),
-      auditView: hasWorkLogPermission('audit-view'),
-    }),
-    [hasWorkLogPermission],
-  )
 
   const workLogRecordHistory = useModal()
 
@@ -536,24 +494,13 @@ const AssetDetailsPage = () => {
   })
 
   // Meter Readings Permissions check
-  const { loading: meterPermissionsLoading, hasPermission: hasMeterPermission } = usePagePermissions('asset-meter-reading', [
+  const { loading: meterPermissionsLoading, can: meterCan } = useModulePermissions('asset-meter-reading', [
     'view',
     'create',
     'update',
     'delete',
     'audit-view',
   ])
-
-  const meterCan = useMemo(
-    () => ({
-      view: hasMeterPermission('view'),
-      create: hasMeterPermission('create'),
-      update: hasMeterPermission('update'),
-      delete: hasMeterPermission('delete'),
-      auditView: hasMeterPermission('audit-view'),
-    }),
-    [hasMeterPermission],
-  )
 
   // Meter Readings States
   const [meterReadings, setMeterReadings] = useState([])
@@ -718,24 +665,13 @@ const AssetDetailsPage = () => {
   }, [rawMeterActions, handleMeterHistoryAction])
 
   // Fuel Logs Permissions check
-  const { loading: fuelPermissionsLoading, hasPermission: hasFuelPermission } = usePagePermissions('asset-fuel-log', [
+  const { loading: fuelPermissionsLoading, can: fuelCan } = useModulePermissions('asset-fuel-log', [
     'view',
     'create',
     'update',
     'delete',
     'audit-view',
   ])
-
-  const fuelCan = useMemo(
-    () => ({
-      view: hasFuelPermission('view'),
-      create: hasFuelPermission('create'),
-      update: hasFuelPermission('update'),
-      delete: hasFuelPermission('delete'),
-      auditView: hasFuelPermission('audit-view'),
-    }),
-    [hasFuelPermission],
-  )
 
   // Fuel Logs States
   const [fuelLogs, setFuelLogs] = useState([])
@@ -901,24 +837,13 @@ const AssetDetailsPage = () => {
   }, [rawFuelActions, handleFuelHistoryAction])
 
   // Maintenance Plan Permissions check
-  const { loading: maintPermissionsLoading, hasPermission: hasMaintPermission } = usePagePermissions('asset-maintenance-plan', [
+  const { loading: maintPermissionsLoading, can: maintCan } = useModulePermissions('asset-maintenance-plan', [
     'view',
     'create',
     'update',
     'delete',
     'audit-view',
   ])
-
-  const maintCan = useMemo(
-    () => ({
-      view: hasMaintPermission('view'),
-      create: hasMaintPermission('create'),
-      update: hasMaintPermission('update'),
-      delete: hasMaintPermission('delete'),
-      auditView: hasMaintPermission('audit-view'),
-    }),
-    [hasMaintPermission],
-  )
 
   // Maintenance Plan States
   const [maintenancePlans, setMaintenancePlans] = useState([])
@@ -1117,51 +1042,23 @@ const AssetDetailsPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assetId])
 
-  const landAreaUnitDropdownOptions = useMemo(
-    () => Object.entries(landAreaUnitOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
-    [landAreaUnitOptions],
+  const landAreaUnitDropdownOptions = useOpt(landAreaUnitOptions)
+
+  const locationDropdownOptions = useOpt(locationOptions, 'id', (item) =>
+    String(item?.location_name || item?.reference_id || item?.id || ''),
   )
 
-  const locationDropdownOptions = useMemo(
-    () =>
-      locationOptions
-        .map((item) => ({
-          value: String(item?.id || ''),
-          label: String(item?.location_name || item?.reference_id || item?.id || ''),
-        }))
-        .filter((item) => item.value),
-    [locationOptions],
-  )
+  const projectDropdownOptions = useOpt(projectOptions, 'code', (item) => {
+    const code = String(item?.code || '').trim()
+    const name = String(item?.name || '').trim()
+    return name && code ? `${name} (${code})` : name || code
+  })
 
-  const projectDropdownOptions = useMemo(
-    () =>
-      projectOptions
-        .map((item) => {
-          const code = String(item?.code || '').trim()
-          const name = String(item?.name || '').trim()
-          return {
-            value: code,
-            label: name && code ? `${name} (${code})` : name || code,
-          }
-        })
-        .filter((item) => item.value),
-    [projectOptions],
-  )
-
-  const employeeDropdownOptions = useMemo(
-    () =>
-      employeeOptions
-        .map((item) => {
-          const employeeId = String(item?.employee_id || '').trim()
-          const fullName = String(item?.employee_full_name || '').trim()
-          return {
-            value: employeeId,
-            label: fullName && employeeId ? `${fullName} (${employeeId})` : fullName || employeeId,
-          }
-        })
-        .filter((item) => item.value),
-    [employeeOptions],
-  )
+  const employeeDropdownOptions = useOpt(employeeOptions, 'employee_id', (item) => {
+    const employeeId = String(item?.employee_id || '').trim()
+    const fullName = String(item?.employee_full_name || '').trim()
+    return fullName && employeeId ? `${fullName} (${employeeId})` : fullName || employeeId
+  })
 
   useEffect(() => {
     loadAsset()
@@ -1300,15 +1197,7 @@ const AssetDetailsPage = () => {
     [asset?.asset_assignment_history],
   )
 
-  const statusOptions = useMemo(() => {
-    const currentStatus = String(asset?.status || '').trim()
-    const options = [...statusOptionsFromUtils]
-    const exists = options.some((option) => option.value === currentStatus)
-    if (currentStatus && !exists) {
-      options.unshift({ value: currentStatus, label: toStatusLabel(currentStatus) })
-    }
-    return options
-  }, [asset?.status, statusOptionsFromUtils])
+
 
   const statusUpdateDisabled = useMemo(() => {
     if (!asset || statusUpdating) return true
@@ -1467,137 +1356,100 @@ const AssetDetailsPage = () => {
       <>
         <PageTitle title="Asset Details" />
 
-        <Row className="mb-3">
-          <Col xl={12}>
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/asset')}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
-                  Back
-                </AppButton>
-                <h5 className="mb-0">{asset?.name || 'Asset'}</h5>
-              </div>
+        <DetailsPageHeader
+          record={asset}
+          can={can}
+          api={assetApi}
+          modelName="Asset"
+          onBack={() => router.push('/asset-management/asset')}
+          isEditing={editMode}
+          setIsEditing={setEditMode}
+          submitting={updatingAsset}
+          onSubmitEdit={handleAssetUpdate}
+          onCancelEdit={handleCancelEdit}
+          canUpdate={can.update && asset?.can_edit}
+          canDelete={can.delete && asset?.can_delete}
+          onDeleteSuccess={() => router.push('/asset-management/asset')}
+          showHistory={false}
+          extraActions={
+            <>
+              {can.update && !editMode && (
+                <>
+                  <UniversalSearchableDropdown
+                    options={statusOptionsFromUtils}
+                    value={String(statusValue)}
+                    onChange={(e) => setStatusValue(e.target.value)}
+                    placeholder="Select status..."
+                    showIcon={false}
+                    disabled={statusUpdating || !asset}
+                    className="d-inline-block align-middle status-select me-1"
+                    style={{ minWidth: '180px' }}
+                  />
 
-              <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {can.update && !editMode && (
-                  <>
-                    <Form.Select
-                      size="sm"
-                      className="status-select"
-                      value={statusValue}
-                      onChange={(e) => setStatusValue(e.target.value)}
-                      disabled={statusUpdating || !asset}>
-                      <option value="">Select status</option>
-                      {statusOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </Form.Select>
-
-                    <AppButton
-                      variant="primary"
-                      size="sm"
-                      className="status-action-btn d-inline-flex align-items-center text-nowrap"
-                      onClick={handleStatusUpdate}
-                      disabled={statusUpdateDisabled}>
-                      {statusUpdating ? (
-                        <>
-                          <Spinner animation="border" size="sm" className="" />
-                          Updating...
-                        </>
-                      ) : (
-                        <>
-                          <IconifyIcon icon="solar:restart-broken" className="" />
-                          Change Status
-                        </>
-                      )}
-                    </AppButton>
-                  </>
-                )}
-
-                {can.update && !editMode && (
-                  <AppButton variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="" />
-                    Update Asset
+                  <AppButton
+                    variant="primary"
+                    size="sm"
+                    onClick={handleStatusUpdate}
+                    disabled={statusUpdateDisabled}
+                    icon="solar:restart-broken"
+                    loading={statusUpdating}
+                  >
+                    Change Status
                   </AppButton>
-                )}
+                </>
+              )}
+            </>
+          }
+          postActions={
+            !editMode && (
+              <Dropdown align="end" className="d-inline-block">
+                <Dropdown.Toggle variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap arrow-none">
+                  <IconifyIcon icon="solar:history-broken" className="me-1" />
+                  View History
+                </Dropdown.Toggle>
 
-                {can.update && editMode && (
-                  <>
-                    <AppButton variant="light" size="sm" className="action-btn text-nowrap" onClick={handleCancelEdit} disabled={updatingAsset}>
-                      Cancel
-                    </AppButton>
-                    <AppButton
-                      variant="primary"
-                      size="sm"
-                      className="action-btn d-inline-flex align-items-center text-nowrap"
-                      onClick={handleAssetUpdate}
-                      disabled={updatingAsset || updateDisabled}>
-                      {updatingAsset ? (
-                        <>
-                          <Spinner animation="border" size="sm" className="" />
-                          Updating...
-                        </>
-                      ) : (
-                        <>
-                          <IconifyIcon icon="solar:diskette-broken" className="" />
-                          Save
-                        </>
-                      )}
-                    </AppButton>
-                  </>
-                )}
-                {!editMode && (
-                  <Dropdown align="end">
-                    <Dropdown.Toggle variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap arrow-none">
-                      <IconifyIcon icon="solar:history-broken" className="" />
-                      View History
-                    </Dropdown.Toggle>
-
-                    <Dropdown.Menu>
-                      {can.auditView && (
-                        <Dropdown.Item onClick={recordHistory.show}>
-                          <IconifyIcon icon="solar:history-bold-duotone" className="me-2 text-secondary" />
-                          Audit Trail
-                        </Dropdown.Item>
-                      )}
-                      {can.view && (
-                        <Dropdown.Item onClick={custodianHistoryModal.show}>
-                          <IconifyIcon icon="solar:users-group-rounded-bold-duotone" className="me-2 text-info" />
-                          Custodian History
-                        </Dropdown.Item>
-                      )}
-                      {can.view && (
-                        <Dropdown.Item onClick={statusHistoryModal.show}>
-                          <IconifyIcon icon="solar:bill-list-bold-duotone" className="me-2 text-primary" />
-                          Status History
-                        </Dropdown.Item>
-                      )}
-                      {can.view && (
-                        <Dropdown.Item onClick={assignmentHistoryModal.show}>
-                          <IconifyIcon icon="solar:clipboard-list-bold-duotone" className="me-2 text-warning" />
-                          Assignment History
-                        </Dropdown.Item>
-                      )}
-                    </Dropdown.Menu>
-                  </Dropdown>
-                )}
-              </div>
-            </div>
-          </Col>
-        </Row>
+                <Dropdown.Menu>
+                  {can.auditView && (
+                    <Dropdown.Item onClick={recordHistory.show}>
+                      <IconifyIcon icon="solar:history-bold-duotone" className="me-2 text-secondary" />
+                      Audit Trail
+                    </Dropdown.Item>
+                  )}
+                  {can.view && (
+                    <Dropdown.Item onClick={custodianHistoryModal.show}>
+                      <IconifyIcon icon="solar:users-group-rounded-bold-duotone" className="me-2 text-info" />
+                      Custodian History
+                    </Dropdown.Item>
+                  )}
+                  {can.view && (
+                    <Dropdown.Item onClick={statusHistoryModal.show}>
+                      <IconifyIcon icon="solar:bill-list-bold-duotone" className="me-2 text-primary" />
+                      Status History
+                    </Dropdown.Item>
+                  )}
+                  {can.view && (
+                    <Dropdown.Item onClick={assignmentHistoryModal.show}>
+                      <IconifyIcon icon="solar:clipboard-list-bold-duotone" className="me-2 text-warning" />
+                      Assignment History
+                    </Dropdown.Item>
+                  )}
+                </Dropdown.Menu>
+              </Dropdown>
+            )
+          }
+        />
 
         {editMode ? (
           <Row className="mb-3">
             <Col xl={12}>
-              <Card>
-                <CardHeader className="py-2 d-flex align-items-center justify-content-between">
-                  <h6 className="mb-0">Update Asset</h6>
-                  <small className="text-muted">Company, Category, Sub Category and Asset Code are read-only.</small>
-                </CardHeader>
-                <CardBody>
+              <DetailsCard
+                title="Update Asset"
+                isEditing={true}
+                editContent={
                   <Row className="g-3">
+                    <Col xs={12} className="mb-2">
+                      <small className="text-muted">Company, Category, Sub Category and Asset Code are read-only.</small>
+                    </Col>
                     {editableFields.map((field) => {
                       const requirement = fieldRequirements[field.key]
                       const isRequired = requirement === 'REQUIRED'
@@ -1606,10 +1458,8 @@ const AssetDetailsPage = () => {
                       const dropdownOptions = getFieldDropdownOptions(field.key)
                       if (dropdownOptions.length > 0) {
                         return (
-                          <Col md={6} key={field.key}>
+                          <DetailsFormField label={field.label} required={isRequired} key={field.key} md={6}>
                             <UniversalSearchableDropdown
-                              label={field.label}
-                              required={isRequired}
                               options={dropdownOptions}
                               value={String(value)}
                               onChange={(e) => handleUpdateFormChange(field.key, e.target.value)}
@@ -1617,7 +1467,7 @@ const AssetDetailsPage = () => {
                               showIcon={false}
                               disabled={updatingAsset}
                             />
-                          </Col>
+                          </DetailsFormField>
                         )
                       }
 
@@ -1639,156 +1489,90 @@ const AssetDetailsPage = () => {
                       }
 
                       return (
-                        <Col md={6} key={field.key}>
-                          <Form.Group>
-                            <Form.Label>
-                              {field.label} {isRequired && <span className="text-danger">*</span>}
-                            </Form.Label>
-                            <Form.Control
-                              type={field.type}
-                              value={value}
-                              min={field.min}
-                              step={field.step}
-                              onChange={(e) => handleUpdateFormChange(field.key, e.target.value)}
-                              required={isRequired}
-                              disabled={updatingAsset}
-                            />
-                          </Form.Group>
-                        </Col>
+                        <DetailsFormField
+                          key={field.key}
+                          label={field.label}
+                          required={isRequired}
+                          type={field.type}
+                          value={value}
+                          min={field.min}
+                          step={field.step}
+                          onChange={(e) => handleUpdateFormChange(field.key, e.target.value)}
+                          disabled={updatingAsset}
+                          md={6}
+                        />
                       )
                     })}
                   </Row>
-                </CardBody>
-              </Card>
+                }
+              />
             </Col>
           </Row>
         ) : (
           <Row className="mb-3 g-3">
             <Col xl={6} className="d-grid gap-3 align-content-start">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Identity</h6>
-                </CardHeader>
-                <CardBody>
-                  {error && !asset ? (
-                    <div className="text-center py-4">
-                      <AppButton variant="primary" onClick={loadAsset}>
-                        <IconifyIcon icon="solar:refresh-broken" className="" />
-                        Retry
-                      </AppButton>
-                    </div>
-                  ) : (
-                    <Table size="sm" responsive className="mb-0 align-middle">
-                      <tbody>
-                        {identityRows.map(([label, value]) => (
-                          <tr key={label}>
-                            <th style={{ width: '38%' }}>{label}</th>
-                            <td>
-                              {label === 'Status' ? (
-                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                  {toText(value)}
-                                </Badge>
-                              ) : (
-                                toText(value)
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
-                </CardBody>
-              </Card>
+              <DetailsCard title="Identity" isEditing={false}>
+                {identityRows.map(([label, value]) => {
+                  if (label === 'Status') {
+                    return (
+                      <DetailsField label={label} key={label} xl={6} lg={6} sm={12}>
+                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                          {toText(value)}
+                        </Badge>
+                      </DetailsField>
+                    )
+                  }
+                  return <DetailsField label={label} value={toText(value)} key={label} xl={6} lg={6} sm={12} />
+                })}
+              </DetailsCard>
 
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Specification</h6>
-                </CardHeader>
-                <CardBody>
-                  <Table size="sm" responsive className="mb-0 align-middle">
-                    <tbody>
-                      {specificationRows.map(([label, value]) => {
-                        const isBool = typeof value === 'boolean'
-                        return (
-                          <tr key={label}>
-                            <th style={{ width: '38%' }}>{label}</th>
-                            <td>
-                              {isBool ? (
-                                <Badge bg={value ? 'success' : 'secondary'} className={`bg-opacity-10 text-${value ? 'success' : 'secondary'} fw-normal`}>
-                                  {value ? 'Yes' : 'No'}
-                                </Badge>
-                              ) : (
-                                toText(value)
-                              )}
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
+              <DetailsCard title="Specification" isEditing={false}>
+                {specificationRows.map(([label, value]) => {
+                  const isBool = typeof value === 'boolean'
+                  if (isBool) {
+                    return (
+                      <DetailsField label={label} key={label} xl={6} lg={6} sm={12}>
+                        <Badge bg={value ? 'success' : 'secondary'} className={`bg-opacity-10 text-${value ? 'success' : 'secondary'} fw-normal`}>
+                          {value ? 'Yes' : 'No'}
+                        </Badge>
+                      </DetailsField>
+                    )
+                  }
+                  return <DetailsField label={label} value={toText(value)} key={label} xl={6} lg={6} sm={12} />
+                })}
+              </DetailsCard>
             </Col>
 
             <Col xl={6} className="d-grid gap-3 align-content-start">
               {lifecycleRows.length > 0 && (
-                <Card>
-                  <CardHeader className="py-2">
-                    <h6 className="mb-0">Lifecycle & Finance</h6>
-                  </CardHeader>
-                  <CardBody>
-                    <Table size="sm" responsive className="mb-0 align-middle">
-                      <tbody>
-                        {lifecycleRows.map(([label, value]) => (
-                          <tr key={label}>
-                            <th style={{ width: '38%' }}>{label}</th>
-                            <td>{FINANCE_NUMBER_LABELS.has(label) ? formatCommaSeparatedNumber(value) : toText(value)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  </CardBody>
-                </Card>
+                <DetailsCard title="Lifecycle & Finance" isEditing={false}>
+                  {lifecycleRows.map(([label, value]) => (
+                    <DetailsField
+                      label={label}
+                      value={FINANCE_NUMBER_LABELS.has(label) ? formatCommaSeparatedNumber(value) : toText(value)}
+                      key={label}
+                      xl={6}
+                      lg={6}
+                      sm={12}
+                    />
+                  ))}
+                </DetailsCard>
               )}
 
               {assignmentRows.length > 0 && (
-                <Card>
-                  <CardHeader className="py-2">
-                    <h6 className="mb-0">Assignment & Audit</h6>
-                  </CardHeader>
-                  <CardBody>
-                    <Table size="sm" responsive className="mb-0 align-middle">
-                      <tbody>
-                        {assignmentRows.map(([label, value]) => (
-                          <tr key={label}>
-                            <th style={{ width: '38%' }}>{label}</th>
-                            <td>{toText(value)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  </CardBody>
-                </Card>
+                <DetailsCard title="Assignment & Audit" isEditing={false}>
+                  {assignmentRows.map(([label, value]) => (
+                    <DetailsField label={label} value={toText(value)} key={label} xl={6} lg={6} sm={12} />
+                  ))}
+                </DetailsCard>
               )}
 
               {depreciationRows.length > 0 && (
-                <Card>
-                  <CardHeader className="py-2">
-                    <h6 className="mb-0">Depreciation Information</h6>
-                  </CardHeader>
-                  <CardBody>
-                    <Table size="sm" responsive className="mb-0 align-middle">
-                      <tbody>
-                        {depreciationRows.map(([label, value]) => (
-                          <tr key={label}>
-                            <th style={{ width: '38%' }}>{label}</th>
-                            <td>{toText(value)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  </CardBody>
-                </Card>
+                <DetailsCard title="Depreciation Information" isEditing={false}>
+                  {depreciationRows.map(([label, value]) => (
+                    <DetailsField label={label} value={toText(value)} key={label} xl={6} lg={6} sm={12} />
+                  ))}
+                </DetailsCard>
               )}
             </Col>
           </Row>

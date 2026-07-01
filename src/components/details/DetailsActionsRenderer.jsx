@@ -119,14 +119,14 @@ export default function DetailsActionsRenderer({
   const resolvedStatus = (record?.status || record?.status_display || record?.comparison_status || record?.requisition_status || '').toUpperCase()
   const isDraftOrNoStatus = resolvedStatus ? (resolvedStatus === 'DRAFT') : true
 
-  const resolvedCanUpdate = canUpdate === false
-    ? false
-    : (canUpdate !== undefined ? canUpdate : (can?.update || false)) && isDraftOrNoStatus
+  const resolvedCanUpdate = canUpdate !== undefined
+    ? canUpdate
+    : (can?.update || false) && isDraftOrNoStatus
 
   const resolvedCanDelete = showDelete && (
-    canDelete === false
-      ? false
-      : (canDelete !== undefined ? canDelete : (can?.delete || false)) && isDraftOrNoStatus
+    canDelete !== undefined
+      ? canDelete
+      : (can?.delete || false) && isDraftOrNoStatus
   )
   const resolvedCanHistory = showHistory && (historyFetchData || (canHistory !== undefined ? canHistory : (can?.auditView || false)))
   const resolvedCanRevise = (can?.submit || false) && !!record?.can_resubmit_after_approved

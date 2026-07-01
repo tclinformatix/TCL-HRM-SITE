@@ -1,16 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { allAssetRequestApi } from '../utils/allAssetRequestApi'
 import { showToast } from '@/utils/toast'
@@ -18,24 +16,9 @@ import useTimedState from '@/hooks/useTimedState'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import AssetAssignModal from '../modals/AssetAssignModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-
-const toText = (value) => {
-  if (value === null || value === undefined || value === '') return '—'
-  return String(value)
-}
-
-const formatDate = (value) => {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString('en-GB')
-}
-
-const toStatusLabel = (value) =>
-  String(value || '')
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase())
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
+import { toText, formatDate, toStatusLabel } from '@/utils/text'
 
 const getStatusBadgeVariant = (status) => {
   const s = String(status || '').toUpperCase()
@@ -57,14 +40,14 @@ const AllAssetRequestDetailsPage = () => {
   const assignModal = useModal()
   const deleteModal = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('all-asset-requests', ['view', 'assign', 'remove'])
+  const { loading: permissionsLoading, can: moduleCan } = useModulePermissions('all-asset-requests', ['view', 'assign', 'remove', 'audit-view'])
 
   const can = useMemo(
     () => ({
-      assign: hasPermission('assign'),
-      removeAssignment: hasPermission('remove'),
+      assign: moduleCan.assign,
+      removeAssignment: moduleCan.remove,
     }),
-    [hasPermission],
+    [moduleCan],
   )
 
   const [request, setRequest] = useState(null)
@@ -72,7 +55,7 @@ const AllAssetRequestDetailsPage = () => {
   const [assigning, setAssigning] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [assignError, setAssignError] = useTimedState('')
-  const [error, setError] = useTimedState('')
+  const [, setError] = useTimedState('')
 
   // Options for Assignment
   const [assetOptions, setAssetOptions] = useState([])
@@ -107,15 +90,6 @@ const AllAssetRequestDetailsPage = () => {
   useEffect(() => {
     loadRequest()
   }, [loadRequest])
-
-  useEffect(() => {
-    const code = request?.request_code || (request?.id ? `#${request.id}` : '')
-    const title = code ? `Request Details - ${code} - NEXORA` : 'Request Details - NEXORA'
-    document.title = title
-    return () => {
-      document.title = 'NEXORA'
-    }
-  }, [request?.id, request?.request_code])
 
   const handleAssign = async (data) => {
     setAssigning(true)
@@ -165,202 +139,121 @@ const AllAssetRequestDetailsPage = () => {
       <>
         <PageTitle title="Asset Request Details" />
 
-        <Row className="mb-3">
-          <Col xl={12}>
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/all-asset-requests')}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
-                  Back
-                </AppButton>
-                <div>
-                  <h5 className="mb-0">{request?.request_code || (request?.id ? `#${request.id}` : 'Asset Request')}</h5>
-                  <Badge bg={getStatusBadgeVariant(request?.status)} className="mt-1">
-                    {request?.status_display || toStatusLabel(request?.status)}
-                  </Badge>
-                </div>
-              </div>
-
-              <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {canAssign && request?.status === 'APPROVED' && (
-                  <AppButton variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={assignModal.show}>
-                    <IconifyIcon icon="solar:user-plus-broken" className="" />
-                    Assign Asset
-                  </AppButton>
-                )}
-
-
-
-                <ModelHistoryButton
-                  size="sm"
-                  className="d-inline-flex align-items-center text-nowrap"
-                  onClick={recordHistory.show}
-                />
-              </div>
-            </div>
-          </Col>
-        </Row>
+        <DetailsPageHeader
+          record={request}
+          can={{
+            ...moduleCan,
+            auditView: moduleCan.auditView,
+          }}
+          api={allAssetRequestApi}
+          modelName="Asset Request"
+          onBack={() => router.push('/asset-management/all-asset-requests')}
+          isEditing={false}
+          canUpdate={false}
+          canDelete={false}
+          showHistory={true}
+          historyFetchData={() => allAssetRequestApi.getHistory(requestId)}
+          historyModelName={`Asset Request #${request?.request_code || request?.id || requestId}`}
+          subTitle={
+            <Badge bg={getStatusBadgeVariant(request?.status)} className="mt-1">
+              {request?.status_display || toStatusLabel(request?.status)}
+            </Badge>
+          }
+          extraActions={
+            canAssign && request?.status === 'APPROVED' && (
+              <AppButton
+                variant="primary"
+                size="sm"
+                className="d-inline-flex align-items-center text-nowrap"
+                onClick={assignModal.show}
+                icon="solar:user-plus-broken"
+              >
+                Assign Asset
+              </AppButton>
+            )
+          }
+        />
 
         <Row className="g-3">
-          <Col xl={8}>
-            <Card className="h-100">
-              <CardHeader className="py-2 border-bottom">
-                <h6 className="mb-0">Request Information</h6>
-              </CardHeader>
-              <CardBody>
-                <Row className="g-4">
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Company</label>
-                    <p className="fw-medium mb-0">{toText(request?.company_information?.company_name)}</p>
-                  </Col>
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Requester</label>
-                    <div className="d-flex align-items-center">
-                      <p className="fw-semibold mb-0 text-primary">{toText(request?.requester?.employee_name)}</p>
-                      <small className="text-muted ms-2">({toText(request?.requester?.employee_id)})</small>
-                    </div>
-                  </Col>
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Request Type</label>
-                    <p className="fw-medium mb-0">{toText(request?.request_type_display || toStatusLabel(request?.request_type))}</p>
-                  </Col>
-                  {request?.request_type === 'PROJECT' && (
-                    <Col md={6}>
-                      <label className="text-muted small mb-1">Project</label>
-                      <p className="fw-medium mb-0">{toText(request?.project?.project_name || request?.project_name)}</p>
-                    </Col>
-                  )}
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Category</label>
-                    <p className="fw-medium mb-0">{toText(request?.sub_category?.category?.name || request?.category_name)}</p>
-                  </Col>
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Sub Category</label>
-                    <p className="fw-medium mb-0">{toText(request?.sub_category?.name || request?.sub_category_name)}</p>
-                  </Col>
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Quantity</label>
-                    <p className="fw-medium mb-0">{toText(request?.quantity)}</p>
-                  </Col>
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Required Date</label>
-                    <p className="fw-medium mb-0">{formatDate(request?.required_date)}</p>
-                  </Col>
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Duration Type</label>
-                    <p className="fw-medium mb-0">{toText(request?.duration_type_display || toStatusLabel(request?.duration_type))}</p>
-                  </Col>
-                  {request?.duration_type === 'TEMPORARY' && (
-                    <Col md={6}>
-                      <label className="text-muted small mb-1">Duration (Months)</label>
-                      <p className="fw-medium mb-0">{toText(request?.duration_months)}</p>
-                    </Col>
-                  )}
-                  <Col md={12}>
-                    <hr className="my-1 border-light" />
-                  </Col>
-                  <Col md={12}>
-                    <label className="text-muted small mb-1">Description</label>
-                    <p className="fw-medium mb-0 bg-light p-2 rounded" style={{ whiteSpace: 'pre-wrap' }}>{toText(request?.description)}</p>
-                  </Col>
-                  <Col md={12}>
-                    <label className="text-muted small mb-1">Justification</label>
-                    <p className="fw-medium mb-0 bg-light p-2 rounded" style={{ whiteSpace: 'pre-wrap' }}>{toText(request?.justification)}</p>
-                  </Col>
-                </Row>
-              </CardBody>
-            </Card>
-          </Col>
-
-          <Col xl={4}>
-            <div className="d-grid gap-3">
-              <Card>
-                <CardHeader className="py-2 border-bottom">
-                  <h6 className="mb-0">Workflow Status</h6>
-                </CardHeader>
-                <CardBody className="p-0">
-                  <Table borderless className="mb-0 sm-table">
-                    <tbody>
-                      <tr>
-                        <td className="text-muted ps-3 py-2">Status</td>
-                        <td className="text-end pe-3 py-2">
-                          <Badge bg={getStatusBadgeVariant(request?.status)}>{request?.status_display || toStatusLabel(request?.status)}</Badge>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted ps-3 py-2">Assignment Status</td>
-                        <td className="text-end pe-3 py-2">
-                          <Badge bg={request?.asset_assignment ? 'success' : 'secondary'}>
-                            {request?.asset_assignment?.status || 'Pending'}
-                          </Badge>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted ps-3 py-2">Requested At</td>
-                        <td className="text-end pe-3 py-2">{formatDate(request?.created_at)}</td>
-                      </tr>
-                      {request?.submitted_at && (
-                        <tr>
-                          <td className="text-muted ps-3 py-2">Submitted At</td>
-                          <td className="text-end pe-3 py-2">{formatDate(request?.submitted_at)}</td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
-
-              {request?.asset_assignment && request?.asset_assignment?.status === 'Assigned' && (
-                <Card className="border-primary border-opacity-25">
-                  <CardHeader className="py-2 bg-primary bg-opacity-10 d-flex align-items-center justify-content-between">
-                    <h6 className="mb-0 text-primary">Assignment Details</h6>
-                    {request?.can_remove_assignment && can.removeAssignment && (
-                      <AppButton
-                        variant="link"
-                        size="sm"
-                        className="p-0 text-danger text-decoration-none d-inline-flex align-items-center"
-                        onClick={deleteModal.show}
-                        disabled={actionLoading}>
-                        {actionLoading ? (
-                          <Spinner animation="border" size="sm" className="" />
-                        ) : (
-                          <IconifyIcon icon="solar:trash-bin-trash-broken" className="" />
-                        )}
-                        Remove
-                      </AppButton>
-                    )}
-                  </CardHeader>
-                  <CardBody>
-                    <div className="d-flex flex-column gap-2">
-                      <div>
-                        <small className="text-muted d-block small">Assigned Asset</small>
-                        <span
-                          className="fw-semibold text-primary cursor-pointer hover-underline"
-                          onClick={() => router.push(`/asset-management/asset/${request.asset_assignment.asset_id}`)}>
-                          {request.asset_assignment.asset_name}
-                        </span>
-                      </div>
-                      <div className="row g-2">
-                        <div className="col-6">
-                          <small className="text-muted d-block small">Category</small>
-                          <span className="fw-medium">{request.asset_assignment.asset_category}</span>
-                        </div>
-                        <div className="col-6">
-                          <small className="text-muted d-block small">Sub Category</small>
-                          <span className="fw-medium">{request.asset_assignment.asset_sub_category}</span>
-                        </div>
-                      </div>
-                      <div>
-                        <small className="text-muted d-block small">Status</small>
-                        <Badge bg="success" className="bg-opacity-10 text-success fw-normal">
-                          {toText(request.asset_assignment.status)}
-                        </Badge>
-                      </div>
-                    </div>
-                  </CardBody>
-                </Card>
+          <Col xl={12}>
+            <DetailsCard title="Request Information">
+              <DetailsField label="Company" value={request?.company_information?.company_name} />
+              <DetailsField label="Requester">
+                <div className="d-flex align-items-center">
+                  <span className="fw-semibold text-primary fs-13">{toText(request?.requester?.employee_name)}</span>
+                  <small className="text-muted ms-2">({toText(request?.requester?.employee_id)})</small>
+                </div>
+              </DetailsField>
+              <DetailsField label="Request Type" value={request?.request_type_display || toStatusLabel(request?.request_type)} />
+              {request?.request_type === 'PROJECT' && (
+                <DetailsField label="Project" value={request?.project?.project_name || request?.project_name} />
               )}
-            </div>
+              <DetailsField label="Category" value={request?.sub_category?.category?.name || request?.category_name} />
+              <DetailsField label="Sub Category" value={request?.sub_category?.name || request?.sub_category_name} />
+              <DetailsField label="Quantity" value={request?.quantity} />
+              <DetailsField label="Required Date" value={formatDate(request?.required_date)} />
+              <DetailsField label="Duration Type" value={request?.duration_type_display || toStatusLabel(request?.duration_type)} />
+              {request?.duration_type === 'TEMPORARY' && (
+                <DetailsField label="Duration (Months)" value={request?.duration_months} />
+              )}
+
+              {/* Workflow Status Fields */}
+              <DetailsField label="Status">
+                <Badge bg={getStatusBadgeVariant(request?.status)}>
+                  {request?.status_display || toStatusLabel(request?.status)}
+                </Badge>
+              </DetailsField>
+              <DetailsField label="Assignment Status">
+                <Badge bg={request?.asset_assignment ? 'success' : 'secondary'}>
+                  {request?.asset_assignment?.status || 'Pending'}
+                </Badge>
+              </DetailsField>
+              <DetailsField label="Requested At" value={formatDate(request?.created_at)} />
+              {request?.submitted_at && (
+                <DetailsField label="Submitted At" value={formatDate(request?.submitted_at)} />
+              )}
+
+              {/* Assigned Asset Fields */}
+              {request?.asset_assignment && request?.asset_assignment?.status === 'Assigned' && (
+                <>
+                  <DetailsField label="Assigned Asset">
+                    <div className="d-flex align-items-center justify-content-between">
+                      <span
+                        className="fw-semibold text-primary cursor-pointer hover-underline fs-13"
+                        onClick={() => router.push(`/asset-management/asset/${request.asset_assignment.asset_id}`)}>
+                        {toText(request.asset_assignment.asset_name)}
+                      </span>
+                      {request?.can_remove_assignment && can.removeAssignment && (
+                        <AppButton
+                          variant="link"
+                          size="sm"
+                          className="p-0 text-danger text-decoration-none d-inline-flex align-items-center ms-2"
+                          onClick={deleteModal.show}
+                          disabled={actionLoading}
+                          icon="solar:trash-bin-trash-broken"
+                          loading={actionLoading}
+                        >
+                          Remove
+                        </AppButton>
+                      )}
+                    </div>
+                  </DetailsField>
+                  <DetailsField label="Assigned Asset Category" value={toText(request.asset_assignment.asset_category)} />
+                  <DetailsField label="Assigned Asset Sub Category" value={toText(request.asset_assignment.asset_sub_category)} />
+                </>
+              )}
+
+              <DetailsField label="Description" xl={12} lg={12} md={12} sm={12}>
+                <p className="fw-semibold mb-0 bg-light p-2 rounded text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
+                  {toText(request?.description)}
+                </p>
+              </DetailsField>
+              <DetailsField label="Justification" xl={12} lg={12} md={12} sm={12}>
+                <p className="fw-semibold mb-0 bg-light p-2 rounded text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
+                  {toText(request?.justification)}
+                </p>
+              </DetailsField>
+            </DetailsCard>
           </Col>
         </Row>
 

@@ -1,25 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Row, Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import { useCallback, useEffect, useState } from 'react'
+import { Badge, Col, Row } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import { assetReturnRequestApi } from '../utils/assetReturnRequestApi'
 import { showToast } from '@/utils/toast'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-
-const toText = (value) => {
-  if (value === null || value === undefined || value === '') return '—'
-  return String(value)
-}
 
 const formatDate = (value) => {
   if (!value) return '—'
@@ -60,11 +52,10 @@ const AssetReturnRequestDetailsPage = () => {
   const searchParams = useSearchParams()
   const pk = params?.pk
   const companyId = searchParams.get('company')
-  const recordHistory = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-return-request', [
+  const { loading: permissionsLoading, can } = useModulePermissions('asset-return-request', [
     'view',
-    'audit-view'
+    'audit-view',
   ])
 
   const [request, setRequest] = useState(null)
@@ -87,13 +78,9 @@ const AssetReturnRequestDetailsPage = () => {
     loadRequest()
   }, [loadRequest])
 
-  useEffect(() => {
-    const title = request?.pk ? `Return Request #${request.pk} - NEXORA` : 'Return Request Details - NEXORA'
-    document.title = title
-    return () => {
-      document.title = 'NEXORA'
-    }
-  }, [request?.pk])
+  const handleBack = useCallback(() => {
+    router.push(`/asset-management/all-asset-return-requests${companyId ? `?company=${companyId}` : ''}`)
+  }, [companyId, router])
 
   if (permissionsLoading || loading) {
     return (
@@ -106,148 +93,63 @@ const AssetReturnRequestDetailsPage = () => {
   }
 
   const assignment = request?.assignment || {}
-  const assetInfo = assignment.asset_information || {}
-  const operator = assignment.operator_information || {}
-  const requester = assignment.requester_information || {}
 
   return (
     <PageAccessGuard featureName="asset-return-request" requiredAction="view">
       <>
         <PageTitle title={`Return Request #${request?.pk}`} />
 
-        <Row className="mb-3">
+        <DetailsPageHeader
+          record={request}
+          can={can}
+          api={assetReturnRequestApi}
+          modelName="Asset Return Request"
+          title={`Return Request #${request?.pk}`}
+          onBack={handleBack}
+          showDelete={false}
+          showHistory={can.auditView}
+          historyFetchData={() => assetReturnRequestApi.getRequestHistory(request?.pk)}
+        />
+
+        <Row className="g-3">
           <Col xl={12}>
-            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-              <div className="d-flex align-items-center gap-3">
-                <AppButton
-                  variant="outline-secondary"
-                  size="sm"
-                  onClick={() => router.push(`/asset-management/all-asset-return-requests${companyId ? `?company=${companyId}` : ''}`)}
-                >
-                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
-                  Back to List
-                </AppButton>
-                <h5 className="mb-0">Return Request Details</h5>
+            <DetailsCard title="Request Information">
+              <DetailsField label="Asset Name" value={assignment?.asset_information?.asset_name} xl={3} lg={4} sm={6} xs={12} />
+              <DetailsField label="Asset Code" value={assignment?.asset_information?.asset_code} fontMonospace xl={3} lg={4} sm={6} xs={12} />
+              <DetailsField label="Requester" value={assignment?.requester_information?.employee_full_name} xl={3} lg={4} sm={6} xs={12} />
+              <DetailsField label="Operator" value={assignment?.operator_information?.employee_full_name} xl={3} lg={4} sm={6} xs={12} />
+              
+              <DetailsField label="Assigned From" value={formatDate(assignment?.assigned_from)} xl={3} lg={4} sm={6} xs={12} />
+              <DetailsField label="Assigned To" value={formatDate(assignment?.assigned_to)} xl={3} lg={4} sm={6} xs={12} />
+              <DetailsField label="Status" xl={3} lg={4} sm={6} xs={12}>
                 <Badge bg={getStatusColor(request?.status)} className="bg-opacity-25 text-dark fw-bold px-2 py-1">
                   {request?.status || 'Unknown'}
                 </Badge>
-              </div>
+              </DetailsField>
+              <DetailsField label="Created At" value={formatDateTime(request?.created_at)} xl={3} lg={4} sm={6} xs={12} />
+              <DetailsField label="Last Updated" value={formatDateTime(request?.updated_at)} xl={3} lg={4} sm={6} xs={12} />
 
-              <div className="d-flex gap-2">
-                <ModelHistoryButton
-                  show={hasPermission('audit-view')}
-                  size="sm"
-                  onClick={recordHistory.show}
-                />
-              </div>
-            </div>
+              <Col xs={12}>
+                <hr className="my-1" />
+              </Col>
+              <DetailsField label="Condition at Return" value={request?.condition} xl={12} lg={12} sm={12} xs={12} />
+              <DetailsField label="Reason for Return" value={request?.reason} xl={12} lg={12} sm={12} xs={12} />
+            </DetailsCard>
           </Col>
         </Row>
 
-        <Row className="g-3">
-          <Col xl={8}>
-            <Card className="h-100">
-              <CardHeader className="py-2">
-                <h6 className="mb-0">Request Information</h6>
-              </CardHeader>
-              <CardBody>
-                <Row className="g-3">
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Asset Name</label>
-                    <p className="fw-medium mb-0 text-dark">{toText(assignment?.asset_information?.asset_name)}</p>
-                  </Col>
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Asset Code</label>
-                    <p className="fw-medium mb-0 font-monospace">{toText(assignment?.asset_information?.asset_code)}</p>
-                  </Col>
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Assigned From</label>
-                    <p className="fw-medium mb-0">{formatDate(assignment?.assigned_from)}</p>
-                  </Col>
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Assigned To</label>
-                    <p className="fw-medium mb-0">{formatDate(assignment?.assigned_to)}</p>
-                  </Col>
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Requester</label>
-                    <p className="fw-medium mb-0">{toText(assignment?.requester_information?.employee_full_name)}</p>
-                  </Col>
-                  <Col md={6}>
-                    <label className="text-muted small mb-1">Operator</label>
-                    <p className="fw-medium mb-0">{toText(assignment?.operator_information?.employee_full_name)}</p>
-                  </Col>
-                  <Col md={12}>
-                    <hr className="my-2" />
-                  </Col>
-                  <Col md={12}>
-                    <label className="text-muted small mb-1">Condition at Return</label>
-                    <p className="fw-medium mb-0">{toText(request?.condition)}</p>
-                  </Col>
-                  <Col md={12}>
-                    <label className="text-muted small mb-1">Reason for Return</label>
-                    <p className="fw-medium mb-0">{toText(request?.reason)}</p>
-                  </Col>
-                </Row>
-              </CardBody>
-            </Card>
-          </Col>
-
-          <Col xl={4}>
-            <div className="d-grid gap-3">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Request Status</h6>
-                </CardHeader>
-                <CardBody className="p-0">
-                  <Table borderless className="mb-0">
-                    <tbody>
-                      <tr>
-                        <td className="text-muted ps-3 py-2">Status</td>
-                        <td className="text-end pe-3 py-2">
-                          <Badge bg={getStatusColor(request?.status)} className="bg-opacity-25 text-dark fw-bold px-2 py-1">
-                            {request?.status || 'Unknown'}
-                          </Badge>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted ps-3 py-2">Created At</td>
-                        <td className="text-end pe-3 py-2">{formatDateTime(request?.created_at)}</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted ps-3 py-2">Last Updated</td>
-                        <td className="text-end pe-3 py-2">{formatDateTime(request?.updated_at)}</td>
-                      </tr>
-                    </tbody>
-                  </Table>
-                </CardBody>
-                <CardHeader className="py-2 border-top border-bottom-0">
-                  <AppButton variant="link" size="sm" className="p-0 text-decoration-none" onClick={recordHistory.show}>
-                    <IconifyIcon icon="solar:history-broken" className="" />
-                    View History
-                  </AppButton>
-                </CardHeader>
-              </Card>
-            </div>
+        <Row className="mt-3">
+          <Col xs={12}>
+            <SignatoryCard
+              signatory_details={request?.signatory_details}
+              signatory_history={request?.signatory_history}
+              objectId={request?.pk}
+              modelName="assetreturnrequest"
+              status={request?.status}
+              onActionSuccess={loadRequest}
+            />
           </Col>
         </Row>
-
-        <div className="mt-4">
-          <SignatoryCard
-            signatory_details={request?.signatory_details}
-            signatory_history={request?.signatory_history}
-            objectId={request?.pk}
-            modelName="assetreturnrequest"
-            status={request?.status}
-            onActionSuccess={loadRequest}
-          />
-        </div>
-
-        <RecordHistoryModal
-          show={recordHistory.open}
-          onHide={recordHistory.hide}
-          fetchData={() => assetReturnRequestApi.getRequestHistory(request?.pk)}
-          modelName={`Asset Return Request #${request?.pk}`}
-        />
       </>
     </PageAccessGuard>
   )

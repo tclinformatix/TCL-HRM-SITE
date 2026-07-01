@@ -112,7 +112,7 @@ export const useAssetTableConfig = ({
         label: 'Delete',
         icon: 'solar:trash-bin-minimalistic-broken',
         variant: 'soft-danger',
-        visible: can.delete,
+        visible: (asset) => can.delete && asset.can_delete,
         onClick: (asset) => {
           setSelectedAsset(asset)
           setDeleteError('')
