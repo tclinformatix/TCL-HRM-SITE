@@ -1,0 +1,59 @@
+import { PLANNING_BASE, getHeaders, handleApiError } from '../../_shared/planningApi'
+
+/**
+ * WBS & Scheduling API (schedules + tasks + dependencies + milestones + variance + gantt).
+ * Verified against project_schedule/views.py + wbs_feature/views.py. Schedules list by company_id +
+ * project (project_code). gantt returns { schedule, tasks, dependencies, milestones }.
+ */
+
+const qs = (params = {}) => {
+  const p = new URLSearchParams()
+  Object.entries(params).forEach(([k, v]) => (v ?? '') !== '' && p.set(k, String(v)))
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
+const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
+const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+
+const SCHEDULES = `${PLANNING_BASE}/schedules`
+const WBS = `${PLANNING_BASE}/wbs`
+const DEPS = `${PLANNING_BASE}/dependencies`
+const MILESTONES = `${PLANNING_BASE}/milestones`
+
+export const scheduleApi = {
+  list: (companyId, projectCode, filters = {}) => GET(`${SCHEDULES}/fetch-schedules/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  get: (id) => GET(`${SCHEDULES}/${id}/get-schedule/`),
+  create: (data) => POST(`${SCHEDULES}/create-schedule/`, data),
+  update: (id, data) => PATCH(`${SCHEDULES}/${id}/update-schedule/`, data),
+  remove: (id) => DELETE(`${SCHEDULES}/${id}/delete-schedule/`),
+  baseline: (id) => POST(`${SCHEDULES}/${id}/baseline/`, {}),
+  createRevision: (id) => POST(`${SCHEDULES}/${id}/create-revision/`, {}),
+  instantiateTemplate: (id, templateId) => POST(`${SCHEDULES}/${id}/instantiate-template/`, { template: templateId }),
+  gantt: (id) => GET(`${SCHEDULES}/${id}/gantt/`),
+  variance: (id, { as_of, persist } = {}) => GET(`${SCHEDULES}/${id}/get-variance/${qs({ as_of, persist })}`),
+  history: (id) => GET(`${SCHEDULES}/${id}/get-schedule-history/`),
+}
+
+export const taskApi = {
+  list: (scheduleId, tree = false) => GET(`${WBS}/fetch-tasks/${qs({ schedule: scheduleId, tree: tree ? 'true' : undefined })}`),
+  create: (data) => POST(`${WBS}/create-task/`, data),
+  update: (id, data) => PATCH(`${WBS}/${id}/update-task/`, data),
+  remove: (id) => DELETE(`${WBS}/${id}/delete-task/`),
+  reorder: (payload) => POST(`${WBS}/reorder/`, payload),
+  logProgress: (id, data) => POST(`${WBS}/${id}/log-progress/`, data),
+  history: (id) => GET(`${WBS}/${id}/get-task-history/`),
+}
+
+export const dependencyApi = {
+  create: (data) => POST(`${DEPS}/create-dependency/`, data),
+  remove: (id) => DELETE(`${DEPS}/${id}/delete-dependency/`),
+}
+
+export const milestoneApi = {
+  create: (data) => POST(`${MILESTONES}/create-milestone/`, data),
+  update: (id, data) => PATCH(`${MILESTONES}/${id}/update-milestone/`, data),
+  remove: (id) => DELETE(`${MILESTONES}/${id}/delete-milestone/`),
+  signOff: (id) => POST(`${MILESTONES}/${id}/sign-off/`, {}),
+}
