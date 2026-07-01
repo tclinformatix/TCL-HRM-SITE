@@ -29,23 +29,7 @@ const DURATION_TYPE_OPTIONS = [
   { value: 'TEMPORARY', label: 'Temporary' },
 ]
 
-const toText = (value) => {
-  if (value === null || value === undefined || value === '') return '—'
-  return String(value)
-}
-
-const formatDate = (value) => {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString('en-GB')
-}
-
-const toStatusLabel = (value) =>
-  String(value || '')
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase())
+import { toText, formatDate, toStatusLabel } from '@/utils/text'
 
 const getStatusBadgeVariant = (status) => {
   const s = String(status || '').toUpperCase()

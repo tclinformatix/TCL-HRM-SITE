@@ -1,14 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Dropdown, Row } from 'react-bootstrap'
+import { Badge, Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { allAssetRequestApi } from '../utils/allAssetRequestApi'
@@ -19,24 +18,7 @@ import AssetAssignModal from '../modals/AssetAssignModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-
-const toText = (value) => {
-  if (value === null || value === undefined || value === '') return '—'
-  return String(value)
-}
-
-const formatDate = (value) => {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString('en-GB')
-}
-
-const toStatusLabel = (value) =>
-  String(value || '')
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase())
+import { toText, formatDate, toStatusLabel } from '@/utils/text'
 
 const getStatusBadgeVariant = (status) => {
   const s = String(status || '').toUpperCase()
@@ -73,7 +55,7 @@ const AllAssetRequestDetailsPage = () => {
   const [assigning, setAssigning] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [assignError, setAssignError] = useTimedState('')
-  const [error, setError] = useTimedState('')
+  const [, setError] = useTimedState('')
 
   // Options for Assignment
   const [assetOptions, setAssetOptions] = useState([])
@@ -193,27 +175,74 @@ const AllAssetRequestDetailsPage = () => {
         />
 
         <Row className="g-3">
-          <Col xl={8}>
+          <Col xl={12}>
             <DetailsCard title="Request Information">
-              <DetailsField label="Company" value={request?.company_information?.company_name} xl={6} lg={6} md={6} sm={12} />
-              <DetailsField label="Requester" xl={6} lg={6} md={6} sm={12}>
+              <DetailsField label="Company" value={request?.company_information?.company_name} />
+              <DetailsField label="Requester">
                 <div className="d-flex align-items-center">
                   <span className="fw-semibold text-primary fs-13">{toText(request?.requester?.employee_name)}</span>
                   <small className="text-muted ms-2">({toText(request?.requester?.employee_id)})</small>
                 </div>
               </DetailsField>
-              <DetailsField label="Request Type" value={request?.request_type_display || toStatusLabel(request?.request_type)} xl={6} lg={6} md={6} sm={12} />
+              <DetailsField label="Request Type" value={request?.request_type_display || toStatusLabel(request?.request_type)} />
               {request?.request_type === 'PROJECT' && (
-                <DetailsField label="Project" value={request?.project?.project_name || request?.project_name} xl={6} lg={6} md={6} sm={12} />
+                <DetailsField label="Project" value={request?.project?.project_name || request?.project_name} />
               )}
-              <DetailsField label="Category" value={request?.sub_category?.category?.name || request?.category_name} xl={6} lg={6} md={6} sm={12} />
-              <DetailsField label="Sub Category" value={request?.sub_category?.name || request?.sub_category_name} xl={6} lg={6} md={6} sm={12} />
-              <DetailsField label="Quantity" value={request?.quantity} xl={6} lg={6} md={6} sm={12} />
-              <DetailsField label="Required Date" value={formatDate(request?.required_date)} xl={6} lg={6} md={6} sm={12} />
-              <DetailsField label="Duration Type" value={request?.duration_type_display || toStatusLabel(request?.duration_type)} xl={6} lg={6} md={6} sm={12} />
+              <DetailsField label="Category" value={request?.sub_category?.category?.name || request?.category_name} />
+              <DetailsField label="Sub Category" value={request?.sub_category?.name || request?.sub_category_name} />
+              <DetailsField label="Quantity" value={request?.quantity} />
+              <DetailsField label="Required Date" value={formatDate(request?.required_date)} />
+              <DetailsField label="Duration Type" value={request?.duration_type_display || toStatusLabel(request?.duration_type)} />
               {request?.duration_type === 'TEMPORARY' && (
-                <DetailsField label="Duration (Months)" value={request?.duration_months} xl={6} lg={6} md={6} sm={12} />
+                <DetailsField label="Duration (Months)" value={request?.duration_months} />
               )}
+
+              {/* Workflow Status Fields */}
+              <DetailsField label="Status">
+                <Badge bg={getStatusBadgeVariant(request?.status)}>
+                  {request?.status_display || toStatusLabel(request?.status)}
+                </Badge>
+              </DetailsField>
+              <DetailsField label="Assignment Status">
+                <Badge bg={request?.asset_assignment ? 'success' : 'secondary'}>
+                  {request?.asset_assignment?.status || 'Pending'}
+                </Badge>
+              </DetailsField>
+              <DetailsField label="Requested At" value={formatDate(request?.created_at)} />
+              {request?.submitted_at && (
+                <DetailsField label="Submitted At" value={formatDate(request?.submitted_at)} />
+              )}
+
+              {/* Assigned Asset Fields */}
+              {request?.asset_assignment && request?.asset_assignment?.status === 'Assigned' && (
+                <>
+                  <DetailsField label="Assigned Asset">
+                    <div className="d-flex align-items-center justify-content-between">
+                      <span
+                        className="fw-semibold text-primary cursor-pointer hover-underline fs-13"
+                        onClick={() => router.push(`/asset-management/asset/${request.asset_assignment.asset_id}`)}>
+                        {toText(request.asset_assignment.asset_name)}
+                      </span>
+                      {request?.can_remove_assignment && can.removeAssignment && (
+                        <AppButton
+                          variant="link"
+                          size="sm"
+                          className="p-0 text-danger text-decoration-none d-inline-flex align-items-center ms-2"
+                          onClick={deleteModal.show}
+                          disabled={actionLoading}
+                          icon="solar:trash-bin-trash-broken"
+                          loading={actionLoading}
+                        >
+                          Remove
+                        </AppButton>
+                      )}
+                    </div>
+                  </DetailsField>
+                  <DetailsField label="Assigned Asset Category" value={toText(request.asset_assignment.asset_category)} />
+                  <DetailsField label="Assigned Asset Sub Category" value={toText(request.asset_assignment.asset_sub_category)} />
+                </>
+              )}
+
               <DetailsField label="Description" xl={12} lg={12} md={12} sm={12}>
                 <p className="fw-semibold mb-0 bg-light p-2 rounded text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
                   {toText(request?.description)}
@@ -225,76 +254,6 @@ const AllAssetRequestDetailsPage = () => {
                 </p>
               </DetailsField>
             </DetailsCard>
-          </Col>
-
-          <Col xl={4}>
-            <div className="d-grid gap-3">
-              <DetailsCard title="Workflow Status">
-                <DetailsField label="Status" xl={12} lg={12} md={12} sm={12}>
-                  <Badge bg={getStatusBadgeVariant(request?.status)}>
-                    {request?.status_display || toStatusLabel(request?.status)}
-                  </Badge>
-                </DetailsField>
-                <DetailsField label="Assignment Status" xl={12} lg={12} md={12} sm={12}>
-                  <Badge bg={request?.asset_assignment ? 'success' : 'secondary'}>
-                    {request?.asset_assignment?.status || 'Pending'}
-                  </Badge>
-                </DetailsField>
-                <DetailsField label="Requested At" value={formatDate(request?.created_at)} xl={12} lg={12} md={12} sm={12} />
-                {request?.submitted_at && (
-                  <DetailsField label="Submitted At" value={formatDate(request?.submitted_at)} xl={12} lg={12} md={12} sm={12} />
-                )}
-              </DetailsCard>
-
-              {request?.asset_assignment && request?.asset_assignment?.status === 'Assigned' && (
-                <Card className="border-primary border-opacity-25">
-                  <CardHeader className="py-2 bg-primary bg-opacity-10 d-flex align-items-center justify-content-between">
-                    <h6 className="mb-0 text-primary">Assignment Details</h6>
-                    {request?.can_remove_assignment && can.removeAssignment && (
-                      <AppButton
-                        variant="link"
-                        size="sm"
-                        className="p-0 text-danger text-decoration-none d-inline-flex align-items-center"
-                        onClick={deleteModal.show}
-                        disabled={actionLoading}
-                        icon="solar:trash-bin-trash-broken"
-                        loading={actionLoading}
-                      >
-                        Remove
-                      </AppButton>
-                    )}
-                  </CardHeader>
-                  <CardBody>
-                    <div className="d-flex flex-column gap-2">
-                      <div>
-                        <small className="text-muted d-block small">Assigned Asset</small>
-                        <span
-                          className="fw-semibold text-primary cursor-pointer hover-underline fs-13"
-                          onClick={() => router.push(`/asset-management/asset/${request.asset_assignment.asset_id}`)}>
-                          {request.asset_assignment.asset_name}
-                        </span>
-                      </div>
-                      <div className="row g-2">
-                        <div className="col-6">
-                          <small className="text-muted d-block small">Category</small>
-                          <span className="fw-medium text-dark fs-13">{request.asset_assignment.asset_category}</span>
-                        </div>
-                        <div className="col-6">
-                          <small className="text-muted d-block small">Sub Category</small>
-                          <span className="fw-medium text-dark fs-13">{request.asset_assignment.asset_sub_category}</span>
-                        </div>
-                      </div>
-                      <div>
-                        <small className="text-muted d-block small">Status</small>
-                        <Badge bg="success" className="bg-opacity-10 text-success fw-normal">
-                          {toText(request.asset_assignment.status)}
-                        </Badge>
-                      </div>
-                    </div>
-                  </CardBody>
-                </Card>
-              )}
-            </div>
           </Col>
         </Row>
 
