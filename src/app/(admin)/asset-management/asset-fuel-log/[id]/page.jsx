@@ -1,27 +1,18 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import { Badge, Form, Row } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { assetFuelLogApi } from '../utils/assetFuelLogApi'
 import { showToast } from '@/utils/toast'
-import useTimedState from '@/hooks/useTimedState'
-
-const toText = (value) => {
-  if (value === null || value === undefined || value === '') return '—'
-  return String(value)
-}
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import { ceilTo3Decimals, formatCeil3Decimals } from '@/utils/numberFormatter'
 
 const FUEL_TYPE_OPTIONS = [
   { value: 'GASOLINE_PETROL', label: 'Gasoline / Petrol' },
@@ -52,32 +43,12 @@ const AssetFuelLogDetailsPage = () => {
   const logId = params?.id
   const companyQueryId = searchParams.get('company') || ''
 
-  const recordHistory = useModal()
-
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-fuel-log', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-    'audit-view-model',
-  ])
-
-  const can = useMemo(
-    () => ({
-      view: hasPermission('view'),
-      update: hasPermission('update'),
-      delete: hasPermission('delete'),
-      auditView: hasPermission('audit-view'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('asset-fuel-log')
 
   const [log, setLog] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
   const [updating, setUpdating] = useState(false)
-  const [error, setError] = useTimedState('')
 
   // Form State
   const [formData, setFormData] = useState({
@@ -90,16 +61,10 @@ const AssetFuelLogDetailsPage = () => {
     notes: '',
   })
 
-  // Delete State
-  const [showDeleteModal, setShowDeleteModal] = useState(false)
-  const [deleteError, setDeleteError] = useTimedState('')
-  const [deleting, setDeleting] = useState(false)
-
   const loadData = useCallback(async () => {
     if (!logId) return
 
     setPageLoading(true)
-    setError('')
     try {
       const details = await assetFuelLogApi.getById(logId)
       setLog(details)
@@ -113,8 +78,7 @@ const AssetFuelLogDetailsPage = () => {
         notes: details?.notes || '',
       })
     } catch (err) {
-      setError(err?.message || 'Failed to load details.')
-      showToast(err.message || 'Failed to load details.', 'danger')
+      showToast(err?.message || 'Failed to load details.', 'danger')
     } finally {
       setPageLoading(false)
     }
@@ -123,29 +87,6 @@ const AssetFuelLogDetailsPage = () => {
   useEffect(() => {
     loadData()
   }, [loadData])
-
-  useEffect(() => {
-    const title = log?.asset_code ? `Fuel Log Details - ${log.asset_code} - NEXORA` : 'Fuel Log Details - NEXORA'
-    document.title = title
-    return () => {
-      document.title = 'NEXORA'
-    }
-  }, [log?.asset_code])
-
-  const handleStartEdit = useCallback(() => {
-    if (log) {
-      setFormData({
-        fuel_date: log.fuel_date || '',
-        fuel_type: log.fuel_type || 'GASOLINE_PETROL',
-        quantity: String(log.quantity || ''),
-        unit: log.unit || 'LTR',
-        rate_per_unit: String(log.rate_per_unit || ''),
-        slip_no: log.slip_no || '',
-        notes: log.notes || '',
-      })
-    }
-    setEditMode(true)
-  }, [log])
 
   const handleCancelEdit = useCallback(() => {
     setEditMode(false)
@@ -179,7 +120,7 @@ const AssetFuelLogDetailsPage = () => {
       return
     }
 
-    const qtyNum = Number(formData.quantity)
+    const qtyNum = ceilTo3Decimals(formData.quantity)
     if (isNaN(qtyNum) || formData.quantity === '') {
       showToast('A valid numeric Quantity is required.', 'danger')
       return
@@ -194,7 +135,7 @@ const AssetFuelLogDetailsPage = () => {
       return
     }
 
-    const rateNum = Number(formData.rate_per_unit)
+    const rateNum = ceilTo3Decimals(formData.rate_per_unit)
     if (isNaN(rateNum) || formData.rate_per_unit === '') {
       showToast('A valid numeric Rate Per Unit is required.', 'danger')
       return
@@ -232,28 +173,9 @@ const AssetFuelLogDetailsPage = () => {
     }
   }, [logId, formData])
 
-  // Handle Delete
-  const handleDeleteClick = () => {
-    setDeleteError('')
-    setShowDeleteModal(true)
-  }
-
-  const handleDeleteConfirm = useCallback(async () => {
-    if (!logId) return
-
-    setDeleting(true)
-    setDeleteError('')
-    try {
-      await assetFuelLogApi.delete(logId)
-      setShowDeleteModal(false)
-      showToast('Fuel log deleted successfully.', 'success')
-      router.push(`/asset-management/asset-fuel-log?company=${companyQueryId}`)
-    } catch (err) {
-      setDeleteError(err.message || 'Failed to delete fuel log.')
-    } finally {
-      setDeleting(false)
-    }
-  }, [logId, companyQueryId, router])
+  const handleDeleteSuccess = useCallback(() => {
+    router.push(`/asset-management/asset-fuel-log?company=${companyQueryId}`)
+  }, [companyQueryId, router])
 
   const fuelTypeDisplay = useMemo(() => {
     if (!log?.fuel_type) return '—'
@@ -267,29 +189,6 @@ const AssetFuelLogDetailsPage = () => {
     return found ? found.label : log.unit
   }, [log?.unit])
 
-  const identityRows = useMemo(
-    () => [
-      ['Asset Code', log?.asset_code, 'code'],
-      ['Asset Name', log?.asset_name],
-      ['Slip No', log?.slip_no],
-      ['Fuel Date', log?.fuel_date, 'date'],
-    ],
-    [log],
-  )
-
-  const detailRows = useMemo(
-    () => [
-      ['Fuel Type', log?.fuel_type, 'badge'],
-      ['Quantity', log?.quantity, 'value'],
-      ['Unit', fuelUnitDisplay],
-      ['Rate Per Unit', log?.rate_per_unit, 'currency'],
-      ['Total Cost', log?.total_cost, 'total_cost'],
-      ['Supplier', log?.supplier],
-      ['Notes', log?.notes],
-    ],
-    [log, fuelUnitDisplay],
-  )
-
   if (permissionsLoading || pageLoading) {
     return (
       <LoadingComponent subName="Asset Management" title="Fuel Log Details" message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'} />
@@ -301,337 +200,155 @@ const AssetFuelLogDetailsPage = () => {
       <>
         <PageTitle title="Fuel Log Details" />
 
-        <Row className="mb-3">
-          <Col xl={12}>
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <AppButton
-                  variant="outline-secondary"
-                  size="sm"
-                  onClick={() => router.push(`/asset-management/asset-fuel-log?company=${companyQueryId}`)}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
-                  Back
-                </AppButton>
-                <h5 className="mb-0">
-                  {log?.asset_name ? `${log.asset_name} (${log.asset_code})` : (log?.asset_code || 'Fuel Log')}
-                </h5>
-              </div>
+        <DetailsPageHeader
+          record={log}
+          can={can}
+          api={assetFuelLogApi}
+          modelName="Fuel Log"
+          title={log?.asset_name ? `${log.asset_name} (${log.asset_code})` : (log?.asset_code || 'Fuel Log')}
+          onBack={() => router.push(`/asset-management/asset-fuel-log?company=${companyQueryId}`)}
+          isEditing={editMode}
+          setIsEditing={setEditMode}
+          canUpdate={can.update}
+          canDelete={can.delete && log?.can_delete === true}
+          onDeleteSuccess={handleDeleteSuccess}
+          onSubmitEdit={handleSave}
+          onCancelEdit={handleCancelEdit}
+          submitting={updating}
+          showHistory={true}
+          historyFetchData={() => assetFuelLogApi.getHistory(logId)}
+        />
 
-              <div className="asset-details-actions d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {can.update && !editMode && (
-                  <AppButton variant="warning" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleStartEdit}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="" />
-                    Update Fuel Log
-                  </AppButton>
-                )}
-
-                {can.delete && !editMode && log?.can_delete === true && (
-                  <AppButton variant="danger" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap" onClick={handleDeleteClick}>
-                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="" />
-                    Delete
-                  </AppButton>
-                )}
-
-                {can.update && editMode && (
-                  <>
-                    <AppButton variant="light" size="sm" className="action-btn text-nowrap" onClick={handleCancelEdit} disabled={updating}>
-                      Cancel
-                    </AppButton>
-                    <AppButton
-                      variant="primary"
-                      size="sm"
-                      className="action-btn d-inline-flex align-items-center text-nowrap"
-                      onClick={handleSave}
-                      disabled={updating}>
-                      {updating ? (
-                        <>
-                          <Spinner animation="border" size="sm" className="" />
-                          Saving...
-                        </>
-                      ) : (
-                        <>
-                          <IconifyIcon icon="solar:diskette-broken" className="" />
-                          Save
-                        </>
-                      )}
-                    </AppButton>
-                  </>
-                )}
-
-                <ModelHistoryButton
-                  show={!editMode && can.auditView}
-                  size="sm"
-                  className="action-btn d-inline-flex align-items-center text-nowrap"
-                  onClick={recordHistory.show}
+        <DetailsCard title="Fuel Log Details" isEditing={editMode} editContent={
+          <Form onSubmit={handleSave}>
+            <Row className="g-3">
+              <DetailsFormField
+                label="Asset Code"
+                type="text"
+                value={log?.asset_code || ''}
+                disabled
+                xl={3} lg={4} md={6} sm={12}
+              />
+              <DetailsFormField
+                label="Asset Name"
+                type="text"
+                value={log?.asset_name || ''}
+                disabled
+                xl={3} lg={4} md={6} sm={12}
+              />
+              <DetailsFormField
+                label="Fuel Date"
+                required
+                type="date"
+                max={new Date().toISOString().split('T')[0]}
+                value={formData.fuel_date}
+                onChange={(e) => handleChange('fuel_date', e.target.value)}
+                disabled={updating}
+                xl={3} lg={4} md={6} sm={12}
+              />
+              <DetailsFormField label="Fuel Type" required xl={3} lg={4} md={6} sm={12}>
+                <UniversalSearchableDropdown
+                  options={FUEL_TYPE_OPTIONS}
+                  value={formData.fuel_type}
+                  onChange={(e) => handleChange('fuel_type', e.target.value)}
+                  placeholder="Select fuel type..."
+                  showIcon={false}
+                  disabled={updating}
                 />
-              </div>
-            </div>
-          </Col>
-        </Row>
-
-        {editMode ? (
-          <Row className="mb-3">
-            <Col xl={12}>
-              <Card>
-                <CardHeader className="py-2 d-flex align-items-center justify-content-between">
-                  <h6 className="mb-0">Update Fuel Log Entry</h6>
-                  <small className="text-muted">Asset is read-only.</small>
-                </CardHeader>
-                <CardBody>
-                  <Row className="g-3">
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label>Asset Code</Form.Label>
-                        <Form.Control value={toText(log?.asset_code)} disabled />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label>Asset Name</Form.Label>
-                        <Form.Control value={toText(log?.asset_name)} disabled />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label>
-                          Fuel Date <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="date"
-                          max={new Date().toISOString().split('T')[0]}
-                          value={formData.fuel_date}
-                          onChange={(e) => handleChange('fuel_date', e.target.value)}
-                          required
-                          disabled={updating}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={6}>
-                      <UniversalSearchableDropdown
-                        label="Fuel Type"
-                        required
-                        options={FUEL_TYPE_OPTIONS}
-                        value={formData.fuel_type}
-                        onChange={(e) => handleChange('fuel_type', e.target.value)}
-                        placeholder="Select fuel type..."
-                        showIcon={false}
-                        disabled={updating}
-                      />
-                    </Col>
-
-                    <Col md={6}>
-                      <UniversalSearchableDropdown
-                        label="Unit"
-                        required
-                        options={FUEL_UNIT_OPTIONS}
-                        value={formData.unit}
-                        onChange={(e) => handleChange('unit', e.target.value)}
-                        placeholder="Select unit..."
-                        showIcon={false}
-                        disabled={updating}
-                      />
-                    </Col>
-
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label>
-                          Quantity <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          min="0.001"
-                          value={formData.quantity}
-                          onChange={(e) => handleChange('quantity', e.target.value)}
-                          placeholder="e.g. 12"
-                          required
-                          disabled={updating}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label>
-                          Rate Per Unit <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          min="0.001"
-                          value={formData.rate_per_unit}
-                          onChange={(e) => handleChange('rate_per_unit', e.target.value)}
-                          placeholder="e.g. 2.54"
-                          required
-                          disabled={updating}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={4}>
-                      <Form.Group>
-                        <Form.Label>
-                          Slip No <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={formData.slip_no}
-                          onChange={(e) => handleChange('slip_no', e.target.value)}
-                          placeholder="e.g. 123"
-                          required
-                          disabled={updating}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={12}>
-                      <Form.Group>
-                        <Form.Label>Notes</Form.Label>
-                        <Form.Control
-                          as="textarea"
-                          rows={3}
-                          value={formData.notes}
-                          onChange={(e) => handleChange('notes', e.target.value)}
-                          placeholder="Enter remarks..."
-                          disabled={updating}
-                        />
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                </CardBody>
-              </Card>
-            </Col>
-          </Row>
-        ) : (
-          <Row className="mb-3 g-3">
-            {/* Left Card - Identity & Slip */}
-            <Col xl={6} className="d-grid gap-3 align-content-start">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Identity & Slip</h6>
-                </CardHeader>
-                <CardBody>
-                  <Table size="sm" responsive className="mb-0 align-middle">
-                    <tbody>
-                      {identityRows.map(([label, value, type]) => (
-                        <tr key={label}>
-                          <th style={{ width: '38%' }}>{label}</th>
-                          <td>
-                            {type === 'code' ? (
-                              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
-                                {toText(value)}
-                              </Badge>
-                            ) : type === 'date' ? (
-                              value ? new Date(value).toLocaleDateString('en-GB') : '—'
-                            ) : (
-                              toText(value)
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
-            </Col>
-
-            {/* Right Card - Fuel details */}
-            <Col xl={6} className="d-grid gap-3 align-content-start">
-              <Card>
-                <CardHeader className="py-2">
-                  <h6 className="mb-0">Fuel Details</h6>
-                </CardHeader>
-                <CardBody>
-                  <Table size="sm" responsive className="mb-0 align-middle">
-                    <tbody>
-                      {detailRows.map(([label, value, type]) => (
-                        <tr key={label}>
-                          <th style={{ width: '38%' }}>{label}</th>
-                          <td>
-                            {type === 'badge' ? (
-                              <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                                {fuelTypeDisplay}
-                              </Badge>
-                            ) : type === 'value' ? (
-                              <span className="text-dark fw-semibold font-monospace">
-                                {value ? Number(value).toFixed(3) : '—'}
-                              </span>
-                            ) : type === 'currency' ? (
-                              <span className="text-dark font-monospace">
-                                {value ? Number(value).toFixed(3) : '—'}
-                              </span>
-                            ) : type === 'total_cost' ? (
-                              <span className="text-primary fw-bold font-monospace fs-15">
-                                {value ? Number(value).toFixed(3) : '—'}
-                              </span>
-                            ) : (
-                              toText(value)
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </CardBody>
-              </Card>
-            </Col>
-          </Row>
-        )}
-
-        {/* Delete Confirmation Modal */}
-        <DeleteConfirmModal
-          show={showDeleteModal}
-          onHide={() => {
-            setShowDeleteModal(false)
-            setDeleteError('')
-          }}
-          onConfirm={handleDeleteConfirm}
-          title="Delete Fuel Log"
-          message="Are you sure you want to delete this asset fuel log entry?"
-          itemName={log ? `Slip ${log.slip_no} for ${log.asset_code}` : ''}
-          submitting={deleting}
-          error={deleteError}
-        />
-
-        {/* Single Record Audit History Modal */}
-        <RecordHistoryModal
-          show={recordHistory.open}
-          fetchData={() => assetFuelLogApi.getHistory(log?.id)}
-          onHide={() => {
-            recordHistory.hide()
-          }}
-          modelName="Asset Fuel Log"
-        />
-
-        <style jsx global>{`
-          .asset-details-actions {
-            white-space: nowrap;
-          }
-
-          .asset-details-actions .action-btn {
-            flex: 0 0 auto;
-          }
-
-          @media (max-width: 575.98px) {
-            .asset-details-actions {
-              width: 100%;
-              flex-direction: column;
-              align-items: stretch;
-              justify-content: flex-start;
-              gap: 0.5rem;
-              overflow-x: visible;
-            }
-
-            .asset-details-actions .action-btn {
-              width: 100%;
-              justify-content: center;
-              flex: 0 0 auto;
-            }
-          }
-        `}</style>
+              </DetailsFormField>
+              <DetailsFormField label="Unit" required xl={3} lg={4} md={6} sm={12}>
+                <UniversalSearchableDropdown
+                  options={FUEL_UNIT_OPTIONS}
+                  value={formData.unit}
+                  onChange={(e) => handleChange('unit', e.target.value)}
+                  placeholder="Select unit..."
+                  showIcon={false}
+                  disabled={updating}
+                />
+              </DetailsFormField>
+              <DetailsFormField
+                label="Quantity"
+                required
+                type="number"
+                step="0.001"
+                min="0.001"
+                value={formData.quantity}
+                onChange={(e) => handleChange('quantity', e.target.value)}
+                placeholder="e.g. 12"
+                disabled={updating}
+                xl={3} lg={4} md={6} sm={12}
+              />
+              <DetailsFormField
+                label="Rate Per Unit"
+                required
+                type="number"
+                step="0.001"
+                min="0.001"
+                value={formData.rate_per_unit}
+                onChange={(e) => handleChange('rate_per_unit', e.target.value)}
+                placeholder="e.g. 2.54"
+                disabled={updating}
+                xl={3} lg={4} md={6} sm={12}
+              />
+              <DetailsFormField
+                label="Slip No"
+                required
+                type="text"
+                value={formData.slip_no}
+                onChange={(e) => handleChange('slip_no', e.target.value)}
+                placeholder="e.g. 123"
+                disabled={updating}
+                xl={3} lg={4} md={6} sm={12}
+              />
+              <DetailsFormField
+                label="Notes"
+                as="textarea"
+                rows={3}
+                value={formData.notes}
+                onChange={(e) => handleChange('notes', e.target.value)}
+                placeholder="Enter remarks..."
+                disabled={updating}
+                xl={12} lg={12} md={12} sm={12}
+              />
+            </Row>
+          </Form>
+        }>
+          <DetailsField label="Asset Code" xl={3} lg={4} md={6} sm={12}>
+            <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+              {log?.asset_code || '—'}
+            </Badge>
+          </DetailsField>
+          <DetailsField label="Asset Name" value={log?.asset_name} xl={3} lg={4} md={6} sm={12} />
+          <DetailsField label="Slip No" value={log?.slip_no} xl={3} lg={4} md={6} sm={12} />
+          <DetailsField label="Fuel Date" value={log?.fuel_date ? new Date(log.fuel_date).toLocaleDateString('en-GB') : '—'} xl={3} lg={4} md={6} sm={12} />
+          <DetailsField label="Fuel Type" xl={3} lg={4} md={6} sm={12}>
+            <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+              {fuelTypeDisplay}
+            </Badge>
+          </DetailsField>
+          <DetailsField label="Quantity" xl={3} lg={4} md={6} sm={12}>
+            <span className="text-dark fw-bold font-monospace">
+              {log?.quantity != null ? formatCeil3Decimals(log.quantity) : '—'}
+            </span>
+          </DetailsField>
+          <DetailsField label="Unit" value={fuelUnitDisplay} xl={3} lg={4} md={6} sm={12} />
+          <DetailsField label="Rate Per Unit" xl={3} lg={4} md={6} sm={12}>
+            <span className="text-dark font-monospace">
+              {log?.rate_per_unit != null ? formatCeil3Decimals(log.rate_per_unit) : '—'}
+            </span>
+          </DetailsField>
+          <DetailsField label="Total Cost" xl={3} lg={4} md={6} sm={12}>
+            <span className="text-primary fw-bold font-monospace fs-15">
+              {log?.total_cost != null ? formatCeil3Decimals(log.total_cost) : '—'}
+            </span>
+          </DetailsField>
+          <DetailsField label="Supplier" value={log?.supplier} xl={3} lg={4} md={6} sm={12} />
+          <DetailsField label="Notes" xl={12} lg={12} md={12} sm={12}>
+            <p className="fw-semibold mb-0 bg-light p-2 rounded text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
+              {log?.notes || '—'}
+            </p>
+          </DetailsField>
+        </DetailsCard>
       </>
     </PageAccessGuard>
   )
