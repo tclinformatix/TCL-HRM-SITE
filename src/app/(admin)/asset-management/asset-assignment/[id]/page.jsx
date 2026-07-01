@@ -1,21 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import { useCallback, useEffect, useState } from 'react'
+import { Badge, Col, Form, Row } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { usePagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
-import useTimedState from '@/hooks/useTimedState'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import { assetAssignmentApi } from '../utils/assetAssignmentApi'
 
 const toText = (value) => {
@@ -61,44 +57,27 @@ const AssetAssignmentDetailsPage = () => {
   const params = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const recordHistory = useModal()
   const assignmentId = params?.id
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('asset-assignment', ['view', 'update', 'audit-view', 'audit-view-model'])
-
-  const can = useMemo(
-    () => ({
-      update: hasPermission('update'),
-      auditView: hasPermission('audit-view') || hasPermission('audit-view-model'),
-    }),
-    [hasPermission],
-  )
+  const { loading: permissionsLoading, can } = useModulePermissions('asset-assignment', [
+    'view',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
 
   const [pageLoading, setPageLoading] = useState(true)
   const [detail, setDetail] = useState(null)
-  const [companyId, setCompanyId] = useState(searchParams.get('company') || '')
 
   const [assets, setAssets] = useState([])
   const [locations, setLocations] = useState([])
   const [projects, setProjects] = useState([])
   const [employees, setEmployees] = useState([])
 
-  const [editMode, setEditMode] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
   const [editForm, setEditForm] = useState(buildEditForm(null))
-
-  const companyOptions = useOpt(
-    companyId
-      ? [
-        {
-          id: companyId,
-          company_name: detail?.company_name || `Company #${companyId}`,
-        },
-      ]
-      : [],
-    'id',
-    'company_name',
-  )
   const assetOptions = useOpt(
     detail?.asset_information ? [detail.asset_information, ...assets] : assets,
     'asset_pk',
@@ -147,7 +126,6 @@ const AssetAssignmentDetailsPage = () => {
       setEditForm(buildEditForm(data))
 
       const resolvedCompanyId = String(searchParams.get('company') || data?.company || '')
-      setCompanyId(resolvedCompanyId)
 
       if (resolvedCompanyId) {
         await loadUtils(resolvedCompanyId)
@@ -169,7 +147,7 @@ const AssetAssignmentDetailsPage = () => {
   }, [router, searchParams])
 
   const handleCancelEdit = useCallback(() => {
-    setEditMode(false)
+    setIsEditing(false)
     setEditForm(buildEditForm(detail))
   }, [detail])
 
@@ -201,7 +179,7 @@ const AssetAssignmentDetailsPage = () => {
       } else {
         await loadDetail()
       }
-      setEditMode(false)
+      setIsEditing(false)
       showToast('Asset assignment updated successfully.', 'success')
     } catch (err) {
       showToast(err.message || 'Failed to update asset assignment.', 'danger')
@@ -209,6 +187,11 @@ const AssetAssignmentDetailsPage = () => {
       setSavingEdit(false)
     }
   }, [assignmentId, editForm, loadDetail])
+
+  const handleDeleteSuccess = useCallback(() => {
+    const query = searchParams.toString()
+    router.push(query ? `/asset-management/asset-assignment?${query}` : '/asset-management/asset-assignment')
+  }, [router, searchParams])
 
   if (permissionsLoading || pageLoading) {
     return (
@@ -225,66 +208,42 @@ const AssetAssignmentDetailsPage = () => {
       <>
         <PageTitle title="Asset Assignment Details" />
 
-        <Row className="mb-3">
-          <Col xl={12}>
-            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-              <div className="d-flex align-items-center gap-2">
-                <AppButton variant="outline-secondary" size="sm" onClick={handleBack}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
-                  Back
-                </AppButton>
-                <h5 className="mb-0">Assignment #{toText(resolveAssignmentId(detail))}</h5>
-              </div>
+        <DetailsPageHeader
+          record={detail}
+          can={can}
+          api={assetAssignmentApi}
+          modelName="Asset Assignment"
+          title={`Assignment #${resolveAssignmentId(detail)}`}
+          subTitle={
+            <Badge bg={getStatusBadgeVariant(detail?.asset_assignment_status)} className="bg-opacity-10 text-capitalize" style={{ color: 'inherit' }}>
+              {toText(detail?.asset_assignment_status)}
+            </Badge>
+          }
+          onBack={handleBack}
+          isEditing={isEditing}
+          setIsEditing={setIsEditing}
+          submitting={savingEdit}
+          onSubmitEdit={handleSaveEdit}
+          onCancelEdit={handleCancelEdit}
+          onDelete={async () => await assetAssignmentApi.remove(assignmentId)}
+          onDeleteSuccess={handleDeleteSuccess}
+          historyFetchData={() => assetAssignmentApi.getHistory(assignmentId)}
+          historyModelName={`Asset Assignment: #${resolveAssignmentId(detail)}`}
+          canUpdate={can.update && detail?.can_edit}
+          canDelete={can.delete && detail?.can_remove_assignment}
+        />
 
-              <div className="d-flex align-items-center gap-2">
-                {can.update && !editMode && detail?.can_edit && (
-                  <AppButton variant="warning" size="sm" onClick={() => setEditMode(true)}>
-                    <IconifyIcon icon="solar:pen-2-broken" className="" />
-                    Edit Assignment
-                  </AppButton>
-                )}
-                {can.update && editMode && (
-                  <>
-                    <AppButton variant="light" size="sm" onClick={handleCancelEdit} disabled={savingEdit}>
-                      Cancel
-                    </AppButton>
-                    <AppButton variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
-                      {savingEdit ? (
-                        <Spinner animation="border" size="sm" className="" />
-                      ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="" />
-                      )}
-                      Save
-                    </AppButton>
-                  </>
-                )}
-                <ModelHistoryButton
-                  show={can.auditView}
-                  size="sm"
-                  onClick={recordHistory.show}
-                />
-              </div>
-            </div>
-          </Col>
-        </Row>
-
-        <Row>
-          <Col xl={12}>
-            <Card>
-              <CardHeader className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-                <h6 className="mb-0">Assignment Information</h6>
-                <Badge bg={getStatusBadgeVariant(detail?.asset_assignment_status)} className="bg-opacity-10" style={{ color: 'inherit' }}>
-                  {toText(detail?.asset_assignment_status)}
-                </Badge>
-              </CardHeader>
-              <CardBody>
-                {editMode ? (
-                  <>
+        {isEditing ? (
+          <Row>
+            <Col xl={12}>
+              <DetailsCard
+                title="Edit Assignment"
+                isEditing={true}
+                editContent={
+                  <Form onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }}>
                     <Row className="g-3">
-                      <Col md={6}>
+                      <DetailsFormField label="Asset" required xl={3} lg={4} md={6} sm={12}>
                         <UniversalSearchableDropdown
-                          label="Asset"
-                          required
                           options={assetOptions}
                           value={editForm.asset}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, asset: e.target.value }))}
@@ -292,12 +251,10 @@ const AssetAssignmentDetailsPage = () => {
                           showIcon={false}
                           disabled={true}
                         />
-                      </Col>
+                      </DetailsFormField>
 
-                      <Col md={6}>
+                      <DetailsFormField label="Operator" required xl={3} lg={4} md={6} sm={12}>
                         <UniversalSearchableDropdown
-                          label="Operator"
-                          required
                           options={operatorOptions}
                           value={editForm.operator}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, operator: e.target.value }))}
@@ -305,35 +262,28 @@ const AssetAssignmentDetailsPage = () => {
                           showIcon={false}
                           disabled={true}
                         />
-                      </Col>
+                      </DetailsFormField>
 
-                      <Col md={6}>
-                        <Form.Group>
-                          <Form.Label>Assigned From</Form.Label>
-                          <Form.Control
-                            type="date"
-                            value={editForm.assigned_from}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, assigned_from: e.target.value }))}
-                            disabled={savingEdit}
-                          />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField
+                        label="Assigned From"
+                        type="date"
+                        value={editForm.assigned_from}
+                        onChange={(e) => setEditForm((prev) => ({ ...prev, assigned_from: e.target.value }))}
+                        disabled={savingEdit}
+                        xl={3} lg={4} md={6} sm={12}
+                      />
 
-                      <Col md={6}>
-                        <Form.Group>
-                          <Form.Label>Assigned To</Form.Label>
-                          <Form.Control
-                            type="date"
-                            value={editForm.assigned_to}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, assigned_to: e.target.value }))}
-                            disabled={savingEdit}
-                          />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField
+                        label="Assigned To"
+                        type="date"
+                        value={editForm.assigned_to}
+                        onChange={(e) => setEditForm((prev) => ({ ...prev, assigned_to: e.target.value }))}
+                        disabled={savingEdit}
+                        xl={3} lg={4} md={6} sm={12}
+                      />
 
-                      <Col md={6}>
+                      <DetailsFormField label="Location" xl={3} lg={4} md={6} sm={12}>
                         <UniversalSearchableDropdown
-                          label="Location"
                           options={locationOptions}
                           value={editForm.location}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, location: e.target.value }))}
@@ -341,11 +291,10 @@ const AssetAssignmentDetailsPage = () => {
                           showIcon={false}
                           isClearable
                         />
-                      </Col>
+                      </DetailsFormField>
 
-                      <Col md={6}>
+                      <DetailsFormField label="Project" xl={3} lg={4} md={6} sm={12}>
                         <UniversalSearchableDropdown
-                          label="Project"
                           options={projectOptions}
                           value={editForm.project}
                           onChange={(e) => setEditForm((prev) => ({ ...prev, project: e.target.value }))}
@@ -353,142 +302,77 @@ const AssetAssignmentDetailsPage = () => {
                           showIcon={false}
                           isClearable
                         />
-                      </Col>
+                      </DetailsFormField>
 
-                      <Col md={6}>
-                        <Form.Group>
-                          <Form.Label>Condition</Form.Label>
-                          <Form.Control
-                            type="text"
-                            value={editForm.condition}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, condition: e.target.value }))}
-                            disabled={savingEdit}
-                          />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField
+                        label="Condition"
+                        type="text"
+                        value={editForm.condition}
+                        onChange={(e) => setEditForm((prev) => ({ ...prev, condition: e.target.value }))}
+                        disabled={savingEdit}
+                        xl={3} lg={4} md={6} sm={12}
+                      />
 
-                      <Col md={12}>
-                        <Form.Group>
-                          <Form.Label>Notes</Form.Label>
-                          <Form.Control
-                            as="textarea"
-                            rows={3}
-                            value={editForm.notes}
-                            onChange={(e) => setEditForm((prev) => ({ ...prev, notes: e.target.value }))}
-                            disabled={savingEdit}
-                          />
-                        </Form.Group>
-                      </Col>
+                      <DetailsFormField label="Notes" xl={12} lg={12} md={12} sm={12}>
+                        <Form.Control
+                          as="textarea"
+                          rows={3}
+                          value={editForm.notes}
+                          onChange={(e) => setEditForm((prev) => ({ ...prev, notes: e.target.value }))}
+                          disabled={savingEdit}
+                        />
+                      </DetailsFormField>
                     </Row>
-                  </>
-                ) : (
-                  <Row className="g-4">
-                    <Col md={12}>
-                      <h6 className="text-primary mb-3">Asset Information</h6>
-                      <Row className="g-3">
-                        <Col md={4}>
-                          <small className="text-muted d-block">Asset Name</small>
-                          <div className="fw-medium text-dark">{toText(detail?.asset_information?.asset_name || detail?.asset_name)}</div>
-                        </Col>
-                        <Col md={4}>
-                          <small className="text-muted d-block">Asset Code</small>
-                          <div className="fw-medium text-dark">{toText(detail?.asset_information?.asset_code || detail?.asset_code)}</div>
-                        </Col>
-                        <Col md={4}>
-                          <small className="text-muted d-block">Condition</small>
-                          <div className="fw-medium text-dark">{toText(detail?.condition)}</div>
-                        </Col>
-                      </Row>
-                    </Col>
+                  </Form>
+                }
+              />
+            </Col>
+          </Row>
+        ) : (
+          <Row className="g-3">
+            <Col xl={6} className="d-grid gap-3 align-content-start">
+              <DetailsCard title="Assignment Details">
+                <DetailsField label="Assigned From" value={detail?.assigned_from} xl={6} lg={6} sm={12} />
+                <DetailsField label="Assigned To" value={detail?.assigned_to} xl={6} lg={6} sm={12} />
+                <DetailsField label="Status" xl={6} lg={6} sm={12}>
+                  <Badge bg={getStatusBadgeVariant(detail?.asset_assignment_status)} className="bg-opacity-10 text-capitalize" style={{ color: 'inherit' }}>
+                    {toText(detail?.asset_assignment_status)}
+                  </Badge>
+                </DetailsField>
+                <DetailsField label="Location" value={detail?.location_information?.location_name || detail?.location} xl={6} lg={6} sm={12} />
+                <DetailsField label="Project" value={detail?.project_information?.project_name || detail?.project} xl={6} lg={6} sm={12} />
+              </DetailsCard>
 
-                    <Col md={12}>
-                      <hr className="my-2" />
-                      <h6 className="text-primary mb-3 mt-2">Assignment Details</h6>
-                      <Row className="g-3">
-                        <Col md={4}>
-                          <small className="text-muted d-block">Assigned From</small>
-                          <div className="fw-medium text-dark">{toText(detail?.assigned_from)}</div>
-                        </Col>
-                        <Col md={4}>
-                          <small className="text-muted d-block">Assigned To</small>
-                          <div className="fw-medium text-dark">{toText(detail?.assigned_to)}</div>
-                        </Col>
-                        <Col md={4}>
-                          <small className="text-muted d-block">Status</small>
-                          <div className="fw-medium text-dark">{toText(detail?.asset_assignment_status)}</div>
-                        </Col>
-                        <Col md={4}>
-                          <small className="text-muted d-block">Location</small>
-                          <div className="fw-medium text-dark">
-                            {toText(detail?.location_information?.location_name || detail?.location)}
-                          </div>
-                        </Col>
-                        <Col md={4}>
-                          <small className="text-muted d-block">Project</small>
-                          <div className="fw-medium text-dark">
-                            {toText(detail?.project_information?.project_name || detail?.project)}
-                          </div>
-                        </Col>
-                      </Row>
-                    </Col>
+              <DetailsCard title="Notes">
+                <DetailsField label="Notes" value={detail?.notes} xl={12} lg={12} sm={12} />
+              </DetailsCard>
+            </Col>
 
-                    <Col md={12}>
-                      <hr className="my-2" />
-                      <h6 className="text-primary mb-3 mt-2">Operator Information</h6>
-                      <Row className="g-3">
-                        <Col md={6}>
-                          <small className="text-muted d-block">Operator Name</small>
-                          <div className="fw-medium text-dark">
-                            {toText(detail?.operator_information?.employee_full_name || detail?.operator_information?.employee_id)}
-                          </div>
-                        </Col>
-                        <Col md={6}>
-                          <small className="text-muted d-block">Operator ID</small>
-                          <div className="fw-medium text-dark">{toText(detail?.operator_information?.employee_id)}</div>
-                        </Col>
-                      </Row>
-                    </Col>
+            <Col xl={6} className="d-grid gap-3 align-content-start">
+              <DetailsCard title="Asset Details">
+                <DetailsField label="Asset Name" value={detail?.asset_information?.asset_name || detail?.asset_name} xl={6} lg={6} sm={12} />
+                <DetailsField label="Asset Code" value={detail?.asset_information?.asset_code || detail?.asset_code} xl={6} lg={6} sm={12} />
+                <DetailsField label="Condition" value={detail?.condition} xl={6} lg={6} sm={12} />
+              </DetailsCard>
 
-                    {detail?.requester_information && Object.keys(detail.requester_information).length > 0 && (
-                      <Col md={12}>
-                        <hr className="my-2" />
-                        <h6 className="text-primary mb-3 mt-2">Requester Information</h6>
-                        <Row className="g-3">
-                          <Col md={4}>
-                            <small className="text-muted d-block">Requester Name</small>
-                            <div className="fw-medium text-dark">
-                              {toText(detail?.requester_information?.employee_full_name || detail?.requester_information?.employee_id)}
-                            </div>
-                          </Col>
-                          <Col md={4}>
-                            <small className="text-muted d-block">Requester ID</small>
-                            <div className="fw-medium text-dark">{toText(detail?.requester_information?.employee_id)}</div>
-                          </Col>
-                        </Row>
-                      </Col>
-                    )}
+              <DetailsCard title="Operator Details">
+                <DetailsField label="Operator Name" value={detail?.operator_information?.employee_full_name || detail?.operator_information?.employee_id} xl={6} lg={6} sm={12} />
+                <DetailsField label="Operator ID" value={detail?.operator_information?.employee_id} xl={6} lg={6} sm={12} />
+              </DetailsCard>
 
-                    <Col md={12}>
-                      <hr className="my-2" />
-                      <small className="text-muted d-block">Notes</small>
-                      <div className="fw-medium text-dark">{toText(detail?.notes)}</div>
-                    </Col>
-                  </Row>
-                )}
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-
-        <RecordHistoryModal
-          show={recordHistory.open}
-          onHide={recordHistory.hide}
-          fetchData={() => assetAssignmentApi.getHistory(assignmentId)}
-          modelName="Asset Assignment"
-        />
+              {detail?.requester_information && Object.keys(detail.requester_information).length > 0 && (
+                <DetailsCard title="Requester Details">
+                  <DetailsField label="Requester Name" value={detail?.requester_information?.employee_full_name || detail?.requester_information?.employee_id} xl={6} lg={6} sm={12} />
+                  <DetailsField label="Requester ID" value={detail?.requester_information?.employee_id} xl={6} lg={6} sm={12} />
+                </DetailsCard>
+              )}
+            </Col>
+          </Row>
+        )}
       </>
     </PageAccessGuard>
   )
 }
 
 export default AssetAssignmentDetailsPage
+
