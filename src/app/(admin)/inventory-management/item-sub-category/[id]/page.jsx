@@ -266,7 +266,19 @@ const ItemSubCategoryDetailsPage = () => {
       >
         <DetailsField label="Subcategory Name" value={details?.name} />
         <DetailsField label="Code" value={details?.code} fontMonospace />
-        <DetailsField label="Category Code" value={details?.category_code} fontMonospace />
+        <DetailsField label="Category Code" value={details?.category_code} fontMonospace>
+          {details?.category_code ? (
+            <a
+              href={`/inventory-management/item-category/${details?.category_code}?from=item-sub-category`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary fw-semibold font-monospace fs-13 t cursor-pointer"
+              title="Click to view Category Details"
+            >
+              {details?.category_code}
+            </a>
+          ) : ('—')}
+        </DetailsField>
         <DetailsField label="Category Name" value={details?.category_name} />
         <DetailsField label="Company" value={details?.company_name} />
         <DetailsField label="Items Count" value={details?.items_count ?? 0} fontMonospace />

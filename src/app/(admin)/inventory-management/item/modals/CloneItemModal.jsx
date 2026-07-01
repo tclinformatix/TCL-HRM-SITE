@@ -6,14 +6,12 @@ import AppButton from '@/components/ui/AppButton'
 
 const CloneItemModal = ({ show, onHide, onSubmit, item, submitting = false }) => {
   const [formData, setFormData] = useState({
-    new_sku: '',
     new_name: '',
   })
 
   useEffect(() => {
     if (show && item) {
       setFormData({
-        new_sku: item.sku ? `${item.sku}-COPY` : '',
         new_name: item.name ? `${item.name} (Copy)` : '',
       })
     }
@@ -25,9 +23,7 @@ const CloneItemModal = ({ show, onHide, onSubmit, item, submitting = false }) =>
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (!formData.new_sku.trim()) return
     onSubmit({
-      new_sku: formData.new_sku.trim(),
       new_name: formData.new_name.trim() || undefined,
     })
   }
@@ -48,21 +44,6 @@ const CloneItemModal = ({ show, onHide, onSubmit, item, submitting = false }) =>
           <Row className="g-3">
             <Col md={12}>
               <Form.Group>
-                <Form.Label>
-                  New SKU <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.new_sku}
-                  onChange={(e) => handleChange('new_sku', e.target.value)}
-                  placeholder="e.g. ITEM-0001-COPY"
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={12}>
-              <Form.Group>
                 <Form.Label>New Name (Optional)</Form.Label>
                 <Form.Control
                   type="text"
@@ -78,7 +59,7 @@ const CloneItemModal = ({ show, onHide, onSubmit, item, submitting = false }) =>
           <AppButton variant="light" onClick={onHide} disabled={submitting}>
             Cancel
           </AppButton>
-          <AppButton variant="primary" type="submit" disabled={submitting || !formData.new_sku}>
+          <AppButton variant="primary" type="submit" disabled={submitting}>
             {submitting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
             Clone Item
           </AppButton>

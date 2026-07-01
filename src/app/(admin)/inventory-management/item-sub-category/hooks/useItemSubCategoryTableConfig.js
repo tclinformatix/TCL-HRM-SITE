@@ -4,6 +4,17 @@ export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory
   const columns = useMemo(
     () => [
       {
+        key: 'code',
+        label: 'Sub Category Code',
+        width: 150,
+        copyable: true,
+        render: (value, record) => (
+          <div className="text-secondary text-wrap fw-semibold font-monospace" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
+            {record.code || '—'}
+          </div>
+        ),
+      },
+      {
         key: 'name',
         label: 'Subcategory Name',
         underlineOnHover: true,
@@ -11,17 +22,6 @@ export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory
         render: (value) => (
           <div className="text-wrap fw-semibold text-dark" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             {value || '—'}
-          </div>
-        ),
-      },
-      {
-        key: 'code',
-        label: 'Sub Category Code',
-        width: 150,
-        copyable: true,
-        render: (value, record) => (
-          <div className="text-wrap fw-semibold font-monospace" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
-            {record.code || '—'}
           </div>
         ),
       },

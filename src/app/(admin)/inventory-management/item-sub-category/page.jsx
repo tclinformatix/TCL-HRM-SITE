@@ -128,7 +128,7 @@ const ItemSubCategoryPage = () => {
 
   // Options arrays constructed via useOpt
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const categoryOptions = useOpt(categoryOptionsList, 'id', 'name')
+  const categoryOptions = useOpt(categoryOptionsList, 'id', (c) => c.code ? `${c.name} (${c.code})` : c.name)
 
   const { columns, actions, searchPlaceholder } = useItemSubCategoryTableConfig({
     can,

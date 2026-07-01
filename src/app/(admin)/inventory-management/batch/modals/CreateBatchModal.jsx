@@ -46,6 +46,11 @@ const CreateBatchModal = ({
       return
     }
 
+    if (formData.manufacture_date && new Date(formData.manufacture_date) > new Date()) {
+      showToast('Manufacture date cannot be in the future.', 'warning')
+      return
+    }
+
     if (formData.manufacture_date && formData.expiry_date) {
       if (new Date(formData.expiry_date) < new Date(formData.manufacture_date)) {
         showToast('Expiry date cannot be earlier than manufacture date.', 'warning')
@@ -108,6 +113,7 @@ const CreateBatchModal = ({
                   type="date"
                   value={formData.manufacture_date}
                   onChange={(e) => handleChange('manufacture_date', e.target.value)}
+                  max={new Date().toISOString().split('T')[0]}
                 />
               </Form.Group>
             </Col>

@@ -31,6 +31,7 @@ const SmartTableSection = ({
   titleBadge = null,
   headerActions = null,
   searchActions = null,
+  bulkActionsSection = null,
 }) => {
   return (
     <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
@@ -53,16 +54,19 @@ const SmartTableSection = ({
 
       <CardHeader className="py-2 border-bottom bg-transparent">
         <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-          <small className="text-muted">
-            {company && (
-              <>
-                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-                <span className="fw-semibold text-dark">{pagination.totalPage}</span> -{' '}
-                <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
-                {pagination.totalRecords !== 1 ? 's' : ''}
-              </>
-            )}
-          </small>
+          <div className="d-flex align-items-center gap-3 flex-wrap">
+            <small className="text-muted">
+              {company && (
+                <>
+                  Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                  <span className="fw-semibold text-dark">{pagination.totalPage}</span> -{' '}
+                  <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
+                  {pagination.totalRecords !== 1 ? 's' : ''}
+                </>
+              )}
+            </small>
+            {bulkActionsSection}
+          </div>
 
           {onSearchChange && (
             <div className="d-flex align-items-center gap-2">

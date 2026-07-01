@@ -619,7 +619,7 @@ const ItemDetailsPage = () => {
               {/* Type Flags */}
               <Col md={12} className="mt-4">
                 <h6 className="text-primary border-bottom pb-1">
-                  Type Flags & Tracking <span className="text-danger">*</span>
+                  Type Flags <span className="text-danger">*</span>
                 </h6>
               </Col>
 
@@ -673,7 +673,14 @@ const ItemDetailsPage = () => {
                     onChange={(e) => handleFormChange('is_tool', e.target.checked)}
                   />
                 </Form.Group>
+              </Col>
 
+              {/* Tracking */}
+              <Col md={12} className="mt-4">
+                <h6 className="text-primary border-bottom pb-1">Tracking</h6>
+              </Col>
+
+              <Col md={12} className="d-flex flex-wrap gap-4 py-2">
                 <Form.Group>
                   <Form.Check
                     type="checkbox"

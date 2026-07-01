@@ -426,7 +426,7 @@ const ItemCategoryDetailsPage = () => {
             {details?.is_active ? 'Active' : 'Inactive'}
           </span>
         </DetailsField>
-        <DetailsField label="Sub-categories Count" value={details?.children_count ?? 0} fontMonospace />
+        <DetailsField label="Children Count" value={details?.children_count ?? 0} fontMonospace />
       </DetailsCard>
 
       {!isEditing && (
@@ -435,7 +435,7 @@ const ItemCategoryDetailsPage = () => {
             <div className="d-flex align-items-center justify-content-between mb-2">
               <div className="d-flex align-items-center gap-2">
                 <h6 className="mb-0 fs-14 text-dark fw-bold">Subcategories</h6>
-                <span className="badge bg-light text-dark border-light-subtle rounded-pill font-monospace">
+                <span className="badge bg-light text-dark border-light-`subt`le rounded-pill font-monospace">
                   {subcategories.length}
                 </span>
               </div>

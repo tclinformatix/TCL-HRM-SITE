@@ -95,6 +95,10 @@ const ItemsPage = () => {
   // Selection states
   const [selectedIds, setSelectedIds] = useState([])
   const [isSelectionMode, setIsSelectionMode] = useState(false)
+  const handleToggleSelectionMode = useCallback(() => {
+    setIsSelectionMode((prev) => !prev)
+    setSelectedIds([])
+  }, [])
   const [showSummary, setShowSummary] = useState(false)
 
   // Local modals and clone state
@@ -268,7 +272,7 @@ const ItemsPage = () => {
     if (!isSelectionMode) return null
     const hasSelection = selectedIds.length > 0
     return (
-      <div className="d-flex align-items-center gap-2">
+      <div className="d-flex align-items-center gap-2 ms-4">
         <span className="text-muted fs-12 fw-semibold">
           {hasSelection ? `${selectedIds.length} selected` : 'Select items below'}
         </span>
@@ -331,12 +335,6 @@ const ItemsPage = () => {
               onCreateClick={createModal.show}
               canAuditViewModel={can.auditViewModel}
               onOpenHistory={recordActions.modelHistoryModal.show}
-              bulkActionsSection={bulkActionsSection}
-              isSelectionMode={isSelectionMode}
-              onToggleSelectionMode={() => {
-                setIsSelectionMode(!isSelectionMode)
-                setSelectedIds([])
-              }}
             />
 
             {company && (
@@ -375,6 +373,20 @@ const ItemsPage = () => {
               onRowClick={recordActions.handleView}
               emptyText="No Items Found."
               selectCompanyText="Select A Company To Load Items."
+              searchActions={
+                company ? (
+                  <AppButton
+                    variant={isSelectionMode ? 'danger' : 'outline-primary'}
+                    size="sm"
+                    onClick={handleToggleSelectionMode}
+                    style={{ height: 32 }}
+                    className="d-inline-flex align-items-center gap-1">
+                    <IconifyIcon icon={isSelectionMode ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'} className="fs-16" />
+                    {isSelectionMode ? 'Cancel Selection' : 'Select Items'}
+                  </AppButton>
+                ) : null
+              }
+              bulkActionsSection={bulkActionsSection}
             />
           </Col>
         </Row>
