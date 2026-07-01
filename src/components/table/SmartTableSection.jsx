@@ -43,7 +43,7 @@ const SmartTableSection = ({
     <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
       {title && (
         <CardHeader
-          className={`py-2 border-bottom bg-transparent ${collapsible ? 'cursor-pointer select-none' : ''}`}
+          className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${collapsible ? 'cursor-pointer select-none' : ''}`}
           onClick={collapsible ? () => setIsCollapsed(!isCollapsed) : undefined}
         >
           <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">

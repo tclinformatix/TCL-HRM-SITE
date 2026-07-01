@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Dropdown, Form, Modal, Row, Table, Collapse } from 'react-bootstrap'
+import { Badge, Col, Dropdown, Form, Modal, Row, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, usePathname, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -23,7 +23,7 @@ import useTimedState from '@/hooks/useTimedState'
 
 import { assetWorkLogApi } from '@/app/(admin)/asset-management/asset-work-log/utils/assetWorkLogApi'
 import { useAssetWorkLogTableConfig } from '@/app/(admin)/asset-management/asset-work-log/hooks/useAssetWorkLogTableConfig'
-import AssetWorkLogTableSection from '@/app/(admin)/asset-management/asset-work-log/components/AssetWorkLogTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import AssetWorkLogModal from '@/app/(admin)/asset-management/asset-work-log/modals/AssetWorkLogModal'
 import AssetMeterReadingModal from '@/app/(admin)/asset-management/asset-meter-reading/modals/AssetMeterReadingModal'
 import AssetFuelLogModal from '@/app/(admin)/asset-management/asset-fuel-log/modals/AssetFuelLogModal'
@@ -31,12 +31,9 @@ import { assetMeterReadingApi } from '@/app/(admin)/asset-management/asset-meter
 import { assetFuelLogApi } from '@/app/(admin)/asset-management/asset-fuel-log/utils/assetFuelLogApi'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { useAssetMeterReadingTableConfig } from '@/app/(admin)/asset-management/asset-meter-reading/hooks/useAssetMeterReadingTableConfig'
-import AssetMeterReadingTableSection from '@/app/(admin)/asset-management/asset-meter-reading/components/AssetMeterReadingTableSection'
 import { useAssetFuelLogTableConfig } from '@/app/(admin)/asset-management/asset-fuel-log/hooks/useAssetFuelLogTableConfig'
-import AssetFuelLogTableSection from '@/app/(admin)/asset-management/asset-fuel-log/components/AssetFuelLogTableSection'
 import { assetMaintenancePlanApi } from '@/app/(admin)/asset-management/asset-maintenance-plan/utils/assetMaintenancePlanApi'
 import { useAssetMaintenancePlanTableConfig } from '@/app/(admin)/asset-management/asset-maintenance-plan/hooks/useAssetMaintenancePlanTableConfig'
-import AssetMaintenancePlanTableSection from '@/app/(admin)/asset-management/asset-maintenance-plan/components/AssetMaintenancePlanTableSection'
 import AssetMaintenancePlanModal from '@/app/(admin)/asset-management/asset-maintenance-plan/modals/AssetMaintenancePlanModal'
 
 const toText = (value) => {
@@ -245,10 +242,6 @@ const AssetDetailsPage = () => {
   const [updateForm, setUpdateForm] = useState({})
   const [updatingAsset, setUpdatingAsset] = useState(false)
   const [error, setError] = useTimedState('')
-  const [isWorkLogsCollapsed, setIsWorkLogsCollapsed] = useState(true)
-  const [isMeterReadingsCollapsed, setIsMeterReadingsCollapsed] = useState(true)
-  const [isFuelLogsCollapsed, setIsFuelLogsCollapsed] = useState(true)
-  const [isMaintenancePlansCollapsed, setIsMaintenancePlansCollapsed] = useState(true)
 
   // Work Log Permissions check
   const { loading: workLogPermissionsLoading, can: workLogCan } = useModulePermissions('asset-work-log', [
@@ -1513,71 +1506,58 @@ const AssetDetailsPage = () => {
             </Col>
           </Row>
         ) : (
-          <Row className="mb-3 g-3">
-            <Col xl={6} className="d-grid gap-3 align-content-start">
-              <DetailsCard title="Identity" isEditing={false}>
-                {identityRows.map(([label, value]) => {
-                  if (label === 'Status') {
-                    return (
-                      <DetailsField label={label} key={label} xl={6} lg={6} sm={12}>
-                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
-                          {toText(value)}
-                        </Badge>
-                      </DetailsField>
-                    )
-                  }
-                  return <DetailsField label={label} value={toText(value)} key={label} xl={6} lg={6} sm={12} />
-                })}
-              </DetailsCard>
+          <Row className="mb-3">
+            <Col xl={12}>
+              <DetailsCard title="Asset Information" isEditing={false}>
+                <Row className="g-3">
+                  {identityRows.map(([label, value]) => {
+                    if (label === 'Status') {
+                      return (
+                        <DetailsField label={label} key={label} xl={3} lg={4} md={6} sm={12}>
+                          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal">
+                            {toText(value)}
+                          </Badge>
+                        </DetailsField>
+                      )
+                    }
+                    return <DetailsField label={label} value={toText(value)} key={label} xl={3} lg={4} md={6} sm={12} />
+                  })}
 
-              <DetailsCard title="Specification" isEditing={false}>
-                {specificationRows.map(([label, value]) => {
-                  const isBool = typeof value === 'boolean'
-                  if (isBool) {
-                    return (
-                      <DetailsField label={label} key={label} xl={6} lg={6} sm={12}>
-                        <Badge bg={value ? 'success' : 'secondary'} className={`bg-opacity-10 text-${value ? 'success' : 'secondary'} fw-normal`}>
-                          {value ? 'Yes' : 'No'}
-                        </Badge>
-                      </DetailsField>
-                    )
-                  }
-                  return <DetailsField label={label} value={toText(value)} key={label} xl={6} lg={6} sm={12} />
-                })}
-              </DetailsCard>
-            </Col>
+                  {specificationRows.map(([label, value]) => {
+                    const isBool = typeof value === 'boolean'
+                    if (isBool) {
+                      return (
+                        <DetailsField label={label} key={label} xl={3} lg={4} md={6} sm={12}>
+                          <Badge bg={value ? 'success' : 'secondary'} className={`bg-opacity-10 text-${value ? 'success' : 'secondary'} fw-normal`}>
+                            {value ? 'Yes' : 'No'}
+                          </Badge>
+                        </DetailsField>
+                      )
+                    }
+                    return <DetailsField label={label} value={toText(value)} key={label} xl={3} lg={4} md={6} sm={12} />
+                  })}
 
-            <Col xl={6} className="d-grid gap-3 align-content-start">
-              {lifecycleRows.length > 0 && (
-                <DetailsCard title="Lifecycle & Finance" isEditing={false}>
                   {lifecycleRows.map(([label, value]) => (
                     <DetailsField
                       label={label}
                       value={FINANCE_NUMBER_LABELS.has(label) ? formatCommaSeparatedNumber(value) : toText(value)}
                       key={label}
-                      xl={6}
-                      lg={6}
+                      xl={3}
+                      lg={4}
+                      md={6}
                       sm={12}
                     />
                   ))}
-                </DetailsCard>
-              )}
 
-              {assignmentRows.length > 0 && (
-                <DetailsCard title="Assignment & Audit" isEditing={false}>
                   {assignmentRows.map(([label, value]) => (
-                    <DetailsField label={label} value={toText(value)} key={label} xl={6} lg={6} sm={12} />
+                    <DetailsField label={label} value={toText(value)} key={label} xl={3} lg={4} md={6} sm={12} />
                   ))}
-                </DetailsCard>
-              )}
 
-              {depreciationRows.length > 0 && (
-                <DetailsCard title="Depreciation Information" isEditing={false}>
                   {depreciationRows.map(([label, value]) => (
-                    <DetailsField label={label} value={toText(value)} key={label} xl={6} lg={6} sm={12} />
+                    <DetailsField label={label} value={toText(value)} key={label} xl={3} lg={4} md={6} sm={12} />
                   ))}
-                </DetailsCard>
-              )}
+                </Row>
+              </DetailsCard>
             </Col>
           </Row>
         )}
@@ -1585,79 +1565,47 @@ const AssetDetailsPage = () => {
         {asset?.requires_work_log && (
           <Row className="mt-3">
             <Col xl={12}>
-              <Card>
-                <CardHeader
-                  className="py-2 d-flex align-items-center justify-content-between cursor-pointer select-none"
-                  onClick={() => setIsWorkLogsCollapsed(!isWorkLogsCollapsed)}
-                >
-                  <div className="d-flex align-items-center gap-2">
-                    <h6 className="mb-0">Asset Work Logs</h6>
+              <SmartTableSection
+                title="Asset Work Logs"
+                titleIcon="solar:clipboard-list-broken"
+                titleBadge={workLogsPagination.count}
+                collapsible
+                defaultCollapsed={true}
+                company={asset.company}
+                data={workLogs}
+                columns={workLogColumns}
+                actions={workLogCustomActions}
+                pagination={{
+                  currentPage: workLogsPagination.current_page,
+                  totalPage: workLogsPagination.total_pages,
+                  totalRecords: workLogsPagination.count,
+                }}
+                tableLoading={workLogsLoading}
+                searchText={workLogsSearch}
+                onSearchChange={setWorkLogsSearch}
+                pageSize={workLogsPageSize}
+                onPageSizeChange={(size) => {
+                  setWorkLogsPageSize(size)
+                  setWorkLogsPage(1)
+                }}
+                onPageChange={(page) => setWorkLogsPage(page)}
+                onRowClick={(row) => router.push(`/asset-management/asset-work-log/${row.id}?company=${asset.company}`)}
+                searchPlaceholder="Search project, operator..."
+                searchActions={
+                  workLogCan.create && (
                     <AppButton
-                      variant="soft-secondary"
+                      variant="soft-primary"
                       size="sm"
-                      className="p-1 border-0 shadow-none d-flex align-items-center justify-content-center"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setIsWorkLogsCollapsed(!isWorkLogsCollapsed)
-                      }}
-                      style={{ width: 24, height: 24 }}
+                      icon="solar:add-circle-broken"
+                      onClick={() => handleOpenCreateModal()}
                     >
-                      <IconifyIcon
-                        icon={isWorkLogsCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}
-                        className="fs-16"
-                      />
-                    </AppButton>
-                  </div>
-                  {workLogCan.create && (
-                    <AppButton
-                      variant="primary"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleOpenCreateModal()
-                      }}
-                    >
-                      <IconifyIcon icon="solar:add-circle-broken" className="" />
                       Create Work Log
                     </AppButton>
-                  )}
-                </CardHeader>
-                <Collapse in={!isWorkLogsCollapsed}>
-                  <div>
-                    <CardBody className="p-0">
-                      <AssetWorkLogTableSection
-                        data={workLogs}
-                        columns={workLogColumns}
-                        actions={workLogCustomActions}
-                        pagination={workLogsPagination}
-                        tableLoading={workLogsLoading}
-                        searchText={workLogsSearch}
-                        onSearchChange={setWorkLogsSearch}
-                        onClearSearch={() => setWorkLogsSearch('')}
-                        pageSize={workLogsPageSize}
-                        onPageSizeChange={(size) => {
-                          setWorkLogsPageSize(size)
-                          setWorkLogsPage(1)
-                        }}
-                        onPageChange={(page) => setWorkLogsPage(page)}
-                        company={asset.company}
-                        onRowClick={(row) => router.push(`/asset-management/asset-work-log/${row.id}?company=${asset.company}`)}
-                        rowClassName={() => 'entity-list-row cursor-pointer'}
-                        emptyAction={
-                          workLogCan.create
-                            ? {
-                                label: 'Create Work Log',
-                                icon: 'solar:add-circle-broken',
-                                variant: 'primary',
-                                onClick: handleOpenCreateModal,
-                              }
-                            : null
-                        }
-                      />
-                    </CardBody>
-                  </div>
-                </Collapse>
-              </Card>
+                  )
+                }
+                emptyText="No Work Logs Found."
+                selectCompanyText="Select A Company To Load Work Logs."
+              />
             </Col>
           </Row>
         )}
@@ -1665,79 +1613,47 @@ const AssetDetailsPage = () => {
         {asset?.requires_meter_log && (
           <Row className="mt-3">
             <Col xl={12}>
-              <Card>
-                <CardHeader
-                  className="py-2 d-flex align-items-center justify-content-between cursor-pointer select-none"
-                  onClick={() => setIsMeterReadingsCollapsed(!isMeterReadingsCollapsed)}
-                >
-                  <div className="d-flex align-items-center gap-2">
-                    <h6 className="mb-0">Meter Readings</h6>
+              <SmartTableSection
+                title="Meter Readings"
+                titleIcon="solar:settings-broken"
+                titleBadge={meterReadingsPagination.count}
+                collapsible
+                defaultCollapsed={true}
+                company={asset.company}
+                data={meterReadings}
+                columns={meterColumns}
+                actions={meterCustomActions}
+                pagination={{
+                  currentPage: meterReadingsPagination.current_page,
+                  totalPage: meterReadingsPagination.total_pages,
+                  totalRecords: meterReadingsPagination.count,
+                }}
+                tableLoading={meterReadingsLoading}
+                searchText={meterReadingsSearch}
+                onSearchChange={setMeterReadingsSearch}
+                pageSize={meterReadingsPageSize}
+                onPageSizeChange={(size) => {
+                  setMeterReadingsPageSize(size)
+                  setMeterReadingsPage(1)
+                }}
+                onPageChange={(page) => setMeterReadingsPage(page)}
+                onRowClick={(row) => router.push(`/asset-management/asset-meter-reading/${row.id}?company=${asset.company}`)}
+                searchPlaceholder="Asset name, asset code..."
+                searchActions={
+                  meterCan.create && (
                     <AppButton
-                      variant="soft-secondary"
+                      variant="soft-primary"
                       size="sm"
-                      className="p-1 border-0 shadow-none d-flex align-items-center justify-content-center"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setIsMeterReadingsCollapsed(!isMeterReadingsCollapsed)
-                      }}
-                      style={{ width: 24, height: 24 }}
+                      icon="solar:add-circle-broken"
+                      onClick={() => handleOpenMeterCreateModal()}
                     >
-                      <IconifyIcon
-                        icon={isMeterReadingsCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}
-                        className="fs-16"
-                      />
-                    </AppButton>
-                  </div>
-                  {meterCan.create && (
-                    <AppButton
-                      variant="primary"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleOpenMeterCreateModal()
-                      }}
-                    >
-                      <IconifyIcon icon="solar:add-circle-broken" className="" />
                       Create Reading
                     </AppButton>
-                  )}
-                </CardHeader>
-                <Collapse in={!isMeterReadingsCollapsed}>
-                  <div>
-                    <CardBody className="p-0">
-                      <AssetMeterReadingTableSection
-                        data={meterReadings}
-                        columns={meterColumns}
-                        actions={meterCustomActions}
-                        pagination={meterReadingsPagination}
-                        tableLoading={meterReadingsLoading}
-                        searchText={meterReadingsSearch}
-                        onSearchChange={setMeterReadingsSearch}
-                        onClearSearch={() => setMeterReadingsSearch('')}
-                        pageSize={meterReadingsPageSize}
-                        onPageSizeChange={(size) => {
-                          setMeterReadingsPageSize(size)
-                          setMeterReadingsPage(1)
-                        }}
-                        onPageChange={(page) => setMeterReadingsPage(page)}
-                        company={asset.company}
-                        onRowClick={(row) => router.push(`/asset-management/asset-meter-reading/${row.id}?company=${asset.company}`)}
-                        rowClassName={() => 'entity-list-row cursor-pointer'}
-                        emptyAction={
-                          meterCan.create
-                            ? {
-                                label: 'Create Reading',
-                                icon: 'solar:add-circle-broken',
-                                variant: 'primary',
-                                onClick: handleOpenMeterCreateModal,
-                              }
-                            : null
-                        }
-                      />
-                    </CardBody>
-                  </div>
-                </Collapse>
-              </Card>
+                  )
+                }
+                emptyText="No Readings Found."
+                selectCompanyText="Select A Company To Load Readings."
+              />
             </Col>
           </Row>
         )}
@@ -1745,79 +1661,47 @@ const AssetDetailsPage = () => {
         {asset?.requires_fuel_log && (
           <Row className="mt-3">
             <Col xl={12}>
-              <Card>
-                <CardHeader
-                  className="py-2 d-flex align-items-center justify-content-between cursor-pointer select-none"
-                  onClick={() => setIsFuelLogsCollapsed(!isFuelLogsCollapsed)}
-                >
-                  <div className="d-flex align-items-center gap-2">
-                    <h6 className="mb-0">Fuel Logs</h6>
+              <SmartTableSection
+                title="Fuel Logs"
+                titleIcon="solar:gas-station-broken"
+                titleBadge={fuelLogsPagination.count}
+                collapsible
+                defaultCollapsed={true}
+                company={asset.company}
+                data={fuelLogs}
+                columns={fuelColumns}
+                actions={fuelCustomActions}
+                pagination={{
+                  currentPage: fuelLogsPagination.current_page,
+                  totalPage: fuelLogsPagination.total_pages,
+                  totalRecords: fuelLogsPagination.count,
+                }}
+                tableLoading={fuelLogsLoading}
+                searchText={fuelLogsSearch}
+                onSearchChange={setFuelLogsSearch}
+                pageSize={fuelLogsPageSize}
+                onPageSizeChange={(size) => {
+                  setFuelLogsPageSize(size)
+                  setFuelLogsPage(1)
+                }}
+                onPageChange={(page) => setFuelLogsPage(page)}
+                onRowClick={(row) => router.push(`/asset-management/asset-fuel-log/${row.id}?company=${asset.company}`)}
+                searchPlaceholder="Search asset name, slip no..."
+                searchActions={
+                  fuelCan.create && (
                     <AppButton
-                      variant="soft-secondary"
+                      variant="soft-primary"
                       size="sm"
-                      className="p-1 border-0 shadow-none d-flex align-items-center justify-content-center"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setIsFuelLogsCollapsed(!isFuelLogsCollapsed)
-                      }}
-                      style={{ width: 24, height: 24 }}
+                      icon="solar:add-circle-broken"
+                      onClick={() => handleOpenFuelCreateModal()}
                     >
-                      <IconifyIcon
-                        icon={isFuelLogsCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}
-                        className="fs-16"
-                      />
-                    </AppButton>
-                  </div>
-                  {fuelCan.create && (
-                    <AppButton
-                      variant="primary"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleOpenFuelCreateModal()
-                      }}
-                    >
-                      <IconifyIcon icon="solar:add-circle-broken" className="" />
                       Create Fuel Log
                     </AppButton>
-                  )}
-                </CardHeader>
-                <Collapse in={!isFuelLogsCollapsed}>
-                  <div>
-                    <CardBody className="p-0">
-                      <AssetFuelLogTableSection
-                        data={fuelLogs}
-                        columns={fuelColumns}
-                        actions={fuelCustomActions}
-                        pagination={fuelLogsPagination}
-                        tableLoading={fuelLogsLoading}
-                        searchText={fuelLogsSearch}
-                        onSearchChange={setFuelLogsSearch}
-                        onClearSearch={() => setFuelLogsSearch('')}
-                        pageSize={fuelLogsPageSize}
-                        onPageSizeChange={(size) => {
-                          setFuelLogsPageSize(size)
-                          setFuelLogsPage(1)
-                        }}
-                        onPageChange={(page) => setFuelLogsPage(page)}
-                        company={asset.company}
-                        onRowClick={(row) => router.push(`/asset-management/asset-fuel-log/${row.id}?company=${asset.company}`)}
-                        rowClassName={() => 'entity-list-row cursor-pointer'}
-                        emptyAction={
-                          fuelCan.create
-                            ? {
-                                label: 'Create Fuel Log',
-                                icon: 'solar:add-circle-broken',
-                                variant: 'primary',
-                                onClick: handleOpenFuelCreateModal,
-                              }
-                            : null
-                        }
-                      />
-                    </CardBody>
-                  </div>
-                </Collapse>
-              </Card>
+                  )
+                }
+                emptyText="No Fuel Logs Found."
+                selectCompanyText="Select A Company To Load Fuel Logs."
+              />
             </Col>
           </Row>
         )}
@@ -1825,83 +1709,47 @@ const AssetDetailsPage = () => {
         {asset && (
           <Row className="mt-3">
             <Col xl={12}>
-              <Card>
-                <CardHeader
-                  className="py-2 d-flex align-items-center justify-content-between cursor-pointer select-none"
-                  onClick={() => setIsMaintenancePlansCollapsed(!isMaintenancePlansCollapsed)}
-                >
-                  <div className="d-flex align-items-center gap-2">
-                    <h6 className="mb-0">Maintenance Plans</h6>
+              <SmartTableSection
+                title="Maintenance Plans"
+                titleIcon="solar:calendar-date-broken"
+                titleBadge={maintenancePlansPagination.count}
+                collapsible
+                defaultCollapsed={true}
+                company={asset.company}
+                data={maintenancePlans}
+                columns={maintColumns}
+                actions={maintCustomActions}
+                pagination={{
+                  currentPage: maintenancePlansPagination.current_page,
+                  totalPage: maintenancePlansPagination.total_pages,
+                  totalRecords: maintenancePlansPagination.count,
+                }}
+                tableLoading={maintenancePlansLoading}
+                searchText={maintenancePlansSearch}
+                onSearchChange={setMaintenancePlansSearch}
+                pageSize={maintenancePlansPageSize}
+                onPageSizeChange={(size) => {
+                  setMaintenancePlansPageSize(size)
+                  setMaintenancePlansPage(1)
+                }}
+                onPageChange={(page) => setMaintenancePlansPage(page)}
+                onRowClick={(row) => router.push(`/asset-management/asset-maintenance-plan/${row.id}?company=${asset.company}`)}
+                searchPlaceholder="Search plan name, asset code..."
+                searchActions={
+                  maintCan.create && (
                     <AppButton
-                      variant="soft-secondary"
+                      variant="soft-primary"
                       size="sm"
-                      className="p-1 border-0 shadow-none d-flex align-items-center justify-content-center"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setIsMaintenancePlansCollapsed(!isMaintenancePlansCollapsed)
-                      }}
-                      style={{ width: 24, height: 24 }}
+                      icon="solar:add-circle-broken"
+                      onClick={() => handleOpenMaintCreateModal()}
                     >
-                      <IconifyIcon
-                        icon={isMaintenancePlansCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}
-                        className="fs-16"
-                      />
-                    </AppButton>
-                  </div>
-                  {maintCan.create && (
-                    <AppButton
-                      variant="primary"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleOpenMaintCreateModal()
-                      }}
-                    >
-                      <IconifyIcon icon="solar:add-circle-broken" className="" />
                       Create Plan
                     </AppButton>
-                  )}
-                </CardHeader>
-                <Collapse in={!isMaintenancePlansCollapsed}>
-                  <div>
-                    <CardBody className="p-0">
-                      <AssetMaintenancePlanTableSection
-                        data={maintenancePlans}
-                        columns={maintColumns}
-                        actions={maintCustomActions}
-                        pagination={{
-                          currentPage: maintenancePlansPagination.current_page,
-                          totalPage: maintenancePlansPagination.total_pages,
-                          totalRecords: maintenancePlansPagination.count,
-                        }}
-                        tableLoading={maintenancePlansLoading}
-                        searchText={maintenancePlansSearch}
-                        onSearchChange={setMaintenancePlansSearch}
-                        onClearSearch={() => setMaintenancePlansSearch('')}
-                        pageSize={maintenancePlansPageSize}
-                        onPageSizeChange={(size) => {
-                          setMaintenancePlansPageSize(size)
-                          setMaintenancePlansPage(1)
-                        }}
-                        onPageChange={(page) => setMaintenancePlansPage(page)}
-                        company={asset.company}
-                        onRowClick={(row) => router.push(`/asset-management/asset-maintenance-plan/${row.id}?company=${asset.company}`)}
-                        rowClassName={() => 'entity-list-row cursor-pointer'}
-                        emptyAction={
-                          maintCan.create
-                            ? {
-                                label: 'Create Plan',
-                                icon: 'solar:add-circle-broken',
-                                variant: 'primary',
-                                onClick: handleOpenMaintCreateModal,
-                              }
-                            : null
-                        }
-                      />
-                    </CardBody>
-                  </div>
-                </Collapse>
-              </Card>
+                  )
+                }
+                emptyText="No Maintenance Plans Found."
+                selectCompanyText="Select A Company To Load Maintenance Plans."
+              />
             </Col>
           </Row>
         )}
