@@ -15,7 +15,7 @@ const FilterContainer = ({ children, activeFilterCount = 0 }) => {
       className="mb-3 border"
       style={{
         position: 'sticky',
-        top: 'calc(var(--bs-topbar-height, 90px) + 10px)',
+        top: 'calc(var(--bs-topbar-height, 90px) - 30px)',
         zIndex: 990,
       }}
     >

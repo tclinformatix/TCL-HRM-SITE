@@ -121,7 +121,7 @@ export default function ProjectWorksPage() {
 
     useEffect(() => {
         if (company && !initLoading) {
-            fetchWorks(company, pageSize, pageNo, activeFilters)
+            fetchWorks(company, pageNo, pageSize, activeFilters)
         }
     }, [company, pageNo, pageSize, activeFilters, fetchWorks, initLoading])
 
@@ -146,7 +146,7 @@ export default function ProjectWorksPage() {
         recordLabel: (row) => row?.project_work_name || 'Project Work',
         onDeleteSuccess: () => {
             refetchUtils()
-            fetchWorks(company, pageSize, pageNo, activeFilters)
+            fetchWorks(company, pageNo, pageSize, activeFilters)
         },
     })
 
@@ -179,7 +179,7 @@ export default function ProjectWorksPage() {
             }
             closeWorkModal()
             refetchUtils()
-            fetchWorks(company, pageSize, pageNo, activeFilters)
+            fetchWorks(company, pageNo, pageSize, activeFilters)
         } catch (err) {
             showToast(err.message || 'Failed to save work.', 'danger')
         } finally {

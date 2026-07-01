@@ -494,7 +494,7 @@ export default function DetailsActionsRenderer({
 
   return (
     <>
-      <div className={`d-flex flex-wrap align-items-center gap-2 ${className}`}>
+      <div className={`d-flex flex-nowrap align-items-center gap-2 ${className}`}>
         {actions.map((act) => renderActionButton(act))}
       </div>
 

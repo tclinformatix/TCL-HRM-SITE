@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table, Collapse } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -24,6 +24,7 @@ import DetailsCard, { DetailsField, DetailsFormField } from '@/components/detail
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import AssetSubCategoryModal from '../../asset-sub-category/modals/AssetSubCategoryModal'
 import AssetModal from '../../asset/modals/AssetModal'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const EMPTY_EDIT_FORM = {
   name: '',
@@ -89,6 +90,7 @@ const AssetCategoryDetailsPage = () => {
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [historyItem, setHistoryItem] = useState(null)
+  const [isFieldReqCollapsed, setIsFieldReqCollapsed] = useState(true)
 
   const isRateRequired = editForm.default_depreciation_method === 'REDUCING_BALANCE' || editForm.default_depreciation_method === 'FIXED_PERCENTAGE'
 
@@ -795,22 +797,44 @@ const AssetCategoryDetailsPage = () => {
       <Row className="mt-3">
         <Col lg={12}>
           <Card>
-            <CardHeader className="py-2 border-bottom">
-              <h6 className="mb-0">Asset Field Requirements</h6>
+            <CardHeader
+              className="py-2 border-bottom cursor-pointer select-none"
+              onClick={() => setIsFieldReqCollapsed(!isFieldReqCollapsed)}
+            >
+              <div className="d-flex align-items-center justify-content-between">
+                <h6 className="mb-0">Asset Field Requirements</h6>
+                <AppButton
+                  variant="soft-secondary"
+                  size="sm"
+                  className="p-1 border-0 shadow-none d-flex align-items-center justify-content-center"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setIsFieldReqCollapsed(!isFieldReqCollapsed)
+                  }}
+                  style={{ width: 24, height: 24 }}
+                >
+                  <IconifyIcon
+                    icon={isFieldReqCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}
+                    className="fs-16"
+                  />
+                </AppButton>
+              </div>
             </CardHeader>
-            <CardBody className="p-3">
-              {!fieldReqCan.view ? (
-                <AccessDeniedView featureName="asset-field-requirement" />
-              ) : (
-                <div className="table-responsive">
-                  <Table hover size="sm" className="mb-0 align-middle">
-                    <thead className="bg-light">
-                      <tr>
-                        <th className="text-muted ps-2 py-2">Field Name</th>
-                        <th style={{ width: 260 }} className="text-muted py-2">Requirement</th>
-                        {(fieldReqCan.update || fieldReqCan.delete || fieldReqCan.auditView) && <th style={{ width: 180 }} className="text-muted pe-2 py-2">Action</th>}
-                      </tr>
-                    </thead>
+            <Collapse in={!isFieldReqCollapsed}>
+              <div>
+                <CardBody className="p-3">
+                {!fieldReqCan.view ? (
+                  <AccessDeniedView featureName="asset-field-requirement" />
+                ) : (
+                  <div className="table-responsive">
+                    <Table hover size="sm" className="mb-0 align-middle">
+                      <thead className="bg-light">
+                        <tr>
+                          <th className="text-muted ps-2 py-2">Field Name</th>
+                          <th style={{ width: 260 }} className="text-muted py-2">Requirement</th>
+                          {(fieldReqCan.update || fieldReqCan.delete || fieldReqCan.auditView) && <th style={{ width: 180 }} className="text-muted pe-2 py-2">Action</th>}
+                        </tr>
+                      </thead>
                     <tbody>
                       {requirementsList.map((item) => (
                         <tr key={item.id}>
@@ -906,9 +930,11 @@ const AssetCategoryDetailsPage = () => {
                       )}
                     </tbody>
                   </Table>
-                </div>
-              )}
-            </CardBody>
+                  </div>
+                )}
+                </CardBody>
+              </div>
+            </Collapse>
           </Card>
         </Col>
       </Row>
@@ -921,6 +947,7 @@ const AssetCategoryDetailsPage = () => {
                 title="Asset Sub-categories"
                 titleIcon="solar:clipboard-list-broken"
                 titleBadge={subCategoriesPagination.totalRecords}
+                collapsible
                 company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
                 data={subCategoriesRows}
                 columns={subCategoryColumns}
@@ -960,6 +987,7 @@ const AssetCategoryDetailsPage = () => {
                 title="Assets Of Category"
                 titleIcon="solar:clipboard-list-broken"
                 titleBadge={assetsPagination.totalRecords}
+                collapsible
                 company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
                 data={assetsRows}
                 columns={assetColumns}
@@ -1089,6 +1117,7 @@ const AssetCategoryDetailsPage = () => {
         categoryOptions={[category].filter(Boolean)}
         subCategoryOptions={subCategoriesRows}
         initialCategoryId={categoryId}
+        initialCategoryName={category?.name}
         onHide={() => setShowAssetCreateModal(false)}
         onSave={handleSaveAssetCreate}
         submitting={submittingAssetCreate}

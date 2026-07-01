@@ -118,7 +118,7 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCateg
                 onChange={(e) => setFormData((f) => ({ ...f, category: e.target.value }))}
                 placeholder="Select asset category..."
                 showIcon={false}
-                disabled={!isCreate || isView}
+                disabled={!isCreate || isView || Boolean(initialCategoryId)}
               />
             </Col>
 

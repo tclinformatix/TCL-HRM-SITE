@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table, Collapse } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -97,6 +97,7 @@ const AssetSubCategoryDetailsPage = (props) => {
   const [requirementsList, setRequirementsList] = useState([])
   const [inheritedRequirements, setInheritedRequirements] = useState([])
   const [defaultCompanyId, setDefaultCompanyId] = useState(null)
+  const [isFieldReqCollapsed, setIsFieldReqCollapsed] = useState(true)
 
   const handleBack = useCallback(() => {
     const companyId = parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || ''
@@ -252,18 +253,7 @@ const AssetSubCategoryDetailsPage = (props) => {
     return map
   }, [categories])
 
-  const subCategoryCategoryId = useMemo(() => {
-    const raw =
-      subCategory?.category ??
-      subCategory?.category_id ??
-      subCategory?.asset_category ??
-      subCategory?.asset_category_id ??
-      subCategory?.parent_category ??
-      null
-
-    if (raw === null || raw === undefined || raw === '') return null
-    return String(raw)
-  }, [subCategory])
+  const subCategoryCategoryId = subCategory?.category_id 
 
   const parentCategoryForRequirements = useMemo(() => {
     const categoryId = subCategoryCategoryId
@@ -698,10 +688,32 @@ const AssetSubCategoryDetailsPage = (props) => {
       <Row className="mt-3">
         <Col lg={12}>
           <Card>
-            <CardHeader className="py-2 border-bottom">
-              <h6 className="mb-0">Asset Field Requirements</h6>
+            <CardHeader
+              className="py-2 border-bottom cursor-pointer select-none"
+              onClick={() => setIsFieldReqCollapsed(!isFieldReqCollapsed)}
+            >
+              <div className="d-flex align-items-center justify-content-between">
+                <h6 className="mb-0">Asset Field Requirements</h6>
+                <AppButton
+                  variant="soft-secondary"
+                  size="sm"
+                  className="p-1 border-0 shadow-none d-flex align-items-center justify-content-center"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setIsFieldReqCollapsed(!isFieldReqCollapsed)
+                  }}
+                  style={{ width: 24, height: 24 }}
+                >
+                  <IconifyIcon
+                    icon={isFieldReqCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}
+                    className="fs-16"
+                  />
+                </AppButton>
+              </div>
             </CardHeader>
-            <CardBody className="p-3">
+            <Collapse in={!isFieldReqCollapsed}>
+              <div>
+                <CardBody className="p-3">
               {!fieldReqCan.view ? (
                 <AccessDeniedView featureName="asset-field-requirement" />
               ) : (
@@ -866,7 +878,9 @@ const AssetSubCategoryDetailsPage = (props) => {
                   </Col>
                 </Row>
               )}
-            </CardBody>
+              </CardBody>
+              </div>
+            </Collapse>
           </Card>
         </Col>
       </Row>
@@ -878,6 +892,7 @@ const AssetSubCategoryDetailsPage = (props) => {
             title="Assets Of Sub Category"
             titleIcon="solar:clipboard-list-broken"
             titleBadge={assetsPagination.totalRecords}
+            collapsible
             company={parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null}
             data={assetsRows}
             columns={assetColumns}
@@ -974,7 +989,9 @@ const AssetSubCategoryDetailsPage = (props) => {
         categoryOptions={categories}
         subCategoryOptions={[subCategory].filter(Boolean)}
         initialCategoryId={subCategoryCategoryId}
+        initialCategoryName={subCategory?.category_name || subCategory?.category_details?.name}
         initialSubCategoryId={subCategoryId}
+        initialSubCategoryName={subCategory?.name}
         onHide={() => setShowAssetCreateModal(false)}
         onSave={handleSaveAssetCreate}
         submitting={submittingAssetCreate}

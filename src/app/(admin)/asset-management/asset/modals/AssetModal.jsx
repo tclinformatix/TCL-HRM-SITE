@@ -167,7 +167,9 @@ const AssetModal = ({
   categoryOptions = [],
   subCategoryOptions = [],
   initialCategoryId = '',
+  initialCategoryName = '',
   initialSubCategoryId = '',
+  initialSubCategoryName = '',
   onHide,
   onSave,
   submitting,
@@ -249,28 +251,54 @@ const AssetModal = ({
     [employeeOptions],
   )
 
+  const finalCategoryOptions = useMemo(() => {
+    const list = [...categoryOptions]
+    if (initialCategoryId && !list.some((item) => String(item?.id) === String(initialCategoryId))) {
+      list.push({
+        id: initialCategoryId,
+        name: initialCategoryName || `Category #${initialCategoryId}`,
+      })
+    }
+    return list
+  }, [categoryOptions, initialCategoryId, initialCategoryName])
+
   const categoryValue = String(formData.category || '')
   const filteredSubCategoryOptions = useMemo(() => {
     if (assetUtilsSubCategories.length > 0) {
       return assetUtilsSubCategories
     }
-    return subCategoryOptions.filter((item) => !categoryValue || String(item.category) === categoryValue)
+    return subCategoryOptions.filter((item) => {
+      if (!categoryValue) return true
+      const catId = item?.category_id
+      return catId !== null && catId !== undefined && String(catId) === categoryValue
+    })
   }, [assetUtilsSubCategories, subCategoryOptions, categoryValue])
 
+  const finalSubCategoryOptions = useMemo(() => {
+    const list = [...filteredSubCategoryOptions]
+    if (initialSubCategoryId && !list.some((item) => String(item?.id) === String(initialSubCategoryId))) {
+      list.push({
+        id: initialSubCategoryId,
+        name: initialSubCategoryName || `Sub Category #${initialSubCategoryId}`,
+      })
+    }
+    return list
+  }, [filteredSubCategoryOptions, initialSubCategoryId, initialSubCategoryName])
+
   const selectedSubCategoryDetails = useMemo(
-    () => filteredSubCategoryOptions.find((item) => String(item.id) === String(formData.sub_category)),
-    [filteredSubCategoryOptions, formData.sub_category],
+    () => finalSubCategoryOptions.find((item) => String(item.id) === String(formData.sub_category)),
+    [finalSubCategoryOptions, formData.sub_category],
   )
 
   useEffect(() => {
     if (!formData.sub_category) return
-    const stillVisible = filteredSubCategoryOptions.some((item) => String(item.id) === String(formData.sub_category))
+    const stillVisible = finalSubCategoryOptions.some((item) => String(item.id) === String(formData.sub_category))
     if (!stillVisible) {
       setFormData((prev) => ({ ...prev, sub_category: '' }))
       setDynamicRequirements([])
       setDynamicValues({})
     }
-  }, [filteredSubCategoryOptions, formData.sub_category])
+  }, [finalSubCategoryOptions, formData.sub_category])
 
   useEffect(() => {
     if (!formData.category) {
@@ -520,11 +548,12 @@ const AssetModal = ({
               <UniversalSearchableDropdown
                 label="Category"
                 required
-                options={categoryOptions.map((item) => ({ value: String(item.id), label: item.name }))}
+                options={finalCategoryOptions.map((item) => ({ value: String(item.id), label: item.name }))}
                 value={formData.category}
                 onChange={(e) => handleChange('category', e.target.value)}
                 placeholder="Select category..."
                 showIcon={false}
+                disabled={Boolean(initialCategoryId)}
               />
             </Col>
 
@@ -532,12 +561,12 @@ const AssetModal = ({
               <UniversalSearchableDropdown
                 label="Sub Category"
                 required
-                options={filteredSubCategoryOptions.map((item) => ({ value: String(item.id), label: item.name }))}
+                options={finalSubCategoryOptions.map((item) => ({ value: String(item.id), label: item.name }))}
                 value={formData.sub_category}
                 onChange={(e) => handleChange('sub_category', e.target.value)}
                 placeholder="Select sub category..."
                 showIcon={false}
-                disabled={!formData.category}
+                disabled={Boolean(initialSubCategoryId) || !formData.category}
               />
             </Col>
             <Col md={12}>

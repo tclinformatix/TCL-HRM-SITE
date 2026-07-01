@@ -368,7 +368,9 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
             {/* ── Project Work ──────────────────────────────────────────── */}
             <div className="col-md-6">
               <Form.Group>
-                <Form.Label className="fw-medium small">Project Work</Form.Label>
+                <Form.Label className="fw-medium small">
+                  Project Work <span className="text-danger">*</span>
+                </Form.Label>
                 <UniversalSearchableDropdown
                   options={projectWorkOptions}
                   value={form.project_work}
@@ -378,6 +380,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   placeholder="Select project work…"
                   disabled={loadingBase}
                   showIcon={false}
+                  required={!isEdit}
                 />
               </Form.Group>
             </div>

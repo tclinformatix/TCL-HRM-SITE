@@ -329,43 +329,42 @@ const AssetAssignmentDetailsPage = () => {
             </Col>
           </Row>
         ) : (
-          <Row className="g-3">
-            <Col xl={6} className="d-grid gap-3 align-content-start">
-              <DetailsCard title="Assignment Details">
-                <DetailsField label="Assigned From" value={detail?.assigned_from} xl={6} lg={6} sm={12} />
-                <DetailsField label="Assigned To" value={detail?.assigned_to} xl={6} lg={6} sm={12} />
-                <DetailsField label="Status" xl={6} lg={6} sm={12}>
-                  <Badge bg={getStatusBadgeVariant(detail?.asset_assignment_status)} className="bg-opacity-10 text-capitalize" style={{ color: 'inherit' }}>
-                    {toText(detail?.asset_assignment_status)}
-                  </Badge>
-                </DetailsField>
-                <DetailsField label="Location" value={detail?.location_information?.location_name || detail?.location} xl={6} lg={6} sm={12} />
-                <DetailsField label="Project" value={detail?.project_information?.project_name || detail?.project} xl={6} lg={6} sm={12} />
-              </DetailsCard>
+          <Row className="mb-3">
+            <Col xl={12}>
+              <DetailsCard title="Assignment Details" isEditing={false}>
+                <Row className="g-3">
+                  {/* Asset Details */}
+                  <DetailsField label="Asset Name" value={detail?.asset_information?.asset_name || detail?.asset_name} xl={3} lg={4} md={6} sm={12} />
+                  <DetailsField label="Asset Code" value={detail?.asset_information?.asset_code || detail?.asset_code} xl={3} lg={4} md={6} sm={12} />
+                  <DetailsField label="Condition" value={detail?.condition} xl={3} lg={4} md={6} sm={12} />
 
-              <DetailsCard title="Notes">
-                <DetailsField label="Notes" value={detail?.notes} xl={12} lg={12} sm={12} />
-              </DetailsCard>
-            </Col>
+                  {/* Assignment Details */}
+                  <DetailsField label="Assigned From" value={detail?.assigned_from} xl={3} lg={4} md={6} sm={12} />
+                  <DetailsField label="Assigned To" value={detail?.assigned_to} xl={3} lg={4} md={6} sm={12} />
+                  <DetailsField label="Status" xl={3} lg={4} md={6} sm={12}>
+                    <Badge bg={getStatusBadgeVariant(detail?.asset_assignment_status)} className="bg-opacity-10 text-capitalize" style={{ color: 'inherit' }}>
+                      {toText(detail?.asset_assignment_status)}
+                    </Badge>
+                  </DetailsField>
+                  <DetailsField label="Location" value={detail?.location_information?.location_name || detail?.location} xl={3} lg={4} md={6} sm={12} />
+                  <DetailsField label="Project" value={detail?.project_information?.project_name || detail?.project} xl={3} lg={4} md={6} sm={12} />
 
-            <Col xl={6} className="d-grid gap-3 align-content-start">
-              <DetailsCard title="Asset Details">
-                <DetailsField label="Asset Name" value={detail?.asset_information?.asset_name || detail?.asset_name} xl={6} lg={6} sm={12} />
-                <DetailsField label="Asset Code" value={detail?.asset_information?.asset_code || detail?.asset_code} xl={6} lg={6} sm={12} />
-                <DetailsField label="Condition" value={detail?.condition} xl={6} lg={6} sm={12} />
-              </DetailsCard>
+                  {/* Operator Details */}
+                  <DetailsField label="Operator Name" value={detail?.operator_information?.employee_full_name || detail?.operator_information?.employee_id} xl={3} lg={4} md={6} sm={12} />
+                  <DetailsField label="Operator ID" value={detail?.operator_information?.employee_id} xl={3} lg={4} md={6} sm={12} />
 
-              <DetailsCard title="Operator Details">
-                <DetailsField label="Operator Name" value={detail?.operator_information?.employee_full_name || detail?.operator_information?.employee_id} xl={6} lg={6} sm={12} />
-                <DetailsField label="Operator ID" value={detail?.operator_information?.employee_id} xl={6} lg={6} sm={12} />
-              </DetailsCard>
+                  {/* Requester Details */}
+                  {detail?.requester_information && Object.keys(detail.requester_information).length > 0 && (
+                    <>
+                      <DetailsField label="Requester Name" value={detail?.requester_information?.employee_full_name || detail?.requester_information?.employee_id} xl={3} lg={4} md={6} sm={12} />
+                      <DetailsField label="Requester ID" value={detail?.requester_information?.employee_id} xl={3} lg={4} md={6} sm={12} />
+                    </>
+                  )}
 
-              {detail?.requester_information && Object.keys(detail.requester_information).length > 0 && (
-                <DetailsCard title="Requester Details">
-                  <DetailsField label="Requester Name" value={detail?.requester_information?.employee_full_name || detail?.requester_information?.employee_id} xl={6} lg={6} sm={12} />
-                  <DetailsField label="Requester ID" value={detail?.requester_information?.employee_id} xl={6} lg={6} sm={12} />
-                </DetailsCard>
-              )}
+                  {/* Notes (Full width) */}
+                  <DetailsField label="Notes" value={detail?.notes} xl={12} lg={12} sm={12} />
+                </Row>
+              </DetailsCard>
             </Col>
           </Row>
         )}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Badge, Form, Row } from 'react-bootstrap'
+import { Badge, Form, Row, Col } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
@@ -216,7 +216,11 @@ const AssetMaintenancePlanDetailsPage = () => {
               title="Maintenance Plan Information"
               isEditing={isEditing}
               editContent={
-                <Form onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
+                <Form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    handleSave()
+                  }}>
                   <Row className="g-3">
                     <DetailsFormField label="Asset Code">
                       <Form.Control value={plan?.asset_code || '—'} disabled />
@@ -277,10 +281,7 @@ const AssetMaintenancePlanDetailsPage = () => {
                       disabled={updating}
                     />
 
-                    <DetailsFormField
-                      label="Active Plan"
-                      xl={12} lg={12} md={12} sm={12}
-                    >
+                    <DetailsFormField label="Active Plan" xl={12} lg={12} md={12} sm={12}>
                       <Form.Check
                         type="switch"
                         id="active-plan-switch-edit"
@@ -292,8 +293,7 @@ const AssetMaintenancePlanDetailsPage = () => {
                     </DetailsFormField>
                   </Row>
                 </Form>
-              }
-            >
+              }>
               <DetailsField label="Asset Code" value={plan?.asset_code} fontMonospace />
               <DetailsField label="Asset Name" value={plan?.asset_name} />
               <DetailsField label="Plan Name" value={plan?.name} />
@@ -302,12 +302,34 @@ const AssetMaintenancePlanDetailsPage = () => {
                   {plan?.active ? 'Active' : 'Inactive'}
                 </Badge>
               </DetailsField>
-              <DetailsField label="Interval (Days)" value={plan?.interval_days !== null && plan?.interval_days !== undefined ? `${plan.interval_days} days` : '—'} />
-              <DetailsField label="Interval (Hours)" value={plan?.interval_hours !== null && plan?.interval_hours !== undefined ? `${formatCeil3Decimals(plan.interval_hours)} hrs` : '—'} fontMonospace />
-              <DetailsField label="Last Service Date" value={plan?.last_service_date ? new Date(plan.last_service_date).toLocaleDateString('en-GB') : '—'} />
-              <DetailsField label="Last Service Hour Meter" value={plan?.last_service_hour_meter !== null && plan?.last_service_hour_meter !== undefined ? `${formatCeil3Decimals(plan.last_service_hour_meter)} hrs` : '—'} fontMonospace />
+              <DetailsField
+                label="Interval (Days)"
+                value={plan?.interval_days !== null && plan?.interval_days !== undefined ? `${plan.interval_days} days` : '—'}
+              />
+              <DetailsField
+                label="Interval (Hours)"
+                value={plan?.interval_hours !== null && plan?.interval_hours !== undefined ? `${formatCeil3Decimals(plan.interval_hours)} hrs` : '—'}
+                fontMonospace
+              />
+              <DetailsField
+                label="Last Service Date"
+                value={plan?.last_service_date ? new Date(plan.last_service_date).toLocaleDateString('en-GB') : '—'}
+              />
+              <DetailsField
+                label="Last Service Hour Meter"
+                value={
+                  plan?.last_service_hour_meter !== null && plan?.last_service_hour_meter !== undefined
+                    ? `${formatCeil3Decimals(plan.last_service_hour_meter)} hrs`
+                    : '—'
+                }
+                fontMonospace
+              />
               <DetailsField label="Next Due Date" value={plan?.next_due_date ? new Date(plan.next_due_date).toLocaleDateString('en-GB') : '—'} />
-              <DetailsField label="Next Due Hours" value={plan?.next_due_hours !== null && plan?.next_due_hours !== undefined ? `${formatCeil3Decimals(plan.next_due_hours)} hrs` : '—'} fontMonospace />
+              <DetailsField
+                label="Next Due Hours"
+                value={plan?.next_due_hours !== null && plan?.next_due_hours !== undefined ? `${formatCeil3Decimals(plan.next_due_hours)} hrs` : '—'}
+                fontMonospace
+              />
               <DetailsField label="Status" value={plan?.status} />
             </DetailsCard>
           </Col>

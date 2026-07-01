@@ -75,7 +75,7 @@ const GrnDetailsPage = () => {
         receive_date: data?.receive_date || '',
         warehouse_id: data?.warehouse || '',
         transport_cost_currency_id: data?.transport_cost_currency_id || data?.transport_cost_currency || '',
-        transport_cost_exchange_rate: data?.transport_cost_exchange_rate || '1.000000',
+        transport_cost_exchange_rate: data?.transport_cost_exchange_rate ? Number(data.transport_cost_exchange_rate).toFixed(3) : '1.000',
         remarks: data?.remarks || '',
       })
 
@@ -120,7 +120,7 @@ const GrnDetailsPage = () => {
         receive_date: details.receive_date || '',
         warehouse_id: details.warehouse || '',
         transport_cost_currency_id: details.transport_cost_currency_id || details.transport_cost_currency || '',
-        transport_cost_exchange_rate: details.transport_cost_exchange_rate || '1.000000',
+        transport_cost_exchange_rate: details.transport_cost_exchange_rate ? Number(details.transport_cost_exchange_rate).toFixed(3) : '1.000',
         remarks: details.remarks || '',
       })
     }
@@ -141,7 +141,7 @@ const GrnDetailsPage = () => {
         receive_date: formData.receive_date,
         warehouse_id: formData.warehouse_id,
         transport_cost_currency_id: formData.transport_cost_currency_id ? Number(formData.transport_cost_currency_id) : null,
-        transport_cost_exchange_rate: formData.transport_cost_exchange_rate ? String(Number(formData.transport_cost_exchange_rate).toFixed(6)) : '1.000000',
+        transport_cost_exchange_rate: formData.transport_cost_exchange_rate ? String(Number(formData.transport_cost_exchange_rate).toFixed(3)) : '1.000',
         remarks: formData.remarks ? formData.remarks.trim() : null,
       }
 
@@ -263,9 +263,16 @@ const GrnDetailsPage = () => {
                     <DetailsFormField
                       label="Exchange Rate"
                       type="number"
-                      step="0.000001"
+                      step="0.001"
                       value={formData.transport_cost_exchange_rate}
-                      onChange={(e) => handleFormChange('transport_cost_exchange_rate', e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        if (val === '' || /^\d*\.?\d{0,3}$/.test(val)) handleFormChange('transport_cost_exchange_rate', val)
+                      }}
+                      onBlur={() => {
+                        const num = parseFloat(formData.transport_cost_exchange_rate)
+                        handleFormChange('transport_cost_exchange_rate', isNaN(num) ? '1.000' : num.toFixed(3))
+                      }}
                     />
 
                     <DetailsFormField
@@ -294,15 +301,14 @@ const GrnDetailsPage = () => {
               <DetailsField label="Purchase Order" value={details?.po_no} fontMonospace />
               <DetailsField label="Supplier" value={details?.supplier_name} />
               <DetailsField label="Warehouse">
-                {details?.warehouse_code ? (
-                  <>
-                    <span className="font-monospace text-muted fw-normal me-1">{details.warehouse_code}</span>
-                    <span className="text-secondary me-1">-</span>
-                    <span className="text-dark fw-semibold">{details.warehouse_name}</span>
-                  </>
-                ) : (
-                  <span className="text-dark fw-semibold">{details?.warehouse_name || '—'}</span>
-                )}
+                <span className="text-dark fs-13 fw-semibold">
+                    {details?.warehouse_name || '—'}
+                    {details?.warehouse_code && (
+                      <small className="d-block text-muted fw-normal">
+                        {details.warehouse_code}
+                      </small>
+                    )}
+                  </span>
               </DetailsField>
               <DetailsField label="Challan Number" value={details?.challan_no} />
               <DetailsField label="Receive Date" value={details?.receive_date ? new Date(details.receive_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
@@ -310,25 +316,31 @@ const GrnDetailsPage = () => {
               <DetailsField label="Exchange Rate" value={details?.transport_cost_exchange_rate} fontMonospace />
               <DetailsField label="Total Transport Cost" value={details?.total_transport_cost} fontMonospace />
               <DetailsField label="Total Transport Cost (Base)" fontMonospace>
-                {details?.total_transport_cost_base ? Number(details.total_transport_cost_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
+                <span className="text-dark fw-semibold fs-13 font-monospace">
+                  {details?.total_transport_cost_base ? Number(details.total_transport_cost_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
+                </span>
               </DetailsField>
               <DetailsField label="Total Load/Unload Cost" value={details?.total_load_unload_cost} fontMonospace />
               <DetailsField label="Total Load/Unload Cost (Base)" fontMonospace>
-                {details?.total_load_unload_cost_base ? Number(details.total_load_unload_cost_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
+                <span className="text-dark fw-semibold fs-13 font-monospace">
+                  {details?.total_load_unload_cost_base ? Number(details.total_load_unload_cost_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
+                </span>
               </DetailsField>
               <DetailsField label="GRN Value (Base)" fontMonospace>
-                <span className="text-primary fw-semibold fs-13">
+                <span className="text-primary fw-semibold fs-13 font-monospace">
                   {details?.grn_value_base ? Number(details.grn_value_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
                 </span>
               </DetailsField>
               <DetailsField label="Landed Cost Summary" fontMonospace>
-                {details?.landed_cost_summary != null && !isNaN(Number(details.landed_cost_summary))
+                <span className="text-dark fw-semibold fs-13 font-monospace">
+                  {details?.landed_cost_summary != null && !isNaN(Number(details.landed_cost_summary))
                   ? Number(details.landed_cost_summary).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
                   : details?.landed_cost_summary || '—'}
+                </span>
               </DetailsField>
-              <DetailsField label="Payable Status" value={details?.payable_status} />
+              <DetailsField label="Payable Status" value={details?.payable_status} fontMonospace />
               <DetailsField label="Payable Total" value={details?.payable_total} fontMonospace />
-              <DetailsField label="Received By" value={details?.received_by_name} />
+              <DetailsField label="Received By" value={details?.received_by_name} fontMonospace />
               <DetailsField label="Remarks" xl={12} lg={12} sm={12} value={details?.remarks} />
               {details?.is_reversed && (
                 <Col xl={12} className="border-top pt-2 mt-2">
