@@ -963,7 +963,9 @@ const AssetSubCategoryDetailsPage = (props) => {
         categoryOptions={categories}
         subCategoryOptions={[subCategory].filter(Boolean)}
         initialCategoryId={subCategoryCategoryId}
+        initialCategoryName={subCategory?.category_name || subCategory?.category_details?.name}
         initialSubCategoryId={subCategoryId}
+        initialSubCategoryName={subCategory?.name}
         onHide={() => setShowAssetCreateModal(false)}
         onSave={handleSaveAssetCreate}
         submitting={submittingAssetCreate}
