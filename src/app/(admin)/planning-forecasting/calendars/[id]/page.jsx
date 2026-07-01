@@ -352,36 +352,38 @@ const CalendarDetailPage = () => {
         {!isEditing && (
           <>
             {/* Working-days probe */}
-            <Card className="border my-3">
-              <CardBody className="py-2">
-                <Row className="g-2 align-items-end">
-                  <Col xs="auto" className="d-flex align-items-center">
-                    <span className="fw-semibold fs-13 d-flex align-items-center gap-1">
-                      <IconifyIcon icon="solar:calculator-broken" className="text-primary" />
-                      Working-days probe
+            <Card className="border bg-light-subtle my-3">
+              <CardBody className="py-2 px-3">
+                <Row className="g-3 align-items-center justify-content-between">
+                  <Col xs={12} lg="auto" className="d-flex align-items-center">
+                    <span className="fw-semibold fs-13 d-flex align-items-center gap-2 text-dark">
+                      <IconifyIcon icon="solar:calculator-broken" className="fs-18 text-primary" />
+                      Working-Days Probe
                     </span>
                   </Col>
-                  <Col xs={6} sm={3} md={2}>
-                    <Form.Label className="mb-1 small">From</Form.Label>
-                    <Form.Control
-                      size="sm"
-                      type="date"
-                      value={probeFrom}
-                      onChange={(e) => setProbeFrom(e.target.value)}
-                    />
-                  </Col>
-                  <Col xs={6} sm={3} md={2}>
-                    <Form.Label className="mb-1 small">To</Form.Label>
-                    <Form.Control
-                      size="sm"
-                      type="date"
-                      value={probeTo}
-                      onChange={(e) => setProbeTo(e.target.value)}
-                    />
-                  </Col>
-                  <Col xs="auto">
+                  <Col xs={12} lg="auto" className="d-flex align-items-center gap-3 flex-wrap">
+                    <div className="d-flex align-items-center gap-2">
+                      <span className="text-muted small">From</span>
+                      <Form.Control
+                        size="sm"
+                        type="date"
+                        value={probeFrom}
+                        onChange={(e) => setProbeFrom(e.target.value)}
+                        style={{ width: 140 }}
+                      />
+                    </div>
+                    <div className="d-flex align-items-center gap-2">
+                      <span className="text-muted small">To</span>
+                      <Form.Control
+                        size="sm"
+                        type="date"
+                        value={probeTo}
+                        onChange={(e) => setProbeTo(e.target.value)}
+                        style={{ width: 140 }}
+                      />
+                    </div>
                     <AppButton
-                      variant="soft-primary"
+                      variant="primary"
                       size="sm"
                       icon="solar:play-broken"
                       loading={probing}
@@ -389,14 +391,12 @@ const CalendarDetailPage = () => {
                     >
                       Check
                     </AppButton>
-                  </Col>
-                  {probeResult != null && (
-                    <Col xs="auto">
-                      <Badge bg="primary-subtle" className="text-primary-emphasis fs-13">
+                    {probeResult != null && (
+                      <Badge bg="primary-subtle" className="text-primary border border-primary-subtle fs-12 py-1.5 px-2">
                         {probeResult} working days
                       </Badge>
-                    </Col>
-                  )}
+                    )}
+                  </Col>
                 </Row>
               </CardBody>
             </Card>
