@@ -63,14 +63,14 @@ export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistor
         variant: 'soft-info',
         onClick: onView,
       },
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-secondary',
-        visible: () => can.update,
-        onClick: onEdit,
-      },
+      // {
+      //   key: 'edit',
+      //   label: 'Edit',
+      //   icon: 'solar:pen-2-broken',
+      //   variant: 'soft-secondary',
+      //   visible: () => can.update,
+      //   onClick: onEdit,
+      // },
       {
         key: 'delete',
         label: 'Delete',
