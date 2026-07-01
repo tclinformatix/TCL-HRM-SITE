@@ -18,6 +18,7 @@ const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders()
 const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
 
 export const calendarApi = {
+  utils: () => GET(`${BASE}/utils/`),
   list: (companyId, filters = {}) => GET(`${BASE}/fetch-calendars/${qs({ company_id: companyId, ...filters })}`),
   get: (id) => GET(`${BASE}/${id}/get-calendar/`),
   create: (data) => POST(`${BASE}/create-calendar/`, data),
