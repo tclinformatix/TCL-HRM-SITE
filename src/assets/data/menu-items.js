@@ -884,6 +884,13 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/construction',
         parentKey: 'planning-forecasting',
       },
+      {
+        key: 'resource-skill',
+        label: 'Resource Skill',
+        url: '/planning-forecasting/resource-skill',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      }
     ],
   },
   {
