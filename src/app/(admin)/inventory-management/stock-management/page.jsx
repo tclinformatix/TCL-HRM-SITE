@@ -95,13 +95,13 @@ const StockManagementPage = () => {
 
   // Fetch initial company list using generic utils endpoint
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         // Fetch analytics utils as a fallback for generic companies lookup
         const data = await stockManagementApi.getAnalyticsUtils()
         const list = data.comapanies || data.companies || []
         setCompanies(list)
-        
+
         // Auto select first company if no company is selected
         const current = searchParams.get('company')
         if (current && list.some((c) => String(c.id) === String(current))) {
@@ -166,7 +166,7 @@ const StockManagementPage = () => {
                     <BackButton onClick={() => setActiveTab('balance')} text="Back to Stock Balance" />
                   </div>
                 )}
-                
+
                 <div className="border-bottom px-3 pt-2">
                   <Nav variant="tabs" className="border-bottom-0">
                     {uiPermissions.balance.canView && (

@@ -18,6 +18,7 @@ const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders()
 const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
 
 export const calendarApi = {
+  utils: () => GET(`${BASE}/utils/`),
   list: (companyId, filters = {}) => GET(`${BASE}/fetch-calendars/${qs({ company_id: companyId, ...filters })}`),
   get: (id) => GET(`${BASE}/${id}/get-calendar/`),
   create: (data) => POST(`${BASE}/create-calendar/`, data),
@@ -41,4 +42,8 @@ export const calendarApi = {
 
   history: (id) => GET(`${BASE}/${id}/get-calendar-history/`),
   modelHistory: () => GET(`${BASE}/get-calendar-model-history/`),
+  holidayHistory: (holidayPk) => GET(`${BASE}/${holidayPk}/get-calendar-holiday-history/`),
+  holidayModelHistory: () => GET(`${BASE}/get-calendar-holiday-model-history/`),
+  shiftHistory: (shiftPk) => GET(`${BASE}/${shiftPk}/get-calendar-shift-history/`),
+  shiftModelHistory: () => GET(`${BASE}/get-calendar-shift-model-history/`),
 }

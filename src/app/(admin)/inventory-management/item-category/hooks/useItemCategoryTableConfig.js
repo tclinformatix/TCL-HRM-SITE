@@ -5,6 +5,17 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
   const columns = useMemo(
     () => [
       {
+        key: 'code',
+        label: 'Category Code',
+        width: 120,
+        copyable: true,
+        render: (value, record) => (
+          <div className="text-secondary text-wrap fw-semibold font-monospace fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+            {record.code || '—'}
+          </div>
+        ),
+      },
+      {
         key: 'name',
         label: 'Category Name',
         underlineOnHover: true,
@@ -12,16 +23,6 @@ export const useItemCategoryTableConfig = ({ can, onView, onDelete, onHistory })
         render: (value) => (
           <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             {value || '—'}
-          </div>
-        ),
-      },
-       {
-        key: 'code',
-        label: 'Category Code',
-        width: 120,
-        render: (value, record) => (
-          <div className="text-wrap fw-semibold font-monospace text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
-            {record.code || '—'}
           </div>
         ),
       },

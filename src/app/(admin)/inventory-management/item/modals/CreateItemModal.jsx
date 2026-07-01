@@ -292,12 +292,12 @@ const CreateItemModal = ({
 
             {/* Type Flags */}
             <Col md={12} className="mt-4">
-              <h6 className="text-primary border-bottom pb-1">
-                Type Flags & Tracking <span className="text-danger">*</span>
+              <h6 className="text-primary border-bottom">
+                Type Flags <span className="text-danger">*</span>
               </h6>
             </Col>
 
-            <Col md={12} className="d-flex flex-wrap gap-4 py-2">
+            <Col md={12} className="d-flex flex-wrap gap-4 py-1">
               <Form.Group>
                 <Form.Check
                   type="checkbox"
@@ -347,7 +347,14 @@ const CreateItemModal = ({
                   onChange={(e) => handleChange('is_tool', e.target.checked)}
                 />
               </Form.Group>
+            </Col>
 
+            {/* Tracking */}
+            <Col md={12} className="mt-4">
+              <h6 className="text-primary border-bottom pb-1">Tracking</h6>
+            </Col>
+
+            <Col md={12} className="d-flex flex-wrap gap-4 py-1">
               <Form.Group>
                 <Form.Check
                   type="checkbox"
@@ -378,7 +385,7 @@ const CreateItemModal = ({
             )}
 
             {/* Stock Control */}
-            <Col md={12} className="mt-3">
+            <Col md={12} className="mt-4">
               <h6 className="text-primary border-bottom pb-1">Stock Control & Tax</h6>
             </Col>
 

@@ -45,7 +45,7 @@ export const useItemTableConfig = ({
       },
       {
         key: 'name',
-        label: 'Name',
+        label: 'Item Name',
         underlineOnHover: true,
         width: 220,
         render: (value, record) => (

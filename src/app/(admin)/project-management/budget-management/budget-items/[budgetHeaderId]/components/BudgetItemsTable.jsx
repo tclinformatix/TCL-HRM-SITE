@@ -161,7 +161,7 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatQty(item.consumption)}</td>
                       {hasActions && (
                         <td className="text-center" onClick={(e) => e.stopPropagation?.()}>
-                          <div className="d-flex gap-1 align-items-center justify-content-center">
+                          <div className="d-flex gap-1 align-items-center justify-content-end">
                             {actions.map((action) => (
                               <ActionButton key={action.key} action={action} record={item} />
                             ))}

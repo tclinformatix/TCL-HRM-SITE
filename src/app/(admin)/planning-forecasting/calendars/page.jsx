@@ -1,211 +1,205 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Col, Row } from 'react-bootstrap'
-import { useRouter, useSearchParams } from 'next/navigation'
-// import PageAccessGuard from '@/components/guards/PageAccessGuard' // TEMP: permission gating disabled for design review
+import { useEffect, useState } from 'react'
+import { Col, Row } from 'react-bootstrap'
+import { useRouter } from 'next/navigation'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import FilterContainer from '@/components/ui/FilterContainer'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import AppButton from '@/components/ui/AppButton'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
-import useUrlFilter from '@/hooks/useUrlFilter'
-import { showToast } from '@/utils/toast'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import AuditHistoryButton from '@/components/planning/AuditHistoryButton'
-import { planningCommonApi } from '../_shared/planningApi'
 import { calendarApi } from './utils/calendarApi'
+import CalendarFilters from './components/CalendarFilters'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import { useCalendarTableConfig } from './hooks/useCalendarTableConfig'
+import useOpt from '@/hooks/useOpt'
 import CreateCalendarModal from './components/CreateCalendarModal'
+import useFetchList from '@/hooks/useFetchList'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 
 const PAGE_SIZE = 10
-const TYPE_FILTER = [
-  { value: 'standard', label: 'Standard' },
-  { value: 'shift', label: 'Shift' },
-  { value: 'project', label: 'Project' },
-]
 
 const CalendarsPage = () => {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
-
-  // TEMP (design review): permission gating bypassed.
-  const can = { view: true, create: true, update: true, delete: true }
-
-  const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
-  const [calendars, setCalendars] = useState([])
-  const [calendarType, setCalendarType] = useState(searchParams.get('calendar_type') || '')
-  const [initLoading, setInitLoading] = useState(true)
-  const [tableLoading, setTableLoading] = useState(false)
-  const [searchText, setSearchText] = useState('')
-  const [page, setPage] = useState(1)
-  const [selected, setSelected] = useState(null)
-  const [deleting, setDeleting] = useState(false)
+
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-calendar')
+
+  // 1. Fetch Lookups (Utils)
+  const {
+    initLoading,
+    refetch: refetchUtils,
+    companies = [],
+    calender_type = {},
+  } = useModuleUtils(
+    calendarApi.utils,
+    {
+      companies: [],
+      calender_type: {},
+    },
+    {
+      companyId: company,
+      setCompanyId: setCompany,
+      urlKey: 'company_id',
+    }
+  )
+
+  // 2. Data List, Pagination, Loading & Fetch using global hook
+  const {
+    dataList: calendars,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchCalendars,
+  } = useFetchList(
+    (companyId, size, pageNum, activeFilters) => {
+      return calendarApi.list(companyId, {
+        page: pageNum,
+        page_size: size,
+        calendar_type: activeFilters.calendar_type,
+        search: activeFilters.search,
+      })
+    },
+    {
+      errorMessage: 'Failed to fetch calendars.',
+    }
+  )
+
+  // 3. Filters and URL state using global hook
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleFilterChange,
+    handleClearFilters: handleResetFilter,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: ['calendar_type'],
+    urlCompanyKey: 'company_id',
+    defaultPageSize: PAGE_SIZE,
+  })
+
+  // 4. Fetch list when parameters change
+  useEffect(() => {
+    if (company && !initLoading) {
+      fetchCalendars(company, pageNo, pageSize, activeFilters)
+    }
+  }, [company, pageNo, pageSize, activeFilters, fetchCalendars, initLoading])
 
   const createModal = useModal()
-  const deleteModal = useModal()
 
-  const load = useCallback(async (compId, type) => {
-    if (!compId) return
-    setTableLoading(true)
-    try {
-      const data = await calendarApi.list(compId, { calendar_type: type || undefined })
-      setCalendars(data?.results || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load calendars.', 'danger')
-      setCalendars([])
-    } finally {
-      setTableLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const data = await planningCommonApi.getUtils()
-        const list = data?.companies || []
-        setCompanies(list)
-        if (list.length) {
-          const urlCompany = searchParams.get('company_id')
-          const target = urlCompany && list.some((c) => String(c.id) === String(urlCompany)) ? urlCompany : String(list[0].id)
-          setCompany(target)
-          await load(target, calendarType)
-          if (!urlCompany) patchUrl('company_id', target)
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to initialize.', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleCompanyChange = useCallback(
-    async (id) => {
-      setCompany(id)
-      setCalendars([])
-      setPage(1)
-      await load(id, calendarType)
-      patchUrl({ company_id: id }, ['calendar_type'])
-      setCalendarType('')
+  // 5. Row/Model Actions using global hook
+  const recordActions = useRecordActions({
+    modelName: 'Calendar',
+    basePath: '/planning-forecasting/calendars',
+    selectedCompany: company,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: calendarApi.remove,
+    historyApiFn: calendarApi.history,
+    modelHistoryApiFn: calendarApi.modelHistory,
+    onDeleteSuccess: () => {
+      refetchUtils()
+      fetchCalendars(company, pageNo, pageSize, activeFilters)
     },
-    [load, patchUrl, calendarType],
-  )
+  })
 
-  const handleTypeChange = useCallback(
-    async (val) => {
-      setCalendarType(val)
-      setPage(1)
-      patchUrl('calendar_type', val)
-      await load(company, val)
+  // Format dropdown options using useOpt
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  
+  const typeOptions = useOpt(calender_type)
+
+  // Config for TableColumns and RowActions
+  const { columns, actions, searchPlaceholder } = useCalendarTableConfig({
+    can,
+    onConfigure: recordActions.handleView,
+    onEdit: (row) => {
+      recordActions.setSelectedRecord(row)
+      createModal.show()
     },
-    [company, load, patchUrl],
-  )
-
-  const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.company_name })), [companies])
-
-  const filtered = useMemo(() => {
-    const q = searchText.trim().toLowerCase()
-    if (!q) return calendars
-    return calendars.filter((c) => (c.name || '').toLowerCase().includes(q))
-  }, [calendars, searchText])
-  const paged = useMemo(() => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [filtered, page])
-  const pagination = useMemo(() => ({ currentPage: page, totalPage: Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)), totalRecords: filtered.length }), [page, filtered.length])
-
-  const openDetail = useCallback((row) => router.push(`/planning-forecasting/calendars/${row.id}`), [router])
-
-  const confirmDelete = async () => {
-    setDeleting(true)
-    try {
-      await calendarApi.remove(selected.id)
-      showToast('Calendar deleted.', 'success')
-      deleteModal.hide()
-      setSelected(null)
-      load(company, calendarType)
-    } catch (err) {
-      showToast(err.message || 'Failed to delete calendar.', 'danger')
-    } finally {
-      setDeleting(false)
-    }
-  }
-
-  const columns = useMemo(
-    () => [
-      { key: 'name', label: 'Name', whiteSpace: 'normal', width: 240, render: (v) => <span className="fw-medium">{v || '—'}</span> },
-      { key: 'calendar_type', label: 'Type', render: (v) => <Badge bg="light" className="text-dark border text-capitalize">{v || '—'}</Badge> },
-      { key: 'is_default', label: 'Default', align: 'center', render: (v) => (v ? <Badge bg="success">Default</Badge> : <span className="text-muted">—</span>) },
-      { key: 'timezone', label: 'Timezone', render: (v) => v || '—' },
-      { key: 'workday_count', label: 'Workdays', align: 'center', render: (v) => v ?? 0 },
-      { key: 'holiday_count', label: 'Holidays', align: 'center', render: (v) => v ?? 0 },
-    ],
-    [],
-  )
-
-  const actions = useMemo(
-    () => [
-      { key: 'view', label: 'Configure', icon: 'solar:settings-broken', variant: 'soft-primary', visible: true, onClick: openDetail },
-      { key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-secondary', visible: can.update, onClick: (r) => { setSelected(r); createModal.show() } },
-      { key: 'delete', label: 'Delete', icon: 'solar:trash-bin-trash-broken', variant: 'soft-danger', visible: can.delete, onClick: (r) => { setSelected(r); deleteModal.show() } },
-    ],
-    [openDetail, can.update, can.delete], // eslint-disable-line react-hooks/exhaustive-deps
-  )
-
-  if (initLoading) return <LoadingComponent message="Loading calendars…" />
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
+  })
 
   return (
-    /* TEMP: PageAccessGuard disabled for design review */
-    <>
-      <PageTitle title="Calendars" />
-      <Row>
-        <Col xl={12}>
-          <FilterContainer activeFilterCount={calendarType ? 1 : 0}>
-            <Row className="g-2 align-items-end">
-              <Col xs={12} sm={6} md={4} lg={3}>
-                <UniversalSearchableDropdown options={companyOptions} value={company} label="Company" onChange={(e) => handleCompanyChange(e.target.value)} placeholder="Select Company" showIcon={false} required />
-              </Col>
-              <Col xs={12} sm={6} md={4} lg={3}>
-                <UniversalSearchableDropdown options={TYPE_FILTER} value={calendarType} label="Type" onChange={(e) => handleTypeChange(e.target.value)} placeholder="All Types" showIcon={false} disabled={!company} />
-              </Col>
-              <Col className="d-flex justify-content-end align-items-end gap-2">
-                <AuditHistoryButton fetchData={() => calendarApi.modelHistory()} modelName="Calendars" show={can.view} />
-                {can.create && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" disabled={!company} onClick={() => { setSelected(null); createModal.show() }}>Create Calendar</AppButton>}
-              </Col>
-            </Row>
-          </FilterContainer>
+    <PageAccessGuard featureName="planning-calendar" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName="Planning & Forecasting"
+        title="Calendars"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
+        <PageTitle title="Calendars" />
+        <Row>
+          <Col xl={12}>
+            <CalendarFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              calendarTypeOptions={typeOptions}
+              filters={activeFilters}
+              onFilterChange={handleFilterChange}
+              onClearFilters={handleResetFilter}
+              canCreate={can.create}
+              onCreateClick={() => {
+                recordActions.setSelectedRecord(null)
+                createModal.show()
+              }}
+              canAuditViewModel={can.auditViewModel}
+              onOpenHistory={recordActions.modelHistoryModal.show}
+            />
 
-          <SmartTableSection
-            data={paged}
-            columns={columns}
-            actions={actions}
-            pagination={pagination}
-            tableLoading={tableLoading}
-            searchText={searchText}
-            onSearchChange={(v) => { setSearchText(v); setPage(1) }}
-            searchPlaceholder="Search calendars…"
-            pageSize={PAGE_SIZE}
-            onPageChange={setPage}
-            company={company}
-            onRowClick={openDetail}
-            emptyText="No calendars yet."
-            selectCompanyText="Select a company to load calendars."
-          />
-        </Col>
-      </Row>
+            <SmartTableSection
+              data={calendars}
+              columns={columns}
+              actions={actions}
+              searchPlaceholder={searchPlaceholder}
+              pagination={pagination}
+              tableLoading={tableLoading}
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              company={company}
+              onRowClick={recordActions.handleView}
+              emptyText="No Calendars Found."
+              selectCompanyText="Select A Company To Load Calendars."
+            />
+          </Col>
+        </Row>
 
-      <CreateCalendarModal show={createModal.open} onHide={createModal.hide} companyId={company} record={selected} onSuccess={() => load(company, calendarType)} />
-      <DeleteConfirmModal
-        show={deleteModal.open}
-        onHide={deleteModal.hide}
-        onConfirm={confirmDelete}
-        title="Delete Calendar"
-        message="Delete this calendar? Calendars attached to a schedule cannot be deleted."
-        itemName={selected?.name}
-        submitting={deleting}
-      />
-    </>
+        <CreateCalendarModal
+          show={createModal.open}
+          onHide={() => {
+            createModal.hide()
+            recordActions.setSelectedRecord(null)
+          }}
+          companyId={company}
+          record={recordActions.selectedRecord}
+          onSuccess={(res) => {
+            if (!recordActions.selectedRecord && res && res.id) {
+              router.push(`/planning-forecasting/calendars/${res.id}?company_id=${company}`)
+            } else {
+              refetchUtils()
+              fetchCalendars(company, pageNo, pageSize, activeFilters)
+            }
+          }}
+        />
+
+        {/* Standard Action Modals */}
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
+    </PageAccessGuard>
   )
 }
 

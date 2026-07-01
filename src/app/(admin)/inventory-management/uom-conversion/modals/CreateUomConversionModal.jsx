@@ -60,6 +60,23 @@ const CreateUomConversionModal = ({
     setFormData((prev) => ({ ...prev, [key]: value }))
   }
 
+  const applyMaxDecimals = (value, decimals = 3) => {
+    if (value === '' || value === '-') return value
+    const dotIndex = value.indexOf('.')
+    if (dotIndex !== -1 && value.length - dotIndex - 1 > decimals) {
+      return value.substring(0, dotIndex + decimals + 1)
+    }
+    return value
+  }
+
+  const handleNumberChange = (key, rawValue) => {
+    handleChange(key, applyMaxDecimals(rawValue))
+  }
+
+  const handleTestValueChange = (key, rawValue) => {
+    setTestValues((p) => ({ ...p, [key]: applyMaxDecimals(rawValue) }))
+  }
+
   const handleInsertToken = (token) => {
     if (!activeField) return
     const inputId = activeField === 'formula' ? 'uom-conv-formula-input' : 'uom-conv-inverse-input'
@@ -255,7 +272,7 @@ const CreateUomConversionModal = ({
         showToast('Factor must be a valid number greater than 0.', 'warning')
         return
       }
-      payload.factor = parsedFactor
+      payload.factor = parseFloat(parsedFactor.toFixed(3))
     } else {
       if (!formData.formula.trim() || !formData.inverse_formula.trim()) {
         showToast('Formula and Inverse Formula are required.', 'warning')
@@ -470,9 +487,9 @@ const CreateUomConversionModal = ({
                   </Form.Label>
                   <Form.Control
                     type="number"
-                    step="any"
+                    step="0.001"
                     value={formData.factor}
-                    onChange={(e) => handleChange('factor', e.target.value)}
+                    onChange={(e) => handleNumberChange('factor', e.target.value)}
                     placeholder="e.g. 1000 (qty_to = qty_from * factor)"
                     required
                     className="p-2 fs-13"
@@ -640,8 +657,9 @@ const CreateUomConversionModal = ({
                                   <Form.Control
                                     size="sm"
                                     type="number"
+                                    step="0.001"
                                     value={testValues['x'] ?? ''}
-                                    onChange={(e) => setTestValues((p) => ({ ...p, x: e.target.value }))}
+                                    onChange={(e) => handleTestValueChange('x', e.target.value)}
                                     placeholder="Enter test value"
                                     className="font-monospace text-dark fw-bold px-2 py-1 bg-light-subtle border fs-13"
                                     style={{ borderRadius: '4px' }}
@@ -662,8 +680,9 @@ const CreateUomConversionModal = ({
                                     <Form.Control
                                       size="sm"
                                       type="number"
+                                      step="0.001"
                                       value={testValues[key] ?? ''}
-                                      onChange={(e) => setTestValues((p) => ({ ...p, [key]: e.target.value }))}
+                                      onChange={(e) => handleTestValueChange(key, e.target.value)}
                                       placeholder="0"
                                       className="font-monospace text-dark px-2 py-1 bg-light-subtle border fs-13"
                                       style={{ borderRadius: '4px' }}
