@@ -26,7 +26,7 @@ export const useCalendarTableConfig = ({ can, onConfigure, onEdit, onDelete, onH
         key: 'is_default',
         label: 'Default',
         align: 'center',
-        render: (v) => (v ? <Badge bg="success" className="fw-semibold fs-11">Default</Badge> : <span className="text-muted">—</span>),
+        render: (v) => (v ? <Badge bg="success" className="fw-semibold fs-11">Yes</Badge> : <Badge bg="danger" className="fw-semibold fs-11">No</Badge> ),
       },
       {
         key: 'timezone',

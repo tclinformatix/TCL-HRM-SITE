@@ -62,7 +62,19 @@ const CalendarFilters = ({
       {/* Filter Actions */}
       <Row className="mt-2">
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
+         {canCreate && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onCreateClick}
+              className="d-inline-flex align-items-center gap-1"
+              style={{ height: 38, whiteSpace: 'nowrap' }}
+              disabled={!company}
+            >
+              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+              Create Calendar
+            </Button>
+          )}
           
           <Button
             variant="outline-secondary"
@@ -75,19 +87,8 @@ const CalendarFilters = ({
             <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
           </Button>
 
-          {canCreate && (
-            <Button
-              variant="soft-primary"
-              size="sm"
-              onClick={onCreateClick}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
-              disabled={!company}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              Create Calendar
-            </Button>
-          )}
+          <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
+         
         </Col>
       </Row>
     </FilterContainer>

@@ -187,9 +187,13 @@ const CalendarsPage = () => {
           }}
           companyId={company}
           record={recordActions.selectedRecord}
-          onSuccess={() => {
-            refetchUtils()
-            fetchCalendars(company, pageNo, pageSize, activeFilters)
+          onSuccess={(res) => {
+            if (!recordActions.selectedRecord && res && res.id) {
+              router.push(`/planning-forecasting/calendars/${res.id}?company_id=${company}`)
+            } else {
+              refetchUtils()
+              fetchCalendars(company, pageNo, pageSize, activeFilters)
+            }
           }}
         />
 
