@@ -58,14 +58,14 @@ export const useCalendarTableConfig = ({ can, onConfigure, onEdit, onDelete, onH
         variant: 'soft-info',
         onClick: onConfigure,
       },
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: () => can.update,
-        onClick: onEdit,
-      },
+      // {
+      //   key: 'edit',
+      //   label: 'Edit',
+      //   icon: 'solar:pen-2-broken',
+      //   variant: 'soft-warning',
+      //   visible: () => can.update,
+      //   onClick: onEdit,
+      // },
       {
         key: 'delete',
         label: 'Delete',

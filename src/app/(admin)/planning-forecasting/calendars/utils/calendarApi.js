@@ -41,4 +41,8 @@ export const calendarApi = {
 
   history: (id) => GET(`${BASE}/${id}/get-calendar-history/`),
   modelHistory: () => GET(`${BASE}/get-calendar-model-history/`),
+  holidayHistory: (holidayPk) => GET(`${BASE}/${holidayPk}/get-calendar-holiday-history/`),
+  holidayModelHistory: () => GET(`${BASE}/get-calendar-holiday-model-history/`),
+  shiftHistory: (shiftPk) => GET(`${BASE}/${shiftPk}/get-calendar-shift-history/`),
+  shiftModelHistory: () => GET(`${BASE}/get-calendar-shift-model-history/`),
 }
