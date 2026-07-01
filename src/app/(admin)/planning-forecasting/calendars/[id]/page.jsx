@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Form, Modal, Row, Collapse } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
@@ -22,6 +22,31 @@ import { planningCommonApi } from '../../_shared/planningApi'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { WEEKDAYS, computeHours } from '../utils/calendarUtils'
 import CalendarTabsSection from '../components/CalendarTabsSection'
+
+const groupDatesByMonth = (dates = []) => {
+  const groups = {}
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ]
+  dates.forEach((dateStr) => {
+    const parts = dateStr.split('-')
+    if (parts.length !== 3) return
+    const year = parts[0]
+    const monthIndex = parseInt(parts[1], 10) - 1
+    const month = monthNames[monthIndex]
+    const day = parseInt(parts[2], 10)
+    
+    if (!groups[year]) {
+      groups[year] = {}
+    }
+    if (!groups[year][month]) {
+      groups[year][month] = []
+    }
+    groups[year][month].push(day)
+  })
+  return groups
+}
 
 const CalendarDetailPage = () => {
   const params = useParams()
@@ -66,6 +91,7 @@ const CalendarDetailPage = () => {
   const [probeTo, setProbeTo] = useState('')
   const [probeResult, setProbeResult] = useState(null)
   const [probing, setProbing] = useState(false)
+  const [showProbeDates, setShowProbeDates] = useState(false)
 
   const holidayModal = useModal()
   const importModal = useModal()
@@ -217,15 +243,21 @@ const CalendarDetailPage = () => {
   const runProbe = async () => {
     if (!probeFrom || !probeTo) return showToast('Pick a from and to date.', 'danger')
     setProbing(true)
+    setShowProbeDates(false)
     try {
       const res = await calendarApi.workingDays(calendarId, probeFrom, probeTo)
       const data = res?.data ?? res
-      setProbeResult(
-        data?.working_days ??
-          data?.count ??
-          data?.working_day_count ??
-          (typeof data === 'number' ? data : JSON.stringify(data))
-      )
+      let dates = []
+      if (Array.isArray(data?.working_days)) {
+        dates = data.working_days
+      } else if (Array.isArray(data)) {
+        dates = data
+      }
+      const count = data?.working_day_count ?? data?.count ?? dates.length ?? (typeof data === 'number' ? data : 0)
+      setProbeResult({
+        count,
+        dates,
+      })
     } catch (err) {
       showToast(err.message || 'Probe failed.', 'danger')
     } finally {
@@ -391,13 +423,82 @@ const CalendarDetailPage = () => {
                     >
                       Check
                     </AppButton>
-                    {probeResult != null && (
-                      <Badge bg="primary-subtle" className="text-primary border border-primary-subtle fs-12 py-1.5 px-2">
-                        {probeResult} working days
-                      </Badge>
-                    )}
                   </Col>
                 </Row>
+
+                {/* Results row */}
+                {probeResult != null && (
+                  <div className="border-top mt-2 pt-2 d-flex align-items-center gap-2">
+                    <Badge bg="primary-subtle" className="text-primary border border-primary-subtle fs-12 py-1.5 px-2">
+                      {probeResult.count} working days
+                    </Badge>
+                    {probeResult.dates && probeResult.dates.length > 0 && (
+                      <AppButton
+                        variant="soft-secondary"
+                        size="xs"
+                        icon={showProbeDates ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'}
+                        onClick={() => setShowProbeDates(!showProbeDates)}
+                      >
+                        {showProbeDates ? 'Hide dates' : 'Show dates'}
+                      </AppButton>
+                    )}
+                  </div>
+                )}
+
+                {/* Collapsible dates list */}
+                {probeResult != null && probeResult.dates && probeResult.dates.length > 0 && (
+                  <Collapse in={showProbeDates}>
+                    <div>
+                      <div className="bg-white border rounded p-3 mt-2" style={{ maxHeight: 240, overflowY: 'auto' }}>
+                        {(() => {
+                          const grouped = groupDatesByMonth(probeResult.dates)
+                          const years = Object.keys(grouped).sort()
+                          const monthNames = [
+                            'January', 'February', 'March', 'April', 'May', 'June',
+                            'July', 'August', 'September', 'October', 'November', 'December'
+                          ]
+                          
+                          return years.map((year) => {
+                            const months = Object.keys(grouped[year]).sort((a, b) => {
+                              return monthNames.indexOf(a) - monthNames.indexOf(b)
+                            })
+                            
+                            return (
+                              <div key={year} className="mb-3">
+                                <div className="text-primary fw-bold border-bottom pb-1 mb-2 fs-12 tracking-wider">
+                                  {year}
+                                </div>
+                                <div className="d-flex flex-column gap-2">
+                                  {months.map((month) => {
+                                    const days = grouped[year][month]
+                                    return (
+                                      <div key={month} className="d-flex align-items-start gap-2 py-1 flex-wrap flex-md-nowrap border-bottom border-light-subtle">
+                                        <span className="fw-semibold text-secondary small text-nowrap mt-0.5" style={{ width: 130 }}>
+                                          {month} <span className="fw-normal text-muted font-monospace">({days.length} days)</span>
+                                        </span>
+                                        <div className="d-flex flex-wrap gap-1">
+                                          {days.map((day) => (
+                                            <span
+                                              key={day}
+                                              className="bg-light border text-dark rounded-circle d-inline-flex align-items-center justify-content-center fw-medium"
+                                              style={{ width: '22px', height: '22px', fontSize: '10px' }}
+                                            >
+                                              {day}
+                                            </span>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            )
+                          })
+                        })()}
+                      </div>
+                    </div>
+                  </Collapse>
+                )}
               </CardBody>
             </Card>
 
