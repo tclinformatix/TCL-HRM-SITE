@@ -136,7 +136,7 @@ const AssetSubCategoryDetailsPage = (props) => {
 
   const fetchAssets = useCallback(
     async (page, size, search) => {
-      const companyId = parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null
+      const companyId = subCategory?.company
       if (!companyId || !subCategoryId) return
       setAssetsTableLoading(true)
       try {

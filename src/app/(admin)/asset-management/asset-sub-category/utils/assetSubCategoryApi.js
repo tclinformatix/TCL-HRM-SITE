@@ -28,9 +28,10 @@ const handleApiError = async (response) => {
 
 export const assetSubCategoryApi = {
   getUtils: async (companyId) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/utils/sub-category/utils${companyId ? `?company_id=${companyId}` : ''}`, {
-      headers: getHeaders(),
-    })
+    const response = await fetch(
+      `${API_BASE_URL}/api/asset-management/utils/sub-category/utils/${companyId ? `?company_id=${companyId}` : ''}`,
+      { headers: getHeaders() },
+    )
     return handleApiError(response)
   },
 
@@ -43,7 +44,7 @@ export const assetSubCategoryApi = {
   },
 
   get: async (companyId, pageSize, page = 1, search, categoryId) => {
-    let url = `${API_BASE_URL}/api/asset-management/sub-category/list?company_id=${companyId}&page_size=${pageSize}&page=${page}`
+    let url = `${API_BASE_URL}/api/asset-management/sub-category/list/?company_id=${companyId}&page_size=${pageSize}&page=${page}`
     if (search) url += `&search=${search}`
     if (categoryId) url += `&category_id=${categoryId}`
     const response = await fetch(url, { headers: getHeaders() })
@@ -68,7 +69,7 @@ export const assetSubCategoryApi = {
   },
 
   getById: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${id}/detail`, {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${id}/detail/`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
@@ -76,14 +77,14 @@ export const assetSubCategoryApi = {
 
   getHistory: async (id = null) => {
     const url = id
-      ? `${API_BASE_URL}/api/asset-management/sub-category/${id}/get-asset-sub-category-history`
-      : `${API_BASE_URL}/api/asset-management/sub-category/get-asset-sub-category-model-history`
+      ? `${API_BASE_URL}/api/asset-management/sub-category/${id}/get-asset-sub-category-history/`
+      : `${API_BASE_URL}/api/asset-management/sub-category/get-asset-sub-category-model-history/`
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiError(response)
   },
 
   getFieldRequirementHistory: async (requirementId) => {
-    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${requirementId}/get-asset-field-requirement-history`, {
+    const response = await fetch(`${API_BASE_URL}/api/asset-management/sub-category/${requirementId}/get-asset-field-requirement-history/`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
