@@ -295,7 +295,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
         <DetailsPageHeader
           record={{
             ...detail,
-            name: detail?.name,
+            name: `Layer #${detail?.level_number}`,
           }}
           can={signatoryCan}
           api={assetSubCategorySignatoryApi}
@@ -414,8 +414,8 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                   loading={false}
                   emptyText="No signatories found for this layer."
                   showSerial={true}
-                  striped={false}
-                  bordered={false}
+                  striped={true}
+                  bordered={true}
                 />
               </CardBody>
             </Card>
