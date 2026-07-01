@@ -1,9 +1,8 @@
-import { Badge, Card, CardBody, Table, Form } from 'react-bootstrap'
+import { Card, CardBody } from 'react-bootstrap'
 import CardTabs from '@/components/ui/CardTabs'
 import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
-import formatDate from '@/utils/formatDate'
-import { WEEKDAYS, computeHours } from '../utils/calendarUtils'
+import TableView from '@/components/table/TableView'
+import { useCalendarDetailsTableConfig } from '../hooks/useCalendarDetailsTableConfig'
 
 const SUB_TABS = [
   { eventKey: 'weekly', label: 'Weekly Template', icon: 'solar:calendar-mark-broken' },
@@ -28,6 +27,19 @@ const CalendarTabsSection = ({
   deleteHoliday,
   deleteShift,
 }) => {
+  const {
+    weeklyColumns,
+    holidayColumns,
+    holidayActions,
+    shiftColumns,
+    shiftActions,
+  } = useCalendarDetailsTableConfig({
+    setWd,
+    deleteHoliday,
+    deleteShift,
+    can,
+  })
+
   return (
     <Card className="border">
       <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
@@ -61,66 +73,12 @@ const CalendarTabsSection = ({
                 )}
               </div>
             </div>
-            <Table responsive bordered className="align-middle mb-0">
-              <thead className="bg-light-subtle">
-                <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  <th>Weekday</th>
-                  <th className="text-center">Working</th>
-                  <th>Start</th>
-                  <th>End</th>
-                  <th>Break (min)</th>
-                  <th className="text-end">Hours</th>
-                </tr>
-              </thead>
-              <tbody>
-                {workdays.map((w, i) => (
-                  <tr key={i}>
-                    <td className="fw-medium">{WEEKDAYS[i]}</td>
-                    <td className="text-center">
-                      <Form.Check
-                        type="switch"
-                        checked={w.is_working}
-                        onChange={(e) => setWd(i, 'is_working', e.target.checked)}
-                      />
-                    </td>
-                    <td>
-                      <Form.Control
-                        size="sm"
-                        type="time"
-                        value={w.work_start || ''}
-                        disabled={!w.is_working}
-                        onChange={(e) => setWd(i, 'work_start', e.target.value)}
-                        style={{ maxWidth: 130 }}
-                      />
-                    </td>
-                    <td>
-                      <Form.Control
-                        size="sm"
-                        type="time"
-                        value={w.work_end || ''}
-                        disabled={!w.is_working}
-                        onChange={(e) => setWd(i, 'work_end', e.target.value)}
-                        style={{ maxWidth: 130 }}
-                      />
-                    </td>
-                    <td>
-                      <Form.Control
-                        size="sm"
-                        type="number"
-                        min="0"
-                        value={w.break_minutes}
-                        disabled={!w.is_working}
-                        onChange={(e) => setWd(i, 'break_minutes', e.target.value)}
-                        style={{ maxWidth: 110 }}
-                      />
-                    </td>
-                    <td className="text-end fw-semibold">
-                      {w.is_working ? computeHours(w.work_start, w.work_end, w.break_minutes) : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
+            <TableView
+              data={workdays}
+              columns={weeklyColumns}
+              showSerial={false}
+              bordered
+            />
           </>
         )}
 
@@ -149,48 +107,14 @@ const CalendarTabsSection = ({
                 </AppButton>
               )}
             </div>
-            {holidays.length === 0 ? (
-              <InfoAlert variant="info" className="mb-0">
-                No holidays yet. Add them or import from HRM.
-              </InfoAlert>
-            ) : (
-              <Table responsive bordered hover className="align-middle mb-0">
-                <thead className="bg-light-subtle">
-                  <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                    <th>Date</th>
-                    <th>Name</th>
-                    <th>Flags</th>
-                    <th className="text-end">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {holidays.map((h) => (
-                    <tr key={h.id}>
-                      <td className="font-monospace">{formatDate(h.date)}</td>
-                      <td>{h.name}</td>
-                      <td>
-                        {h.recurring && (
-                          <Badge bg="info" className="me-1">
-                            Annual
-                          </Badge>
-                        )}
-                        {h.is_working_override && <Badge bg="warning">Forced working</Badge>}
-                      </td>
-                      <td className="text-end">
-                        {can.delete && (
-                          <AppButton
-                            variant="soft-danger"
-                            size="sm"
-                            icon="solar:trash-bin-trash-broken"
-                            onClick={() => deleteHoliday(h)}
-                          />
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
+            <TableView
+              data={holidays}
+              columns={holidayColumns}
+              actions={holidayActions}
+              emptyText="No holidays yet. Add them or import from HRM."
+              showSerial
+              bordered
+            />
           </>
         )}
 
@@ -209,43 +133,14 @@ const CalendarTabsSection = ({
                 </AppButton>
               )}
             </div>
-            {shifts.length === 0 ? (
-              <InfoAlert variant="info" className="mb-0">
-                No shifts defined.
-              </InfoAlert>
-            ) : (
-              <Table responsive bordered hover className="align-middle mb-0">
-                <thead className="bg-light-subtle">
-                  <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                    <th>Shift</th>
-                    <th>Start</th>
-                    <th>End</th>
-                    <th>Hours</th>
-                    <th className="text-end">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shifts.map((s) => (
-                    <tr key={s.id}>
-                      <td className="fw-medium">{s.shift_name}</td>
-                      <td className="font-monospace">{s.start_time}</td>
-                      <td className="font-monospace">{s.end_time}</td>
-                      <td>{s.hours ?? '—'}</td>
-                      <td className="text-end">
-                        {can.delete && (
-                          <AppButton
-                            variant="soft-danger"
-                            size="sm"
-                            icon="solar:trash-bin-trash-broken"
-                            onClick={() => deleteShift(s)}
-                          />
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
+            <TableView
+              data={shifts}
+              columns={shiftColumns}
+              actions={shiftActions}
+              emptyText="No shifts defined."
+              showSerial
+              bordered
+            />
           </>
         )}
       </CardBody>
