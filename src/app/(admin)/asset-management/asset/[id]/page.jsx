@@ -1382,14 +1382,13 @@ const AssetDetailsPage = () => {
                     placeholder="Select status..."
                     showIcon={false}
                     disabled={statusUpdating || !asset}
-                    className="d-inline-block me-2 align-middle status-select"
+                    className="d-inline-block align-middle status-select me-1"
                     style={{ minWidth: '180px' }}
                   />
 
                   <AppButton
                     variant="primary"
                     size="sm"
-                    className="me-2"
                     onClick={handleStatusUpdate}
                     disabled={statusUpdateDisabled}
                     icon="solar:restart-broken"
@@ -1399,43 +1398,44 @@ const AssetDetailsPage = () => {
                   </AppButton>
                 </>
               )}
-
-              {!editMode && (
-                <Dropdown align="end" className="d-inline-block me-2">
-                  <Dropdown.Toggle variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap arrow-none">
-                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                    View History
-                  </Dropdown.Toggle>
-
-                  <Dropdown.Menu>
-                    {can.auditView && (
-                      <Dropdown.Item onClick={recordHistory.show}>
-                        <IconifyIcon icon="solar:history-bold-duotone" className="me-2 text-secondary" />
-                        Audit Trail
-                      </Dropdown.Item>
-                    )}
-                    {can.view && (
-                      <Dropdown.Item onClick={custodianHistoryModal.show}>
-                        <IconifyIcon icon="solar:users-group-rounded-bold-duotone" className="me-2 text-info" />
-                        Custodian History
-                      </Dropdown.Item>
-                    )}
-                    {can.view && (
-                      <Dropdown.Item onClick={statusHistoryModal.show}>
-                        <IconifyIcon icon="solar:bill-list-bold-duotone" className="me-2 text-primary" />
-                        Status History
-                      </Dropdown.Item>
-                    )}
-                    {can.view && (
-                      <Dropdown.Item onClick={assignmentHistoryModal.show}>
-                        <IconifyIcon icon="solar:clipboard-list-bold-duotone" className="me-2 text-warning" />
-                        Assignment History
-                      </Dropdown.Item>
-                    )}
-                  </Dropdown.Menu>
-                </Dropdown>
-              )}
             </>
+          }
+          postActions={
+            !editMode && (
+              <Dropdown align="end" className="d-inline-block">
+                <Dropdown.Toggle variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap arrow-none">
+                  <IconifyIcon icon="solar:history-broken" className="me-1" />
+                  View History
+                </Dropdown.Toggle>
+
+                <Dropdown.Menu>
+                  {can.auditView && (
+                    <Dropdown.Item onClick={recordHistory.show}>
+                      <IconifyIcon icon="solar:history-bold-duotone" className="me-2 text-secondary" />
+                      Audit Trail
+                    </Dropdown.Item>
+                  )}
+                  {can.view && (
+                    <Dropdown.Item onClick={custodianHistoryModal.show}>
+                      <IconifyIcon icon="solar:users-group-rounded-bold-duotone" className="me-2 text-info" />
+                      Custodian History
+                    </Dropdown.Item>
+                  )}
+                  {can.view && (
+                    <Dropdown.Item onClick={statusHistoryModal.show}>
+                      <IconifyIcon icon="solar:bill-list-bold-duotone" className="me-2 text-primary" />
+                      Status History
+                    </Dropdown.Item>
+                  )}
+                  {can.view && (
+                    <Dropdown.Item onClick={assignmentHistoryModal.show}>
+                      <IconifyIcon icon="solar:clipboard-list-bold-duotone" className="me-2 text-warning" />
+                      Assignment History
+                    </Dropdown.Item>
+                  )}
+                </Dropdown.Menu>
+              </Dropdown>
+            )
           }
         />
 

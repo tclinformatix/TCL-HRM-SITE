@@ -28,6 +28,7 @@ const DetailsPageHeader = ({
   onSubmitEdit,
   onCancelEdit,
   extraActions,
+  postActions,
   saveDisabled = false,
 
   // Workflow props
@@ -176,6 +177,8 @@ const DetailsPageHeader = ({
                     size={size}
                     className={className}
                   />
+
+                  {postActions}
                 </>
               ) : (
                 <>
