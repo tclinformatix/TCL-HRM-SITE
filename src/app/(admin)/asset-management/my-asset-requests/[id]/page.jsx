@@ -1,17 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Dropdown, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Col, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { usePagePermissions, usePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { assetRequestApi } from '../utils/assetRequestApi'
 import { assetReturnRequestApi } from '@/app/(admin)/asset-management/my-asset-return-requests/utils/assetReturnRequestApi'
@@ -19,7 +16,8 @@ import AssetReturnRequestModal from '@/app/(admin)/asset-management/my-asset-ret
 import { showToast } from '@/utils/toast'
 import useTimedState from '@/hooks/useTimedState'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 
 const REQUEST_TYPE_OPTIONS = [
   { value: 'PERSONAL', label: 'Personal' },
@@ -64,33 +62,29 @@ const AssetRequestDetailsPage = () => {
   const params = useParams()
   const router = useRouter()
   const requestId = params?.id
-  const recordHistory = useModal()
 
-  const { loading: permissionsLoading, hasPermission } = usePagePermissions('my-asset-requests', ['view', 'update', 'submit', 'resubmit', 'delete'])
-  const { loading: returnPermissionsLoading, hasPermission: hasReturnPermission } = usePagePermissions('my-asset-return-requests', ['create'])
+  // ── Permissions ───────────────────────────────────────────────────────────
+  const { loading: permissionsLoading, can: myAssetRequestCan } = useModulePermissions('my-asset-requests', [
+    'view', 'create', 'update', 'delete', 'submit', 'resubmit', 'audit-view'
+  ])
+  const { loading: returnPermissionsLoading, can: returnCan } = useModulePermissions('my-asset-return-requests', ['create'])
 
   const can = useMemo(
     () => ({
-      update: hasPermission('update'),
-      submit: hasPermission('submit'),
-      resubmit: hasPermission('resubmit'),
-      delete: hasPermission('delete'),
+      ...myAssetRequestCan,
     }),
-    [hasPermission],
+    [myAssetRequestCan],
   )
+
+  const canCreateReturn = useMemo(() => returnCan.create, [returnCan.create])
 
   const [request, setRequest] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
-  const [editMode, setEditMode] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
   const [updating, setUpdating] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useTimedState('')
-  const [actionLoading, setActionLoading] = useState(false)
-  const [error, setError] = useTimedState('')
-  const deleteModal = useModal()
+  const [, setError] = useTimedState('')
 
   // Return request states
-  const canCreateReturn = useMemo(() => hasReturnPermission('create'), [hasReturnPermission])
   const returnModal = useModal()
   const [returnCategories, setReturnCategories] = useState([])
   const [returnSubmitting, setReturnSubmitting] = useState(false)
@@ -115,14 +109,6 @@ const AssetRequestDetailsPage = () => {
   const [subCategoryOptions, setSubCategoryOptions] = useState([])
 
   const searchParams = useSearchParams()
-
-  const handleSubmit = async () => {
-    await handleAction('submit')
-  }
-
-  const handleResubmit = async () => {
-    await handleAction('resubmit')
-  }
 
   const loadSubCategories = useCallback(
     async (categoryId) => {
@@ -201,7 +187,7 @@ const AssetRequestDetailsPage = () => {
     } finally {
       setPageLoading(false)
     }
-  }, [requestId, searchParams, setReturnCategories])
+  }, [requestId, searchParams, setReturnCategories, setError])
 
   useEffect(() => {
     loadRequest()
@@ -209,19 +195,10 @@ const AssetRequestDetailsPage = () => {
 
   // Sync sub-categories when category changes in form
   useEffect(() => {
-    if (editMode && formData.category_id) {
+    if (isEditing && formData.category_id) {
       loadSubCategories(formData.category_id)
     }
-  }, [editMode, formData.category_id, loadSubCategories])
-
-  useEffect(() => {
-    const code = request?.request_code || (request?.id ? `#${request.id}` : '')
-    const title = code ? `Request Details - ${code} - NEXORA` : 'Request Details - NEXORA'
-    document.title = title
-    return () => {
-      document.title = 'NEXORA'
-    }
-  }, [request?.id, request?.request_code])
+  }, [isEditing, formData.category_id, loadSubCategories])
 
   const handleFormChange = (key, value) => {
     setFormData((prev) => {
@@ -258,7 +235,7 @@ const AssetRequestDetailsPage = () => {
 
       await assetRequestApi.update(requestId, payload)
       showToast('Asset request updated successfully.', 'success')
-      setEditMode(false)
+      setIsEditing(false)
       await loadRequest()
     } catch (err) {
       showToast(err.message || 'Failed to update asset request.', 'danger')
@@ -267,47 +244,33 @@ const AssetRequestDetailsPage = () => {
     }
   }
 
-  const handleAction = async (action) => {
-    setActionLoading(true)
-    try {
-      let result
-      if (action === 'submit') result = await assetRequestApi.submit(requestId)
-      if (action === 'resubmit') result = await assetRequestApi.resubmit(requestId)
-      if (action === 'delete') {
-        if (window.confirm('Are you sure you want to delete this request?')) {
-          await assetRequestApi.delete(requestId)
-          showToast('Request deleted successfully.', 'success')
-          router.push('/asset-management/my-asset-requests')
-          return
-        } else {
-          setActionLoading(false)
-          return
-        }
-      }
-
-      showToast(result?.message || `Request ${action}ted successfully.`, 'success')
-      await loadRequest()
-    } catch (err) {
-      showToast(err.message || `Failed to ${action} request.`, 'danger')
-    } finally {
-      setActionLoading(false)
+  const handleCancel = () => {
+    setIsEditing(false)
+    if (request) {
+      setFormData({
+        request_type: request.request_type || 'PERSONAL',
+        project_id: request.project?.id || request.project || '',
+        category_id: request.sub_category?.category?.id || request.category || '',
+        sub_category_id: request.sub_category?.id || request.sub_category || '',
+        quantity: request.quantity || 1,
+        required_date: request.required_date || '',
+        description: request.description || '',
+        justification: request.justification || '',
+        duration_type: request.duration_type || 'PERMANENT',
+        duration_months: request.duration_months || '',
+      })
     }
   }
 
-  const handleDeleteConfirm = async () => {
-    setDeleting(true)
-    setDeleteError('')
-    try {
-      await assetRequestApi.delete(requestId)
-      showToast('Asset request deleted successfully.', 'success')
-      deleteModal.hide()
-      router.push('/asset-management/my-asset-requests')
-    } catch (err) {
-      setDeleteError(err.message || 'Failed to delete asset request.')
-      showToast(err.message || 'Failed to delete asset request.', 'danger')
-    } finally {
-      setDeleting(false)
-    }
+  const handleBack = useCallback(() => {
+    const companyId = request?.company_information?.company_pk || request?.company || searchParams.get('company') || ''
+    const params = new URLSearchParams()
+    if (companyId) params.set('company', String(companyId))
+    router.push(`/asset-management/my-asset-requests?${params.toString()}`)
+  }, [request, searchParams, router])
+
+  const handleDeleteSuccess = () => {
+    router.push('/asset-management/my-asset-requests')
   }
 
   const returnInitialData = useMemo(() => {
@@ -351,423 +314,251 @@ const AssetRequestDetailsPage = () => {
     )
   }
 
-  const canEdit = can.update && request?.can_edit
-  const canSubmit = request?.can_submit && can.submit
-  const canResubmit = request?.can_resubmit && can.resubmit
-
-  // const signatoryHistory = request?.signatory_history?.results || []
-
   return (
     <PageAccessGuard featureName="my-asset-requests" requiredAction="view">
       <>
         <PageTitle title="Asset Request Details" />
 
-        <Row className="mb-3">
+        <DetailsPageHeader
+          record={request}
+          can={can}
+          api={assetRequestApi}
+          modelName="Asset Request"
+          isEditing={isEditing}
+          setIsEditing={setIsEditing}
+          onSubmitEdit={handleUpdate}
+          onCancelEdit={handleCancel}
+          onBack={handleBack}
+          onDeleteSuccess={handleDeleteSuccess}
+          historyFetchData={() => assetRequestApi.getHistory(requestId)}
+          historyModelName={`Asset Request #${request?.request_code || request?.id || requestId}`}
+          submitting={updating}
+          enableWorkflow={true}
+          workflowType="submit-resubmit"
+          onWorkflowSuccess={loadRequest}
+          canUpdate={can.update && request?.can_edit}
+          canDelete={can.delete && request?.status?.toUpperCase() === 'DRAFT'}
+          subTitle={
+            <Badge bg={getStatusBadgeVariant(request?.status)} className="mt-1">
+              {request?.status_display || toStatusLabel(request?.status)}
+            </Badge>
+          }
+          extraActions={
+            request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' && canCreateReturn && (
+              <AppButton
+                variant="soft-danger"
+                size="sm"
+                className="d-inline-flex align-items-center text-nowrap"
+                onClick={returnModal.show}
+                icon="solar:undo-left-round-broken"
+              >
+                Return Asset
+              </AppButton>
+            )
+          }
+        />
+
+        <Row className="g-3">
           <Col xl={12}>
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div className="d-flex align-items-center gap-3 flex-nowrap">
-                <AppButton variant="outline-secondary" size="sm" onClick={() => router.push('/asset-management/my-asset-requests')}>
-                  <IconifyIcon icon="solar:arrow-left-broken" className="" />
-                  Back
-                </AppButton>
-                <div>
-                  <h5 className="mb-0">{request?.request_code || (request?.id ? `#${request.id}` : 'Asset Request')}</h5>
-                  <Badge bg={getStatusBadgeVariant(request?.status)} className="mt-1">
-                    {request?.status_display || toStatusLabel(request?.status)}
-                  </Badge>
-                </div>
-              </div>
+            <DetailsCard
+              title="Request Information"
+              isEditing={isEditing}
+              editContent={
+                <Form onSubmit={(e) => { e.preventDefault(); handleUpdate(); }}>
+                  <Row className="g-3">
+                    <DetailsFormField label="Request Type" required >
+                      <UniversalSearchableDropdown
+                        options={REQUEST_TYPE_OPTIONS}
+                        value={formData.request_type}
+                        onChange={(e) => handleFormChange('request_type', e.target.value)}
+                        showIcon={false}
+                      />
+                    </DetailsFormField>
 
-              <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
-                {!editMode && (
-                  <>
-                    {canSubmit && (
-                      <AppButton variant="success" size="sm" className="d-inline-flex align-items-center text-nowrap" disabled={actionLoading} onClick={handleSubmit}>
-                        <IconifyIcon icon="solar:check-circle-broken" className="" />
-                        {actionLoading ? 'Submitting...' : 'Submit'}
-                      </AppButton>
+                    {formData.request_type === 'PROJECT' && (
+                      <DetailsFormField label="Project" required >
+                        <UniversalSearchableDropdown
+                          options={projectOptions}
+                          value={formData.project_id}
+                          onChange={(e) => handleFormChange('project_id', e.target.value)}
+                          placeholder="Select project..."
+                          showIcon={false}
+                        />
+                      </DetailsFormField>
                     )}
-                    {canResubmit && (
-                      <AppButton variant="primary" size="sm" className="d-inline-flex align-items-center text-nowrap" disabled={actionLoading} onClick={handleResubmit}>
-                        <IconifyIcon icon="solar:restart-broken" className="" />
-                        {actionLoading ? 'Resubmitting...' : 'Resubmit'}
-                      </AppButton>
-                    )}
-                    {canEdit && (
-                      <AppButton variant="warning" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={() => setEditMode(true)}>
-                        <IconifyIcon icon="solar:pen-2-broken" className="" />
-                        Edit Request
-                      </AppButton>
-                    )}
-                    {can.delete && request?.status?.toUpperCase() === 'DRAFT' && (
-                      <AppButton variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={deleteModal.show}>
-                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="" />
-                        Delete Request
-                      </AppButton>
-                    )}
-                    {request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' && canCreateReturn && (
-                      <AppButton variant="danger" size="sm" className="d-inline-flex align-items-center text-nowrap" onClick={returnModal.show}>
-                        <IconifyIcon icon="solar:undo-left-round-broken" className="" />
-                        Return Asset
-                      </AppButton>
-                    )}
-                    <ModelHistoryButton
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={recordHistory.show}
-                    />
-                  </>
-                )}
 
-                {editMode && (
-                  <>
-                    <AppButton variant="light" size="sm" onClick={() => setEditMode(false)} disabled={updating}>
-                      Cancel
-                    </AppButton>
-                    <AppButton
-                      variant="primary"
-                      size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={handleUpdate}
-                      disabled={updating}>
-                      {updating ? (
-                        <Spinner animation="border" size="sm" className="" />
-                      ) : (
-                        <IconifyIcon icon="solar:diskette-broken" className="" />
-                      )}
-                      Save Changes
-                    </AppButton>
-                  </>
-                )}
-              </div>
-            </div>
-          </Col>
-        </Row>
+                    <DetailsFormField label="Category" required >
+                      <UniversalSearchableDropdown
+                        options={categoryOptions}
+                        value={formData.category_id}
+                        onChange={(e) => handleFormChange('category_id', e.target.value)}
+                        placeholder="Select category..."
+                        showIcon={false}
+                      />
+                    </DetailsFormField>
 
-        {editMode ? (
-          <Card>
-            <CardHeader className="py-2">
-              <h6 className="mb-0">Edit Asset Request</h6>
-            </CardHeader>
-            <CardBody>
-              <Row className="g-3">
-                <Col md={6}>
-                  <UniversalSearchableDropdown
-                    label="Request Type"
-                    required
-                    options={REQUEST_TYPE_OPTIONS}
-                    value={formData.request_type}
-                    onChange={(e) => handleFormChange('request_type', e.target.value)}
-                    showIcon={false}
-                  />
-                </Col>
+                    <DetailsFormField label="Sub Category" required>
+                      <UniversalSearchableDropdown
+                        options={subCategoryOptions}
+                        value={formData.sub_category_id}
+                        onChange={(e) => handleFormChange('sub_category_id', e.target.value)}
+                        placeholder="Select sub category..."
+                        showIcon={false}
+                        disabled={!formData.category_id}
+                      />
+                    </DetailsFormField>
 
-                {formData.request_type === 'PROJECT' && (
-                  <Col md={6}>
-                    <UniversalSearchableDropdown
-                      label="Project"
-                      required
-                      options={projectOptions}
-                      value={formData.project_id}
-                      onChange={(e) => handleFormChange('project_id', e.target.value)}
-                      placeholder="Select project..."
-                      showIcon={false}
-                    />
-                  </Col>
-                )}
+                    <DetailsFormField label="Duration Type" required >
+                      <UniversalSearchableDropdown
+                        options={DURATION_TYPE_OPTIONS}
+                        value={formData.duration_type}
+                        onChange={(e) => handleFormChange('duration_type', e.target.value)}
+                        showIcon={false}
+                      />
+                    </DetailsFormField>
 
-                <Col md={6}>
-                  <UniversalSearchableDropdown
-                    label="Category"
-                    required
-                    options={categoryOptions}
-                    value={formData.category_id}
-                    onChange={(e) => handleFormChange('category_id', e.target.value)}
-                    placeholder="Select category..."
-                    showIcon={false}
-                  />
-                </Col>
-
-                <Col md={6}>
-                  <UniversalSearchableDropdown
-                    label="Sub Category"
-                    required
-                    options={subCategoryOptions}
-                    value={formData.sub_category_id}
-                    onChange={(e) => handleFormChange('sub_category_id', e.target.value)}
-                    placeholder="Select sub category..."
-                    showIcon={false}
-                    disabled={!formData.category_id}
-                  />
-                </Col>
-
-                <Col md={6}>
-                  <UniversalSearchableDropdown
-                    label="Duration Type"
-                    required
-                    options={DURATION_TYPE_OPTIONS}
-                    value={formData.duration_type}
-                    onChange={(e) => handleFormChange('duration_type', e.target.value)}
-                    showIcon={false}
-                  />
-                </Col>
-
-                {formData.duration_type === 'TEMPORARY' && (
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label>
-                        Duration (Months) <span className="text-danger">*</span>
-                      </Form.Label>
-                      <Form.Control
+                    {formData.duration_type === 'TEMPORARY' && (
+                      <DetailsFormField
+                        label="Duration (Months)"
+                        required
                         type="number"
                         min="1"
                         value={formData.duration_months}
                         onChange={(e) => handleFormChange('duration_months', e.target.value)}
-                        required
                       />
-                    </Form.Group>
-                  </Col>
-                )}
+                    )}
 
-                <Col md={6}>
-                  <Form.Group>
-                    <Form.Label>
-                      Quantity <span className="text-danger">*</span>
-                    </Form.Label>
-                    <Form.Control
+                    <DetailsFormField
+                      label="Quantity"
+                      required
                       type="number"
                       min="1"
                       value={formData.quantity}
                       onChange={(e) => handleFormChange('quantity', e.target.value)}
-                      required
                     />
-                  </Form.Group>
-                </Col>
 
-                <Col md={6}>
-                  <Form.Group>
-                    <Form.Label>
-                      Required By <span className="text-danger">*</span>
-                    </Form.Label>
-                    <Form.Control
+                    <DetailsFormField
+                      label="Required By"
+                      required
                       type="date"
                       value={formData.required_date}
                       onChange={(e) => handleFormChange('required_date', e.target.value)}
                       min={new Date().toISOString().split('T')[0]}
-                      required
                     />
-                  </Form.Group>
-                </Col>
 
-                <Col md={12}>
-                  <Form.Group>
-                    <Form.Label>
-                      Description <span className="text-danger">*</span>
-                    </Form.Label>
-                    <Form.Control
-                      as="textarea"
-                      rows={3}
-                      value={formData.description}
-                      onChange={(e) => handleFormChange('description', e.target.value)}
+                    <DetailsFormField
+                      label="Description"
                       required
-                    />
-                  </Form.Group>
-                </Col>
+                      xl={12} lg={12} md={12} sm={12}
+                    >
+                      <Form.Control
+                        as="textarea"
+                        rows={3}
+                        value={formData.description}
+                        onChange={(e) => handleFormChange('description', e.target.value)}
+                        required
+                      />
+                    </DetailsFormField>
 
-                <Col md={12}>
-                  <Form.Group>
-                    <Form.Label>
-                      Justification <span className="text-danger">*</span>
-                    </Form.Label>
-                    <Form.Control
-                      as="textarea"
-                      rows={3}
-                      value={formData.justification}
-                      onChange={(e) => handleFormChange('justification', e.target.value)}
+                    <DetailsFormField
+                      label="Justification"
                       required
-                    />
-                  </Form.Group>
-                </Col>
-              </Row>
-            </CardBody>
-          </Card>
-        ) : (
-          <>
-            <Row className="g-3">
-              <Col xl={8}>
-                <Card className="h-100">
-                  <CardHeader className="py-2">
-                    <h6 className="mb-0">Request Information</h6>
-                  </CardHeader>
-                  <CardBody>
-                    <Row className="g-3">
-                      <Col md={6}>
-                        <label className="text-muted small mb-1">Company</label>
-                        <p className="fw-medium mb-0">{toText(request?.company_information?.company_name)}</p>
-                      </Col>
-                      <Col md={6}>
-                        <label className="text-muted small mb-1">Requester</label>
-                        <p className="fw-medium mb-0">{toText(request?.requester?.employee_name || request?.employee_name)}</p>
-                      </Col>
-                      <Col md={6}>
-                        <label className="text-muted small mb-1">Request Type</label>
-                        <p className="fw-medium mb-0">{toText(request?.request_type_display || toStatusLabel(request?.request_type))}</p>
-                      </Col>
-                      {request?.request_type === 'PROJECT' && (
-                        <Col md={6}>
-                          <label className="text-muted small mb-1">Project</label>
-                          <p className="fw-medium mb-0">{toText(request?.project?.project_name || request?.project_name)}</p>
-                        </Col>
-                      )}
-                      <Col md={6}>
-                        <label className="text-muted small mb-1">Category</label>
-                        <p className="fw-medium mb-0">{toText(request?.sub_category?.category?.name || request?.category_name)}</p>
-                      </Col>
-                      <Col md={6}>
-                        <label className="text-muted small mb-1">Sub Category</label>
-                        <p className="fw-medium mb-0">{toText(request?.sub_category?.name || request?.sub_category_name)}</p>
-                      </Col>
-                      <Col md={6}>
-                        <label className="text-muted small mb-1">Quantity</label>
-                        <p className="fw-medium mb-0">{toText(request?.quantity)}</p>
-                      </Col>
-                      <Col md={6}>
-                        <label className="text-muted small mb-1">Required Date</label>
-                        <p className="fw-medium mb-0">{formatDate(request?.required_date)}</p>
-                      </Col>
-                      <Col md={6}>
-                        <label className="text-muted small mb-1">Duration Type</label>
-                        <p className="fw-medium mb-0">{toText(request?.duration_type_display || toStatusLabel(request?.duration_type))}</p>
-                      </Col>
-                      {request?.duration_type === 'TEMPORARY' && (
-                        <Col md={6}>
-                          <label className="text-muted small mb-1">Duration (Months)</label>
-                          <p className="fw-medium mb-0">{toText(request?.duration_months)}</p>
-                        </Col>
-                      )}
-                      <Col md={12}>
-                        <hr className="my-2" />
-                      </Col>
-                      <Col md={12}>
-                        <label className="text-muted small mb-1">Description</label>
-                        <p className="fw-medium mb-0">{toText(request?.description)}</p>
-                      </Col>
-                      <Col md={12}>
-                        <label className="text-muted small mb-1">Justification</label>
-                        <p className="fw-medium mb-0">{toText(request?.justification)}</p>
-                      </Col>
-                    </Row>
-                  </CardBody>
-                </Card>
-              </Col>
+                      xl={12} lg={12} md={12} sm={12}
+                    >
+                      <Form.Control
+                        as="textarea"
+                        rows={3}
+                        value={formData.justification}
+                        onChange={(e) => handleFormChange('justification', e.target.value)}
+                        required
+                      />
+                    </DetailsFormField>
+                  </Row>
+                </Form>
+              }
+            >
+              <DetailsField label="Company" value={request?.company_information?.company_name} />
+              <DetailsField label="Requester">
+                <span className="fw-semibold text-primary fs-13">
+                  {toText(request?.requester?.employee_name || request?.employee_name)}
+                </span>
+              </DetailsField>
+              <DetailsField label="Request Type" value={request?.request_type_display || toStatusLabel(request?.request_type)} />
+              {request?.request_type === 'PROJECT' && (
+                <DetailsField label="Project" value={request?.project?.project_name || request?.project_name} />
+              )}
+              <DetailsField label="Category" value={request?.sub_category?.category?.name || request?.category_name} />
+              <DetailsField label="Sub Category" value={request?.sub_category?.name || request?.sub_category_name} />
+              <DetailsField label="Quantity" value={request?.quantity} />
+              <DetailsField label="Required Date" value={formatDate(request?.required_date)} />
+              <DetailsField label="Duration Type" value={request?.duration_type_display || toStatusLabel(request?.duration_type)} />
+              {request?.duration_type === 'TEMPORARY' && (
+                <DetailsField label="Duration (Months)" value={request?.duration_months} />
+              )}
+              
+              {/* Workflow Status Fields */}
+              <DetailsField label="Status">
+                <Badge bg={getStatusBadgeVariant(request?.status)}>
+                  {request?.status_display || toStatusLabel(request?.status)}
+                </Badge>
+              </DetailsField>
+              <DetailsField label="Requested At" value={formatDate(request?.created_at)} />
+              {request?.submitted_at && (
+                <DetailsField label="Submitted At" value={formatDate(request?.submitted_at)} />
+              )}
 
-              <Col xl={4}>
-                <div className="d-grid gap-3">
-                  <Card>
-                    <CardHeader className="py-2">
-                      <h6 className="mb-0">Workflow Status</h6>
-                    </CardHeader>
-                    <CardBody className="p-0">
-                      <Table borderless className="mb-0">
-                        <tbody>
-                          <tr>
-                            <td className="text-muted ps-3 py-2">Status</td>
-                            <td className="text-end pe-3 py-2">
-                              <Badge bg={getStatusBadgeVariant(request?.status)}>{request?.status_display || toStatusLabel(request?.status)}</Badge>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="text-muted ps-3 py-2">Requested At</td>
-                            <td className="text-end pe-3 py-2">{formatDate(request?.created_at)}</td>
-                          </tr>
-                          {request?.submitted_at && (
-                            <tr>
-                              <td className="text-muted ps-3 py-2">Submitted At</td>
-                              <td className="text-end pe-3 py-2">{formatDate(request?.submitted_at)}</td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </Table>
-                    </CardBody>
-                  </Card>
-
-                  {request?.asset_assignment && (
-                    <Card>
-                      <CardHeader className="py-2 d-flex align-items-center justify-content-between">
-                        <h6 className="mb-0">Assigned Asset</h6>
-                        {request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' && canCreateReturn && (
-                          <AppButton
-                            variant="link"
-                            size="sm"
-                            className="p-0 text-decoration-none text-danger d-inline-flex align-items-center"
-                            onClick={returnModal.show}>
-                            <IconifyIcon icon="solar:undo-left-round-broken" className="" />
-                            Return Asset
-                          </AppButton>
-                        )}
-                      </CardHeader>
-                      <CardBody className="p-0">
-                        <Table borderless className="mb-0 align-middle">
-                          <tbody>
-                            {request?.asset_assignment?.status?.toUpperCase() !== 'PENDING' && (
-                              <>
-                                <tr>
-                                  <td className="text-muted ps-3 py-2 small">Asset Name</td>
-                                  <td
-                                    className="text-end pe-3 py-2 fw-medium text-primary cursor-pointer hover-underline"
-                                    onClick={() => router.push(`/asset-management/asset/${request.asset_assignment.asset_id}`)}>
-                                    {toText(request?.asset_assignment?.asset_name)}
-                                  </td>
-                                </tr>
-                                <tr>
-                                  <td className="text-muted ps-3 py-2 small">Category</td>
-                                  <td className="text-end pe-3 py-2">{toText(request?.asset_assignment?.asset_category)}</td>
-                                </tr>
-                                <tr>
-                                  <td className="text-muted ps-3 py-2 small">Sub Category</td>
-                                  <td className="text-end pe-3 py-2">{toText(request?.asset_assignment?.asset_sub_category)}</td>
-                                </tr>
-                              </>
-                            )}
-                            <tr>
-                              <td className="text-muted ps-3 py-2 small">Status</td>
-                              <td className="text-end pe-3 py-2">
-                                <Badge
-                                  bg={request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' ? 'success' : 'warning'}
-                                  className={`bg-opacity-10 fw-normal ${request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' ? 'text-success' : 'text-warning'}`}>
-                                  {toText(request?.asset_assignment?.status)}
-                                </Badge>
-                              </td>
-                            </tr>
-                          </tbody>
-                        </Table>
-                      </CardBody>
-                    </Card>
+              {/* Assigned Asset Fields */}
+              {request?.asset_assignment && (
+                <>
+                  {request?.asset_assignment?.status?.toUpperCase() !== 'PENDING' && (
+                    <>
+                      <DetailsField label="Assigned Asset">
+                        <span
+                          className="fw-semibold text-primary cursor-pointer hover-underline fs-13"
+                          onClick={() => router.push(`/asset-management/asset/${request.asset_assignment.asset_id}`)}>
+                          {toText(request?.asset_assignment?.asset_name)}
+                        </span>
+                      </DetailsField>
+                      <DetailsField label="Assigned Asset Category" value={toText(request?.asset_assignment?.asset_category)} />
+                      <DetailsField label="Assigned Asset Sub Category" value={toText(request?.asset_assignment?.asset_sub_category)} />
+                    </>
                   )}
-                </div>
-              </Col>
-            </Row>
+                  <DetailsField label="Assignment Status">
+                    <Badge
+                      bg={request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' ? 'success' : 'warning'}
+                      className={`bg-opacity-10 fw-normal ${request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' ? 'text-success' : 'text-warning'}`}>
+                      {toText(request?.asset_assignment?.status)}
+                    </Badge>
+                  </DetailsField>
+                </>
+              )}
 
+              <DetailsField label="Description" xl={12} lg={12} md={12} sm={12}>
+                <p className="fw-semibold mb-0 bg-light p-2 rounded text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
+                  {toText(request?.description)}
+                </p>
+              </DetailsField>
+              <DetailsField label="Justification" xl={12} lg={12} md={12} sm={12}>
+                <p className="fw-semibold mb-0 bg-light p-2 rounded text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
+                  {toText(request?.justification)}
+                </p>
+              </DetailsField>
+            </DetailsCard>
+          </Col>
+        </Row>
 
-            <div className="mt-4">
-              <SignatoryCard
-                signatory_details={request?.signatory_details}
-                signatory_history={request?.signatory_history}
-                objectId={request?.id}
-                modelName="assetrequest"
-                status={request?.status}
-                onActionSuccess={loadRequest}
-              />
-            </div>
-          </>
+        {!isEditing && (
+          <div className="mt-4">
+            <SignatoryCard
+              signatory_details={request?.signatory_details}
+              signatory_history={request?.signatory_history}
+              objectId={request?.id}
+              modelName="assetrequest"
+              status={request?.status}
+              onActionSuccess={loadRequest}
+            />
+          </div>
         )}
-
-        <RecordHistoryModal
-          show={recordHistory.open}
-          onHide={recordHistory.hide}
-          fetchData={() => assetRequestApi.getHistory(requestId)}
-          modelName={`Asset Request #${request?.request_code || request?.id || requestId}`}
-        />
 
         <AssetReturnRequestModal
           show={returnModal.open}
@@ -777,16 +568,6 @@ const AssetRequestDetailsPage = () => {
           categoryOptions={returnCategories}
           submitting={returnSubmitting}
           initialData={returnInitialData}
-        />
-
-        <DeleteConfirmModal
-          show={deleteModal.open}
-          onHide={deleteModal.hide}
-          onConfirm={handleDeleteConfirm}
-          submitting={deleting}
-          error={deleteError}
-          title="Delete Asset Request"
-          message={`Are you sure you want to delete asset request #${request?.request_code || request?.id || requestId}?`}
         />
       </>
     </PageAccessGuard>
