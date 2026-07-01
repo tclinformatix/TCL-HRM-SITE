@@ -100,14 +100,21 @@ const UniversalSearchableDropdown = ({
 
     const maxAvailableHeight = Math.max(1, openUpward ? spaceAbove : spaceBelow)
     const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight)
-    const maxLeft = Math.max(viewportPadding, window.innerWidth - rect.width - viewportPadding)
-    const computedLeft = Math.min(Math.max(rect.left, viewportPadding), maxLeft)
+
+    // Use clientWidth (excludes scrollbar) so that CSS `right` in fixed positioning
+    // aligns correctly — window.innerWidth includes the scrollbar and would offset the menu.
+    const clientWidth = document.documentElement.clientWidth
+    const maxMenuWidth = Math.min(450, clientWidth * 0.95)
+    const wouldOverflowRight = rect.left + maxMenuWidth > clientWidth - viewportPadding
+    const horizontalStyle = wouldOverflowRight
+      ? { right: clientWidth - rect.right }
+      : { left: Math.max(rect.left, viewportPadding) }
 
     setMenuStyle({
       position: 'fixed',
       top: openUpward ? 'auto' : rect.bottom,
       bottom: openUpward ? window.innerHeight - rect.top : 'auto',
-      left: computedLeft,
+      ...horizontalStyle,
       minWidth: `${rect.width}px`,
       width: 'max-content',
       maxWidth: 'min(450px, 95vw)',

@@ -22,7 +22,7 @@ const CreateGrnModal = ({
   const [challanNo, setChallanNo] = useState('')
   const [receiveDate, setReceiveDate] = useState('')
   const [currencyId, setCurrencyId] = useState('')
-  const [exchangeRate, setExchangeRate] = useState('1.000000')
+  const [exchangeRate, setExchangeRate] = useState('1.000')
   const [remarks, setRemarks] = useState('')
 
   const [lines, setLines] = useState([])
@@ -36,7 +36,7 @@ const CreateGrnModal = ({
       setChallanNo('')
       setReceiveDate(new Date().toISOString().split('T')[0])
       setCurrencyId(currencyOptions[0]?.value || '')
-      setExchangeRate('1.000000')
+      setExchangeRate('1.000')
       setRemarks('')
       setLines([])
     }
@@ -152,7 +152,7 @@ const CreateGrnModal = ({
       challan_no: challanNo.trim(),
       receive_date: receiveDate,
       transport_cost_currency_id: Number(currencyId),
-      transport_cost_exchange_rate: String(Number(exchangeRate || 1).toFixed(6)),
+      transport_cost_exchange_rate: String(Number(exchangeRate || 1).toFixed(3)),
       remarks: remarks.trim() || null,
       lines: submittedLines,
     }
@@ -241,10 +241,17 @@ const CreateGrnModal = ({
                 </Form.Label>
                 <Form.Control
                   type="number"
-                  step="0.000001"
+                  step="0.001"
                   value={exchangeRate}
-                  onChange={(e) => setExchangeRate(e.target.value)}
-                  placeholder="1.000000"
+                  onChange={(e) => {
+                    const val = e.target.value
+                    if (val === '' || /^\d*\.?\d{0,3}$/.test(val)) setExchangeRate(val)
+                  }}
+                  onBlur={() => {
+                    const num = parseFloat(exchangeRate)
+                    setExchangeRate(isNaN(num) ? '1.000' : num.toFixed(3))
+                  }}
+                  placeholder="1.000"
                   required
                 />
               </Form.Group>
