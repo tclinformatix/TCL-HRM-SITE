@@ -20,7 +20,7 @@ const DetailsPageHeader = ({
   onBack,
   isEditing = false,
   setIsEditing,
-  canUpdate = false,
+  canUpdate,
   editLabel = 'Edit',
   editIcon = 'solar:pen-2-broken',
   editVariant = 'soft-warning',
@@ -45,7 +45,7 @@ const DetailsPageHeader = ({
   saveConfirmActionName = 'Save Changes',
 
   // DetailsPageActions props
-  canDelete = false,
+  canDelete,
   canHistory = false,
   showDelete = true,
   showHistory = true,
@@ -72,8 +72,8 @@ const DetailsPageHeader = ({
   
   const resolvedTitle = title || recordName || ''
   const resolvedSubTitle = subTitle || record?.code || record?.subTitle || record?.symbol || ''
-  const resolvedCanUpdate = canUpdate || can?.update || false
-  const resolvedCanDelete = canDelete || can?.delete || false
+  const resolvedCanUpdate = canUpdate !== undefined ? canUpdate : undefined
+  const resolvedCanDelete = canDelete !== undefined ? canDelete : undefined
   const resolvedCanHistory = canHistory || can?.auditView || false
   const resolvedDeleteItemName = deleteItemName || recordName || ''
   
