@@ -8,6 +8,8 @@ export const useCalendarDetailsTableConfig = ({
   deleteHoliday,
   deleteShift,
   can,
+  onHolidayHistory,
+  onShiftHistory,
 }) => {
   const weeklyColumns = useMemo(
     () => [
@@ -125,8 +127,16 @@ export const useCalendarDetailsTableConfig = ({
         visible: () => can.delete,
         onClick: deleteHoliday,
       },
+      {
+        key: 'history',
+        label: 'View History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: () => can.auditView,
+        onClick: onHolidayHistory,
+      },
     ],
-    [can.delete, deleteHoliday]
+    [can.delete, can.auditView, deleteHoliday, onHolidayHistory]
   )
 
   const shiftColumns = useMemo(
@@ -165,8 +175,16 @@ export const useCalendarDetailsTableConfig = ({
         visible: () => can.delete,
         onClick: deleteShift,
       },
+      {
+        key: 'history',
+        label: 'View History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: () => can.auditView,
+        onClick: onShiftHistory,
+      },
     ],
-    [can.delete, deleteShift]
+    [can.delete, can.auditView, deleteShift, onShiftHistory]
   )
 
   return {
