@@ -90,7 +90,7 @@ const AssetCategoryDetailsPage = () => {
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [historyItem, setHistoryItem] = useState(null)
-  const [isFieldReqCollapsed, setIsFieldReqCollapsed] = useState(false)
+  const [isFieldReqCollapsed, setIsFieldReqCollapsed] = useState(true)
 
   const isRateRequired = editForm.default_depreciation_method === 'REDUCING_BALANCE' || editForm.default_depreciation_method === 'FIXED_PERCENTAGE'
 
