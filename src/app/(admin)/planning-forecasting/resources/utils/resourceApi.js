@@ -34,6 +34,7 @@ export const resourceApi = {
   remove: (id) => DELETE(`${RES}/${id}/delete-resource/`),
   history: (id) => GET(`${RES}/${id}/get-resource-history/`),
   modelHistory: () => GET(`${RES}/get-resource-model-history/`),
+  utils: (companyId) => GET(`${RES}/utils/${qs({ company_id: companyId })}`),
   // skills
   skills: (id) => GET(`${RES}/${id}/skills/`),
   addSkill: (id, data) => POST(`${RES}/${id}/add-skill/`, data),

@@ -12,6 +12,8 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleFilters from '@/hooks/useModuleFilters'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useResourceTableConfig } from '../hooks/useResourceTableConfig'
@@ -19,21 +21,33 @@ import { resourceApi } from '../utils/resourceApi'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
 
 const PAGE_SIZE = 10
-const RESOURCE_TYPES = [
-  { value: 'personnel', label: 'Personnel' }, { value: 'machine', label: 'Machine' }, { value: 'vehicle', label: 'Vehicle' },
-  { value: 'asset', label: 'Asset' }, { value: 'tool', label: 'Tool' }, { value: 'material', label: 'Material' },
-  { value: 'consumable', label: 'Consumable' }, { value: 'contractor', label: 'Contractor' }, { value: 'vendor', label: 'Vendor' },
-]
-const STATUS_OPTS = [
-  { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }, { value: 'bench', label: 'Bench' },
-  { value: 'maintenance', label: 'Maintenance' }, { value: 'retired', label: 'Retired' },
-]
 
 const ResourcesTab = ({ companyId, can }) => {
   const { can: moduleCan } = useModulePermissions('resource-planning')
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
 
-  // 1. Fetch Paginated List using global hook
+  // 1. Fetch Lookups (Utils) using useModuleUtils
+  const {
+    initLoading,
+    resource_type = {},
+    status: statusMap = {},
+  } = useModuleUtils(
+    resourceApi.utils,
+    {
+      resource_type: { default: {}, deps: [companyId] },
+      status: { default: {}, deps: [companyId] },
+    },
+    {
+      companyId,
+      setSelectedCompany: () => {},
+      urlKey: 'company_id',
+    }
+  )
+
+  const resourceTypeOptions = useOpt(resource_type)
+  const statusOptions = useOpt(statusMap)
+
+  // 2. Fetch Paginated List using global hook
   const {
     dataList: resources,
     pagination,
@@ -53,7 +67,7 @@ const ResourcesTab = ({ companyId, can }) => {
     }
   )
 
-  // 2. Sync Filters and Pagination with URL
+  // 3. Sync Filters and Pagination with URL
   const {
     pageNo,
     pageSize,
@@ -72,16 +86,16 @@ const ResourcesTab = ({ companyId, can }) => {
     defaultPageSize: PAGE_SIZE,
   })
 
-  // 3. Fetch list when parameters change
+  // 4. Fetch list when parameters change
   useEffect(() => {
-    if (companyId) {
+    if (companyId && !initLoading) {
       fetchResources(companyId, pageNo, pageSize, activeFilters)
     }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchResources])
+  }, [companyId, pageNo, pageSize, activeFilters, fetchResources, initLoading])
 
   const editModal = useModal()
 
-  // 4. Row/Model Actions using global hook
+  // 5. Row/Model Actions using global hook
   const recordActions = useRecordActions({
     modelName: 'Resource',
     basePath: '/planning-forecasting/resources',
@@ -95,7 +109,7 @@ const ResourcesTab = ({ companyId, can }) => {
     },
   })
 
-  // 5. Config for TableColumns and RowActions
+  // 6. Config for TableColumns and RowActions
   const { columns, actions, searchPlaceholder } = useResourceTableConfig({
     can: activeCan,
     onView: recordActions.handleView,
@@ -114,13 +128,13 @@ const ResourcesTab = ({ companyId, can }) => {
           <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
             <UniversalSearchableDropdown
               className="h-100 w-100 d-flex flex-column"
-              options={RESOURCE_TYPES}
+              options={resourceTypeOptions}
               value={activeFilters.resource_type || ''}
               label="Type"
               onChange={(e) => handleFilterChange('resource_type', e.target.value)}
-              placeholder="All Types"
+              placeholder={initLoading ? 'Loading Types...' : 'All Types'}
               showIcon={false}
-              disabled={!companyId}
+              disabled={!companyId || initLoading}
             />
           </Col>
         </Row>
@@ -137,7 +151,7 @@ const ResourcesTab = ({ companyId, can }) => {
                 }}
                 className="d-inline-flex align-items-center gap-1"
                 style={{ height: 38, whiteSpace: 'nowrap' }}
-                disabled={!companyId}
+                disabled={!companyId || initLoading}
               >
                 <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
                 New Resource
@@ -150,13 +164,17 @@ const ResourcesTab = ({ companyId, can }) => {
               onClick={handleClearFilters}
               style={{ height: 38 }}
               className="d-inline-flex align-items-center gap-1"
-              disabled={!companyId}
+              disabled={!companyId || initLoading}
             >
               <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
             </AppButton>
 
             {activeCan.auditViewModel && (
-              <ModelHistoryButton show={activeCan.auditViewModel} onClick={recordActions.modelHistoryModal.show} />
+              <ModelHistoryButton
+                show={activeCan.auditViewModel}
+                onClick={recordActions.modelHistoryModal.show}
+                disabled={initLoading}
+              />
             )}
           </Col>
         </Row>
@@ -168,7 +186,7 @@ const ResourcesTab = ({ companyId, can }) => {
         actions={actions}
         searchPlaceholder={searchPlaceholder}
         pagination={pagination}
-        tableLoading={tableLoading}
+        tableLoading={tableLoading || initLoading}
         searchText={searchText}
         onSearchChange={setSearchText}
         pageSize={pageSize}
@@ -188,6 +206,8 @@ const ResourcesTab = ({ companyId, can }) => {
         }}
         companyId={companyId}
         record={recordActions.selectedRecord}
+        resourceTypeOptions={resourceTypeOptions}
+        statusOptions={statusOptions}
         onSuccess={() => fetchResources(companyId, pageNo, pageSize, activeFilters)}
       />
 
@@ -197,24 +217,26 @@ const ResourcesTab = ({ companyId, can }) => {
   )
 }
 
-const ResourceModal = ({ show, onHide, companyId, record, onSuccess }) => {
+const ResourceModal = ({ show, onHide, companyId, record, resourceTypeOptions, statusOptions, onSuccess }) => {
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     if (!show) return
+    const defaultType = resourceTypeOptions[0]?.value || 'machine'
+    const defaultStatus = statusOptions[0]?.value || 'active'
     setForm({
-      resource_type: record?.resource_type || 'machine',
+      resource_type: record?.resource_type || defaultType,
       name: record?.name || '',
       code: record?.code || '',
-      status: record?.status || 'active',
+      status: record?.status || defaultStatus,
       capacity_per_day: record?.capacity_per_day !== null && record?.capacity_per_day !== undefined
         ? ceilTo3Decimals(record.capacity_per_day).toFixed(3)
         : '',
       is_consumable: record?.is_consumable ?? false
     })
-  }, [show, record])
+  }, [show, record, resourceTypeOptions, statusOptions])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -266,7 +288,7 @@ const ResourceModal = ({ show, onHide, companyId, record, onSuccess }) => {
             </Col>
             <Col md={6}>
               <UniversalSearchableDropdown
-                options={RESOURCE_TYPES}
+                options={resourceTypeOptions}
                 value={form.resource_type}
                 label="Type"
                 onChange={(e) => set('resource_type', e.target.value)}
@@ -276,7 +298,7 @@ const ResourceModal = ({ show, onHide, companyId, record, onSuccess }) => {
             </Col>
             <Col md={6}>
               <UniversalSearchableDropdown
-                options={STATUS_OPTS}
+                options={statusOptions}
                 value={form.status}
                 label="Status"
                 onChange={(e) => set('status', e.target.value)}
