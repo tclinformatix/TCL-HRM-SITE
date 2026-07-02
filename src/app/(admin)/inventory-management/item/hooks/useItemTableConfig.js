@@ -173,9 +173,10 @@ export const useItemTableConfig = ({
       {
         key: 'is_active',
         label: 'Active',
+        align: 'center',
         width: 100,
         render: (value) => (
-          <Badge bg={value ? 'soft-success' : 'soft-danger'} className={value ? 'text-success' : 'text-danger'}>
+          <Badge bg={value ? 'success' : 'danger'} className="fw-semibold">
             {value ? 'Active' : 'Inactive'}
           </Badge>
         ),

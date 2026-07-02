@@ -41,6 +41,7 @@ export const usePhysicalCountTableConfig = ({ can, onView, onHistory, onDelete }
       key: 'status',
       label: 'Status',
       width: 150,
+      align: 'center',
       render: (value, record) => {
         let bgVariant = 'secondary'
         const labelText = record.status_display || value || '—'
