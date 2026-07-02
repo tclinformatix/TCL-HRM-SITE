@@ -1,0 +1,67 @@
+import { useMemo } from 'react'
+import formatDate from '@/utils/formatDate'
+import { formatCeil3Decimals } from '@/utils/numberFormatter'
+
+export const useResourceRateTableConfig = ({ can, onDelete }) => {
+  const columns = useMemo(
+    () => [
+      {
+        key: 'rate_type',
+        label: 'Type',
+        render: (v) => <span className="text-capitalize text-dark fs-13">{(v || '').replace('_', ' ')}</span>,
+      },
+      {
+        key: 'hourly_rate',
+        label: 'Hourly',
+        align: 'end',
+        render: (v) => <span className="font-monospace text-dark fs-13">{v != null ? formatCeil3Decimals(v) : '—'}</span>,
+      },
+      {
+        key: 'daily_rate',
+        label: 'Daily',
+        align: 'end',
+        render: (v) => <span className="font-monospace text-dark fs-13">{v != null ? formatCeil3Decimals(v) : '—'}</span>,
+      },
+      {
+        key: 'cost_basis',
+        label: 'Basis',
+        render: (v) => <span className="text-capitalize text-dark fs-13">{v || '—'}</span>,
+      },
+      {
+        key: 'currency',
+        label: 'Currency',
+        render: (v) => <span className="text-dark fs-13">{v || '—'}</span>,
+      },
+      {
+        key: 'effective',
+        label: 'Effective',
+        align: 'center',
+        render: (v, r) => (
+          <span className="small text-muted fs-12">
+            {r.effective_from ? formatDate(r.effective_from) : '—'}
+            {r.effective_to ? ` → ${formatDate(r.effective_to)}` : ''}
+          </span>
+        ),
+      },
+    ],
+    []
+  )
+
+  const actions = useMemo(
+    () => [
+      {
+        key: 'delete',
+        label: 'Delete',
+        icon: 'solar:trash-bin-trash-broken',
+        variant: 'soft-danger',
+        visible: () => can.update,
+        onClick: onDelete,
+      },
+    ],
+    [can.update, onDelete]
+  )
+
+  return { columns, actions }
+}
+
+export default useResourceRateTableConfig
