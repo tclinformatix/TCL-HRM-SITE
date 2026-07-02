@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
 
-export const useResourceSkillTableConfig = ({ can, onDelete, onHistory }) => {
+export const useResourceSkillTableConfig = ({ can, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -51,12 +51,12 @@ export const useResourceSkillTableConfig = ({ can, onDelete, onHistory }) => {
   const actions = useMemo(
     () => [
       {
-        key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView ?? true,
-        onClick: onHistory,
+        key: 'edit',
+        label: 'Edit',
+        icon: 'solar:pen-2-broken',
+        variant: 'soft-warning',
+        visible: () => can.update,
+        onClick: onEdit,
       },
       {
         key: 'delete',
@@ -66,8 +66,16 @@ export const useResourceSkillTableConfig = ({ can, onDelete, onHistory }) => {
         visible: () => can.update,
         onClick: onDelete,
       },
+      {
+        key: 'history',
+        label: 'History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: () => can.auditView ?? true,
+        onClick: onHistory,
+      },
     ],
-    [can.update, can.auditView, onDelete, onHistory]
+    [can.update, can.auditView, onEdit, onDelete, onHistory]
   )
 
   return { columns, actions }

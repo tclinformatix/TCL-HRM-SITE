@@ -7,14 +7,34 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import { resourceApi, skillApi } from '../../utils/resourceApi'
+import { resourceApi } from '../../utils/resourceApi'
 import useResourceSkillTableConfig from '../../hooks/useResourceSkillTableConfig'
 import AddSkillModal from './AddSkillModal'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 
 export default function SkillsTab({ resourceId, companyId, can }) {
   const [skills, setSkills] = useState([])
-  const [skillOptions, setSkillOptions] = useState([])
   const skillModal = useModal()
+
+  const {
+    proficiency_choice: proficiencyChoice = {},
+    skill: utilsSkills = [],
+  } = useModuleUtils(
+    resourceApi.skillUtils,
+    {
+      proficiency_choice: { default: {}, deps: [companyId] },
+      skill: { default: [], deps: [companyId] },
+    },
+    {
+      companyId,
+      setSelectedCompany: () => {},
+      urlKey: 'company_id',
+      skipMount: true,
+    }
+  )
+
+  const skillOptions = useOpt(utilsSkills, 'id', 'name')
 
   const [historyModalState, setHistoryModalState] = useState({
     open: false,
@@ -44,13 +64,17 @@ export default function SkillsTab({ resourceId, companyId, can }) {
     loadSkills()
   }, [loadSkills])
 
-  useEffect(() => {
-    if (companyId) {
-      skillApi.list(companyId)
-        .then((d) => setSkillOptions((d?.results || []).map((s) => ({ value: String(s.id), label: s.name }))))
-        .catch(() => {})
-    }
-  }, [companyId])
+  const [editingRecord, setEditingRecord] = useState(null)
+
+  const handleAddSkill = () => {
+    setEditingRecord(null)
+    skillModal.show()
+  }
+
+  const editSkill = (rs) => {
+    setEditingRecord(rs)
+    skillModal.show()
+  }
 
   const removeSkill = async (rs) => {
     try {
@@ -64,6 +88,7 @@ export default function SkillsTab({ resourceId, companyId, can }) {
 
   const { columns, actions } = useResourceSkillTableConfig({
     can,
+    onEdit: editSkill,
     onDelete: removeSkill,
     onHistory: (rs) => openHistory(() => resourceApi.skillHistory(rs.skill), `Skill Map: ${rs.skill_name || rs.name || 'Skill'}`)
   })
@@ -72,11 +97,11 @@ export default function SkillsTab({ resourceId, companyId, can }) {
     <>
       <div className="d-flex justify-content-end gap-2 mb-2">
         {can.update && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={skillModal.show}>
+          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={handleAddSkill}>
             Add Skill
           </AppButton>
         )}
-        {(can.auditView ?? true) && (
+        {(can.auditViewModel) && (
           <ModelHistoryButton
             size="sm"
             onClick={() => openHistory(() => resourceApi.skillModelHistory(), 'Skill Mapping History')}
@@ -94,9 +119,14 @@ export default function SkillsTab({ resourceId, companyId, can }) {
 
       <AddSkillModal
         show={skillModal.open}
-        onHide={skillModal.hide}
+        onHide={() => {
+          skillModal.hide()
+          setEditingRecord(null)
+        }}
         resourceId={resourceId}
         skillOptions={skillOptions}
+        proficiencyChoice={proficiencyChoice}
+        editingRecord={editingRecord}
         onSuccess={loadSkills}
       />
 

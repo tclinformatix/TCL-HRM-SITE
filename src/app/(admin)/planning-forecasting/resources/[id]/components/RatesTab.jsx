@@ -67,7 +67,7 @@ export default function RatesTab({ resourceId, can }) {
             Add Rate
           </AppButton>
         )}
-        {(can.auditView ?? true) && (
+        {(can.auditViewModel) && (
           <ModelHistoryButton
             size="sm"
             onClick={() => openHistory(() => resourceApi.rateModelHistory(), 'Rate Mapping History')}
