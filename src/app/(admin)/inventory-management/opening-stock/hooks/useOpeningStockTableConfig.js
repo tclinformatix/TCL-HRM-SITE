@@ -70,6 +70,7 @@ export const useOpeningStockTableConfig = ({ can, onView, onHistory, onDelete })
       key: 'status',
       label: 'Status',
       width: 140,
+      align: 'center',
       render: (value, record) => {
         let bgVariant = 'secondary'
         const labelText = record.status_display || value || '—'

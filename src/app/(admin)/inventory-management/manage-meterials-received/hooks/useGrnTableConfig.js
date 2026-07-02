@@ -106,6 +106,7 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
         key: 'status',
         label: 'Status',
         width: 140,
+        align: 'center',
         render: (value) => {
           let bgVariant = 'secondary'
           let labelText = value || '—'

@@ -10,17 +10,17 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 const StockTransferFilters = ({
   filters = {},
-  onFilterChange = () => {},
-  onClearFilters = () => {},
+  onFilterChange = () => { },
+  onClearFilters = () => { },
   companyOptions = [],
   company = '',
-  onCompanyChange = () => {},
+  onCompanyChange = () => { },
   warehouseOptions = [],
   statusOptions = [],
   canCreate = false,
-  onCreateClick = () => {},
+  onCreateClick = () => { },
   canAuditViewModel = false,
-  onOpenHistory = () => {},
+  onOpenHistory = () => { },
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(
@@ -133,11 +133,11 @@ const StockTransferFilters = ({
         {/* Date From */}
         <Col xs={12} sm={6} md={3} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="fs-12 text-muted mb-1">Date From</Form.Label>
+            <Form.Label>Date From</Form.Label>
             <Form.Control
               type="date"
-              className="form-control-sm"
-              style={{ height: 38 }}
+              className="form-control-md"
+              style={{ height: 42 }}
               value={filters.date_from || ''}
               onChange={(e) => onFilterChange('date_from', e.target.value)}
               disabled={!company}
@@ -148,11 +148,11 @@ const StockTransferFilters = ({
         {/* Date To */}
         <Col xs={12} sm={6} md={3} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="fs-12 text-muted mb-1">Date To</Form.Label>
+            <Form.Label>Date To</Form.Label>
             <Form.Control
               type="date"
-              className="form-control-sm"
-              style={{ height: 38 }}
+              className="form-control-md"
+              style={{ height: 42 }}
               value={filters.date_to || ''}
               onChange={(e) => onFilterChange('date_to', e.target.value)}
               disabled={!company}

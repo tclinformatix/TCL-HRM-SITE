@@ -100,6 +100,8 @@ const SmartTableSection = ({
 
               {onSearchChange && (
                 <div className="d-flex align-items-center gap-2">
+                  {searchActions}
+
                   <TableSearch
                     value={searchText}
                     onChange={onSearchChange}
@@ -107,7 +109,6 @@ const SmartTableSection = ({
                     disabled={!company}
                     width={searchWidth}
                   />
-                  {searchActions}
                 </div>
               )}
             </div>

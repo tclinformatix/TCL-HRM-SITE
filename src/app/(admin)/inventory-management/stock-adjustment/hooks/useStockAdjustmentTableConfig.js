@@ -70,6 +70,7 @@ export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete
       key: 'status',
       label: 'Status',
       width: 120,
+      align: 'center',
       render: (value, record) => {
         let bgVariant = 'secondary'
         const labelText = record.status_display || value || '—'

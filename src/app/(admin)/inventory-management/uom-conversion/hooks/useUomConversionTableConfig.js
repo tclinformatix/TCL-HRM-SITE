@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Badge } from 'react-bootstrap'
 
 export const useUomConversionTableConfig = ({ can, onView, onDelete, onHistory }) => {
   const columns = useMemo(
@@ -66,11 +67,12 @@ export const useUomConversionTableConfig = ({ can, onView, onDelete, onHistory }
       {
         key: 'is_active',
         label: 'Status',
+        align: 'center',
         width: 100,
         render: (value) => (
-          <span className={`badge bg-soft-${value ? 'success' : 'secondary'} text-${value ? 'success' : 'secondary'} fs-11 px-2 py-1`}>
+          <Badge bg={value ? 'success' : 'secondary'} className="fw-semibold">
             {value ? 'Active' : 'Inactive'}
-          </span>
+          </Badge>
         ),
       },
     ],

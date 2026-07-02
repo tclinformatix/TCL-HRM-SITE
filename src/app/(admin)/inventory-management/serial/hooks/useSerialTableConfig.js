@@ -112,6 +112,7 @@ export const useSerialTableConfig = ({
       {
         key: 'is_active',
         label: 'Active State',
+        align: 'center',
         width: 120,
         render: (value, record) => {
           if (editingId === record.id) {

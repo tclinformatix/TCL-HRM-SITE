@@ -227,7 +227,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
   useEffect(() => {
     if (company) {
-      stockManagementApi.fetchGLRecon(company).then(setGlReconData).catch(() => {})
+      stockManagementApi.fetchGLRecon(company).then(setGlReconData).catch(() => { })
     }
   }, [company])
 
@@ -304,9 +304,9 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     const labels = valuationData.by_status.map(s => s.stock_status)
 
     const colorsMap = {
-      AVAILABLE: '#10b981', 
-      QUARANTINE: '#f59e0b', 
-      REJECTED: '#ef4444', 
+      AVAILABLE: '#10b981',
+      QUARANTINE: '#f59e0b',
+      REJECTED: '#ef4444',
     }
     const colors = labels.map(label => colorsMap[label] || '#6366f1')
 
@@ -430,7 +430,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         xaxis: {
           categories,
           labels: {
-            style: { 
+            style: {
               colors: labelColor,
               fontFamily: CHART_FONT_FAMILY,
             },
@@ -439,7 +439,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         },
         yaxis: {
           labels: {
-            style: { 
+            style: {
               colors: labelColor,
               fontFamily: CHART_FONT_FAMILY,
               fontWeight: 500,
@@ -492,7 +492,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         theme: {
           mode: isDark ? 'dark' : 'light',
         },
-        colors: ['#4f46e5', '#10b981', '#f59e0b', '#ef4444'], 
+        colors: ['#4f46e5', '#10b981', '#f59e0b', '#ef4444'],
         dataLabels: {
           enabled: true,
           formatter: (val) => formatCompact(val),
@@ -506,7 +506,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         xaxis: {
           categories: ['0-30 Days', '31-60 Days', '61-90 Days', '90+ Days'],
           labels: {
-            style: { 
+            style: {
               colors: labelColor,
               fontFamily: CHART_FONT_FAMILY,
               fontWeight: 500,
@@ -515,7 +515,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         },
         yaxis: {
           labels: {
-            style: { 
+            style: {
               colors: labelColor,
               fontFamily: CHART_FONT_FAMILY,
             },
@@ -541,7 +541,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   // ABC Analysis Pareto Chart Options
   const abcParetoConfig = useMemo(() => {
     if (!abcData || !abcData.items || abcData.items.length === 0) return null
-    
+
     const topItems = abcData.items.slice(0, 10)
     const categories = topItems.map(item => item.item_sku || item.item_name)
     const values = topItems.map(item => Number(item.consumption_value))
@@ -585,7 +585,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         xaxis: {
           categories,
           labels: {
-            style: { 
+            style: {
               colors: labelColor,
               fontFamily: CHART_FONT_FAMILY,
             },
@@ -595,7 +595,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
           {
             title: {
               text: 'Consumption Value',
-              style: { 
+              style: {
                 color: labelColor,
                 fontFamily: CHART_FONT_FAMILY,
                 fontWeight: 600,
@@ -610,7 +610,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
             opposite: true,
             title: {
               text: 'Cumulative Percent (%)',
-              style: { 
+              style: {
                 color: labelColor,
                 fontFamily: CHART_FONT_FAMILY,
                 fontWeight: 600,
@@ -648,7 +648,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     <div className="p-3">
       {/* Import Google Font for Ultra Premium Analytics Feel */}
       <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-      
+
       <style>{`
         .analytics-card-title {
           font-family: 'Outfit', sans-serif;
@@ -821,7 +821,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
             <>
               <Col xs={12} sm={6} md={2}>
                 <Form.Group className="w-100">
-                  <Form.Label className="fs-12 text-muted mb-1">Date From</Form.Label>
+                  <Form.Label>Date From</Form.Label>
                   <Form.Control
                     type="date"
                     className="form-control-sm"
@@ -834,7 +834,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               </Col>
               <Col xs={12} sm={6} md={2}>
                 <Form.Group className="w-100">
-                  <Form.Label className="fs-12 text-muted mb-1">Date To</Form.Label>
+                  <Form.Label>Date To</Form.Label>
                   <Form.Control
                     type="date"
                     className="form-control-sm"
@@ -1027,7 +1027,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                       </CardBody>
                     </Card>
                   </Col>
-                  
+
                   <Col lg={4}>
                     <Row className="g-3">
                       {Object.entries(agingData.buckets || {}).map(([bucketName, value]) => {
@@ -1159,15 +1159,15 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 <Card className="border shadow-none rounded-4 mb-4" style={{ background: cardBg, borderColor }}>
                   <CardBody className="p-4">
                     <h5 className="fw-bold text-dark mb-4 analytics-card-title">Valuation Reconciliation Bridge</h5>
-                    
+
                     <div className="d-flex flex-column flex-md-row align-items-stretch justify-content-between gap-4 py-2">
                       {/* Left Node: Subledger */}
                       <div className="d-flex flex-column justify-content-center p-3 rounded-4 border text-center flex-fill position-relative"
-                           style={{
-                             background: isDark ? 'rgba(79, 70, 229, 0.05)' : 'rgba(79, 70, 229, 0.03)',
-                             borderColor: isDark ? 'rgba(79, 70, 229, 0.3)' : 'rgba(79, 70, 229, 0.15)',
-                             minWidth: '220px'
-                           }}>
+                        style={{
+                          background: isDark ? 'rgba(79, 70, 229, 0.05)' : 'rgba(79, 70, 229, 0.03)',
+                          borderColor: isDark ? 'rgba(79, 70, 229, 0.3)' : 'rgba(79, 70, 229, 0.15)',
+                          minWidth: '220px'
+                        }}>
                         <div className="d-flex align-items-center justify-content-center gap-2 mb-2">
                           <div className="bg-soft-primary p-2 rounded-3 text-primary">
                             <IconifyIcon icon="solar:box-bold" className="fs-20" />
@@ -1185,7 +1185,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                         <Badge bg={glReconData.reconciled ? 'success' : 'danger'} className="fw-bold px-3 py-1.5 fs-11 mb-2">
                           {glReconData.reconciled ? 'FULLY RECONCILED' : 'OUT OF BALANCE'}
                         </Badge>
-                        
+
                         <div className="w-100 d-flex align-items-center justify-content-center position-relative my-2">
                           {/* Flow line */}
                           <div style={{
@@ -1218,11 +1218,11 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
                       {/* Right Node: General Ledger */}
                       <div className="d-flex flex-column justify-content-center p-3 rounded-4 border text-center flex-fill position-relative"
-                           style={{
-                             background: isDark ? 'rgba(16, 185, 129, 0.05)' : 'rgba(16, 185, 129, 0.03)',
-                             borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.15)',
-                             minWidth: '220px'
-                           }}>
+                        style={{
+                          background: isDark ? 'rgba(16, 185, 129, 0.05)' : 'rgba(16, 185, 129, 0.03)',
+                          borderColor: isDark ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.15)',
+                          minWidth: '220px'
+                        }}>
                         <div className="d-flex align-items-center justify-content-center gap-2 mb-2">
                           <div className="bg-soft-success p-2 rounded-3 text-success">
                             <IconifyIcon icon="solar:wallet-bold" className="fs-20" />
@@ -1301,24 +1301,24 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   </Col>
 
                   <Col lg={5}>
-                    <Card 
-                      className={`border shadow-none border-start border-4 rounded-4 h-100 ${!glReconData.reconciled ? 'border-start-danger' : 'border-start-success'}`} 
+                    <Card
+                      className={`border shadow-none border-start border-4 rounded-4 h-100 ${!glReconData.reconciled ? 'border-start-danger' : 'border-start-success'}`}
                       style={{ background: cardBg, borderColor }}
                     >
                       <CardBody className="p-4 d-flex flex-column justify-content-between">
                         <div>
                           <div className="d-flex align-items-center gap-2 mb-3">
-                            <IconifyIcon 
-                              icon={!glReconData.reconciled ? "solar:magnifier-broken" : "solar:check-circle-broken"} 
-                              className={`fs-24 ${!glReconData.reconciled ? 'text-danger' : 'text-success'}`} 
+                            <IconifyIcon
+                              icon={!glReconData.reconciled ? "solar:magnifier-broken" : "solar:check-circle-broken"}
+                              className={`fs-24 ${!glReconData.reconciled ? 'text-danger' : 'text-success'}`}
                             />
                             <h5 className="fw-bold text-dark mb-0 analytics-card-title">
                               {!glReconData.reconciled ? 'Discrepancy Diagnostics' : 'Subledger Health'}
                             </h5>
                           </div>
-                          
+
                           <p className="text-muted fs-13 lh-base mb-3">
-                            {!glReconData.reconciled 
+                            {!glReconData.reconciled
                               ? 'The inventory ledger records do not match the General Ledger account lines. Use the diagnostics below to identify matching errors.'
                               : 'No discrepancies detected. Subledger valuations match General Ledger category balances.'}
                           </p>
@@ -1341,9 +1341,9 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                           )}
                         </div>
 
-                        <Button 
-                          variant={!glReconData.reconciled ? "danger" : "outline-secondary"} 
-                          className="w-100 mt-4 d-flex align-items-center justify-content-center gap-2 rounded-3 py-2 fw-semibold" 
+                        <Button
+                          variant={!glReconData.reconciled ? "danger" : "outline-secondary"}
+                          className="w-100 mt-4 d-flex align-items-center justify-content-center gap-2 rounded-3 py-2 fw-semibold"
                           onClick={onInvestigate}
                         >
                           <IconifyIcon icon="solar:bill-list-broken" /> Open Stock Ledger Audit Trail
