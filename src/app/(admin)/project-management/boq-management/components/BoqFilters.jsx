@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -24,8 +24,28 @@ const BoqFilters = ({
     onOpenHistory,
     utilsLoading = false,
 }) => {
+    const filterFieldMeta = [
+        { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
+        { key: 'status', label: 'Status', value: status, options: statusOptions, onChange: onStatusChange },
+    ];
+
+    const appliedFilters = useMemo(() => {
+        return filterFieldMeta
+            .filter(({ value }) => value !== '' && value !== null && value !== undefined)
+            .map(({ key, label, value, options }) => ({
+                key,
+                label,
+                value: options.find((o) => String(o.value) === String(value))?.label ?? value,
+            }));
+    }, [project, status, projectOptions, statusOptions]);
+
+    const handleRemoveFilter = (key) => {
+        const field = filterFieldMeta.find((f) => f.key === key);
+        field?.onChange?.('');
+    };
+
     return (
-        <FilterContainer activeFilterCount={activeFilterCount}>
+        <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
             <Row className="align-items-end g-2">
                 <Col xs={12} md={4}>
                     <UniversalSearchableDropdown

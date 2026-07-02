@@ -26,8 +26,33 @@ const StockLedgerFilters = ({
     ).length + (filters.is_reversal === 'true' ? 1 : 0)
   }, [filters])
 
+  const reversalOptions = [{ value: 'true', label: 'Reversals Only' }]
+
+  const filterFieldMeta = [
+    { key: 'item', label: 'Item', options: itemOptions },
+    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
+    { key: 'movement_type', label: 'Movement Type', options: movementTypeOptions },
+    { key: 'stock_status', label: 'Stock Status', options: statusOptions },
+    { key: 'grn', label: 'GRN', options: grnOptions },
+    { key: 'date_from', label: 'Date From', options: [] },
+    { key: 'date_to', label: 'Date To', options: [] },
+    { key: 'is_reversal', label: 'Reversals Only', options: reversalOptions },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
+      }))
+  }, [filters, itemOptions, warehouseOptions, movementTypeOptions, statusOptions, grnOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-end">
         {/* Company */}
         <Col xs={12} sm={6} md={3}>

@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Card, Col, Form, Row } from 'react-bootstrap'
+import { Form, Row } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import StatusBadge from '@/components/planning/StatusBadge'
@@ -45,6 +46,13 @@ const ResourceDetailPage = () => {
     status: 'active',
     capacity_per_day: '',
     is_consumable: false,
+    reference_source: 'internal',
+    reference_id: '',
+    employee: '',
+    unit_of_measure: '',
+    default_calendar: '',
+    home_location_ref: '',
+    department_ref: '',
   })
 
   const loadResource = useCallback(async () => {
@@ -63,6 +71,13 @@ const ResourceDetailPage = () => {
           ? ceilTo3Decimals(res.capacity_per_day).toFixed(3)
           : '',
         is_consumable: res.is_consumable ?? false,
+        reference_source: res.reference_source || 'internal',
+        reference_id: res.reference_id || '',
+        employee: res.employee?.employee_id || res.employee || '',
+        unit_of_measure: res.unit_of_measure?.id || res.unit_of_measure || '',
+        default_calendar: res.default_calendar?.id || res.default_calendar || '',
+        home_location_ref: res.home_location_ref?.id || res.home_location_ref || '',
+        department_ref: res.department_ref?.employee_department_id || res.department_ref?.id || res.department_ref || '',
       })
     }
     catch (err) {
@@ -85,12 +100,24 @@ const ResourceDetailPage = () => {
   // Fetch Lookups (Utils) using useModuleUtils
   const {
     resource_type = {},
+    resource_reference_source = {},
     status: statusMap = {},
+    locations = [],
+    employees = [],
+    department = [],
+    uom = [],
+    calendar = [],
   } = useModuleUtils(
     resourceApi.utils,
     {
       resource_type: { default: {}, deps: [companyId] },
+      resource_reference_source: { default: {}, deps: [companyId] },
       status: { default: {}, deps: [companyId] },
+      locations: { default: [], deps: [companyId] },
+      employees: { default: [], deps: [companyId] },
+      department: { default: [], deps: [companyId] },
+      uom: { default: [], deps: [companyId] },
+      calendar: { default: [], deps: [companyId] },
     },
     {
       companyId,
@@ -102,6 +129,12 @@ const ResourceDetailPage = () => {
 
   const resourceTypeOptions = useOpt(resource_type)
   const statusOptions = useOpt(statusMap)
+  const referenceSourceOptions = useOpt(resource_reference_source)
+  const employeeOptions = useOpt(employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+  const uomOptions = useOpt(uom, 'id', 'name')
+  const calendarOptions = useOpt(calendar, 'id', 'name')
+  const locationOptions = useOpt(locations, 'id', 'location_name')
+  const departmentOptions = useOpt(department, 'employee_department_id', 'employee_department_name')
 
   const handleFormChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
@@ -118,6 +151,13 @@ const ResourceDetailPage = () => {
           ? ceilTo3Decimals(resource.capacity_per_day).toFixed(3)
           : '',
         is_consumable: resource.is_consumable ?? false,
+        reference_source: resource.reference_source || 'internal',
+        reference_id: resource.reference_id || '',
+        employee: resource.employee?.employee_id || resource.employee || '',
+        unit_of_measure: resource.unit_of_measure?.id || resource.unit_of_measure || '',
+        default_calendar: resource.default_calendar?.id || resource.default_calendar || '',
+        home_location_ref: resource.home_location_ref?.id || resource.home_location_ref || '',
+        department_ref: resource.department_ref?.employee_department_id || resource.department_ref?.id || resource.department_ref || '',
       })
     }
     setIsEditing(false)
@@ -141,6 +181,13 @@ const ResourceDetailPage = () => {
         status: formData.status,
         capacity_per_day: formData.capacity_per_day === '' ? null : ceilTo3Decimals(formData.capacity_per_day),
         is_consumable: !!formData.is_consumable,
+        reference_source: formData.reference_source || 'internal',
+        reference_id: formData.reference_id || null,
+        employee: formData.employee || null,
+        unit_of_measure: formData.unit_of_measure || null,
+        default_calendar: formData.default_calendar || null,
+        home_location_ref: formData.home_location_ref || null,
+        department_ref: formData.department_ref || null,
       }
       await resourceApi.update(resourceId, body)
       showToast('Resource updated successfully.', 'success')
@@ -204,27 +251,89 @@ const ResourceDetailPage = () => {
                   onChange={(e) => handleFormChange('name', e.target.value)}
                 />
                 <DetailsFormField
-                  label="Resource Type"
-                  required
-                  type="select"
-                  value={formData.resource_type}
-                  onChange={(e) => handleFormChange('resource_type', e.target.value)}
-                  options={resourceTypeOptions}
-                />
-                <DetailsFormField
                   label="Resource Code"
                   type="text"
                   value={formData.code}
                   onChange={(e) => handleFormChange('code', e.target.value)}
                 />
+                <DetailsFormField label="Resource Type" required xl={3} lg={4} sm={6}>
+                  <UniversalSearchableDropdown
+                    options={resourceTypeOptions}
+                    value={formData.resource_type}
+                    onChange={(e) => handleFormChange('resource_type', e.target.value)}
+                    showIcon={false}
+                    hidePlaceholderOption
+                  />
+                </DetailsFormField>
+                <DetailsFormField label="Status" required xl={3} lg={4} sm={6}>
+                  <UniversalSearchableDropdown
+                    options={statusOptions}
+                    value={formData.status}
+                    onChange={(e) => handleFormChange('status', e.target.value)}
+                    showIcon={false}
+                    hidePlaceholderOption
+                  />
+                </DetailsFormField>
+                <DetailsFormField label="Reference Source" xl={3} lg={4} sm={6}>
+                  <UniversalSearchableDropdown
+                    options={referenceSourceOptions}
+                    value={formData.reference_source}
+                    onChange={(e) => handleFormChange('reference_source', e.target.value)}
+                    showIcon={false}
+                    hidePlaceholderOption
+                  />
+                </DetailsFormField>
                 <DetailsFormField
-                  label="Status"
-                  required
-                  type="select"
-                  value={formData.status}
-                  onChange={(e) => handleFormChange('status', e.target.value)}
-                  options={statusOptions}
+                  label="Reference ID"
+                  type="text"
+                  value={formData.reference_id}
+                  onChange={(e) => handleFormChange('reference_id', e.target.value)}
                 />
+                <DetailsFormField label="Employee" xl={3} lg={4} sm={6}>
+                  <UniversalSearchableDropdown
+                    options={employeeOptions}
+                    value={formData.employee}
+                    onChange={(e) => handleFormChange('employee', e.target.value)}
+                    showIcon={false}
+                    placeholder="Select Employee..."
+                  />
+                </DetailsFormField>
+                <DetailsFormField label="Unit of Measure" xl={3} lg={4} sm={6}>
+                  <UniversalSearchableDropdown
+                    options={uomOptions}
+                    value={formData.unit_of_measure}
+                    onChange={(e) => handleFormChange('unit_of_measure', e.target.value)}
+                    showIcon={false}
+                    placeholder="Select Unit of Measure..."
+                  />
+                </DetailsFormField>
+                <DetailsFormField label="Default Calendar" xl={3} lg={4} sm={6}>
+                  <UniversalSearchableDropdown
+                    options={calendarOptions}
+                    value={formData.default_calendar}
+                    onChange={(e) => handleFormChange('default_calendar', e.target.value)}
+                    showIcon={false}
+                    placeholder="Select Default Calendar..."
+                  />
+                </DetailsFormField>
+                <DetailsFormField label="Home Location" xl={3} lg={4} sm={6}>
+                  <UniversalSearchableDropdown
+                    options={locationOptions}
+                    value={formData.home_location_ref}
+                    onChange={(e) => handleFormChange('home_location_ref', e.target.value)}
+                    showIcon={false}
+                    placeholder="Select Home Location..."
+                  />
+                </DetailsFormField>
+                <DetailsFormField label="Department" xl={3} lg={4} sm={6}>
+                  <UniversalSearchableDropdown
+                    options={departmentOptions}
+                    value={formData.department_ref}
+                    onChange={(e) => handleFormChange('department_ref', e.target.value)}
+                    showIcon={false}
+                    placeholder="Select Department..."
+                  />
+                </DetailsFormField>
                 <DetailsFormField
                   label="Capacity / day (Hours)"
                   type="number"

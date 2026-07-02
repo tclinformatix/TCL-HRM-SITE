@@ -41,8 +41,33 @@ function AssetAssignmentFilters({
     return [status, asset, operator, location, project, assignedFrom, assignedTo].filter(Boolean).length
   }, [status, asset, operator, location, project, assignedFrom, assignedTo])
 
+  const filterFieldMeta = [
+    { key: 'status', label: 'Status', value: status, options: statusOptions, onChange: onStatusChange },
+    { key: 'asset', label: 'Asset', value: asset, options: assetOptions, onChange: onAssetChange },
+    { key: 'operator', label: 'Operator', value: operator, options: operatorOptions, onChange: onOperatorChange },
+    { key: 'location', label: 'Location', value: location, options: locationOptions, onChange: onLocationChange },
+    { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
+    { key: 'assignedFrom', label: 'Assigned From', value: assignedFrom, options: null, onChange: onAssignedFromChange },
+    { key: 'assignedTo', label: 'Assigned To', value: assignedTo, options: null, onChange: onAssignedToChange },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ value }) => value !== '' && value !== null && value !== undefined)
+      .map(({ key, label, value, options }) => ({
+        key,
+        label,
+        value: options ? (options.find((o) => String(o.value) === String(value))?.label ?? value) : value,
+      }))
+  }, [status, asset, operator, location, project, assignedFrom, assignedTo, statusOptions, assetOptions, operatorOptions, locationOptions, projectOptions])
+
+  const handleRemoveFilter = (key) => {
+    const field = filterFieldMeta.find((f) => f.key === key)
+    field?.onChange?.('')
+  }
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} lg={3} className="d-flex">
           <UniversalSearchableDropdown

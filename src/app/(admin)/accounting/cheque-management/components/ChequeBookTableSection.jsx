@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Modal, Spinner, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -115,6 +115,20 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
 
   const activeFilterCount = Object.keys(activeFilters).filter((k) => k !== 'company' && k !== 'search').length
 
+  const filterFieldMeta = [{ key: 'status', label: 'Status', options: BOOK_STATUSES }]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => activeFilters[key] !== '' && activeFilters[key] !== null && activeFilters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(activeFilters[key]))?.label ?? activeFilters[key],
+      }))
+  }, [activeFilters])
+
+  const handleRemoveFilter = (key) => handleFilterChange(key, '')
+
   return (
     <ModuleStateGuard
       apiError={apiError}
@@ -124,7 +138,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
       title="Cheque Books"
     >
       <div className="px-3 pt-3">
-        <FilterContainer activeFilterCount={activeFilterCount}>
+        <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
           <Row className="g-2 align-items-end">
             <Col md={3}>
               <UniversalSearchableDropdown

@@ -30,8 +30,29 @@ const AllAssetRequestFilters = ({
     ).length
   }, [filters])
 
+  const filterFieldMeta = [
+    { key: 'category_id', label: 'Category', options: categoryOptions },
+    { key: 'sub_category_id', label: 'Sub Category', options: subCategoryOptions },
+    { key: 'status', label: 'Status', options: statusOptions },
+    { key: 'request_type', label: 'Request Type', options: requestTypeOptions },
+    { key: 'project_code', label: 'Project', options: projectOptions },
+    { key: 'employee_id', label: 'Requester (Employee)', options: employeeOptions },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
+      }))
+  }, [filters, categoryOptions, subCategoryOptions, statusOptions, requestTypeOptions, projectOptions, employeeOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown

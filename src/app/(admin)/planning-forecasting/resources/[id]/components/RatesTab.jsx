@@ -9,11 +9,30 @@ import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { resourceApi } from '../../utils/resourceApi'
 import useResourceRateTableConfig from '../../hooks/useResourceRateTableConfig'
+import useModuleUtils from '@/hooks/useModuleUtils'
 import AddRateModal from './AddRateModal'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
-export default function RatesTab({ resourceId, can }) {
+export default function RatesTab({ resourceId, companyId, can }) {
   const [rates, setRates] = useState([])
   const rateModal = useModal()
+
+  const {
+    resource_rate: resourceRate = {},
+    cost_basis_choice: costBasisChoice = {},
+  } = useModuleUtils(
+    resourceApi.rateUtils,
+    {
+      resource_rate: { default: {}, deps: [companyId] },
+      cost_basis_choice: { default: {}, deps: [companyId] },
+    },
+    {
+      companyId,
+      setSelectedCompany: () => {},
+      urlKey: 'company_id',
+      skipMount: true,
+    }
+  )
 
   const [historyModalState, setHistoryModalState] = useState({
     open: false,
@@ -43,19 +62,46 @@ export default function RatesTab({ resourceId, can }) {
     loadRates()
   }, [loadRates])
 
-  const removeRate = async (r) => {
+  const [editingRecord, setEditingRecord] = useState(null)
+  const [deletingRecord, setDeletingRecord] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const deleteModal = useModal()
+
+  const handleAddRate = () => {
+    setEditingRecord(null)
+    rateModal.show()
+  }
+
+  const editRate = (r) => {
+    setEditingRecord(r)
+    rateModal.show()
+  }
+
+  const initiateRemoveRate = (r) => {
+    setDeletingRecord(r)
+    deleteModal.show()
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!deletingRecord) return
+    setIsDeleting(true)
     try {
-      await resourceApi.deleteRate(resourceId, r.id)
+      await resourceApi.deleteRate(resourceId, deletingRecord.id)
       showToast('Rate removed.', 'success')
       loadRates()
+      deleteModal.hide()
+      setDeletingRecord(null)
     } catch (err) {
-      showToast(err.message, 'danger')
+      showToast(err.message || 'Failed to remove rate.', 'danger')
+    } finally {
+      setIsDeleting(false)
     }
   }
 
   const { columns, actions } = useResourceRateTableConfig({
     can,
-    onDelete: removeRate,
+    onEdit: editRate,
+    onDelete: initiateRemoveRate,
     onHistory: (r) => openHistory(() => resourceApi.rateHistory(r.id), `Rate: ${r.rate_type || 'Rate'}`)
   })
 
@@ -63,7 +109,7 @@ export default function RatesTab({ resourceId, can }) {
     <>
       <div className="d-flex justify-content-end gap-2 mb-2">
         {can.update && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={rateModal.show}>
+          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={handleAddRate}>
             Add Rate
           </AppButton>
         )}
@@ -85,9 +131,26 @@ export default function RatesTab({ resourceId, can }) {
 
       <AddRateModal
         show={rateModal.open}
-        onHide={rateModal.hide}
+        onHide={() => {
+          rateModal.hide()
+          setEditingRecord(null)
+        }}
         resourceId={resourceId}
+        resourceRate={resourceRate}
+        costBasisChoice={costBasisChoice}
+        editingRecord={editingRecord}
         onSuccess={loadRates}
+      />
+
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={() => {
+          deleteModal.hide()
+          setDeletingRecord(null)
+        }}
+        onConfirm={handleConfirmDelete}
+        submitting={isDeleting}
+        itemName={deletingRecord ? `${deletingRecord.rate_type || 'Standard'} Rate` : ''}
       />
 
       {historyModalState.open && (

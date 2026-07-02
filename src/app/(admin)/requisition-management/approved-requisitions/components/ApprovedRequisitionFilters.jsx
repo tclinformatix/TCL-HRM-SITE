@@ -59,8 +59,34 @@ const ApprovedRequisitionFilters = ({
     ].filter(Boolean).length
   }, [filters])
 
+  const poStatusOptions = [
+    { value: '', label: 'All PO' },
+    { value: 'true', label: 'PO Raised' },
+    { value: 'false', label: 'Pending PO' },
+  ]
+
+  const filterFieldMeta = [
+    { key: 'project', label: 'Project', options: projectOptions },
+    { key: 'priority', label: 'Priority', options: priorityOptions },
+    { key: 'raised_for_po', label: 'PO Status', options: poStatusOptions },
+    { key: 'approval_date_from', label: 'Approval Date From', options: null },
+    { key: 'approval_date_to', label: 'Approval Date To', options: null },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options ? (options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key]) : filters[key],
+      }))
+  }, [filters, projectOptions, priorityOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="align-items-end g-2">
         {/* Company */}
         <Col xs={12} sm={6} md={4} lg={2}>
@@ -109,11 +135,7 @@ const ApprovedRequisitionFilters = ({
         <Col xs={12} sm={6} md={4} lg={2}>
           <UniversalSearchableDropdown
             className="w-100"
-            options={[
-              { value: '', label: 'All PO' },
-              { value: 'true', label: 'PO Raised' },
-              { value: 'false', label: 'Pending PO' },
-            ]}
+            options={poStatusOptions}
             value={filters.raised_for_po || ''}
             label="PO Status"
             onChange={(e) => onFilterChange('raised_for_po', e.target.value)}

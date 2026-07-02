@@ -30,8 +30,25 @@ const BinLocationFilters = ({
     { value: 'false', label: 'Inactive' },
   ]
 
+  const filterFieldMeta = [
+    { key: 'warehouse_id', label: 'Warehouse', options: warehouseOptions },
+    { key: 'is_active', label: 'Status', options: activeOptions },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
+      }))
+  }, [filters, warehouseOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company */}
         <Col xs={12} sm={6} md={5} className="d-flex">

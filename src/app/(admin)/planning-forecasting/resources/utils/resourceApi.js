@@ -51,9 +51,11 @@ export const resourceApi = {
   deleteRate: (id, rateId) => DELETE(`${RES}/${id}/delete-rate/${rateId}/`),
   rateHistory: (id) => GET(`${RES}/${id}/get-rate-history/`),
   rateModelHistory: () => GET(`${RES}/get-rate-model-history/`),
+  rateUtils: (companyId) => GET(`${RES}/resource-rates/utils/${qs({ company_id: companyId })}`),
   // availability
   availability: (id, from, to) => GET(`${RES}/${id}/availability/${qs({ from, to })}`),
   refreshAvailability: (id) => POST(`${RES}/${id}/refresh-availability/`, {}),
+  availabilityUtils: (companyId) => GET(`${RES}/resource-availability/utils/${qs({ company_id: companyId })}`),
   forecastAvailability: (companyId, params = {}) => GET(`${RES}/forecast-availability/${qs({ company_id: companyId, ...params })}`),
   shifts: (id) => GET(`${RES}/${id}/shifts/`),
 }
@@ -66,6 +68,9 @@ export const teamApi = {
   remove: (id) => DELETE(`${TEAMS}/${id}/delete-team/`),
   addMember: (id, data) => POST(`${TEAMS}/${id}/add-member/`, data),
   removeMember: (id, memberId) => DELETE(`${TEAMS}/${id}/remove-member/${memberId}/`),
+  utils: (companyId) => GET(`${TEAMS}/utils/${qs({ company_id: companyId })}`),
+  history: (id) => GET(`${TEAMS}/${id}/get-team-history/`),
+  modelHistory: () => GET(`${TEAMS}/get-team-model-history/`),
 }
 
 export const skillApi = {
@@ -74,6 +79,9 @@ export const skillApi = {
   create: (data) => POST(`${SKILLS}/create-skill/`, data),
   update: (id, data) => PATCH(`${SKILLS}/${id}/update-skill/`, data),
   remove: (id) => DELETE(`${SKILLS}/${id}/delete-skill/`),
+  history: (id) => GET(`${SKILLS}/${id}/get-skill-history/`),
+  modelHistory: () => GET(`${SKILLS}/get-skill-model-history/`),
+  utils: (companyId) => GET(`${SKILLS}/utils/${qs({ company_id: companyId })}`),
 }
 
 export const assignmentApi = {
@@ -87,6 +95,7 @@ export const assignmentApi = {
 }
 
 export const capacityApi = {
+  utils: (companyId, scopeType) => GET(`${CAP}/utils/${qs({ company_id: companyId, scope_type: scopeType || undefined })}`),
   heatmap: (companyId, params = {}) => GET(`${CAP}/heatmap/${qs({ company_id: companyId, ...params })}`),
   utilisation: (resourceId, params = {}) => GET(`${CAP}/utilisation/${qs({ resource: resourceId, ...params })}`),
   bench: (companyId, params = {}) => GET(`${CAP}/bench/${qs({ company_id: companyId, ...params })}`),
@@ -96,7 +105,8 @@ export const capacityApi = {
 
 export const recommendationApi = {
   list: (filters = {}) => GET(`${RECO}/fetch-recommendations/${qs(filters)}`),
-  generate: (data) => POST(`${RECO}/generate/`, data),
+  generate: (companyId, data = {}) => POST(`${RECO}/generate/${qs({ company_id: companyId })}`, data),
   accept: (id) => POST(`${RECO}/${id}/accept/`, {}),
   dismiss: (id) => POST(`${RECO}/${id}/dismiss/`, {}),
+  utils: (companyId) => GET(`${RECO}/utils/${qs({ company_id: companyId })}`),
 }

@@ -10,17 +10,17 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 const ItemFilters = ({
   filters = {},
-  onFilterChange = () => {},
-  onClearFilters = () => {},
+  onFilterChange = () => { },
+  onClearFilters = () => { },
   companyOptions = [],
   company = '',
-  onCompanyChange = () => {},
+  onCompanyChange = () => { },
   categoryOptions = [],
   subcategoryOptions = [],
   canCreate = false,
-  onCreateClick = () => {},
+  onCreateClick = () => { },
   canAuditViewModel = false,
-  onOpenHistory = () => {},
+  onOpenHistory = () => { },
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length
@@ -36,8 +36,30 @@ const ItemFilters = ({
     { value: 'false', label: 'Inactive' },
   ]
 
+  const filterFieldMeta = [
+    { key: 'category_id', label: 'Category', options: categoryOptions },
+    { key: 'sub_category_id', label: 'Sub Category', options: subcategoryOptions },
+    { key: 'is_active', label: 'Status', options: statusOptions },
+    { key: 'is_stock_item', label: 'Stock Item', options: booleanOptions },
+    { key: 'is_service', label: 'Is Service', options: booleanOptions },
+    { key: 'is_producible', label: 'Is Producible', options: booleanOptions },
+    { key: 'is_tool', label: 'Is Tool', options: booleanOptions },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
+      }))
+  }, [filters, categoryOptions, subcategoryOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company */}
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">

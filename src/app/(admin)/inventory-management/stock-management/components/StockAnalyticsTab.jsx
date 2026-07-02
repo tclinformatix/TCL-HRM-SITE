@@ -255,6 +255,48 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     return count
   }, [warehouse, stockStatus, hasStock, dateFrom, dateTo, subTab])
 
+  const hasStockOptions = [{ value: 'true', label: 'In Stock Only' }]
+
+  const appliedFilters = useMemo(() => {
+    const applied = []
+    if (warehouse) {
+      applied.push({
+        key: 'warehouse',
+        label: 'Warehouse',
+        value: warehouseOptions.find((o) => String(o.value) === String(warehouse))?.label ?? warehouse,
+      })
+    }
+    if (subTab === 'valuation') {
+      if (stockStatus) {
+        applied.push({
+          key: 'stock_status',
+          label: 'Stock Status',
+          value: statusOptions.find((o) => String(o.value) === String(stockStatus))?.label ?? stockStatus,
+        })
+      }
+      if (hasStock === 'true') {
+        applied.push({
+          key: 'has_stock',
+          label: 'In Stock Only',
+          value: hasStockOptions.find((o) => o.value === hasStock)?.label ?? hasStock,
+        })
+      }
+    }
+    if (subTab === 'abc') {
+      if (dateFrom) applied.push({ key: 'date_from', label: 'Date From', value: dateFrom })
+      if (dateTo) applied.push({ key: 'date_to', label: 'Date To', value: dateTo })
+    }
+    return applied
+  }, [warehouse, stockStatus, hasStock, dateFrom, dateTo, subTab, warehouseOptions, statusOptions])
+
+  const handleRemoveFilter = (key) => {
+    if (key === 'warehouse') setWarehouse('')
+    if (key === 'stock_status') setStockStatus('')
+    if (key === 'has_stock') setHasStock('')
+    if (key === 'date_from') setDateFrom('')
+    if (key === 'date_to') setDateTo('')
+  }
+
   // Valuation Status Donut Options
   const valuationStatusDonutConfig = useMemo(() => {
     if (!valuationData || !valuationData.by_status || valuationData.by_status.length === 0) return null
@@ -718,7 +760,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
       )}
 
       {/* Filters */}
-      <FilterContainer activeFilterCount={activeFilterCount}>
+      <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
         <Row className="g-2 align-items-end">
           <Col xs={12} sm={6} md={3}>
             <UniversalSearchableDropdown

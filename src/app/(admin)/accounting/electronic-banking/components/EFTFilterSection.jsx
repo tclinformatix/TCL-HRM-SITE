@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Row, Col } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -19,8 +20,21 @@ const EFTFilterSection = ({
 }) => {
   const activeFilterCount = statusFilter ? 1 : 0
 
+  const appliedFilters = useMemo(() => {
+    if (!statusFilter) return []
+    return [
+      {
+        key: 'status',
+        label: 'Status',
+        value: statusOptions.find((o) => String(o.value) === String(statusFilter))?.label ?? statusFilter,
+      },
+    ]
+  }, [statusFilter, statusOptions])
+
+  const handleRemoveFilter = () => onStatusChange('')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown

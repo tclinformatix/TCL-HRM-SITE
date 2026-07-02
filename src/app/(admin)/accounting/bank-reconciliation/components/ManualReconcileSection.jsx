@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import { Row, Col, Form, Alert } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -161,6 +161,12 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
     }
   }
 
+  const appliedFilters = useMemo(() => {
+    return pendingOnly ? [{ key: 'pending_only', label: 'Pending only', value: 'Yes' }] : []
+  }, [pendingOnly])
+
+  const handleRemoveFilter = () => handleFilterChange('pending_only', '0')
+
   const { columns } = useManualReconciliationTableConfig({
     selected,
     toggle,
@@ -194,7 +200,11 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
       title="Manual Reconciliation"
     >
       <div className="p-3">
-        <FilterContainer activeFilterCount={pendingOnly ? 1 : 0}>
+        <FilterContainer
+          activeFilterCount={pendingOnly ? 1 : 0}
+          appliedFilters={appliedFilters}
+          onRemoveFilter={handleRemoveFilter}
+        >
           <Row className="g-2 align-items-end">
             <Col md={4}>
               <Form.Label className="small text-muted mb-1">From Date</Form.Label>

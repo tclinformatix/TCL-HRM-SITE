@@ -28,8 +28,27 @@ const MyAssetReturnRequestFilters = ({
     ).length
   }, [filters])
 
+  const filterFieldMeta = [
+    { key: 'category_id', label: 'Category', options: categoryOptions },
+    { key: 'sub_category_id', label: 'Sub Category', options: subCategoryOptions },
+    { key: 'assignment_id', label: 'Assignment', options: assignmentOptions },
+    { key: 'status', label: 'Status', options: statusOptions },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
+      }))
+  }, [filters, categoryOptions, subCategoryOptions, assignmentOptions, statusOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown

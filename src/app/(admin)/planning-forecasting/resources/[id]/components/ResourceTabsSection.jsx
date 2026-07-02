@@ -26,10 +26,10 @@ export default function ResourceTabsSection({ resource, can }) {
           <SkillsTab resourceId={resource.id} companyId={resource.company} can={can} />
         )}
         {activeTab === 'rates' && (
-          <RatesTab resourceId={resource.id} can={can} />
+          <RatesTab resourceId={resource.id} companyId={resource.company} can={can} />
         )}
         {activeTab === 'availability' && (
-          <AvailabilityTab resourceId={resource.id} can={can} />
+          <AvailabilityTab resourceId={resource.id} companyId={resource.company} can={can} />
         )}
       </CardBody>
     </Card>

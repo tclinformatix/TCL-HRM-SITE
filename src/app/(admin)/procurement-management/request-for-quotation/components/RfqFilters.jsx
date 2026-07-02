@@ -33,8 +33,29 @@ const RfqFilters = ({
     ).length
   }, [filters])
 
+  const filterFieldMeta = [
+    { key: 'status', label: 'Status', options: statusOptions },
+    { key: 'supplier', label: 'Supplier', options: supplierOptions },
+    { key: 'raised_requisition_for_po', label: 'Raised Requisition', options: raisedRequisitionOptions },
+    { key: 'po', label: 'Purchase Order', options: purchaseOrderOptions },
+    { key: 'date_from', label: 'Date From', options: null },
+    { key: 'date_to', label: 'Date To', options: null },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options ? (options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key]) : filters[key],
+      }))
+  }, [filters, statusOptions, supplierOptions, raisedRequisitionOptions, purchaseOrderOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company */}
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">

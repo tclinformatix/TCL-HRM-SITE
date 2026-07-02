@@ -19,7 +19,6 @@ const PUBLIC_MENU_ITEMS = [
     'planning-program',     // Projects Explorer
     'planning-portfolio',   // Portfolios & Programs (structure)
     'planning-calendar',    // Calendars
-    'resource-planning',    // Resource Pool
     'pf-reports',           // Dashboards & Reports
     'construction-contract',// Construction & WIP
 ];

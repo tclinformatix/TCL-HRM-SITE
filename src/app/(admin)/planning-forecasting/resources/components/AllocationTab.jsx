@@ -2,19 +2,32 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Badge, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { showToast } from '@/utils/toast'
+import useOpt from '@/hooks/useOpt'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { capacityApi } from '../utils/resourceApi'
+import AllocationFilters from './AllocationFilters'
+import ConflictRegisterCard from './ConflictRegisterCard'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
-const isoOffset = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10) }
+const isoOffset = (days) => {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return d.toISOString().slice(0, 10)
+}
 
 /** Allocation heatmap (resource × day utilisation %) + the resource conflict register. */
 const AllocationTab = ({ companyId, can }) => {
+  const { can: moduleCan } = useModulePermissions('resource-allocation')
+  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+
   const [from, setFrom] = useState(isoOffset(0))
   const [to, setTo] = useState(isoOffset(13))
   const [heatmap, setHeatmap] = useState(null)
@@ -22,18 +35,115 @@ const AllocationTab = ({ companyId, can }) => {
   const [conflicts, setConflicts] = useState([])
   const [confLoading, setConfLoading] = useState(false)
 
+  // 1. Dynamic Scope & Ref state
+  const [scope, setScope] = useState('company')
+  const [refVal, setRefVal] = useState('')
+
+  // Auto-select 'company' if scope becomes falsy
+  useEffect(() => {
+    if (!scope) {
+      setScope('company')
+    }
+  }, [scope])
+
+  // 3. Fetch capacity utils
+  const {
+    initLoading: utilsLoading,
+    resource_severity = {},
+    scope_type = {},
+    resource_conflict_type = {},
+    resource_conflict_status = {},
+    resources = [],
+    departments = [],
+  } = useModuleUtils(
+    capacityApi.utils,
+    {
+      resource_severity: { default: {}, deps: [companyId] },
+      scope_type: { default: {}, deps: [companyId] },
+      resource_conflict_type: { default: {}, deps: [companyId] },
+      resource_conflict_status: { default: {}, deps: [companyId] },
+      resources: { default: [], deps: [companyId, scope] },
+      departments: { default: [], deps: [companyId, scope] },
+    },
+    {
+      companyId,
+      setSelectedCompany: () => {},
+      urlKey: 'company_id',
+    }
+  )
+
+  const severityOptions = useOpt(resource_severity)
+  const scopeOptions = useOpt(scope_type)
+  const typeOptions = useOpt(resource_conflict_type)
+  const statusOptions = useOpt(resource_conflict_status)
+
+  const resourceOptions = useOpt(resources, 'id', (r) => `${r.name} (${r.code})`)
+
+  const filteredDepartments = useMemo(() => {
+    return (departments || []).filter(
+      (d) => d.employee_department_id && d.employee_department_id !== 'None'
+    )
+  }, [departments])
+
+  const departmentOptions = useOpt(filteredDepartments, 'employee_department_id', 'employee_department_name')
+
+  const isRefEnabled = scope === 'resource' || scope === 'department'
+  const refOptions = useMemo(() => {
+    if (scope === 'resource') return resourceOptions
+    if (scope === 'department') return departmentOptions
+    return []
+  }, [scope, resourceOptions, departmentOptions])
+
+  const refLabel = useMemo(() => {
+    if (!scope) return 'Ref'
+    const match = scopeOptions.find((o) => o.value === scope)
+    return `${match ? match.label : scope} Ref`
+  }, [scope, scopeOptions])
+
+  // Clear refVal when scope changes
+  useEffect(() => {
+    setRefVal('')
+  }, [scope])
+
+  // 5. Load Heatmap data
   const loadHeatmap = useCallback(async () => {
     if (!companyId) return
+    // If scope is resource or department, wait until a ref is selected
+    if ((scope === 'resource' || scope === 'department') && !refVal) {
+      setHeatmap(null)
+      return
+    }
     setLoading(true)
-    try { const data = await capacityApi.heatmap(companyId, { from, to }); setHeatmap(data?.data || data) }
-    catch (err) { showToast(err.message || 'Failed to load heatmap.', 'danger'); setHeatmap(null) } finally { setLoading(false) }
-  }, [companyId, from, to])
+    try {
+      const data = await capacityApi.heatmap(companyId, {
+        from,
+        to,
+        scope: scope || undefined,
+        ref: refVal || undefined,
+      })
+      setHeatmap(data?.data || data)
+    }
+    catch (err) {
+      showToast(err.message || 'Failed to load heatmap.', 'danger')
+      setHeatmap(null)
+    } finally {
+      setLoading(false)
+    }
+  }, [companyId, from, to, scope, refVal])
 
+  // 6. Load Conflicts data
   const loadConflicts = useCallback(async () => {
     if (!companyId) return
     setConfLoading(true)
-    try { const data = await capacityApi.conflicts(companyId); setConflicts(data?.results || data || []) }
-    catch (err) { showToast(err.message || 'Failed to load conflicts.', 'danger') } finally { setConfLoading(false) }
+    try {
+      const data = await capacityApi.conflicts(companyId)
+      setConflicts(data?.results || data?.data || data || [])
+    }
+    catch (err) {
+      showToast(err.message || 'Failed to load conflicts.', 'danger')
+    } finally {
+      setConfLoading(false)
+    }
   }, [companyId])
 
   useEffect(() => { loadHeatmap() }, [loadHeatmap])
@@ -41,7 +151,13 @@ const AllocationTab = ({ companyId, can }) => {
 
   const series = useMemo(() => {
     const rows = heatmap?.rows || []
-    return rows.map((r) => ({ name: r.resource_name, data: (r.cells || []).map((c) => ({ x: c.date?.slice(5) || c.date, y: Math.round(Number(c.utilisation_pct) || 0) })) }))
+    return rows.map((r) => ({
+      name: r.resource_name,
+      data: (r.cells || []).map((c) => ({
+        x: c.date?.slice(5) || c.date,
+        y: Math.round(Number(c.utilisation_pct) || 0)
+      }))
+    }))
   }, [heatmap])
 
   const options = useMemo(() => ({
@@ -66,60 +182,129 @@ const AllocationTab = ({ companyId, can }) => {
   }), [])
 
   const resolveConflict = async (c) => {
-    try { await capacityApi.resolveConflict(c.id, {}); showToast('Conflict resolved.', 'success'); loadConflicts() }
-    catch (err) { showToast(err.message || 'Failed to resolve.', 'danger') }
+    try {
+      await capacityApi.resolveConflict(c.id, {})
+      showToast('Conflict resolved.', 'success')
+      loadConflicts()
+    } catch (err) {
+      showToast(err.message || 'Failed to resolve.', 'danger')
+    }
   }
 
+  // 7. FilterContainer states
+  const activeFilterCount = useMemo(() => {
+    return [
+      scope,
+      refVal,
+    ].filter(Boolean).length
+  }, [scope, refVal])
+
+  const appliedFilters = useMemo(() => {
+    const arr = []
+    if (scope) {
+      arr.push({
+        key: 'scope',
+        label: 'Scope',
+        value: scopeOptions.find((o) => o.value === scope)?.label || scope,
+      })
+    }
+    if (refVal) {
+      arr.push({
+        key: 'ref',
+        label: refLabel,
+        value: refOptions.find((o) => o.value === refVal)?.label || refVal,
+      })
+    }
+    return arr
+  }, [scope, refVal, scopeOptions, refOptions, refLabel])
+
+  const handleRemoveFilter = useCallback((key) => {
+    if (key === 'scope') {
+      setScope('company')
+      setRefVal('')
+    }
+    if (key === 'ref') setRefVal('')
+  }, [])
+
+  const handleClearFilters = useCallback(() => {
+    setScope('company')
+    setRefVal('')
+    setFrom(isoOffset(0))
+    setTo(isoOffset(13))
+  }, [])
+
+  if (!activeCan.view) return <AccessDeniedView />
   if (!companyId) return <InfoAlert variant="info">Select a company to view allocation.</InfoAlert>
 
   return (
     <>
+      <AllocationFilters
+        activeFilterCount={activeFilterCount}
+        appliedFilters={appliedFilters}
+        onRemoveFilter={handleRemoveFilter}
+        onClearFilters={handleClearFilters}
+        scopeOptions={scopeOptions}
+        scope={scope}
+        setScope={setScope}
+        refOptions={refOptions}
+        refVal={refVal}
+        setRefVal={setRefVal}
+        refLabel={refLabel}
+        isRefEnabled={isRefEnabled}
+        utilsLoading={utilsLoading}
+        from={from}
+        setFrom={setFrom}
+        to={to}
+        setTo={setTo}
+      />
+
       <Card className="border mb-3">
+        <CardHeader className="py-2 border-bottom">
+          <div className="d-flex justify-content-between align-items-center">
+            <span className="fw-semibold fs-13 d-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:fire-broken" className="text-primary" />Utilisation heatmap
+            </span>
+            <AppButton
+              variant="soft-primary"
+              size="sm"
+              icon="solar:refresh-broken"
+              loading={loading}
+              onClick={loadHeatmap}
+            >
+              Refresh
+            </AppButton>
+          </div>
+        </CardHeader>
         <CardBody>
-          <Row className="g-2 align-items-end mb-3">
-            <Col xs="auto"><span className="fw-semibold fs-13 d-flex align-items-center gap-1"><IconifyIcon icon="solar:fire-broken" className="text-primary" />Utilisation heatmap</span></Col>
-            <Col xs={6} sm={3} md={2}><Form.Label className="mb-1 small">From</Form.Label><Form.Control size="sm" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Col>
-            <Col xs={6} sm={3} md={2}><Form.Label className="mb-1 small">To</Form.Label><Form.Control size="sm" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Col>
-            <Col xs="auto"><AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" loading={loading} onClick={loadHeatmap}>Refresh</AppButton></Col>
-          </Row>
           {loading ? (
-            <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading…</div>
+            <div className="text-center py-5 text-muted">
+              <Spinner animation="border" size="sm" className="me-2" />Loading…
+            </div>
           ) : series.length === 0 ? (
-            <InfoAlert variant="info" className="mb-0">No resources/utilisation in this window.</InfoAlert>
+            <InfoAlert variant="info" className="mb-0">
+              No resources/utilisation in this window.
+            </InfoAlert>
           ) : (
-            <ReactApexChart options={options} series={series} type="heatmap" height={Math.min(120 + series.length * 36, 560)} />
+            <ReactApexChart
+              options={options}
+              series={series}
+              type="heatmap"
+              height={Math.min(120 + series.length * 36, 560)}
+            />
           )}
         </CardBody>
       </Card>
 
-      <Card className="border">
-        <CardBody>
-          <div className="d-flex justify-content-between align-items-center mb-2">
-            <h6 className="mb-0 fw-semibold d-flex align-items-center gap-2"><IconifyIcon icon="solar:danger-triangle-broken" className="text-danger" />Conflicts</h6>
-            <AppButton variant="soft-secondary" size="sm" icon="solar:refresh-broken" loading={confLoading} onClick={loadConflicts}>Refresh</AppButton>
-          </div>
-          {confLoading ? (
-            <div className="text-muted small"><Spinner size="sm" animation="border" className="me-2" />Loading…</div>
-          ) : conflicts.length === 0 ? (
-            <span className="text-muted small">No conflicts detected.</span>
-          ) : (
-            <Table responsive bordered hover className="align-middle mb-0">
-              <thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.78rem' }}><th>Resource</th><th>Type</th><th>Severity</th><th>Status</th>{can.update && <th className="text-end">Actions</th>}</tr></thead>
-              <tbody>
-                {conflicts.map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.resource_name || c.resource || '—'}</td>
-                    <td className="text-capitalize">{(c.conflict_type || '').replace(/_/g, ' ') || '—'}</td>
-                    <td><Badge bg={c.severity === 'high' || c.severity === 'critical' ? 'danger' : c.severity === 'medium' ? 'warning' : 'secondary'} className="text-capitalize">{c.severity || '—'}</Badge></td>
-                    <td className="text-capitalize">{c.status || '—'}</td>
-                    {can.update && <td className="text-end">{c.status !== 'resolved' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" onClick={() => resolveConflict(c)}>Resolve</AppButton>}</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </CardBody>
-      </Card>
+      <ConflictRegisterCard
+        conflicts={conflicts}
+        confLoading={confLoading}
+        activeCan={activeCan}
+        resolveConflict={resolveConflict}
+        loadConflicts={loadConflicts}
+        severityOptions={severityOptions}
+        typeOptions={typeOptions}
+        statusOptions={statusOptions}
+      />
     </>
   )
 }
