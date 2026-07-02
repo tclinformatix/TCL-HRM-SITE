@@ -34,8 +34,15 @@ const AllocationTab = ({ companyId, can }) => {
   const [confLoading, setConfLoading] = useState(false)
 
   // 1. Dynamic Scope & Ref state
-  const [scope, setScope] = useState('')
+  const [scope, setScope] = useState('company')
   const [refVal, setRefVal] = useState('')
+
+  // Auto-select 'company' if scope becomes falsy
+  useEffect(() => {
+    if (!scope) {
+      setScope('company')
+    }
+  }, [scope])
 
   // 3. Fetch capacity utils
   const {
@@ -99,6 +106,11 @@ const AllocationTab = ({ companyId, can }) => {
   // 5. Load Heatmap data
   const loadHeatmap = useCallback(async () => {
     if (!companyId) return
+    // If scope is resource or department, wait until a ref is selected
+    if ((scope === 'resource' || scope === 'department') && !refVal) {
+      setHeatmap(null)
+      return
+    }
     setLoading(true)
     try {
       const data = await capacityApi.heatmap(companyId, {
@@ -206,14 +218,14 @@ const AllocationTab = ({ companyId, can }) => {
 
   const handleRemoveFilter = useCallback((key) => {
     if (key === 'scope') {
-      setScope('')
+      setScope('company')
       setRefVal('')
     }
     if (key === 'ref') setRefVal('')
   }, [])
 
   const handleClearFilters = useCallback(() => {
-    setScope('')
+    setScope('company')
     setRefVal('')
     setFrom(isoOffset(0))
     setTo(isoOffset(13))
@@ -236,7 +248,7 @@ const AllocationTab = ({ companyId, can }) => {
               value={scope}
               label="Scope"
               onChange={(e) => setScope(e.target.value)}
-              placeholder="All"
+              placeholder="Select"
               showIcon={false}
             />
           </Col>
