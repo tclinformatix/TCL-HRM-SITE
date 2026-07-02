@@ -34,8 +34,29 @@ const GrnFilters = ({
     { value: 'false', label: 'Not Reversed Only' },
   ]
 
+  const filterFieldMeta = [
+    { key: 'purchase_order', label: 'Purchase Order', options: poOptions },
+    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
+    { key: 'status', label: 'Status', options: statusOptions },
+    { key: 'is_reversed', label: 'Reversal Status', options: reversedOptions },
+    { key: 'date_from', label: 'Date From', options: [] },
+    { key: 'date_to', label: 'Date To', options: [] },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
+      }))
+  }, [filters, poOptions, warehouseOptions, statusOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company */}
         <Col xs={12} sm={6} md={3} className="d-flex">
