@@ -1,14 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import { Card, CardBody } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 // import PageAccessGuard from '@/components/guards/PageAccessGuard' // TEMP: permission gating disabled for design review
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import FilterContainer from '@/components/ui/FilterContainer'
 import CardTabs from '@/components/ui/CardTabs'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CompanySelector from '@/components/ui/CompanySelector'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useTabState from '@/hooks/useTabState'
 import { showToast } from '@/utils/toast'
@@ -63,13 +62,7 @@ const ResourcePoolPage = () => {
     /* TEMP: PageAccessGuard disabled for design review */
     <>
       <PageTitle title="Resource Pool" />
-      <FilterContainer activeFilterCount={0}>
-        <Row className="g-2">
-          <Col xs={12} sm={6} md={4} lg={3}>
-            <UniversalSearchableDropdown options={companyOptions} value={company} label="Company" onChange={(e) => handleCompanyChange(e.target.value)} placeholder="Select Company" showIcon={false} required />
-          </Col>
-        </Row>
-      </FilterContainer>
+      <CompanySelector options={companyOptions} value={company} onChange={(e) => handleCompanyChange(e.target.value)} />
 
       <Card className="border">
         <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
