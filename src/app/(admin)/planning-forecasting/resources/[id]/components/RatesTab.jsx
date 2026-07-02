@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import AppButton from '@/components/ui/AppButton'
 import TableView from '@/components/table/TableView'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { resourceApi } from '../../utils/resourceApi'
@@ -12,6 +14,20 @@ import AddRateModal from './AddRateModal'
 export default function RatesTab({ resourceId, can }) {
   const [rates, setRates] = useState([])
   const rateModal = useModal()
+
+  const [historyModalState, setHistoryModalState] = useState({
+    open: false,
+    fetchData: null,
+    modelName: '',
+  })
+
+  const openHistory = (fetchData, modelName) => {
+    setHistoryModalState({
+      open: true,
+      fetchData,
+      modelName,
+    })
+  }
 
   const loadRates = useCallback(async () => {
     try {
@@ -37,15 +53,25 @@ export default function RatesTab({ resourceId, can }) {
     }
   }
 
-  const { columns, actions } = useResourceRateTableConfig({ can, onDelete: removeRate })
+  const { columns, actions } = useResourceRateTableConfig({
+    can,
+    onDelete: removeRate,
+    onHistory: (r) => openHistory(() => resourceApi.rateHistory(r.id), `Rate: ${r.rate_type || 'Rate'}`)
+  })
 
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
+      <div className="d-flex justify-content-end gap-2 mb-2">
         {can.update && (
           <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={rateModal.show}>
             Add Rate
           </AppButton>
+        )}
+        {(can.auditView ?? true) && (
+          <ModelHistoryButton
+            size="sm"
+            onClick={() => openHistory(() => resourceApi.rateModelHistory(), 'Rate Mapping History')}
+          />
         )}
       </div>
 
@@ -63,6 +89,15 @@ export default function RatesTab({ resourceId, can }) {
         resourceId={resourceId}
         onSuccess={loadRates}
       />
+
+      {historyModalState.open && (
+        <RecordHistoryModal
+          show={historyModalState.open}
+          onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
+          fetchData={historyModalState.fetchData}
+          modelName={historyModalState.modelName}
+        />
+      )}
     </>
   )
 }

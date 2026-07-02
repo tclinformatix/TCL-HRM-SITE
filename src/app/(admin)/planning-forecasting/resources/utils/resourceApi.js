@@ -40,11 +40,15 @@ export const resourceApi = {
   addSkill: (id, data) => POST(`${RES}/${id}/add-skill/`, data),
   removeSkill: (id, rsId) => DELETE(`${RES}/${id}/remove-skill/${rsId}/`),
   skillMatrix: (companyId) => GET(`${RES}/skill-matrix/${qs({ company_id: companyId })}`),
+  skillHistory: (id) => GET(`${RES}/${id}/get-skill-history/`),
+  skillModelHistory: () => GET(`${RES}/get-skill-model-history/`),
   // rates
   rates: (id) => GET(`${RES}/${id}/rates/`),
   addRate: (id, data) => POST(`${RES}/${id}/add-rate/`, data),
   updateRate: (id, rateId, data) => PATCH(`${RES}/${id}/update-rate/${rateId}/`, data),
   deleteRate: (id, rateId) => DELETE(`${RES}/${id}/delete-rate/${rateId}/`),
+  rateHistory: (id) => GET(`${RES}/${id}/get-rate-history/`),
+  rateModelHistory: () => GET(`${RES}/get-rate-model-history/`),
   // availability
   availability: (id, from, to) => GET(`${RES}/${id}/availability/${qs({ from, to })}`),
   refreshAvailability: (id) => POST(`${RES}/${id}/refresh-availability/`, {}),
