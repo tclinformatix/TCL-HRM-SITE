@@ -8,6 +8,7 @@ export const useSkillTableConfig = ({ can, onEdit, onDelete }) => {
         key: 'name',
         label: 'Skill',
         whiteSpace: 'normal',
+        underlineOnHover: true,
         width: 240,
         render: (v) => <span className="fw-semibold text-dark fs-13">{v || '—'}</span>,
       },

@@ -8,6 +8,7 @@ export const useTeamTableConfig = ({ can, onOpen, onEdit, onDelete }) => {
         key: 'name',
         label: 'Team',
         whiteSpace: 'normal',
+        underlineOnHover: true,
         width: 240,
         render: (v) => <span className="fw-semibold text-dark fs-13">{v || '—'}</span>,
       },
