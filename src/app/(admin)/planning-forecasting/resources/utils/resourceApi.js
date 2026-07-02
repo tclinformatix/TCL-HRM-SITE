@@ -95,7 +95,7 @@ export const assignmentApi = {
 }
 
 export const capacityApi = {
-  utils: (companyId) => GET(`${CAP}/utils/${qs({ company_id: companyId })}`),
+  utils: (companyId, scopeType) => GET(`${CAP}/utils/${qs({ company_id: companyId, scope_type: scopeType || undefined })}`),
   heatmap: (companyId, params = {}) => GET(`${CAP}/heatmap/${qs({ company_id: companyId, ...params })}`),
   utilisation: (resourceId, params = {}) => GET(`${CAP}/utilisation/${qs({ resource: resourceId, ...params })}`),
   bench: (companyId, params = {}) => GET(`${CAP}/bench/${qs({ company_id: companyId, ...params })}`),
@@ -105,7 +105,8 @@ export const capacityApi = {
 
 export const recommendationApi = {
   list: (filters = {}) => GET(`${RECO}/fetch-recommendations/${qs(filters)}`),
-  generate: (data) => POST(`${RECO}/generate/`, data),
+  generate: (companyId, data = {}) => POST(`${RECO}/generate/${qs({ company_id: companyId })}`, data),
   accept: (id) => POST(`${RECO}/${id}/accept/`, {}),
   dismiss: (id) => POST(`${RECO}/${id}/dismiss/`, {}),
+  utils: (companyId) => GET(`${RECO}/utils/${qs({ company_id: companyId })}`),
 }

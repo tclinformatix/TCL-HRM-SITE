@@ -16,6 +16,7 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { useRouter } from 'next/navigation'
 import { useResourceTableConfig } from '../hooks/useResourceTableConfig'
 import { resourceApi } from '../utils/resourceApi'
@@ -143,6 +144,8 @@ const ResourcesTab = ({ companyId, can }) => {
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
   })
+
+  if (!activeCan.view) return <AccessDeniedView />
 
   return (
     <>

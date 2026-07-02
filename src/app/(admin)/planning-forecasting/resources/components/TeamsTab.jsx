@@ -10,6 +10,7 @@ import { showToast } from '@/utils/toast'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useTeamTableConfig } from '../hooks/useTeamTableConfig'
 import { teamApi } from '../utils/resourceApi'
@@ -22,10 +23,11 @@ import TeamModal from './modals/TeamModal'
 const PAGE_SIZE = 10
 
 const TeamsTab = ({ companyId, can }) => {
-  const { can: moduleCan } = useModulePermissions('resource-planning')
+  const { can: moduleCan } = useModulePermissions('resource-team')
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
 
   const [detail, setDetail] = useState(null)
+
   const [removingMember, setRemovingMember] = useState(false)
   const [memberToRemove, setMemberToRemove] = useState(null)
 
@@ -167,6 +169,8 @@ const TeamsTab = ({ companyId, can }) => {
       setRemovingMember(false)
     }
   }
+
+  if (!activeCan.view) return <AccessDeniedView />
 
   return (
     <Row>

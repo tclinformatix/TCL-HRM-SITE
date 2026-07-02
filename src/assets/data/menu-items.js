@@ -864,13 +864,6 @@ export const MENU_ITEMS = [
         parentKey: 'planning-forecasting',
       },
       {
-        // slug: resource-planning
-        key: 'resource-planning',
-        label: 'Resource Pool',
-        url: '/planning-forecasting/resources',
-        parentKey: 'planning-forecasting',
-      },
-      {
         // slug: pf-reports (Dashboards + Reports + AI)
         key: 'pf-reports',
         label: 'Dashboards & Reports',
@@ -885,9 +878,38 @@ export const MENU_ITEMS = [
         parentKey: 'planning-forecasting',
       },
       {
+        // slug: resource-planning
+        key: 'resource-planning',
+        label: 'Resource Pool',
+        url: '/planning-forecasting/resources',
+        parentKey: 'planning-forecasting',
+      },
+      {
+        // slug: resource-team
+        key: 'resource-team',
+        label: 'Resource Team',
+        url: '/planning-forecasting/resource-team',
+        parentKey: 'planning-forecasting',
+      },
+      {
         key: 'resource-skill',
         label: 'Resource Skill',
         url: '/planning-forecasting/resource-skill',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        // slug: resource-allocation
+        key: 'resource-allocation',
+        label: 'Resource Allocation',
+        url: '/planning-forecasting/resource-allocation',
+        parentKey: 'planning-forecasting',
+      },
+      {
+        // slug: resource-optimization
+        key: 'resource-optimization',
+        label: 'Resource Optimization',
+        url: '/planning-forecasting/resource-optimization',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
       }

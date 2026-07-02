@@ -1,189 +1,166 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { useRouter, useSearchParams } from 'next/navigation'
-// import PageAccessGuard from '@/components/guards/PageAccessGuard' // TEMP: permission gating disabled for design review
+import { useRouter } from 'next/navigation'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
-import FilterContainer from '@/components/ui/FilterContainer'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useFetchList from '@/hooks/useFetchList'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import useOpt from '@/hooks/useOpt'
+
+// Module-Specific API, Components, and Table Config
+import { projectsApi } from './utils/projectsApi'
+import ProjectFilters from './components/ProjectFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import AppButton from '@/components/ui/AppButton'
-// import { usePagePermissions } from '@/hooks/usePermissions' // TEMP: permission gating disabled for design review
-import useUrlFilter from '@/hooks/useUrlFilter'
-import { showToast } from '@/utils/toast'
+import { useProjectTableConfig } from './hooks/useProjectTableConfig'
 
-import EntityLink from '@/components/planning/EntityLink'
-import RagChip from '@/components/planning/RagChip'
-import { planningCommonApi } from '../_shared/planningApi'
-
-const PAGE_SIZE = 10
+const PAGE_SIZE = 20
 
 const ProjectsExplorerPage = () => {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
-
-  // TEMP (design review): permission gating bypassed.
-  // const { loading: permissionsLoading } = usePagePermissions('planning-program', ['view'])
-  const permissionsLoading = false
-
-  const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
-  const [projects, setProjects] = useState([])
-  const [initLoading, setInitLoading] = useState(true)
-  const [tableLoading, setTableLoading] = useState(false)
-  const [searchText, setSearchText] = useState(searchParams.get('search') || '')
-  const [page, setPage] = useState(1)
 
-  const loadProjects = useCallback(async (compId) => {
-    if (!compId) return
-    setTableLoading(true)
-    try {
-      const data = await planningCommonApi.getUtils(compId)
-      setProjects(data?.projects || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load projects.', 'danger')
-      setProjects([])
-    } finally {
-      setTableLoading(false)
-    }
-  }, [])
+  // 1. Fetch Module Permissions
+  const { loading: permissionsLoading } = useModulePermissions('planning-program')
 
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const data = await planningCommonApi.getUtils()
-        const list = data?.companies || []
-        setCompanies(list)
-        if (list.length) {
-          const urlCompany = searchParams.get('company_id')
-          const target = urlCompany && list.some((c) => String(c.id) === String(urlCompany)) ? urlCompany : String(list[0].id)
-          setCompany(target)
-          await loadProjects(target)
-          if (!urlCompany) patchUrl('company_id', target)
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to initialize.', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleCompanyChange = useCallback(
-    async (id) => {
-      setCompany(id)
-      setProjects([])
-      setSearchText('')
-      setPage(1)
-      await loadProjects(id)
-      patchUrl({ company_id: id }, ['search'])
+  // 2. Fetch Lookups (Utils)
+  const {
+    initLoading,
+    companies = [],
+  } = useModuleUtils(
+    projectsApi.getUtils,
+    {
+      companies: [],
     },
-    [loadProjects, patchUrl],
+    {
+      companyId: company,
+      setCompanyId: setCompany,
+      urlKey: 'company_id',
+    }
   )
 
-  const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.company_name })), [companies])
-
-  const filtered = useMemo(() => {
-    const q = searchText.trim().toLowerCase()
-    if (!q) return projects
-    return projects.filter(
-      (p) => (p.project_name || '').toLowerCase().includes(q) || (p.project_code || '').toLowerCase().includes(q),
-    )
-  }, [projects, searchText])
-
-  const paged = useMemo(() => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [filtered, page])
-  const pagination = useMemo(
-    () => ({ currentPage: page, totalPage: Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)), totalRecords: filtered.length }),
-    [page, filtered.length],
+  // 3. Fetch Paginated List
+  const {
+    dataList: projects,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList: fetchProjects,
+  } = useFetchList(
+    (companyId, size, pageNum, activeFilters) => {
+      return projectsApi.list(companyId, {
+        page: pageNum,
+        page_size: size,
+        search: activeFilters.search,
+      })
+    },
+    {
+      errorMessage: 'Failed to fetch projects.',
+    }
   )
 
-  const openWorkspace = useCallback(
-    (row) => router.push(`/planning-forecasting/projects/${row.project_code}?company_id=${company}`),
-    [router, company],
+  // 4. Sync Filters and Pagination with URL
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handleClearFilters: handleResetFilter,
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    filterKeys: [],
+    urlCompanyKey: 'company_id',
+    defaultPageSize: PAGE_SIZE,
+  })
+
+  // 5. Fetch list when parameters change
+  useEffect(() => {
+    if (company && !initLoading) {
+      fetchProjects(company, pageNo, pageSize, activeFilters)
+    }
+  }, [company, pageNo, pageSize, activeFilters, fetchProjects, initLoading])
+
+  // 6. Setup Record Actions
+  const recordActions = useRecordActions({
+    modelName: 'Project',
+    basePath: '/planning-forecasting/projects',
+    selectedCompany: company,
+    urlCompanyKey: 'company_id',
+  })
+
+  // Overriding standard navigation to route by row.project_code instead of row.id
+  const handleView = useCallback(
+    (row) => {
+      if (row?.project_code) {
+        router.push(`/planning-forecasting/projects/${row.project_code}?company_id=${company}`)
+      }
+    },
+    [router, company]
   )
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'project_name',
-        label: 'Project',
-        whiteSpace: 'normal',
-        width: 280,
-        render: (value, row) => (
-          <div className="d-flex flex-column">
-            <EntityLink type="project" id={row.project_code} label={value || row.project_code} plain />
-            <small className="text-muted font-monospace">{row.project_code}</small>
-          </div>
-        ),
-      },
-      { key: 'health', label: 'Health', align: 'center', width: 120, render: () => <RagChip level="not_planned" /> },
-      { key: 'spi', label: 'SPI / CPI', align: 'center', width: 110, render: () => <span className="text-muted">—</span> },
-    ],
-    [],
-  )
+  // Table Columns and Actions Configuration Hook
+  const { columns, actions, searchPlaceholder } = useProjectTableConfig({
+    onView: handleView,
+  })
 
-  const actions = useMemo(
-    () => [
-      { key: 'open', label: 'Open Workspace', icon: 'solar:arrow-right-up-broken', variant: 'soft-primary', visible: true, onClick: openWorkspace },
-    ],
-    [openWorkspace],
-  )
-
-  if (permissionsLoading || initLoading) {
-    return <LoadingComponent message={permissionsLoading ? 'Checking permissions…' : 'Loading projects…'} />
-  }
+  // Memoized standardized dropdown options
+  const companyOptions = useOpt(companies, 'id', 'company_name')
 
   return (
-    /* TEMP: <PageAccessGuard featureName="planning-program" requiredAction="view"> disabled for design review */
-    <>
-      <>
+    <PageAccessGuard featureName="planning-program" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName="Planning & Forecasting"
+        title="Projects"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
         <PageTitle title="Projects" />
         <Row>
           <Col xl={12}>
-            <FilterContainer activeFilterCount={0}>
-              <Row className="g-2 align-items-end">
-                <Col xs={12} sm={6} md={4} lg={3}>
-                  <UniversalSearchableDropdown
-                    options={companyOptions}
-                    value={company}
-                    label="Company"
-                    onChange={(e) => handleCompanyChange(e.target.value)}
-                    placeholder="Select Company"
-                    showIcon={false}
-                    required
-                  />
-                </Col>
-                <Col className="d-flex justify-content-end align-items-end">
-                  <AppButton variant="outline-secondary" size="sm" icon="solar:restart-broken" disabled={!company} onClick={() => setSearchText('')}>
-                    Reset
-                  </AppButton>
-                </Col>
-              </Row>
-            </FilterContainer>
+            <ProjectFilters
+              companyOptions={companyOptions}
+              company={company}
+              onCompanyChange={handleCompanyChange}
+              filters={activeFilters}
+              onClearFilters={handleResetFilter}
+            />
 
             <SmartTableSection
-              data={paged}
+              data={projects}
               columns={columns}
               actions={actions}
+              searchPlaceholder={searchPlaceholder}
               pagination={pagination}
               tableLoading={tableLoading}
               searchText={searchText}
-              onSearchChange={(v) => { setSearchText(v); setPage(1) }}
-              searchPlaceholder="Search projects…"
-              pageSize={PAGE_SIZE}
-              onPageChange={setPage}
+              onSearchChange={setSearchText}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
-              onRowClick={openWorkspace}
+              onRowClick={handleView}
               emptyText="No projects found for this company."
               selectCompanyText="Select a company to load projects."
             />
           </Col>
         </Row>
-      </>
-    </>
+
+        {/* Global Action Modals */}
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
+    </PageAccessGuard>
   )
 }
 
