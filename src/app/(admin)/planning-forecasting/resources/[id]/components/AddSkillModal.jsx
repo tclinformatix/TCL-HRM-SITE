@@ -7,16 +7,15 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { showToast } from '@/utils/toast'
 import { resourceApi } from '../../utils/resourceApi'
 
-const PROFICIENCY = ['beginner', 'intermediate', 'advanced', 'expert'].map((v) => ({
-  value: v,
-  label: v.charAt(0).toUpperCase() + v.slice(1)
-}))
+import useOpt from '@/hooks/useOpt'
 
-export default function AddSkillModal({ show, onHide, resourceId, skillOptions, onSuccess }) {
+export default function AddSkillModal({ show, onHide, resourceId, skillOptions, proficiencyChoice, onSuccess }) {
   const [skill, setSkill] = useState('')
   const [proficiency, setProficiency] = useState('intermediate')
   const [certified, setCertified] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+
+  const proficiencyOptions = useOpt(proficiencyChoice)
 
   useEffect(() => {
     if (show) {
@@ -31,18 +30,15 @@ export default function AddSkillModal({ show, onHide, resourceId, skillOptions, 
     if (!skill) return showToast('Select a skill.', 'danger')
     setSubmitting(true)
 
-    const scoreMap = {
-      beginner: 1,
-      intermediate: 2,
-      advanced: 3,
-      expert: 4
-    }
+    const keys = Object.keys(proficiencyChoice || {})
+    const index = keys.indexOf(proficiency)
+    const score = index !== -1 ? index + 2 : 3
 
     try {
       await resourceApi.addSkill(resourceId, {
         skill,
         proficiency,
-        proficiency_score: scoreMap[proficiency] || 2,
+        proficiency_score: score,
         certified,
         certified_until: null,
         source: 'manual'
@@ -77,7 +73,7 @@ export default function AddSkillModal({ show, onHide, resourceId, skillOptions, 
           </div>
           <div className="mb-3">
             <UniversalSearchableDropdown
-              options={PROFICIENCY}
+              options={proficiencyOptions}
               value={proficiency}
               label="Proficiency"
               onChange={(e) => setProficiency(e.target.value)}

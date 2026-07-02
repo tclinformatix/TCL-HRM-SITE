@@ -7,14 +7,34 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import { resourceApi, skillApi } from '../../utils/resourceApi'
+import { resourceApi } from '../../utils/resourceApi'
 import useResourceSkillTableConfig from '../../hooks/useResourceSkillTableConfig'
 import AddSkillModal from './AddSkillModal'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 
 export default function SkillsTab({ resourceId, companyId, can }) {
   const [skills, setSkills] = useState([])
-  const [skillOptions, setSkillOptions] = useState([])
   const skillModal = useModal()
+
+  const {
+    proficiency_choice: proficiencyChoice = {},
+    skill: utilsSkills = [],
+  } = useModuleUtils(
+    resourceApi.skillUtils,
+    {
+      proficiency_choice: { default: {}, deps: [companyId] },
+      skill: { default: [], deps: [companyId] },
+    },
+    {
+      companyId,
+      setSelectedCompany: () => {},
+      urlKey: 'company_id',
+      skipMount: true,
+    }
+  )
+
+  const skillOptions = useOpt(utilsSkills, 'id', 'name')
 
   const [historyModalState, setHistoryModalState] = useState({
     open: false,
@@ -44,14 +64,6 @@ export default function SkillsTab({ resourceId, companyId, can }) {
     loadSkills()
   }, [loadSkills])
 
-  useEffect(() => {
-    if (companyId) {
-      skillApi.list(companyId)
-        .then((d) => setSkillOptions((d?.results || []).map((s) => ({ value: String(s.id), label: s.name }))))
-        .catch(() => {})
-    }
-  }, [companyId])
-
   const removeSkill = async (rs) => {
     try {
       await resourceApi.removeSkill(resourceId, rs.id)
@@ -76,7 +88,7 @@ export default function SkillsTab({ resourceId, companyId, can }) {
             Add Skill
           </AppButton>
         )}
-        {(can.auditView ?? true) && (
+        {(can.auditViewModel) && (
           <ModelHistoryButton
             size="sm"
             onClick={() => openHistory(() => resourceApi.skillModelHistory(), 'Skill Mapping History')}
@@ -97,6 +109,7 @@ export default function SkillsTab({ resourceId, companyId, can }) {
         onHide={skillModal.hide}
         resourceId={resourceId}
         skillOptions={skillOptions}
+        proficiencyChoice={proficiencyChoice}
         onSuccess={loadSkills}
       />
 
