@@ -68,6 +68,7 @@ export const teamApi = {
   remove: (id) => DELETE(`${TEAMS}/${id}/delete-team/`),
   addMember: (id, data) => POST(`${TEAMS}/${id}/add-member/`, data),
   removeMember: (id, memberId) => DELETE(`${TEAMS}/${id}/remove-member/${memberId}/`),
+  utils: (companyId) => GET(`${TEAMS}/utils/${qs({ company_id: companyId })}`),
 }
 
 export const skillApi = {

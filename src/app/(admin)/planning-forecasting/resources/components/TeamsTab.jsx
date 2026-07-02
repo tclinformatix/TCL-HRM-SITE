@@ -13,7 +13,9 @@ import useModuleFilters from '@/hooks/useModuleFilters'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useTeamTableConfig } from '../hooks/useTeamTableConfig'
-import { teamApi, resourceApi } from '../utils/resourceApi'
+import { teamApi } from '../utils/resourceApi'
+import useOpt from '@/hooks/useOpt'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 const PAGE_SIZE = 10
 
@@ -22,9 +24,19 @@ const TeamsTab = ({ companyId, can }) => {
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
 
   const [detail, setDetail] = useState(null)
-  const [resourceOptions, setResourceOptions] = useState([])
-  const [memberResource, setMemberResource] = useState('')
   const [addingMember, setAddingMember] = useState(false)
+  const [removingMember, setRemovingMember] = useState(false)
+  const [memberToRemove, setMemberToRemove] = useState(null)
+
+  const [memberForm, setMemberForm] = useState({
+    resource: '',
+    role_in_team: '',
+    allocation_default: '100',
+    active_from: '',
+    active_to: '',
+  })
+
+  const [utilsData, setUtilsData] = useState(null)
 
   // 1. Fetch Paginated List
   const {
@@ -68,21 +80,18 @@ const TeamsTab = ({ companyId, can }) => {
     }
   }, [companyId, pageNo, pageSize, activeFilters, fetchTeams])
 
-  // Load resource options for member assignment
+  // Load utils data
   useEffect(() => {
     if (companyId) {
-      resourceApi.list(companyId)
-        .then((d) =>
-          setResourceOptions(
-            (d?.results || []).map((r) => ({
-              value: String(r.id),
-              label: `${r.name}${r.code ? ` (${r.code})` : ''}`,
-            }))
-          )
-        )
+      teamApi.utils(companyId)
+        .then((d) => setUtilsData(d?.data || d))
         .catch(() => {})
     }
   }, [companyId])
+
+  const employeeOptions = useOpt(utilsData?.employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+  const departmentOptions = useOpt(utilsData?.department, 'employee_department_id', 'employee_department_name')
+  const resourceOptions = useOpt(utilsData?.resource, 'id', (r) => `${r.name}${r.code ? ` (${r.code})` : ''}`)
 
   const editModal = useModal()
   const detailsModal = useModal()
@@ -148,12 +157,25 @@ const TeamsTab = ({ companyId, can }) => {
 
   const addMember = async (e) => {
     e.preventDefault()
-    if (!memberResource) return showToast('Select a resource.', 'danger')
+    if (!memberForm.resource) return showToast('Select a resource.', 'danger')
     setAddingMember(true)
     try {
-      await teamApi.addMember(detail.id, { resource: memberResource })
+      const payload = {
+        resource: memberForm.resource,
+        role_in_team: memberForm.role_in_team || null,
+        allocation_default: Number(memberForm.allocation_default || 100),
+        active_from: memberForm.active_from || null,
+        active_to: memberForm.active_to || null,
+      }
+      await teamApi.addMember(detail.id, payload)
       showToast('Member added.', 'success')
-      setMemberResource('')
+      setMemberForm({
+        resource: '',
+        role_in_team: '',
+        allocation_default: '100',
+        active_from: '',
+        active_to: '',
+      })
       await loadDetail(detail.id)
     } catch (err) {
       showToast(err.message || 'Failed to add member.', 'danger')
@@ -162,13 +184,18 @@ const TeamsTab = ({ companyId, can }) => {
     }
   }
 
-  const removeMember = async (m) => {
+  const confirmRemoveMember = async () => {
+    if (!memberToRemove) return
+    setRemovingMember(true)
     try {
-      await teamApi.removeMember(detail.id, m.id)
+      await teamApi.removeMember(detail.id, memberToRemove.id)
       showToast('Member removed.', 'success')
+      setMemberToRemove(null)
       await loadDetail(detail.id)
     } catch (err) {
       showToast(err.message || 'Failed to remove member.', 'danger')
+    } finally {
+      setRemovingMember(false)
     }
   }
 
@@ -265,6 +292,10 @@ const TeamsTab = ({ companyId, can }) => {
                     <span className="text-dark fw-semibold fs-13">{detail.company_name || '—'}</span>
                   </div>
                   <div>
+                    <span className="text-muted fs-12 mb-1 d-block select-none">Department</span>
+                    <span className="text-dark fw-semibold fs-13">{detail.department_name || detail.department_ref || '—'}</span>
+                  </div>
+                  <div>
                     <span className="text-muted fs-12 mb-1 d-block select-none">Team Lead</span>
                     <span className="text-dark fw-semibold fs-13">
                       {detail.lead_name ? (
@@ -359,7 +390,13 @@ const TeamsTab = ({ companyId, can }) => {
           onHide={() => {
             setDetail(null)
             recordActions.setSelectedRecord(null)
-            setMemberResource('')
+            setMemberForm({
+              resource: '',
+              role_in_team: '',
+              allocation_default: '100',
+              active_from: '',
+              active_to: '',
+            })
             membersModal.hide()
           }}
           centered
@@ -378,7 +415,13 @@ const TeamsTab = ({ companyId, can }) => {
               onClick={() => {
                 setDetail(null)
                 recordActions.setSelectedRecord(null)
-                setMemberResource('')
+                setMemberForm({
+                  resource: '',
+                  role_in_team: '',
+                  allocation_default: '100',
+                  active_from: '',
+                  active_to: '',
+                })
                 membersModal.hide()
               }}
               title="Close"
@@ -386,32 +429,76 @@ const TeamsTab = ({ companyId, can }) => {
           </Modal.Header>
           <Modal.Body className="p-3">
             {activeCan.update && (
-              <Form onSubmit={addMember} className="d-flex align-items-center gap-2 mb-3">
-                <div className="flex-grow-1">
-                  <UniversalSearchableDropdown
-                    options={resourceOptions}
-                    value={memberResource}
-                    onChange={(e) => setMemberResource(e.target.value)}
-                    placeholder="Select resource to add..."
-                    showIcon={false}
-                    compact
-                  />
-                </div>
-                <AppButton
-                  variant="primary"
-                  type="submit"
-                  icon="solar:add-circle-broken"
-                  loading={addingMember}
-                  disabled={!memberResource}
-                  className="px-3"
-                  style={{ height: '38px', minWidth: '80px' }}
-                >
-                  Add
-                </AppButton>
+              <Form onSubmit={addMember} className="border rounded p-3 mb-4 bg-light-subtle">
+                <h6 className="fs-13 fw-semibold text-dark mb-3">Add New Member</h6>
+                <Row className="g-3">
+                  <Col md={12}>
+                    <Form.Label className="fs-12 text-muted mb-1">Resource <span className="text-danger">*</span></Form.Label>
+                    <UniversalSearchableDropdown
+                      options={resourceOptions}
+                      value={memberForm.resource}
+                      onChange={(e) => setMemberForm(prev => ({ ...prev, resource: e.target.value }))}
+                      placeholder="Select resource..."
+                      showIcon={false}
+                      compact
+                    />
+                  </Col>
+                  <Col md={6}>
+                    <Form.Label className="fs-12 text-muted mb-1">Role in Team</Form.Label>
+                    <Form.Control
+                      size="sm"
+                      value={memberForm.role_in_team}
+                      onChange={(e) => setMemberForm(prev => ({ ...prev, role_in_team: e.target.value }))}
+                      placeholder="e.g. Site Engineer"
+                    />
+                  </Col>
+                  <Col md={6}>
+                    <Form.Label className="fs-12 text-muted mb-1">Allocation (%) <span className="text-danger">*</span></Form.Label>
+                    <Form.Control
+                      size="sm"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={memberForm.allocation_default}
+                      onChange={(e) => setMemberForm(prev => ({ ...prev, allocation_default: e.target.value }))}
+                    />
+                  </Col>
+                  <Col md={6}>
+                    <Form.Label className="fs-12 text-muted mb-1">Active From</Form.Label>
+                    <Form.Control
+                      size="sm"
+                      type="date"
+                      value={memberForm.active_from}
+                      onChange={(e) => setMemberForm(prev => ({ ...prev, active_from: e.target.value }))}
+                    />
+                  </Col>
+                  <Col md={6}>
+                    <Form.Label className="fs-12 text-muted mb-1">Active To</Form.Label>
+                    <Form.Control
+                      size="sm"
+                      type="date"
+                      value={memberForm.active_to}
+                      onChange={(e) => setMemberForm(prev => ({ ...prev, active_to: e.target.value }))}
+                    />
+                  </Col>
+                  <Col md={12} className="d-flex justify-content-end mt-3">
+                    <AppButton
+                      variant="primary"
+                      size="sm"
+                      type="submit"
+                      icon="solar:add-circle-broken"
+                      loading={addingMember}
+                      disabled={!memberForm.resource || !memberForm.allocation_default}
+                    >
+                      Add Member
+                    </AppButton>
+                  </Col>
+                </Row>
               </Form>
             )}
 
-            <div style={{ maxHeight: '350px', overflowY: 'auto' }} className="pe-1">
+            <div style={{ maxHeight: '250px', overflowY: 'auto' }} className="pe-1">
               {members.length === 0 ? (
                 <div className="text-center py-4 border border-dashed rounded bg-light-subtle">
                   <span className="text-muted small">No members assigned to this team.</span>
@@ -445,7 +532,7 @@ const TeamsTab = ({ companyId, can }) => {
                           variant="soft-danger"
                           size="sm"
                           icon="solar:trash-bin-trash-broken"
-                          onClick={() => removeMember(m)}
+                          onClick={() => setMemberToRemove(m)}
                           title="Remove Member"
                         />
                       )}
@@ -467,9 +554,19 @@ const TeamsTab = ({ companyId, can }) => {
         companyId={companyId}
         record={recordActions.selectedRecord}
         onSuccess={() => fetchTeams(companyId, pageNo, pageSize, activeFilters)}
+        employeeOptions={employeeOptions}
+        departmentOptions={departmentOptions}
       />
 
-
+      <DeleteConfirmModal
+        show={Boolean(memberToRemove)}
+        onHide={() => setMemberToRemove(null)}
+        onConfirm={confirmRemoveMember}
+        title="Remove Member"
+        message="Are you sure you want to remove this member from the team?"
+        itemName={memberToRemove?.resource_name}
+        submitting={removingMember}
+      />
 
       {/* Global Action Modals */}
       <ModuleActionModals recordActions={recordActions} />
@@ -477,7 +574,7 @@ const TeamsTab = ({ companyId, can }) => {
   )
 }
 
-const TeamModal = ({ show, onHide, companyId, record, onSuccess }) => {
+const TeamModal = ({ show, onHide, companyId, record, onSuccess, employeeOptions, departmentOptions }) => {
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
@@ -487,6 +584,8 @@ const TeamModal = ({ show, onHide, companyId, record, onSuccess }) => {
       setForm({
         name: record?.name || '',
         code: record?.code || '',
+        lead: record?.lead || '',
+        department_ref: record?.department_ref || '',
         is_active: record?.is_active ?? true,
       })
     }
@@ -502,6 +601,8 @@ const TeamModal = ({ show, onHide, companyId, record, onSuccess }) => {
       const body = {
         name: form.name.trim(),
         code: form.code || undefined,
+        lead: form.lead || null,
+        department_ref: form.department_ref || null,
         is_active: !!form.is_active,
       }
       if (isEdit) {
@@ -536,6 +637,26 @@ const TeamModal = ({ show, onHide, companyId, record, onSuccess }) => {
             <Col md={4}>
               <Form.Label>Code</Form.Label>
               <Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="Optional" />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Lead</Form.Label>
+              <UniversalSearchableDropdown
+                options={employeeOptions}
+                value={form.lead}
+                onChange={(e) => set('lead', e.target.value)}
+                placeholder="Select lead employee..."
+                showIcon={false}
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Department</Form.Label>
+              <UniversalSearchableDropdown
+                options={departmentOptions}
+                value={form.department_ref}
+                onChange={(e) => set('department_ref', e.target.value)}
+                placeholder="Select department..."
+                showIcon={false}
+              />
             </Col>
             <Col md={12} className="d-flex align-items-end">
               <Form.Check type="switch" id="team-active" label="Active" checked={!!form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
