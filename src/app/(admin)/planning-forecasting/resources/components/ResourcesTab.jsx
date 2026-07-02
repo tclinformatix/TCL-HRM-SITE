@@ -47,6 +47,9 @@ const ResourcesTab = ({ companyId, can }) => {
   const resourceTypeOptions = useOpt(resource_type)
   const statusOptions = useOpt(statusMap)
 
+  const departmentsLoading = false
+  const departmentOptions = []
+
   // 2. Fetch Paginated List using global hook
   const {
     dataList: resources,
@@ -59,6 +62,8 @@ const ResourcesTab = ({ companyId, can }) => {
         page: pageNum,
         page_size: size,
         resource_type: activeFilters.resource_type || undefined,
+        status: activeFilters.status || undefined,
+        department: activeFilters.department || undefined,
         search: activeFilters.search || undefined,
       })
     },
@@ -81,7 +86,7 @@ const ResourcesTab = ({ companyId, can }) => {
   } = useModuleFilters({
     selectedCompany: companyId,
     setSelectedCompany: () => {},
-    filterKeys: ['resource_type'],
+    filterKeys: ['resource_type', 'status', 'department'],
     urlCompanyKey: 'company_id',
     defaultPageSize: PAGE_SIZE,
   })
@@ -135,6 +140,30 @@ const ResourcesTab = ({ companyId, can }) => {
               placeholder={initLoading ? 'Loading Types...' : 'All Types'}
               showIcon={false}
               disabled={!companyId || initLoading}
+            />
+          </Col>
+          <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+            <UniversalSearchableDropdown
+              className="h-100 w-100 d-flex flex-column"
+              options={statusOptions}
+              value={activeFilters.status || ''}
+              label="Status"
+              onChange={(e) => handleFilterChange('status', e.target.value)}
+              placeholder={initLoading ? 'Loading Statuses...' : 'All Statuses'}
+              showIcon={false}
+              disabled={!companyId || initLoading}
+            />
+          </Col>
+          <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+            <UniversalSearchableDropdown
+              className="h-100 w-100 d-flex flex-column"
+              options={departmentOptions}
+              value={activeFilters.department || ''}
+              label="Department"
+              onChange={(e) => handleFilterChange('department', e.target.value)}
+              placeholder={departmentsLoading ? 'Loading Departments...' : 'All Departments'}
+              showIcon={false}
+              disabled={!companyId || departmentsLoading}
             />
           </Col>
         </Row>
