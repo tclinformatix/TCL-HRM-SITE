@@ -16,6 +16,7 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModulePermissions from '@/hooks/useModulePermissions'
+import { useRouter } from 'next/navigation'
 import { useResourceTableConfig } from '../hooks/useResourceTableConfig'
 import { resourceApi } from '../utils/resourceApi'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
@@ -23,6 +24,7 @@ import { ceilTo3Decimals } from '@/utils/numberFormatter'
 const PAGE_SIZE = 10
 
 const ResourcesTab = ({ companyId, can }) => {
+  const router = useRouter()
   const { can: moduleCan } = useModulePermissions('resource-planning')
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
 
@@ -260,6 +262,7 @@ const ResourcesTab = ({ companyId, can }) => {
         locationOptions={locationOptions}
         departmentOptions={departmentOptions}
         onSuccess={() => fetchResources(companyId, pageNo, pageSize, activeFilters)}
+        router={router}
       />
 
       {/* Standard Action Modals */}
@@ -282,6 +285,7 @@ const ResourceModal = ({
   locationOptions,
   departmentOptions,
   onSuccess,
+  router,
 }) => {
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
@@ -336,11 +340,18 @@ const ResourceModal = ({
       }
       if (isEdit) {
         await resourceApi.update(record.id, body)
+        showToast('Resource updated.', 'success')
+        onSuccess()
       } else {
-        await resourceApi.create({ company: companyId, ...body })
+        const response = await resourceApi.create({ company: companyId, ...body })
+        const createdObj = response?.data || response
+        showToast('Resource created.', 'success')
+        if (createdObj?.id) {
+          router.push(`/planning-forecasting/resources/${createdObj.id}${companyId ? `?company_id=${companyId}` : ''}`)
+        } else {
+          onSuccess()
+        }
       }
-      showToast(`Resource ${isEdit ? 'updated' : 'created'}.`, 'success')
-      onSuccess()
       onHide()
     } catch (err) {
       showToast(err.message || 'Failed to save resource.', 'danger')
