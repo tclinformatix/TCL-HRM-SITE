@@ -10,9 +10,9 @@ export const useItemTableConfig = ({
   onDelete,
   onHistory,
   selectedIds = [],
-  onSelectRow = () => {},
+  onSelectRow = () => { },
   isAllSelected = false,
-  onSelectAll = () => {},
+  onSelectAll = () => { },
 }) => {
   const searchParams = useSearchParams()
   const company = searchParams.get('company') || ''
@@ -37,6 +37,7 @@ export const useItemTableConfig = ({
         key: 'sku',
         label: 'SKU',
         width: 120,
+        copyable: true,
         render: (value) => (
           <div className="font-monospace fw-semibold text-dark fs-13" style={{ minWidth: '100px' }}>
             {value || '—'}

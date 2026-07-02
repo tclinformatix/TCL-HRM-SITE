@@ -9,11 +9,11 @@ import FilterContainer from '@/components/ui/FilterContainer'
 
 const StockLedgerFilters = ({
   filters = {},
-  onFilterChange = () => {},
-  onClearFilters = () => {},
+  onFilterChange = () => { },
+  onClearFilters = () => { },
   companyOptions = [],
   company = '',
-  onCompanyChange = () => {},
+  onCompanyChange = () => { },
   warehouseOptions = [],
   itemOptions = [],
   statusOptions = [],
@@ -142,11 +142,11 @@ const StockLedgerFilters = ({
         {/* Date From */}
         <Col xs={12} sm={6} md={2}>
           <Form.Group className="w-100">
-            <Form.Label className="fs-12 text-muted mb-1">Date From</Form.Label>
+            <Form.Label>Date From</Form.Label>
             <Form.Control
               type="date"
-              className="form-control-sm"
-              style={{ height: 38 }}
+              className="form-control-md"
+              style={{ height: 42 }}
               value={filters.date_from || ''}
               onChange={(e) => onFilterChange('date_from', e.target.value)}
               disabled={!company}
@@ -157,11 +157,11 @@ const StockLedgerFilters = ({
         {/* Date To */}
         <Col xs={12} sm={6} md={2}>
           <Form.Group className="w-100">
-            <Form.Label className="fs-12 text-muted mb-1">Date To</Form.Label>
+            <Form.Label>Date To</Form.Label>
             <Form.Control
               type="date"
-              className="form-control-sm"
-              style={{ height: 38 }}
+              className="form-control-md"
+              style={{ height: 42 }}
               value={filters.date_to || ''}
               onChange={(e) => onFilterChange('date_to', e.target.value)}
               disabled={!company}
