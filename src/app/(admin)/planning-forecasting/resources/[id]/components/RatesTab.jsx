@@ -32,7 +32,8 @@ export default function RatesTab({ resourceId, can }) {
   const loadRates = useCallback(async () => {
     try {
       const d = await resourceApi.rates(resourceId)
-      setRates(d?.data || d || [])
+      const data = d?.results || d?.data || d || []
+      setRates(Array.isArray(data) ? data : [])
     } catch (err) {
       console.error(err)
     }
@@ -73,7 +74,7 @@ export default function RatesTab({ resourceId, can }) {
               <th className="text-end">Daily</th>
               <th>Basis</th>
               <th>Currency</th>
-              <th>Effective</th>
+              <th className="text-center">Effective</th>
               {can.update && <th className="text-end">Actions</th>}
             </tr>
           </thead>
@@ -81,11 +82,11 @@ export default function RatesTab({ resourceId, can }) {
             {rates.map((r) => (
               <tr key={r.id}>
                 <td className="text-capitalize">{(r.rate_type || '').replace('_', ' ')}</td>
-                <td className="text-end">{r.hourly_rate != null ? formatCeil3Decimals(r.hourly_rate) : '—'}</td>
-                <td className="text-end">{r.daily_rate != null ? formatCeil3Decimals(r.daily_rate) : '—'}</td>
+                <td className="text-end font-monospace">{r.hourly_rate != null ? formatCeil3Decimals(r.hourly_rate) : '—'}</td>
+                <td className="text-end font-monospace">{r.daily_rate != null ? formatCeil3Decimals(r.daily_rate) : '—'}</td>
                 <td className="text-capitalize">{r.cost_basis || '—'}</td>
                 <td>{r.currency || '—'}</td>
-                <td className="small">
+                <td className="text-center small">
                   {r.effective_from ? formatDate(r.effective_from) : '—'}
                   {r.effective_to ? ` → ${formatDate(r.effective_to)}` : ''}
                 </td>

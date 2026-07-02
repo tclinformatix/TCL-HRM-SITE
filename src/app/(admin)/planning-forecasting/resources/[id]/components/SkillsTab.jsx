@@ -22,7 +22,8 @@ export default function SkillsTab({ resourceId, companyId, can }) {
   const loadSkills = useCallback(async () => {
     try {
       const d = await resourceApi.skills(resourceId)
-      setSkills(d?.data || d || [])
+      const data = d?.results || d?.data || d || []
+      setSkills(Array.isArray(data) ? data : [])
     } catch (err) {
       console.error(err)
     }
@@ -68,17 +69,17 @@ export default function SkillsTab({ resourceId, companyId, can }) {
             <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
               <th>Skill</th>
               <th>Category</th>
-              <th>Proficiency</th>
-              <th>Certified</th>
+              <th className="text-center">Proficiency</th>
+              <th className="text-center">Certified</th>
               {can.update && <th className="text-end">Actions</th>}
             </tr>
           </thead>
           <tbody>
             {skills.map((s) => (
               <tr key={s.id}>
-                <td className="fw-medium">{s.skill_name}</td>
-                <td>{s.skill_category || '—'}</td>
-                <td>
+                <td className="fw-medium">{s.skill_name || s.name || '—'}</td>
+                <td>{s.skill_category || s.category || '—'}</td>
+                <td className="text-center">
                   <Badge bg="info" className="text-capitalize">
                     {s.proficiency}
                   </Badge>
@@ -86,7 +87,7 @@ export default function SkillsTab({ resourceId, companyId, can }) {
                     <span className="text-muted small ms-1">({s.proficiency_score})</span>
                   )}
                 </td>
-                <td>
+                <td className="text-center">
                   {s.certified ? (
                     <Badge bg="success">
                       Yes{s.certified_until ? ` · ${formatDate(s.certified_until)}` : ''}

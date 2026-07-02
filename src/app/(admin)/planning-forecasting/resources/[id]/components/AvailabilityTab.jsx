@@ -120,7 +120,7 @@ export default function AvailabilityTab({ resourceId, can }) {
         <Table responsive bordered hover className="align-middle mb-0">
           <thead className="bg-light-subtle">
             <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-              <th>Date</th>
+              <th className="text-center">Date</th>
               <th className="text-end">Available Hours</th>
               <th>Reason</th>
             </tr>
@@ -128,8 +128,8 @@ export default function AvailabilityTab({ resourceId, can }) {
           <tbody>
             {availRows.map((a, i) => (
               <tr key={a.date || i}>
-                <td className="font-monospace small">{a.date ? formatDate(a.date) : '—'}</td>
-                <td className="text-end">
+                <td className="text-center font-monospace small">{a.date ? formatDate(a.date) : '—'}</td>
+                <td className="text-end font-monospace">
                   {a.hours != null
                     ? formatCeil3Decimals(a.hours)
                     : a.available_hours != null
