@@ -1,19 +1,20 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Spinner, Table, Row, Col } from 'react-bootstrap'
+import { Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { showToast } from '@/utils/toast'
-import StatusBadge from '@/components/planning/StatusBadge'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import TableView from '@/components/table/TableView'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
+import { useOptimiserTableConfig } from '../hooks/useOptimiserTableConfig'
 import { recommendationApi } from '../utils/resourceApi'
 
 /** Optimiser — resource recommendations (generate / accept / dismiss). */
@@ -94,7 +95,7 @@ const OptimiserTab = ({ companyId, can }) => {
     }
   }
 
-  const accept = async (r) => {
+  const accept = useCallback(async (r) => {
     try {
       await recommendationApi.accept(r.id)
       showToast('Accepted.', 'success')
@@ -102,9 +103,9 @@ const OptimiserTab = ({ companyId, can }) => {
     } catch (err) {
       showToast(err.message, 'danger')
     }
-  }
+  }, [load])
 
-  const dismiss = async (r) => {
+  const dismiss = useCallback(async (r) => {
     try {
       await recommendationApi.dismiss(r.id)
       showToast('Dismissed.', 'success')
@@ -112,9 +113,16 @@ const OptimiserTab = ({ companyId, can }) => {
     } catch (err) {
       showToast(err.message, 'danger')
     }
-  }
+  }, [load])
 
-  // 4. Memoized applied filters for badges
+  // 4. Memoized table configuration hook
+  const { columns, actions } = useOptimiserTableConfig({
+    can: activeCan,
+    onAccept: accept,
+    onDismiss: dismiss,
+  })
+
+  // 5. Memoized applied filters for badges
   const appliedFilters = useMemo(() => {
     const arr = []
     if (activeFilters.task) {
@@ -136,7 +144,7 @@ const OptimiserTab = ({ companyId, can }) => {
     return arr
   }, [activeFilters.task, activeFilters.status, taskOptions, statusOptions])
 
-  // 5. Conditional returns MUST happen after all hook executions to avoid Rule of Hooks violations
+  // 6. Conditional returns MUST happen after all hook executions to avoid Rule of Hooks violations
   if (!activeCan.view) return <AccessDeniedView />
   if (!companyId) return <InfoAlert variant="info">Select a company to view the optimiser.</InfoAlert>
 
@@ -205,72 +213,14 @@ const OptimiserTab = ({ companyId, can }) => {
         )}
       </div>
 
-      {loading ? (
-        <div className="text-center py-5 text-muted">
-          <Spinner animation="border" size="sm" className="me-2" />
-          Loading…
-        </div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">
-          No recommendations yet. Click Generate to produce skill-matched suggestions.
-        </InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-              <th>Task</th>
-              <th>Required Skill</th>
-              <th>Recommended</th>
-              <th className="text-center">Score</th>
-              <th className="text-center">Status</th>
-              <th className="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td>{r.task_name || '—'}</td>
-                <td>{r.skill_name || '—'}</td>
-                <td>
-                  <span className="fw-medium">{r.recommended_resource_name || '—'}</span>
-                  {r.resource_type && (
-                    <Badge bg="light" className="text-dark border ms-2 text-capitalize">
-                      {r.resource_type}
-                    </Badge>
-                  )}
-                </td>
-                <td className="text-center">
-                  <Badge bg="info">{r.score ?? '—'}</Badge>
-                </td>
-                <td className="text-center">
-                  <StatusBadge value={r.status} />
-                </td>
-                <td className="text-end text-nowrap">
-                  {activeCan.update && r.status !== 'accepted' && (
-                    <AppButton
-                      variant="soft-success"
-                      size="sm"
-                      icon="solar:check-circle-broken"
-                      title="Accept"
-                      onClick={() => accept(r)}
-                    />
-                  )}
-                  {activeCan.update && r.status !== 'dismissed' && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      icon="solar:close-circle-broken"
-                      title="Dismiss"
-                      className="ms-1"
-                      onClick={() => dismiss(r)}
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
+      <TableView
+        data={rows}
+        columns={columns}
+        actions={actions}
+        loading={loading}
+        showSerial={false}
+        emptyText="No recommendations yet. Click Generate to produce skill-matched suggestions."
+      />
     </>
   )
 }
