@@ -8,6 +8,39 @@ import TableSearch from '@/components/table/TableSearch'
 import PaginationBar from '@/components/table/PaginationBar'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
+import { MENU_ITEMS } from '@/assets/data/menu-items'
+
+const findMenuItemByUrl = (items, path) => {
+  if (!items || !path) return null
+  const cleanPath = path.replace(/\/$/, '')
+  
+  // Try exact match first
+  for (const item of items) {
+    if (item.url && item.url.replace(/\/$/, '') === cleanPath) {
+      return item
+    }
+    if (item.children) {
+      const found = findMenuItemByUrl(item.children, path)
+      if (found) return found
+    }
+  }
+  
+  // Try prefix match (only if cleanPath starts with item.url and item.url is longer than just a single segment)
+  for (const item of items) {
+    if (item.url) {
+      const itemPath = item.url.replace(/\/$/, '')
+      if (itemPath && itemPath !== '/' && cleanPath.startsWith(itemPath)) {
+        return item
+      }
+    }
+    if (item.children) {
+      const found = findMenuItemByUrl(item.children, path)
+      if (found) return found
+    }
+  }
+  
+  return null
+}
 
 const SmartTableSection = ({
   data = [],
@@ -43,6 +76,17 @@ const SmartTableSection = ({
   const pathname = usePathname()
 
   const defaultLabel = (() => {
+    // 1. Try to find the label from MENU_ITEMS matching the current pathname
+    const menuItem = findMenuItemByUrl(MENU_ITEMS, pathname)
+    if (menuItem && menuItem.label) {
+      const labelText = menuItem.label
+      if (labelText.endsWith('List') || labelText.endsWith('Management')) {
+        return labelText
+      }
+      return `${labelText} List`
+    }
+
+    // 2. Fallback to parsing pathname segments
     if (!pathname) return 'Records'
     const segments = pathname.split('/').filter((seg) => {
       if (!seg) return false
