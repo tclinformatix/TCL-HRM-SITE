@@ -49,7 +49,7 @@ export const useSkillTableConfig = ({ can, onView, onEdit, onDelete, onHistory }
         key: 'edit',
         label: 'Edit',
         icon: 'solar:pen-2-broken',
-        variant: 'soft-primary',
+        variant: 'soft-warning',
         visible: () => can.update,
         onClick: onEdit,
       },

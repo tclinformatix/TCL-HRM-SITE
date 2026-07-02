@@ -12,8 +12,8 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useSkillTableConfig } from '../hooks/useSkillTableConfig'
 import { skillApi } from '../utils/resourceApi'
-import SkillModal from './SkillModal'
-import SkillDetailsModal from './SkillDetailsModal'
+import SkillModal from './modals/SkillModal'
+import SkillDetailsModal from './modals/SkillDetailsModal'
 
 const PAGE_SIZE = 10
 

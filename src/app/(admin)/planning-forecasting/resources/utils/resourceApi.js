@@ -95,6 +95,7 @@ export const assignmentApi = {
 }
 
 export const capacityApi = {
+  utils: (companyId) => GET(`${CAP}/utils/${qs({ company_id: companyId })}`),
   heatmap: (companyId, params = {}) => GET(`${CAP}/heatmap/${qs({ company_id: companyId, ...params })}`),
   utilisation: (resourceId, params = {}) => GET(`${CAP}/utilisation/${qs({ resource: resourceId, ...params })}`),
   bench: (companyId, params = {}) => GET(`${CAP}/bench/${qs({ company_id: companyId, ...params })}`),

@@ -15,9 +15,9 @@ import { useTeamTableConfig } from '../hooks/useTeamTableConfig'
 import { teamApi } from '../utils/resourceApi'
 import useOpt from '@/hooks/useOpt'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import TeamDetailsModal from './TeamDetailsModal'
-import AddMemberModal from './AddMemberModal'
-import TeamModal from './TeamModal'
+import TeamDetailsModal from './modals/TeamDetailsModal'
+import AddMemberModal from './modals/AddMemberModal'
+import TeamModal from './modals/TeamModal'
 
 const PAGE_SIZE = 10
 
