@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Badge, Col, Form, Modal, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AppButton from '@/components/ui/AppButton'
@@ -85,6 +85,8 @@ const TeamsTab = ({ companyId, can }) => {
   }, [companyId])
 
   const editModal = useModal()
+  const detailsModal = useModal()
+  const membersModal = useModal()
 
   // 4. Row/Model Actions
   const recordActions = useRecordActions({
@@ -94,24 +96,49 @@ const TeamsTab = ({ companyId, can }) => {
     deleteApiFn: teamApi.remove,
     onDeleteSuccess: () => {
       setDetail(null)
+      detailsModal.hide()
+      membersModal.hide()
       fetchTeams(companyId, pageNo, pageSize, activeFilters)
     },
   })
 
-  const openDetail = useCallback(async (t) => {
-    recordActions.setSelectedRecord(t)
+  const loadDetail = useCallback(async (id) => {
     try {
-      const d = await teamApi.get(t.id)
-      setDetail(d?.data || d)
+      const d = await teamApi.get(id)
+      const data = d?.data || d
+      setDetail(data)
+      return data
     } catch (err) {
       showToast(err.message || 'Failed to load team details.', 'danger')
+      throw err
     }
-  }, [recordActions])
+  }, [])
+
+  const openDetails = useCallback(async (t) => {
+    recordActions.setSelectedRecord(t)
+    try {
+      await loadDetail(t.id)
+      detailsModal.show()
+    } catch (err) {
+      // handled
+    }
+  }, [recordActions, loadDetail, detailsModal])
+
+  const openMembers = useCallback(async (t) => {
+    recordActions.setSelectedRecord(t)
+    try {
+      await loadDetail(t.id)
+      membersModal.show()
+    } catch (err) {
+      // handled
+    }
+  }, [recordActions, loadDetail, membersModal])
 
   // 5. Config for TableColumns and RowActions
   const { columns, actions, searchPlaceholder } = useTeamTableConfig({
     can: activeCan,
-    onOpen: openDetail,
+    onView: openDetails,
+    onMembers: openMembers,
     onEdit: (row) => {
       recordActions.setSelectedRecord(row)
       editModal.show()
@@ -127,7 +154,7 @@ const TeamsTab = ({ companyId, can }) => {
       await teamApi.addMember(detail.id, { resource: memberResource })
       showToast('Member added.', 'success')
       setMemberResource('')
-      openDetail(detail)
+      await loadDetail(detail.id)
     } catch (err) {
       showToast(err.message || 'Failed to add member.', 'danger')
     } finally {
@@ -139,7 +166,7 @@ const TeamsTab = ({ companyId, can }) => {
     try {
       await teamApi.removeMember(detail.id, m.id)
       showToast('Member removed.', 'success')
-      openDetail(detail)
+      await loadDetail(detail.id)
     } catch (err) {
       showToast(err.message || 'Failed to remove member.', 'danger')
     }
@@ -180,27 +207,169 @@ const TeamsTab = ({ companyId, can }) => {
           onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           company={companyId}
-          onRowClick={openDetail}
+          onRowClick={openDetails}
           emptyText="No Teams Found."
           selectCompanyText="Select A Company To Load Teams."
         />
       </Col>
 
+      {/* Team Details Modal */}
       {detail && (
         <Modal
-          show={Boolean(detail)}
+          show={detailsModal.open}
+          onHide={() => {
+            setDetail(null)
+            recordActions.setSelectedRecord(null)
+            detailsModal.hide()
+          }}
+          centered
+          backdrop="static"
+          size="lg"
+        >
+          <Modal.Header className="d-flex justify-content-between align-items-center">
+            <Modal.Title className="fs-16 fw-semibold text-primary d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:document-text-broken" />
+              Team Details · {detail.name}
+            </Modal.Title>
+            <AppButton
+              variant="soft-secondary"
+              size="sm"
+              icon="solar:close-circle-broken"
+              onClick={() => {
+                setDetail(null)
+                recordActions.setSelectedRecord(null)
+                detailsModal.hide()
+              }}
+              title="Close"
+            />
+          </Modal.Header>
+          <Modal.Body className="p-3">
+            <Row className="gy-3 gx-4">
+              {/* Left Column: Team Metadata */}
+              <Col md={5} className="border-end">
+                <h6 className="fs-14 fw-semibold text-dark mb-3 pb-1 border-bottom d-flex align-items-center gap-2">
+                  <IconifyIcon icon="solar:document-text-broken" className="text-muted fs-16" />
+                  Team Information
+                </h6>
+                <div className="d-flex flex-column gap-3">
+                  <div>
+                    <span className="text-muted fs-12 mb-1 d-block select-none">Team Name</span>
+                    <span className="text-dark fw-semibold fs-13">{detail.name || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted fs-12 mb-1 d-block select-none">Code</span>
+                    <span className="text-dark fw-semibold fs-13 font-monospace">{detail.code || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted fs-12 mb-1 d-block select-none">Company</span>
+                    <span className="text-dark fw-semibold fs-13">{detail.company_name || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted fs-12 mb-1 d-block select-none">Team Lead</span>
+                    <span className="text-dark fw-semibold fs-13">
+                      {detail.lead_name ? (
+                        <>
+                          {detail.lead_name}
+                          {detail.lead && <span className="text-muted font-monospace fs-12 ms-1">({detail.lead})</span>}
+                        </>
+                      ) : (
+                        detail.lead || '—'
+                      )}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted fs-12 mb-1 d-block select-none">Status</span>
+                    <Badge bg={detail.is_active ? 'success' : 'secondary'} className="fw-semibold">
+                      {detail.is_active ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </div>
+                  <div className="border-top pt-2 mt-1">
+                    <div className="d-flex justify-content-between text-muted fs-11 mb-1">
+                      <span>Created At:</span>
+                      <span className="font-monospace">
+                        {detail.created_at ? new Date(detail.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}
+                      </span>
+                    </div>
+                    <div className="d-flex justify-content-between text-muted fs-11">
+                      <span>Updated At:</span>
+                      <span className="font-monospace">
+                        {detail.updated_at ? new Date(detail.updated_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </Col>
+
+              {/* Right Column: Members List (Read-only) */}
+              <Col md={7}>
+                <div className="d-flex justify-content-between align-items-center mb-3 pb-1 border-bottom">
+                  <h6 className="fs-14 fw-semibold text-dark mb-0 d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:users-group-rounded-broken" className="text-muted fs-16" />
+                    Members
+                    <Badge bg="light" className="text-dark border border-light-subtle rounded-pill font-monospace fs-11 ms-1">
+                      {members.length}
+                    </Badge>
+                  </h6>
+                </div>
+
+                <div style={{ maxHeight: '310px', overflowY: 'auto' }} className="pe-1">
+                  {members.length === 0 ? (
+                    <div className="text-center py-4 border border-dashed rounded bg-light-subtle">
+                      <span className="text-muted small">No members assigned to this team.</span>
+                    </div>
+                  ) : (
+                    <div className="d-flex flex-column gap-2">
+                      {members.map((m) => (
+                        <div key={m.id} className="d-flex justify-content-between align-items-center border rounded p-2 bg-light-subtle transition-all">
+                          <div className="d-flex flex-column">
+                            <span className="fw-semibold fs-13 text-dark">{m.resource_name || m.resource}</span>
+                            <div className="d-flex align-items-center gap-2 mt-1">
+                              {m.resource_type && (
+                                <Badge bg="light" className="text-dark border text-capitalize font-monospace fs-10">
+                                  {m.resource_type}
+                                </Badge>
+                              )}
+                              {m.role_in_team && (
+                                <Badge bg="soft-primary" className="text-primary text-capitalize fs-10">
+                                  {m.role_in_team}
+                                </Badge>
+                              )}
+                              {m.allocation_default && (
+                                <span className="text-muted fs-11">
+                                  Allocated: <span className="font-monospace fw-semibold">{Number(m.allocation_default).toFixed(0)}%</span>
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </Col>
+            </Row>
+          </Modal.Body>
+        </Modal>
+      )}
+
+      {/* Manage Members Modal */}
+      {detail && (
+        <Modal
+          show={membersModal.open}
           onHide={() => {
             setDetail(null)
             recordActions.setSelectedRecord(null)
             setMemberResource('')
+            membersModal.hide()
           }}
           centered
           backdrop="static"
+          size="md"
         >
           <Modal.Header className="d-flex justify-content-between align-items-center">
             <Modal.Title className="fs-16 fw-semibold text-primary d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:users-group-rounded-broken" />
-              {detail.name} · Members
+              Manage Members · {detail.name}
             </Modal.Title>
             <AppButton
               variant="soft-secondary"
@@ -210,11 +379,12 @@ const TeamsTab = ({ companyId, can }) => {
                 setDetail(null)
                 recordActions.setSelectedRecord(null)
                 setMemberResource('')
+                membersModal.hide()
               }}
               title="Close"
             />
           </Modal.Header>
-          <Modal.Body>
+          <Modal.Body className="p-3">
             {activeCan.update && (
               <Form onSubmit={addMember} className="d-flex align-items-center gap-2 mb-3">
                 <div className="flex-grow-1">
@@ -241,34 +411,49 @@ const TeamsTab = ({ companyId, can }) => {
               </Form>
             )}
 
-            {members.length === 0 ? (
-              <div className="text-center py-2">
-                <span className="text-muted small">No members.</span>
-              </div>
-            ) : (
-              <div className="d-flex flex-column gap-1">
-                {members.map((m) => (
-                  <div key={m.id} className="d-flex justify-content-between align-items-center border rounded px-2 py-1">
-                    <div>
-                      <span className="fw-medium fs-13 text-dark">{m.resource_name || m.resource}</span>
-                      {m.resource_type && (
-                        <Badge bg="light" className="text-dark border ms-2 text-capitalize">
-                          {m.resource_type}
-                        </Badge>
+            <div style={{ maxHeight: '350px', overflowY: 'auto' }} className="pe-1">
+              {members.length === 0 ? (
+                <div className="text-center py-4 border border-dashed rounded bg-light-subtle">
+                  <span className="text-muted small">No members assigned to this team.</span>
+                </div>
+              ) : (
+                <div className="d-flex flex-column gap-2">
+                  {members.map((m) => (
+                    <div key={m.id} className="d-flex justify-content-between align-items-center border rounded p-2 bg-light-subtle transition-all">
+                      <div className="d-flex flex-column">
+                        <span className="fw-semibold fs-13 text-dark">{m.resource_name || m.resource}</span>
+                        <div className="d-flex align-items-center gap-2 mt-1">
+                          {m.resource_type && (
+                            <Badge bg="light" className="text-dark border text-capitalize font-monospace fs-10">
+                              {m.resource_type}
+                            </Badge>
+                          )}
+                          {m.role_in_team && (
+                            <Badge bg="soft-primary" className="text-primary text-capitalize fs-10">
+                              {m.role_in_team}
+                            </Badge>
+                          )}
+                          {m.allocation_default && (
+                            <span className="text-muted fs-11">
+                              Allocated: <span className="font-monospace fw-semibold">{Number(m.allocation_default).toFixed(0)}%</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {activeCan.update && (
+                        <AppButton
+                          variant="soft-danger"
+                          size="sm"
+                          icon="solar:trash-bin-trash-broken"
+                          onClick={() => removeMember(m)}
+                          title="Remove Member"
+                        />
                       )}
                     </div>
-                    {activeCan.update && (
-                      <AppButton
-                        variant="soft-danger"
-                        size="sm"
-                        icon="solar:trash-bin-trash-broken"
-                        onClick={() => removeMember(m)}
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </Modal.Body>
         </Modal>
       )}

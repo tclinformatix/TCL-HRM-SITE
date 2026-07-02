@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
-export const useTeamTableConfig = ({ can, onOpen, onEdit, onDelete }) => {
+export const useTeamTableConfig = ({ can, onView, onMembers, onEdit, onDelete }) => {
   const columns = useMemo(
     () => [
       {
@@ -44,11 +44,18 @@ export const useTeamTableConfig = ({ can, onOpen, onEdit, onDelete }) => {
   const actions = useMemo(
     () => [
       {
-        key: 'open',
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        onClick: onView,
+      },
+      {
+        key: 'members',
         label: 'Members',
         icon: 'solar:users-group-rounded-broken',
         variant: 'soft-primary',
-        onClick: onOpen,
+        onClick: onMembers,
       },
       {
         key: 'edit',
@@ -67,7 +74,7 @@ export const useTeamTableConfig = ({ can, onOpen, onEdit, onDelete }) => {
         onClick: onDelete,
       },
     ],
-    [can.update, can.delete, onOpen, onEdit, onDelete]
+    [can.update, can.delete, onView, onMembers, onEdit, onDelete]
   )
 
   return { columns, actions, searchPlaceholder: 'Search teams by name...' }
