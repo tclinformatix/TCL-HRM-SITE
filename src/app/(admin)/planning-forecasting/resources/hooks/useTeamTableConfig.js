@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
-export const useTeamTableConfig = ({ can, onOpen, onEdit, onDelete }) => {
+export const useTeamTableConfig = ({ can, onView, onAddMember, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -44,17 +44,25 @@ export const useTeamTableConfig = ({ can, onOpen, onEdit, onDelete }) => {
   const actions = useMemo(
     () => [
       {
-        key: 'open',
-        label: 'Members',
-        icon: 'solar:users-group-rounded-broken',
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        onClick: onView,
+      },
+      {
+        key: 'add-member',
+        label: 'Add Member',
+        icon: 'solar:user-plus-broken',
         variant: 'soft-primary',
-        onClick: onOpen,
+        visible: () => can.update,
+        onClick: onAddMember,
       },
       {
         key: 'edit',
         label: 'Edit',
         icon: 'solar:pen-2-broken',
-        variant: 'soft-secondary',
+        variant: 'soft-warning',
         visible: () => can.update,
         onClick: onEdit,
       },
@@ -66,8 +74,16 @@ export const useTeamTableConfig = ({ can, onOpen, onEdit, onDelete }) => {
         visible: () => can.delete,
         onClick: onDelete,
       },
+      {
+        key: 'history',
+        label: 'View History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: () => can.auditView,
+        onClick: onHistory,
+      },
     ],
-    [can.update, can.delete, onOpen, onEdit, onDelete]
+    [can.update, can.delete, can.auditView, onView, onAddMember, onEdit, onDelete, onHistory]
   )
 
   return { columns, actions, searchPlaceholder: 'Search teams by name...' }

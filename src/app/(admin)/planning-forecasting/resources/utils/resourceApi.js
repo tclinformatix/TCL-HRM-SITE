@@ -68,6 +68,9 @@ export const teamApi = {
   remove: (id) => DELETE(`${TEAMS}/${id}/delete-team/`),
   addMember: (id, data) => POST(`${TEAMS}/${id}/add-member/`, data),
   removeMember: (id, memberId) => DELETE(`${TEAMS}/${id}/remove-member/${memberId}/`),
+  utils: (companyId) => GET(`${TEAMS}/utils/${qs({ company_id: companyId })}`),
+  history: (id) => GET(`${TEAMS}/${id}/get-team-history/`),
+  modelHistory: () => GET(`${TEAMS}/get-team-model-history/`),
 }
 
 export const skillApi = {
@@ -76,6 +79,9 @@ export const skillApi = {
   create: (data) => POST(`${SKILLS}/create-skill/`, data),
   update: (id, data) => PATCH(`${SKILLS}/${id}/update-skill/`, data),
   remove: (id) => DELETE(`${SKILLS}/${id}/delete-skill/`),
+  history: (id) => GET(`${SKILLS}/${id}/get-skill-history/`),
+  modelHistory: () => GET(`${SKILLS}/get-skill-model-history/`),
+  utils: (companyId) => GET(`${SKILLS}/utils/${qs({ company_id: companyId })}`),
 }
 
 export const assignmentApi = {
