@@ -12,6 +12,7 @@ import useResourceSkillTableConfig from '../../hooks/useResourceSkillTableConfig
 import AddSkillModal from './AddSkillModal'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 
 export default function SkillsTab({ resourceId, companyId, can }) {
   const [skills, setSkills] = useState([])
@@ -65,6 +66,9 @@ export default function SkillsTab({ resourceId, companyId, can }) {
   }, [loadSkills])
 
   const [editingRecord, setEditingRecord] = useState(null)
+  const [deletingRecord, setDeletingRecord] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const deleteModal = useModal()
 
   const handleAddSkill = () => {
     setEditingRecord(null)
@@ -76,20 +80,31 @@ export default function SkillsTab({ resourceId, companyId, can }) {
     skillModal.show()
   }
 
-  const removeSkill = async (rs) => {
+  const initiateRemoveSkill = (rs) => {
+    setDeletingRecord(rs)
+    deleteModal.show()
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!deletingRecord) return
+    setIsDeleting(true)
     try {
-      await resourceApi.removeSkill(resourceId, rs.id)
+      await resourceApi.removeSkill(resourceId, deletingRecord.id)
       showToast('Skill removed.', 'success')
       loadSkills()
+      deleteModal.hide()
+      setDeletingRecord(null)
     } catch (err) {
-      showToast(err.message, 'danger')
+      showToast(err.message || 'Failed to remove skill.', 'danger')
+    } finally {
+      setIsDeleting(false)
     }
   }
 
   const { columns, actions } = useResourceSkillTableConfig({
     can,
     onEdit: editSkill,
-    onDelete: removeSkill,
+    onDelete: initiateRemoveSkill,
     onHistory: (rs) => openHistory(() => resourceApi.skillHistory(rs.skill), `Skill Map: ${rs.skill_name || rs.name || 'Skill'}`)
   })
 
@@ -128,6 +143,17 @@ export default function SkillsTab({ resourceId, companyId, can }) {
         proficiencyChoice={proficiencyChoice}
         editingRecord={editingRecord}
         onSuccess={loadSkills}
+      />
+
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={() => {
+          deleteModal.hide()
+          setDeletingRecord(null)
+        }}
+        onConfirm={handleConfirmDelete}
+        submitting={isDeleting}
+        itemName={deletingRecord ? deletingRecord.skill_name || deletingRecord.name || 'Skill' : ''}
       />
 
       {historyModalState.open && (
