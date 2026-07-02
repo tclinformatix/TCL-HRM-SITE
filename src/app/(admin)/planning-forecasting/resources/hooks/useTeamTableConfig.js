@@ -62,7 +62,7 @@ export const useTeamTableConfig = ({ can, onView, onAddMember, onEdit, onDelete 
         key: 'edit',
         label: 'Edit',
         icon: 'solar:pen-2-broken',
-        variant: 'soft-secondary',
+        variant: 'soft-warning',
         visible: () => can.update,
         onClick: onEdit,
       },
