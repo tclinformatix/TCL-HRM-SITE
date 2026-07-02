@@ -30,8 +30,23 @@ export default function AddSkillModal({ show, onHide, resourceId, skillOptions, 
     e.preventDefault()
     if (!skill) return showToast('Select a skill.', 'danger')
     setSubmitting(true)
+
+    const scoreMap = {
+      beginner: 1,
+      intermediate: 2,
+      advanced: 3,
+      expert: 4
+    }
+
     try {
-      await resourceApi.addSkill(resourceId, { skill, proficiency, certified })
+      await resourceApi.addSkill(resourceId, {
+        skill,
+        proficiency,
+        proficiency_score: scoreMap[proficiency] || 2,
+        certified,
+        certified_until: null,
+        source: 'manual'
+      })
       showToast('Skill added.', 'success')
       onSuccess()
       onHide()
