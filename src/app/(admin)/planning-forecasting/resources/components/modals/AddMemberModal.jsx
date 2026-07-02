@@ -6,7 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { teamApi } from '../utils/resourceApi'
+import { teamApi } from '../../utils/resourceApi'
 
 export default function AddMemberModal({
   show,
