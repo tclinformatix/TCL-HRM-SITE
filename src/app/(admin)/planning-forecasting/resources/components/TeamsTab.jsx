@@ -23,7 +23,6 @@ const TeamsTab = ({ companyId, can }) => {
 
   const [detail, setDetail] = useState(null)
   const [resourceOptions, setResourceOptions] = useState([])
-  const memberModal = useModal()
   const [memberResource, setMemberResource] = useState('')
   const [addingMember, setAddingMember] = useState(false)
 
@@ -128,7 +127,6 @@ const TeamsTab = ({ companyId, can }) => {
       await teamApi.addMember(detail.id, { resource: memberResource })
       showToast('Member added.', 'success')
       setMemberResource('')
-      memberModal.hide()
       openDetail(detail)
     } catch (err) {
       showToast(err.message || 'Failed to add member.', 'danger')
@@ -151,7 +149,7 @@ const TeamsTab = ({ companyId, can }) => {
 
   return (
     <Row>
-      <Col lg={detail ? 7 : 12}>
+      <Col lg={12}>
         <div className="d-flex justify-content-end mb-2">
           {activeCan.create && (
             <AppButton
@@ -189,61 +187,90 @@ const TeamsTab = ({ companyId, can }) => {
       </Col>
 
       {detail && (
-        <Col lg={5}>
-          <Card className="border">
-            <CardBody>
-              <div className="d-flex justify-content-between align-items-center mb-2">
-                <h6 className="mb-0 fw-semibold d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:users-group-rounded-broken" className="text-primary" />
-                  {detail.name} · Members
-                </h6>
-                <div className="d-flex gap-1">
-                  {activeCan.update && (
-                    <AppButton variant="soft-primary" size="sm" icon="solar:add-circle-broken" onClick={memberModal.show}>
-                      Add
-                    </AppButton>
-                  )}
-                  <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    icon="solar:close-circle-broken"
-                    onClick={() => {
-                      setDetail(null)
-                      recordActions.setSelectedRecord(null)
-                    }}
-                    title="Close"
+        <Modal
+          show={Boolean(detail)}
+          onHide={() => {
+            setDetail(null)
+            recordActions.setSelectedRecord(null)
+            setMemberResource('')
+          }}
+          centered
+          backdrop="static"
+        >
+          <Modal.Header className="d-flex justify-content-between align-items-center">
+            <Modal.Title className="fs-16 fw-semibold text-primary d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:users-group-rounded-broken" />
+              {detail.name} · Members
+            </Modal.Title>
+            <AppButton
+              variant="soft-secondary"
+              size="sm"
+              icon="solar:close-circle-broken"
+              onClick={() => {
+                setDetail(null)
+                recordActions.setSelectedRecord(null)
+                setMemberResource('')
+              }}
+              title="Close"
+            />
+          </Modal.Header>
+          <Modal.Body>
+            {activeCan.update && (
+              <Form onSubmit={addMember} className="d-flex align-items-center gap-2 mb-3">
+                <div className="flex-grow-1">
+                  <UniversalSearchableDropdown
+                    options={resourceOptions}
+                    value={memberResource}
+                    onChange={(e) => setMemberResource(e.target.value)}
+                    placeholder="Select resource to add..."
+                    showIcon={false}
+                    compact
                   />
                 </div>
-              </div>
-              {members.length === 0 ? (
+                <AppButton
+                  variant="primary"
+                  type="submit"
+                  icon="solar:add-circle-broken"
+                  loading={addingMember}
+                  disabled={!memberResource}
+                  className="px-3"
+                  style={{ height: '38px', minWidth: '80px' }}
+                >
+                  Add
+                </AppButton>
+              </Form>
+            )}
+
+            {members.length === 0 ? (
+              <div className="text-center py-2">
                 <span className="text-muted small">No members.</span>
-              ) : (
-                <div className="d-flex flex-column gap-1">
-                  {members.map((m) => (
-                    <div key={m.id} className="d-flex justify-content-between align-items-center border rounded px-2 py-1">
-                      <div>
-                        <span className="fw-medium fs-13">{m.resource_name || m.resource}</span>
-                        {m.resource_type && (
-                          <Badge bg="light" className="text-dark border ms-2 text-capitalize">
-                            {m.resource_type}
-                          </Badge>
-                        )}
-                      </div>
-                      {activeCan.update && (
-                        <AppButton
-                          variant="soft-danger"
-                          size="sm"
-                          icon="solar:trash-bin-trash-broken"
-                          onClick={() => removeMember(m)}
-                        />
+              </div>
+            ) : (
+              <div className="d-flex flex-column gap-1">
+                {members.map((m) => (
+                  <div key={m.id} className="d-flex justify-content-between align-items-center border rounded px-2 py-1">
+                    <div>
+                      <span className="fw-medium fs-13 text-dark">{m.resource_name || m.resource}</span>
+                      {m.resource_type && (
+                        <Badge bg="light" className="text-dark border ms-2 text-capitalize">
+                          {m.resource_type}
+                        </Badge>
                       )}
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardBody>
-          </Card>
-        </Col>
+                    {activeCan.update && (
+                      <AppButton
+                        variant="soft-danger"
+                        size="sm"
+                        icon="solar:trash-bin-trash-broken"
+                        onClick={() => removeMember(m)}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Modal.Body>
+        </Modal>
       )}
 
       <TeamModal
@@ -257,32 +284,7 @@ const TeamsTab = ({ companyId, can }) => {
         onSuccess={() => fetchTeams(companyId, pageNo, pageSize, activeFilters)}
       />
 
-      <Modal show={memberModal.open} onHide={memberModal.hide} centered backdrop="static">
-        <Modal.Header closeButton>
-          <Modal.Title className="fs-16 fw-semibold text-primary">Add Team Member</Modal.Title>
-        </Modal.Header>
-        <Form onSubmit={addMember}>
-          <Modal.Body>
-            <UniversalSearchableDropdown
-              options={resourceOptions}
-              value={memberResource}
-              label="Resource"
-              onChange={(e) => setMemberResource(e.target.value)}
-              placeholder="Select resource"
-              required
-              showIcon={false}
-            />
-          </Modal.Body>
-          <Modal.Footer className="bg-light py-2">
-            <AppButton variant="light" onClick={memberModal.hide} disabled={addingMember}>
-              Cancel
-            </AppButton>
-            <AppButton variant="primary" type="submit" loading={addingMember}>
-              Add
-            </AppButton>
-          </Modal.Footer>
-        </Form>
-      </Modal>
+
 
       {/* Global Action Modals */}
       <ModuleActionModals recordActions={recordActions} />
