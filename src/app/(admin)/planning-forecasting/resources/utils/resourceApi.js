@@ -105,7 +105,8 @@ export const capacityApi = {
 
 export const recommendationApi = {
   list: (filters = {}) => GET(`${RECO}/fetch-recommendations/${qs(filters)}`),
-  generate: (data) => POST(`${RECO}/generate/`, data),
+  generate: (companyId, data = {}) => POST(`${RECO}/generate/${qs({ company_id: companyId })}`, data),
   accept: (id) => POST(`${RECO}/${id}/accept/`, {}),
   dismiss: (id) => POST(`${RECO}/${id}/dismiss/`, {}),
+  utils: (companyId) => GET(`${RECO}/utils/${qs({ company_id: companyId })}`),
 }
