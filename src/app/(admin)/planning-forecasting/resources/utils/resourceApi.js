@@ -51,6 +51,7 @@ export const resourceApi = {
   deleteRate: (id, rateId) => DELETE(`${RES}/${id}/delete-rate/${rateId}/`),
   rateHistory: (id) => GET(`${RES}/${id}/get-rate-history/`),
   rateModelHistory: () => GET(`${RES}/get-rate-model-history/`),
+  rateUtils: (companyId) => GET(`${RES}/resource-rates/utils/${qs({ company_id: companyId })}`),
   // availability
   availability: (id, from, to) => GET(`${RES}/${id}/availability/${qs({ from, to })}`),
   refreshAvailability: (id) => POST(`${RES}/${id}/refresh-availability/`, {}),

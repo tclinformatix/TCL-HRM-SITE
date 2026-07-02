@@ -9,11 +9,29 @@ import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { resourceApi } from '../../utils/resourceApi'
 import useResourceRateTableConfig from '../../hooks/useResourceRateTableConfig'
+import useModuleUtils from '@/hooks/useModuleUtils'
 import AddRateModal from './AddRateModal'
 
-export default function RatesTab({ resourceId, can }) {
+export default function RatesTab({ resourceId, companyId, can }) {
   const [rates, setRates] = useState([])
   const rateModal = useModal()
+
+  const {
+    resource_rate: resourceRate = {},
+    cost_basis_choice: costBasisChoice = {},
+  } = useModuleUtils(
+    resourceApi.rateUtils,
+    {
+      resource_rate: { default: {}, deps: [companyId] },
+      cost_basis_choice: { default: {}, deps: [companyId] },
+    },
+    {
+      companyId,
+      setSelectedCompany: () => {},
+      urlKey: 'company_id',
+      skipMount: true,
+    }
+  )
 
   const [historyModalState, setHistoryModalState] = useState({
     open: false,
@@ -43,6 +61,18 @@ export default function RatesTab({ resourceId, can }) {
     loadRates()
   }, [loadRates])
 
+  const [editingRecord, setEditingRecord] = useState(null)
+
+  const handleAddRate = () => {
+    setEditingRecord(null)
+    rateModal.show()
+  }
+
+  const editRate = (r) => {
+    setEditingRecord(r)
+    rateModal.show()
+  }
+
   const removeRate = async (r) => {
     try {
       await resourceApi.deleteRate(resourceId, r.id)
@@ -55,6 +85,7 @@ export default function RatesTab({ resourceId, can }) {
 
   const { columns, actions } = useResourceRateTableConfig({
     can,
+    onEdit: editRate,
     onDelete: removeRate,
     onHistory: (r) => openHistory(() => resourceApi.rateHistory(r.id), `Rate: ${r.rate_type || 'Rate'}`)
   })
@@ -63,7 +94,7 @@ export default function RatesTab({ resourceId, can }) {
     <>
       <div className="d-flex justify-content-end gap-2 mb-2">
         {can.update && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={rateModal.show}>
+          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={handleAddRate}>
             Add Rate
           </AppButton>
         )}
@@ -85,8 +116,14 @@ export default function RatesTab({ resourceId, can }) {
 
       <AddRateModal
         show={rateModal.open}
-        onHide={rateModal.hide}
+        onHide={() => {
+          rateModal.hide()
+          setEditingRecord(null)
+        }}
         resourceId={resourceId}
+        resourceRate={resourceRate}
+        costBasisChoice={costBasisChoice}
+        editingRecord={editingRecord}
         onSuccess={loadRates}
       />
 
