@@ -9,6 +9,7 @@ import { showToast } from '@/utils/toast'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { useSkillTableConfig } from '../hooks/useSkillTableConfig'
 import { skillApi } from '../utils/resourceApi'
@@ -116,6 +117,8 @@ const SkillsTab = ({ companyId, can }) => {
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
   })
+
+  if (!activeCan.view) return <AccessDeniedView />
 
   return (
     <>

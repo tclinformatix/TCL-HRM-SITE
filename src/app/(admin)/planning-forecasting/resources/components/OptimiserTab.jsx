@@ -1,16 +1,21 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Spinner, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { showToast } from '@/utils/toast'
 import StatusBadge from '@/components/planning/StatusBadge'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { recommendationApi } from '../utils/resourceApi'
 
 /** Optimiser — resource recommendations (generate / accept / dismiss). */
 const OptimiserTab = ({ companyId, can }) => {
+  const { can: moduleCan } = useModulePermissions('resource-optimiser')
+  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
@@ -31,13 +36,14 @@ const OptimiserTab = ({ companyId, can }) => {
   const accept = async (r) => { try { await recommendationApi.accept(r.id); showToast('Accepted.', 'success'); load() } catch (err) { showToast(err.message, 'danger') } }
   const dismiss = async (r) => { try { await recommendationApi.dismiss(r.id); showToast('Dismissed.', 'success'); load() } catch (err) { showToast(err.message, 'danger') } }
 
+  if (!activeCan.view) return <AccessDeniedView />
   if (!companyId) return <InfoAlert variant="info">Select a company to view the optimiser.</InfoAlert>
 
   return (
     <>
       <div className="d-flex justify-content-between align-items-center mb-2">
         <span className="text-muted small d-flex align-items-center gap-1"><IconifyIcon icon="solar:magic-stick-3-broken" className="text-primary" />Resource recommendations by skill/fit score</span>
-        {can.create && <AppButton variant="primary" size="sm" icon="solar:refresh-broken" loading={generating} onClick={generate}>Generate</AppButton>}
+        {activeCan.create && <AppButton variant="primary" size="sm" icon="solar:refresh-broken" loading={generating} onClick={generate}>Generate</AppButton>}
       </div>
       {loading ? (
         <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading…</div>
@@ -55,8 +61,8 @@ const OptimiserTab = ({ companyId, can }) => {
                 <td><Badge bg="info">{r.score ?? '—'}</Badge></td>
                 <td><StatusBadge value={r.status} /></td>
                 <td className="text-end text-nowrap">
-                  {can.update && r.status !== 'accepted' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Accept" onClick={() => accept(r)} />}
-                  {can.update && r.status !== 'dismissed' && <AppButton variant="soft-danger" size="sm" icon="solar:close-circle-broken" title="Dismiss" className="ms-1" onClick={() => dismiss(r)} />}
+                  {activeCan.update && r.status !== 'accepted' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Accept" onClick={() => accept(r)} />}
+                  {activeCan.update && r.status !== 'dismissed' && <AppButton variant="soft-danger" size="sm" icon="solar:close-circle-broken" title="Dismiss" className="ms-1" onClick={() => dismiss(r)} />}
                 </td>
               </tr>
             ))}

@@ -2,19 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import useModuleUtils from '@/hooks/useModuleUtils'
-import FilterContainer from '@/components/ui/FilterContainer'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { capacityApi } from '../utils/resourceApi'
-import formatDate from '@/utils/formatDate'
-import formatDateText from '@/utils/formatDateText'
-import formatTime from '@/utils/formatTime'
+import AllocationFilters from './AllocationFilters'
+import ConflictRegisterCard from './ConflictRegisterCard'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
@@ -26,6 +25,9 @@ const isoOffset = (days) => {
 
 /** Allocation heatmap (resource × day utilisation %) + the resource conflict register. */
 const AllocationTab = ({ companyId, can }) => {
+  const { can: moduleCan } = useModulePermissions('resource-allocation')
+  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+
   const [from, setFrom] = useState(isoOffset(0))
   const [to, setTo] = useState(isoOffset(13))
   const [heatmap, setHeatmap] = useState(null)
@@ -231,74 +233,30 @@ const AllocationTab = ({ companyId, can }) => {
     setTo(isoOffset(13))
   }, [])
 
+  if (!activeCan.view) return <AccessDeniedView />
   if (!companyId) return <InfoAlert variant="info">Select a company to view allocation.</InfoAlert>
 
   return (
     <>
-      <FilterContainer
+      <AllocationFilters
         activeFilterCount={activeFilterCount}
         appliedFilters={appliedFilters}
         onRemoveFilter={handleRemoveFilter}
-      >
-        <Row className="g-2 align-items-stretch">
-          <Col xs={12} sm={6} md={4} lg className="d-flex">
-            <UniversalSearchableDropdown
-              className="h-100 w-100 d-flex flex-column"
-              options={scopeOptions}
-              value={scope}
-              label="Scope"
-              onChange={(e) => setScope(e.target.value)}
-              placeholder="Select"
-              showIcon={false}
-            />
-          </Col>
-          <Col xs={12} sm={6} md={4} lg className="d-flex">
-            <UniversalSearchableDropdown
-              className="h-100 w-100 d-flex flex-column"
-              options={refOptions}
-              value={refVal}
-              label={refLabel}
-              onChange={(e) => setRefVal(e.target.value)}
-              placeholder={utilsLoading ? 'Loading...' : 'Select'}
-              showIcon={false}
-              disabled={utilsLoading || !isRefEnabled}
-            />
-          </Col>
-          <Col xs={12} sm={6} md={4} lg className="d-flex">
-            <div className="w-100 d-flex flex-column h-100 justify-content-end">
-              <Form.Label className="mb-2 small fw-semibold">From</Form.Label>
-              <Form.Control
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-                style={{ height: 38 }}
-              />
-            </div>
-          </Col>
-          <Col xs={12} sm={6} md={4} lg className="d-flex">
-            <div className="w-100 d-flex flex-column h-100 justify-content-end">
-              <Form.Label className="mb-2 small fw-semibold">To</Form.Label>
-              <Form.Control
-                type="date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                style={{ height: 38 }}
-              />
-            </div>
-          </Col>
-          <Col xs={12} sm={6} md={4} lg="auto" className="d-flex align-items-end justify-content-end">
-            <AppButton
-              variant="outline-secondary"
-              size="sm"
-              onClick={handleClearFilters}
-              style={{ height: 38 }}
-              className="d-inline-flex align-items-center gap-1"
-            >
-              <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-            </AppButton>
-          </Col>
-        </Row>
-      </FilterContainer>
+        onClearFilters={handleClearFilters}
+        scopeOptions={scopeOptions}
+        scope={scope}
+        setScope={setScope}
+        refOptions={refOptions}
+        refVal={refVal}
+        setRefVal={setRefVal}
+        refLabel={refLabel}
+        isRefEnabled={isRefEnabled}
+        utilsLoading={utilsLoading}
+        from={from}
+        setFrom={setFrom}
+        to={to}
+        setTo={setTo}
+      />
 
       <Card className="border mb-3">
         <CardHeader className="py-2 border-bottom">
@@ -337,112 +295,16 @@ const AllocationTab = ({ companyId, can }) => {
         </CardBody>
       </Card>
 
-      <Card className="border">
-        <CardHeader className="py-2 border-bottom">
-          <div className="d-flex justify-content-between align-items-center">
-            <span className="fw-semibold fs-13 d-flex align-items-center gap-1 text-danger">
-              <IconifyIcon icon="solar:danger-triangle-broken" />Conflicts
-            </span>
-            <AppButton
-              variant="soft-secondary"
-              size="sm"
-              icon="solar:refresh-broken"
-              loading={confLoading}
-              onClick={loadConflicts}
-            >
-              Refresh
-            </AppButton>
-          </div>
-        </CardHeader>
-        <CardBody>
-          {confLoading ? (
-            <div className="text-muted small">
-              <Spinner size="sm" animation="border" className="me-2" />Loading…
-            </div>
-          ) : conflicts.length === 0 ? (
-            <span className="text-muted small">No conflicts detected.</span>
-          ) : (
-            <Table responsive bordered hover className="align-middle mb-0">
-              <thead className="bg-light-subtle">
-                <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  <th>Resource</th>
-                  <th>Type</th>
-                  <th>Period</th>
-                  <th>Severity</th>
-                  <th>Detail</th>
-                  <th className="text-center">Detected</th>
-                  <th className="text-center">Status</th>
-                  {can.update && <th className="text-end">Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {conflicts.map((c) => {
-                  const typeLabel = typeOptions.find((o) => o.value === c.conflict_type)?.label || (c.conflict_type || '').replace(/_/g, ' ') || '—'
-                  const severityLabel = severityOptions.find((o) => o.value === c.severity)?.label || c.severity || '—'
-                  const statusLabel = statusOptions.find((o) => o.value === c.status)?.label || c.status || '—'
-                  
-                  const periodText = c.period_start && c.period_end
-                    ? `${formatDate(c.period_start)} – ${formatDate(c.period_end)}`
-                    : c.period_start
-                    ? `From ${formatDate(c.period_start)}`
-                    : c.period_end
-                    ? `Until ${formatDate(c.period_end)}`
-                    : '—'
-
-                  return (
-                    <tr key={c.id}>
-                      <td>
-                        <div className="fw-semibold text-dark">{c.resource_name || '—'}</div>
-                        <small className="text-muted font-monospace">{c.resource || ''}</small>
-                      </td>
-                      <td>{typeLabel}</td>
-                      <td className="small text-nowrap">{periodText}</td>
-                      <td>
-                        <Badge
-                          bg={c.severity === 'high' || c.severity === 'critical' ? 'danger' : c.severity === 'medium' ? 'warning' : 'secondary'}
-                          className="text-capitalize"
-                        >
-                          {severityLabel}
-                        </Badge>
-                      </td>
-                      <td style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-                        <div className="small text-muted">{c.detail || '—'}</div>
-                        {c.resolved_at && (
-                          <div className="xsmall text-success mt-1" style={{ fontSize: '0.72rem' }}>
-                            Resolved by {c.resolved_by || 'system'} on {formatDateText(c.resolved_at)} {formatTime(c.resolved_at)}
-                          </div>
-                        )}
-                      </td>
-                      <td className="text-center small text-nowrap">
-                        {c.detected_at ? `${formatDateText(c.detected_at)} ${formatTime(c.detected_at)}` : '—'}
-                      </td>
-                      <td className="text-capitalize text-center">
-                        <Badge bg={c.status === 'resolved' ? 'success' : c.status === 'open' ? 'danger' : 'warning'}>
-                          {statusLabel}
-                        </Badge>
-                      </td>
-                      {can.update && (
-                        <td className="text-end">
-                          {c.status !== 'resolved' && (
-                            <AppButton
-                              variant="soft-success"
-                              size="sm"
-                              icon="solar:check-circle-broken"
-                              onClick={() => resolveConflict(c)}
-                            >
-                              Resolve
-                            </AppButton>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </Table>
-          )}
-        </CardBody>
-      </Card>
+      <ConflictRegisterCard
+        conflicts={conflicts}
+        confLoading={confLoading}
+        activeCan={activeCan}
+        resolveConflict={resolveConflict}
+        loadConflicts={loadConflicts}
+        severityOptions={severityOptions}
+        typeOptions={typeOptions}
+        statusOptions={statusOptions}
+      />
     </>
   )
 }
