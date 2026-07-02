@@ -9,17 +9,34 @@ import formatDate from '@/utils/formatDate'
 import { formatCeil3Decimals } from '@/utils/numberFormatter'
 import { resourceApi } from '../../utils/resourceApi'
 
+import useModuleUtils from '@/hooks/useModuleUtils'
+
 const isoOffset = (days) => {
   const d = new Date()
   d.setDate(d.getDate() + days)
   return d.toISOString().slice(0, 10)
 }
 
-export default function AvailabilityTab({ resourceId, can }) {
+export default function AvailabilityTab({ resourceId, companyId, can }) {
   const [availFrom, setAvailFrom] = useState(isoOffset(0))
   const [availTo, setAvailTo] = useState(isoOffset(13))
   const [availability, setAvailability] = useState(null)
   const [availLoading, setAvailLoading] = useState(false)
+
+  const {
+    reason_choice: reasonChoice = {},
+  } = useModuleUtils(
+    resourceApi.availabilityUtils,
+    {
+      reason_choice: { default: {}, deps: [companyId] },
+    },
+    {
+      companyId,
+      setSelectedCompany: () => {},
+      urlKey: 'company_id',
+      skipMount: true,
+    }
+  )
 
   const loadAvailability = useCallback(async () => {
     setAvailLoading(true)
@@ -136,7 +153,7 @@ export default function AvailabilityTab({ resourceId, can }) {
                     ? formatCeil3Decimals(a.available_hours)
                     : '—'}
                 </td>
-                <td className="text-muted small">{a.reason || a.note || '—'}</td>
+                <td className="text-muted small">{reasonChoice[a.reason] || a.reason || a.note || '—'}</td>
               </tr>
             ))}
           </tbody>

@@ -55,6 +55,7 @@ export const resourceApi = {
   // availability
   availability: (id, from, to) => GET(`${RES}/${id}/availability/${qs({ from, to })}`),
   refreshAvailability: (id) => POST(`${RES}/${id}/refresh-availability/`, {}),
+  availabilityUtils: (companyId) => GET(`${RES}/resource-availability/utils/${qs({ company_id: companyId })}`),
   forecastAvailability: (companyId, params = {}) => GET(`${RES}/forecast-availability/${qs({ company_id: companyId, ...params })}`),
   shifts: (id) => GET(`${RES}/${id}/shifts/`),
 }
