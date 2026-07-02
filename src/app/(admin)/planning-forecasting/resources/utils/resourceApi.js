@@ -39,6 +39,7 @@ export const resourceApi = {
   skills: (id) => GET(`${RES}/${id}/skills/`),
   addSkill: (id, data) => POST(`${RES}/${id}/add-skill/`, data),
   removeSkill: (id, rsId) => DELETE(`${RES}/${id}/remove-skill/${rsId}/`),
+  updateSkill: (id, rsId, data) => PATCH(`${RES}/${id}/update-skill/${rsId}/`, data),
   skillMatrix: (companyId) => GET(`${RES}/skill-matrix/${qs({ company_id: companyId })}`),
   skillHistory: (id) => GET(`${RES}/${id}/get-skill-history/`),
   skillModelHistory: () => GET(`${RES}/get-skill-model-history/`),
@@ -50,9 +51,11 @@ export const resourceApi = {
   deleteRate: (id, rateId) => DELETE(`${RES}/${id}/delete-rate/${rateId}/`),
   rateHistory: (id) => GET(`${RES}/${id}/get-rate-history/`),
   rateModelHistory: () => GET(`${RES}/get-rate-model-history/`),
+  rateUtils: (companyId) => GET(`${RES}/resource-rates/utils/${qs({ company_id: companyId })}`),
   // availability
   availability: (id, from, to) => GET(`${RES}/${id}/availability/${qs({ from, to })}`),
   refreshAvailability: (id) => POST(`${RES}/${id}/refresh-availability/`, {}),
+  availabilityUtils: (companyId) => GET(`${RES}/resource-availability/utils/${qs({ company_id: companyId })}`),
   forecastAvailability: (companyId, params = {}) => GET(`${RES}/forecast-availability/${qs({ company_id: companyId, ...params })}`),
   shifts: (id) => GET(`${RES}/${id}/shifts/`),
 }

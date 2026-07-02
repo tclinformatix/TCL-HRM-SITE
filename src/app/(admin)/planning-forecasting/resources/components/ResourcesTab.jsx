@@ -30,12 +30,24 @@ const ResourcesTab = ({ companyId, can }) => {
   const {
     initLoading,
     resource_type = {},
+    resource_reference_source = {},
     status: statusMap = {},
+    locations = [],
+    employees = [],
+    department = [],
+    uom = [],
+    calendar = [],
   } = useModuleUtils(
     resourceApi.utils,
     {
       resource_type: { default: {}, deps: [companyId] },
+      resource_reference_source: { default: {}, deps: [companyId] },
       status: { default: {}, deps: [companyId] },
+      locations: { default: [], deps: [companyId] },
+      employees: { default: [], deps: [companyId] },
+      department: { default: [], deps: [companyId] },
+      uom: { default: [], deps: [companyId] },
+      calendar: { default: [], deps: [companyId] },
     },
     {
       companyId,
@@ -46,9 +58,13 @@ const ResourcesTab = ({ companyId, can }) => {
 
   const resourceTypeOptions = useOpt(resource_type)
   const statusOptions = useOpt(statusMap)
-
-  const departmentsLoading = false
-  const departmentOptions = []
+  const referenceSourceOptions = useOpt(resource_reference_source)
+  const employeeOptions = useOpt(employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+  const uomOptions = useOpt(uom, 'id', 'name')
+  const calendarOptions = useOpt(calendar, 'id', 'name')
+  const locationOptions = useOpt(locations, 'id', 'location_name')
+  const departmentsLoading = initLoading
+  const departmentOptions = useOpt(department, 'employee_department_id', 'employee_department_name')
 
   // 2. Fetch Paginated List using global hook
   const {
@@ -237,6 +253,12 @@ const ResourcesTab = ({ companyId, can }) => {
         record={recordActions.selectedRecord}
         resourceTypeOptions={resourceTypeOptions}
         statusOptions={statusOptions}
+        referenceSourceOptions={referenceSourceOptions}
+        employeeOptions={employeeOptions}
+        uomOptions={uomOptions}
+        calendarOptions={calendarOptions}
+        locationOptions={locationOptions}
+        departmentOptions={departmentOptions}
         onSuccess={() => fetchResources(companyId, pageNo, pageSize, activeFilters)}
       />
 
@@ -246,7 +268,21 @@ const ResourcesTab = ({ companyId, can }) => {
   )
 }
 
-const ResourceModal = ({ show, onHide, companyId, record, resourceTypeOptions, statusOptions, onSuccess }) => {
+const ResourceModal = ({
+  show,
+  onHide,
+  companyId,
+  record,
+  resourceTypeOptions,
+  statusOptions,
+  referenceSourceOptions,
+  employeeOptions,
+  uomOptions,
+  calendarOptions,
+  locationOptions,
+  departmentOptions,
+  onSuccess,
+}) => {
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
@@ -255,6 +291,8 @@ const ResourceModal = ({ show, onHide, companyId, record, resourceTypeOptions, s
     if (!show) return
     const defaultType = resourceTypeOptions[0]?.value || 'machine'
     const defaultStatus = statusOptions[0]?.value || 'active'
+    const defaultRefSource = referenceSourceOptions[0]?.value || 'internal'
+    
     setForm({
       resource_type: record?.resource_type || defaultType,
       name: record?.name || '',
@@ -263,9 +301,16 @@ const ResourceModal = ({ show, onHide, companyId, record, resourceTypeOptions, s
       capacity_per_day: record?.capacity_per_day !== null && record?.capacity_per_day !== undefined
         ? ceilTo3Decimals(record.capacity_per_day).toFixed(3)
         : '',
-      is_consumable: record?.is_consumable ?? false
+      is_consumable: record?.is_consumable ?? false,
+      reference_source: record?.reference_source || defaultRefSource,
+      reference_id: record?.reference_id || '',
+      employee: record?.employee?.employee_id || record?.employee || '',
+      unit_of_measure: record?.unit_of_measure?.id || record?.unit_of_measure || '',
+      default_calendar: record?.default_calendar?.id || record?.default_calendar || '',
+      home_location_ref: record?.home_location_ref?.id || record?.home_location_ref || '',
+      department_ref: record?.department_ref?.employee_department_id || record?.department_ref?.id || record?.department_ref || '',
     })
-  }, [show, record, resourceTypeOptions, statusOptions])
+  }, [show, record, resourceTypeOptions, statusOptions, referenceSourceOptions])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -281,11 +326,18 @@ const ResourceModal = ({ show, onHide, companyId, record, resourceTypeOptions, s
         status: form.status,
         capacity_per_day: form.capacity_per_day === '' ? null : ceilTo3Decimals(form.capacity_per_day),
         is_consumable: !!form.is_consumable,
+        reference_source: form.reference_source || 'internal',
+        reference_id: form.reference_id || null,
+        employee: form.employee || null,
+        unit_of_measure: form.unit_of_measure || null,
+        default_calendar: form.default_calendar || null,
+        home_location_ref: form.home_location_ref || null,
+        department_ref: form.department_ref || null,
       }
       if (isEdit) {
         await resourceApi.update(record.id, body)
       } else {
-        await resourceApi.create({ company: companyId, reference_source: 'internal', ...body })
+        await resourceApi.create({ company: companyId, ...body })
       }
       showToast(`Resource ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess()
@@ -298,7 +350,7 @@ const ResourceModal = ({ show, onHide, companyId, record, resourceTypeOptions, s
   }
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
+    <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
       <Modal.Header closeButton>
         <Modal.Title className="fs-16 fw-semibold text-primary">
           {isEdit ? 'Edit Resource' : 'Create Resource'}
@@ -315,6 +367,7 @@ const ResourceModal = ({ show, onHide, companyId, record, resourceTypeOptions, s
               <Form.Label>Code</Form.Label>
               <Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="Optional" />
             </Col>
+
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={resourceTypeOptions}
@@ -335,6 +388,78 @@ const ResourceModal = ({ show, onHide, companyId, record, resourceTypeOptions, s
                 hidePlaceholderOption
               />
             </Col>
+
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={referenceSourceOptions}
+                value={form.reference_source}
+                label="Reference Source"
+                onChange={(e) => set('reference_source', e.target.value)}
+                showIcon={false}
+                hidePlaceholderOption
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Reference ID</Form.Label>
+              <Form.Control
+                value={form.reference_id}
+                onChange={(e) => set('reference_id', e.target.value)}
+                placeholder="Optional"
+              />
+            </Col>
+
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={employeeOptions}
+                value={form.employee}
+                label="Employee"
+                onChange={(e) => set('employee', e.target.value)}
+                showIcon={false}
+                placeholder="Select Employee..."
+              />
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={uomOptions}
+                value={form.unit_of_measure}
+                label="Unit of Measure"
+                onChange={(e) => set('unit_of_measure', e.target.value)}
+                showIcon={false}
+                placeholder="Select Unit of Measure..."
+              />
+            </Col>
+
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={calendarOptions}
+                value={form.default_calendar}
+                label="Default Calendar"
+                onChange={(e) => set('default_calendar', e.target.value)}
+                showIcon={false}
+                placeholder="Select Default Calendar..."
+              />
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={locationOptions}
+                value={form.home_location_ref}
+                label="Home Location"
+                onChange={(e) => set('home_location_ref', e.target.value)}
+                showIcon={false}
+                placeholder="Select Home Location..."
+              />
+            </Col>
+
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={departmentOptions}
+                value={form.department_ref}
+                label="Department"
+                onChange={(e) => set('department_ref', e.target.value)}
+                showIcon={false}
+                placeholder="Select Department..."
+              />
+            </Col>
             <Col md={6}>
               <Form.Label>Capacity / day (hrs)</Form.Label>
               <Form.Control
@@ -344,6 +469,7 @@ const ResourceModal = ({ show, onHide, companyId, record, resourceTypeOptions, s
                 onChange={(e) => set('capacity_per_day', e.target.value)}
               />
             </Col>
+
             <Col md={6} className="d-flex align-items-end">
               <Form.Check
                 type="switch"
@@ -354,11 +480,6 @@ const ResourceModal = ({ show, onHide, companyId, record, resourceTypeOptions, s
               />
             </Col>
           </Row>
-          {form.resource_type === 'personnel' && (
-            <Form.Text muted>
-              Personnel resources need an employee snapshot — use “register from source” (HRM) in a later pass.
-            </Form.Text>
-          )}
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
           <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>

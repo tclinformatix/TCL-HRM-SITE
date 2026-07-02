@@ -64,6 +64,18 @@ export default function SkillsTab({ resourceId, companyId, can }) {
     loadSkills()
   }, [loadSkills])
 
+  const [editingRecord, setEditingRecord] = useState(null)
+
+  const handleAddSkill = () => {
+    setEditingRecord(null)
+    skillModal.show()
+  }
+
+  const editSkill = (rs) => {
+    setEditingRecord(rs)
+    skillModal.show()
+  }
+
   const removeSkill = async (rs) => {
     try {
       await resourceApi.removeSkill(resourceId, rs.id)
@@ -76,6 +88,7 @@ export default function SkillsTab({ resourceId, companyId, can }) {
 
   const { columns, actions } = useResourceSkillTableConfig({
     can,
+    onEdit: editSkill,
     onDelete: removeSkill,
     onHistory: (rs) => openHistory(() => resourceApi.skillHistory(rs.skill), `Skill Map: ${rs.skill_name || rs.name || 'Skill'}`)
   })
@@ -84,7 +97,7 @@ export default function SkillsTab({ resourceId, companyId, can }) {
     <>
       <div className="d-flex justify-content-end gap-2 mb-2">
         {can.update && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={skillModal.show}>
+          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={handleAddSkill}>
             Add Skill
           </AppButton>
         )}
@@ -106,10 +119,14 @@ export default function SkillsTab({ resourceId, companyId, can }) {
 
       <AddSkillModal
         show={skillModal.open}
-        onHide={skillModal.hide}
+        onHide={() => {
+          skillModal.hide()
+          setEditingRecord(null)
+        }}
         resourceId={resourceId}
         skillOptions={skillOptions}
         proficiencyChoice={proficiencyChoice}
+        editingRecord={editingRecord}
         onSuccess={loadSkills}
       />
 
