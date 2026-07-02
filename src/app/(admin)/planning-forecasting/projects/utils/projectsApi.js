@@ -19,3 +19,16 @@ export const planningProfileApi = {
   alignGoal: (projectCode, data) => POST(`${PROJECTS}/${projectCode}/align-goal/`, data),
   unalignGoal: (projectCode, goalId) => POST(`${PROJECTS}/${projectCode}/unalign-goal/${goalId}/`, {}),
 }
+
+export const projectsApi = {
+  getUtils: () => GET(`${PROJECTS}/utils/`),
+  list: (companyId, { page, page_size, search } = {}) => {
+    const p = new URLSearchParams()
+    if (companyId) p.set('company_id', companyId)
+    if (page) p.set('page', page)
+    if (page_size) p.set('page_size', page_size)
+    if (search) p.set('search', search)
+    return GET(`${PROJECTS}/fetch-projects/?${p.toString()}`)
+  },
+}
+
