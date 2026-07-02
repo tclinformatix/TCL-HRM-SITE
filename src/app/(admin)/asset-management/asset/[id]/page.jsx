@@ -1569,7 +1569,7 @@ const AssetDetailsPage = () => {
                 title="Asset Work Logs"
                 titleIcon="solar:clipboard-list-broken"
                 titleBadge={workLogsPagination.count}
-                collapsible
+                // collapsible
                 defaultCollapsed={true}
                 company={asset.company}
                 data={workLogs}
@@ -1617,7 +1617,7 @@ const AssetDetailsPage = () => {
                 title="Meter Readings"
                 titleIcon="solar:settings-broken"
                 titleBadge={meterReadingsPagination.count}
-                collapsible
+                // collapsible
                 defaultCollapsed={true}
                 company={asset.company}
                 data={meterReadings}
@@ -1665,7 +1665,7 @@ const AssetDetailsPage = () => {
                 title="Fuel Logs"
                 titleIcon="solar:gas-station-broken"
                 titleBadge={fuelLogsPagination.count}
-                collapsible
+                // collapsible
                 defaultCollapsed={true}
                 company={asset.company}
                 data={fuelLogs}
@@ -1713,7 +1713,7 @@ const AssetDetailsPage = () => {
                 title="Maintenance Plans"
                 titleIcon="solar:calendar-date-broken"
                 titleBadge={maintenancePlansPagination.count}
-                collapsible
+                // collapsible
                 defaultCollapsed={true}
                 company={asset.company}
                 data={maintenancePlans}
