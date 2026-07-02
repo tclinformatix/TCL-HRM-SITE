@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
-export const useSkillTableConfig = ({ can, onEdit, onDelete }) => {
+export const useSkillTableConfig = ({ can, onView, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -39,6 +39,13 @@ export const useSkillTableConfig = ({ can, onEdit, onDelete }) => {
   const actions = useMemo(
     () => [
       {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        onClick: onView,
+      },
+      {
         key: 'edit',
         label: 'Edit',
         icon: 'solar:pen-2-broken',
@@ -54,11 +61,19 @@ export const useSkillTableConfig = ({ can, onEdit, onDelete }) => {
         visible: () => can.delete,
         onClick: onDelete,
       },
+      {
+        key: 'history',
+        label: 'View History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: () => can.auditView,
+        onClick: onHistory,
+      },
     ],
-    [can.update, can.delete, onEdit, onDelete]
+    [can.update, can.delete, can.auditView, onView, onEdit, onDelete, onHistory]
   )
 
-  return { columns, actions, searchPlaceholder: 'Search skills by name or category...' }
+  return { columns, actions, searchPlaceholder: 'Search by name, code' }
 }
 
 export default useSkillTableConfig

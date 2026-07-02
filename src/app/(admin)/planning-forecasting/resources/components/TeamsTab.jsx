@@ -5,6 +5,7 @@ import { Badge, Col, Form, Modal, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AppButton from '@/components/ui/AppButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
@@ -103,6 +104,8 @@ const TeamsTab = ({ companyId, can }) => {
     selectedCompany: companyId,
     urlCompanyKey: 'company_id',
     deleteApiFn: teamApi.remove,
+    historyApiFn: teamApi.history,
+    modelHistoryApiFn: teamApi.modelHistory,
     onDeleteSuccess: () => {
       setDetail(null)
       detailsModal.hide()
@@ -153,6 +156,7 @@ const TeamsTab = ({ companyId, can }) => {
       editModal.show()
     },
     onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
   })
 
   const addMember = async (e) => {
@@ -208,7 +212,7 @@ const TeamsTab = ({ companyId, can }) => {
   return (
     <Row>
       <Col lg={12}>
-        <div className="d-flex justify-content-end mb-2">
+        <div className="d-flex justify-content-end mb-2 gap-2">
           {activeCan.create && (
             <AppButton
               variant="primary"
@@ -222,6 +226,14 @@ const TeamsTab = ({ companyId, can }) => {
             >
               New Team
             </AppButton>
+          )}
+
+          {activeCan.auditViewModel && (
+            <ModelHistoryButton
+              show={activeCan.auditViewModel}
+              onClick={recordActions.modelHistoryModal.show}
+              disabled={!companyId || tableLoading}
+            />
           )}
         </div>
 
@@ -317,20 +329,6 @@ const TeamsTab = ({ companyId, can }) => {
                     <Badge bg={detail.is_active ? 'success' : 'secondary'} className="fw-semibold">
                       {detail.is_active ? 'Active' : 'Inactive'}
                     </Badge>
-                  </div>
-                  <div className="border-top pt-2 mt-1">
-                    <div className="d-flex justify-content-between text-muted fs-11 mb-1">
-                      <span>Created At:</span>
-                      <span className="font-monospace">
-                        {detail.created_at ? new Date(detail.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}
-                      </span>
-                    </div>
-                    <div className="d-flex justify-content-between text-muted fs-11">
-                      <span>Updated At:</span>
-                      <span className="font-monospace">
-                        {detail.updated_at ? new Date(detail.updated_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}
-                      </span>
-                    </div>
                   </div>
                 </div>
               </Col>

@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Badge, Col, Form, Modal, Row } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AppButton from '@/components/ui/AppButton'
 import { useModal } from '@/hooks/useModalView'
@@ -18,6 +20,8 @@ const PAGE_SIZE = 10
 const SkillsTab = ({ companyId, can }) => {
   const { can: moduleCan } = useModulePermissions('resource-skill')
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+
+  const [detail, setDetail] = useState(null)
 
   // 1. Fetch Paginated List
   const {
@@ -62,6 +66,7 @@ const SkillsTab = ({ companyId, can }) => {
   }, [companyId, pageNo, pageSize, activeFilters, fetchSkills])
 
   const editModal = useModal()
+  const detailsModal = useModal()
 
   // 4. Row/Model Actions
   const recordActions = useRecordActions({
@@ -69,24 +74,52 @@ const SkillsTab = ({ companyId, can }) => {
     selectedCompany: companyId,
     urlCompanyKey: 'company_id',
     deleteApiFn: skillApi.remove,
+    historyApiFn: skillApi.history,
+    modelHistoryApiFn: skillApi.modelHistory,
     onDeleteSuccess: () => {
+      setDetail(null)
+      detailsModal.hide()
       fetchSkills(companyId, pageNo, pageSize, activeFilters)
     },
   })
 
+  const loadDetail = useCallback(async (id) => {
+    try {
+      const d = await skillApi.get(id)
+      const data = d?.data || d
+      setDetail(data)
+      return data
+    } catch (err) {
+      showToast(err.message || 'Failed to load skill details.', 'danger')
+      throw err
+    }
+  }, [])
+
+  const openDetails = useCallback(async (s) => {
+    recordActions.setSelectedRecord(s)
+    try {
+      await loadDetail(s.id)
+      detailsModal.show()
+    } catch (err) {
+      // handled
+    }
+  }, [recordActions, loadDetail, detailsModal])
+
   // 5. Config for TableColumns and RowActions
   const { columns, actions, searchPlaceholder } = useSkillTableConfig({
     can: activeCan,
+    onView: openDetails,
     onEdit: (row) => {
       recordActions.setSelectedRecord(row)
       editModal.show()
     },
     onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
   })
 
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
+      <div className="d-flex justify-content-end mb-2 gap-2">
         {activeCan.create && (
           <AppButton
             variant="primary"
@@ -100,6 +133,14 @@ const SkillsTab = ({ companyId, can }) => {
           >
             New Skill
           </AppButton>
+        )}
+
+        {activeCan.auditViewModel && (
+          <ModelHistoryButton
+            show={activeCan.auditViewModel}
+            onClick={recordActions.modelHistoryModal.show}
+            disabled={!companyId || tableLoading}
+          />
         )}
       </div>
 
@@ -116,9 +157,75 @@ const SkillsTab = ({ companyId, can }) => {
         onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
+        onRowClick={openDetails}
         emptyText="No Skills Found."
         selectCompanyText="Select A Company To Load Skills."
       />
+
+      {/* Skill Details Modal */}
+      {detail && (
+        <Modal
+          show={detailsModal.open}
+          onHide={() => {
+            setDetail(null)
+            recordActions.setSelectedRecord(null)
+            detailsModal.hide()
+          }}
+          centered
+          backdrop="static"
+          size="md"
+        >
+          <Modal.Header className="d-flex justify-content-between align-items-center">
+            <Modal.Title className="fs-16 fw-semibold text-primary d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:document-text-broken" />
+              Skill Details · {detail.name}
+            </Modal.Title>
+            <AppButton
+              variant="soft-secondary"
+              size="sm"
+              icon="solar:close-circle-broken"
+              onClick={() => {
+                setDetail(null)
+                recordActions.setSelectedRecord(null)
+                detailsModal.hide()
+              }}
+              title="Close"
+            />
+          </Modal.Header>
+          <Modal.Body className="p-3">
+            <h6 className="fs-14 fw-semibold text-dark mb-3 pb-1 border-bottom d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:document-text-broken" className="text-muted fs-16" />
+              Skill Information
+            </h6>
+            <div className="d-flex flex-column gap-3">
+              <Row className="gy-3">
+                <Col xs={6}>
+                  <span className="text-muted fs-12 mb-1 d-block select-none">Skill Name</span>
+                  <span className="text-dark fw-semibold fs-13">{detail.name || '—'}</span>
+                </Col>
+                <Col xs={6}>
+                  <span className="text-muted fs-12 mb-1 d-block select-none">Code</span>
+                  <span className="text-dark fw-semibold fs-13 font-monospace">{detail.code || '—'}</span>
+                </Col>
+                <Col xs={6}>
+                  <span className="text-muted fs-12 mb-1 d-block select-none">Category</span>
+                  <span className="text-dark fw-semibold fs-13">{detail.category || '—'}</span>
+                </Col>
+                <Col xs={6}>
+                  <span className="text-muted fs-12 mb-1 d-block select-none">Status</span>
+                  <Badge bg={detail.is_active ? 'success' : 'secondary'} className="fw-semibold">
+                    {detail.is_active ? 'Active' : 'Inactive'}
+                  </Badge>
+                </Col>
+                <Col xs={12}>
+                  <span className="text-muted fs-12 mb-1 d-block select-none">Description</span>
+                  <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{detail.description || '—'}</span>
+                </Col>
+              </Row>
+            </div>
+          </Modal.Body>
+        </Modal>
+      )}
 
       <SkillModal
         show={editModal.open}
@@ -161,17 +268,24 @@ const SkillModal = ({ show, onHide, companyId, record, onSuccess }) => {
     if (!form.name?.trim()) return showToast('Name is required.', 'danger')
     setSubmitting(true)
     try {
-      const body = {
-        name: form.name.trim(),
-        code: form.code || undefined,
-        category: form.category,
-        description: form.description,
-        is_active: !!form.is_active,
-      }
       if (isEdit) {
+        const body = {
+          name: form.name.trim(),
+          category: form.category || null,
+          description: form.description || null,
+          is_active: !!form.is_active,
+        }
         await skillApi.update(record.id, body)
       } else {
-        await skillApi.create({ company: companyId, ...body })
+        const body = {
+          company: companyId,
+          name: form.name.trim(),
+          code: form.code || undefined,
+          category: form.category || null,
+          description: form.description || null,
+          is_active: !!form.is_active,
+        }
+        await skillApi.create(body)
       }
       showToast(`Skill ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess()
@@ -199,7 +313,7 @@ const SkillModal = ({ show, onHide, companyId, record, onSuccess }) => {
             </Col>
             <Col md={4}>
               <Form.Label>Code</Form.Label>
-              <Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="Optional" />
+              <Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="Optional" disabled={isEdit} />
             </Col>
             <Col md={8}>
               <Form.Label>Category</Form.Label>
