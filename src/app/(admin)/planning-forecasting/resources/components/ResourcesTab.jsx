@@ -31,11 +31,13 @@ const ResourcesTab = ({ companyId, can }) => {
     initLoading,
     resource_type = {},
     status: statusMap = {},
+    department = [],
   } = useModuleUtils(
     resourceApi.utils,
     {
       resource_type: { default: {}, deps: [companyId] },
       status: { default: {}, deps: [companyId] },
+      department: { default: [], deps: [companyId] },
     },
     {
       companyId,
@@ -47,8 +49,8 @@ const ResourcesTab = ({ companyId, can }) => {
   const resourceTypeOptions = useOpt(resource_type)
   const statusOptions = useOpt(statusMap)
 
-  const departmentsLoading = false
-  const departmentOptions = []
+  const departmentsLoading = initLoading
+  const departmentOptions = useOpt(department, 'employee_department_id', 'employee_department_name')
 
   // 2. Fetch Paginated List using global hook
   const {
