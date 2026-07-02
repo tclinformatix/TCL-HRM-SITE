@@ -8,6 +8,7 @@ export const useResourceRateTableConfig = ({ can, onDelete, onHistory }) => {
       {
         key: 'rate_type',
         label: 'Type',
+        underlineOnHover: true,
         render: (v) => <span className="text-capitalize text-dark fs-13">{(v || '').replace('_', ' ')}</span>,
       },
       {

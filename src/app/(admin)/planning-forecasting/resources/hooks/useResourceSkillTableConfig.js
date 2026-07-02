@@ -8,6 +8,7 @@ export const useResourceSkillTableConfig = ({ can, onDelete, onHistory }) => {
       {
         key: 'skill_name',
         label: 'Skill',
+        underlineOnHover: true,
         render: (v, r) => <span className="fw-medium text-dark fs-13">{r.skill_name || r.name || '—'}</span>,
       },
       {
