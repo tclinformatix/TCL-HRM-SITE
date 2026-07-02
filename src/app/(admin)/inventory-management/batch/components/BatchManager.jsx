@@ -174,6 +174,7 @@ const BatchManager = ({
         company={companyId}
         emptyText="No Batch Records Found."
         selectCompanyText="Select A Company To Load Batch Records."
+        label="Batch Management List"
       />
 
       <CreateBatchModal
