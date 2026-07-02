@@ -11,8 +11,7 @@ import useOpt from '@/hooks/useOpt'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { planningCommonApi } from '../../_shared/planningApi'
-import { capacityApi, teamApi, resourceApi } from '../utils/resourceApi'
+import { capacityApi } from '../utils/resourceApi'
 import formatDate from '@/utils/formatDate'
 import formatDateText from '@/utils/formatDateText'
 import formatTime from '@/utils/formatTime'
@@ -34,30 +33,28 @@ const AllocationTab = ({ companyId, can }) => {
   const [conflicts, setConflicts] = useState([])
   const [confLoading, setConfLoading] = useState(false)
 
-  // 1. Dynamic Ref state when scope changes
+  // 1. Dynamic Scope & Ref state
   const [scope, setScope] = useState('')
   const [refVal, setRefVal] = useState('')
-  const [refOptions, setRefOptions] = useState([])
-  const [refLoading, setRefLoading] = useState(false)
-
-  // 2. Conflict filters
-  const [selectedSeverity, setSelectedSeverity] = useState('')
-  const [selectedType, setSelectedType] = useState('')
-  const [selectedStatus, setSelectedStatus] = useState('')
 
   // 3. Fetch capacity utils
   const {
     initLoading: utilsLoading,
     resource_severity = {},
+    scope_type = {},
     resource_conflict_type = {},
     resource_conflict_status = {},
+    resources = [],
+    departments = [],
   } = useModuleUtils(
     capacityApi.utils,
     {
       resource_severity: { default: {}, deps: [companyId] },
+      scope_type: { default: {}, deps: [companyId] },
       resource_conflict_type: { default: {}, deps: [companyId] },
       resource_conflict_status: { default: {}, deps: [companyId] },
-      companies: { default: [], deps: [companyId] },
+      resources: { default: [], deps: [companyId, scope] },
+      departments: { default: [], deps: [companyId, scope] },
     },
     {
       companyId,
@@ -67,55 +64,37 @@ const AllocationTab = ({ companyId, can }) => {
   )
 
   const severityOptions = useOpt(resource_severity)
+  const scopeOptions = useOpt(scope_type)
   const typeOptions = useOpt(resource_conflict_type)
   const statusOptions = useOpt(resource_conflict_status)
 
-  const SCOPE_OPTIONS = useMemo(() => [
-    { value: 'project', label: 'Project' },
-    { value: 'team', label: 'Team' },
-    { value: 'resource', label: 'Resource' },
-  ], [])
+  const resourceOptions = useOpt(resources, 'id', (r) => `${r.name} (${r.code})`)
 
-  // 4. Fetch dynamic ref options depending on scope
+  const filteredDepartments = useMemo(() => {
+    return (departments || []).filter(
+      (d) => d.employee_department_id && d.employee_department_id !== 'None'
+    )
+  }, [departments])
+
+  const departmentOptions = useOpt(filteredDepartments, 'employee_department_id', 'employee_department_name')
+
+  const isRefEnabled = scope === 'resource' || scope === 'department'
+  const refOptions = useMemo(() => {
+    if (scope === 'resource') return resourceOptions
+    if (scope === 'department') return departmentOptions
+    return []
+  }, [scope, resourceOptions, departmentOptions])
+
+  const refLabel = useMemo(() => {
+    if (!scope) return 'Ref'
+    const match = scopeOptions.find((o) => o.value === scope)
+    return `${match ? match.label : scope} Ref`
+  }, [scope, scopeOptions])
+
+  // Clear refVal when scope changes
   useEffect(() => {
     setRefVal('')
-    setRefOptions([])
-    if (!scope || !companyId) return
-
-    let active = true
-    setRefLoading(true)
-
-    const fetchRefOptions = async () => {
-      try {
-        if (scope === 'project') {
-          const data = await planningCommonApi.getUtils(companyId)
-          if (!active) return
-          const list = data?.projects || []
-          setRefOptions(list.map((p) => ({ value: String(p.project_code), label: p.project_name || p.project_code })))
-        } else if (scope === 'team') {
-          const data = await teamApi.list(companyId, { page_size: 500 })
-          if (!active) return
-          const list = data?.results || data?.data || data || []
-          setRefOptions(list.map((t) => ({ value: String(t.id), label: t.name || t.code || '—' })))
-        } else if (scope === 'resource') {
-          const data = await resourceApi.list(companyId, { page_size: 500 })
-          if (!active) return
-          const list = data?.results || data?.data || data || []
-          setRefOptions(list.map((r) => ({ value: String(r.id), label: r.name || r.code || '—' })))
-        }
-      } catch (err) {
-        showToast(`Failed to load ${scope} options.`, 'danger')
-      } finally {
-        if (active) setRefLoading(false)
-      }
-    }
-
-    fetchRefOptions()
-
-    return () => {
-      active = false
-    }
-  }, [scope, companyId])
+  }, [scope])
 
   // 5. Load Heatmap data
   const loadHeatmap = useCallback(async () => {
@@ -143,11 +122,7 @@ const AllocationTab = ({ companyId, can }) => {
     if (!companyId) return
     setConfLoading(true)
     try {
-      const data = await capacityApi.conflicts(companyId, {
-        severity: selectedSeverity || undefined,
-        conflict_type: selectedType || undefined,
-        status: selectedStatus || undefined,
-      })
+      const data = await capacityApi.conflicts(companyId)
       setConflicts(data?.results || data?.data || data || [])
     }
     catch (err) {
@@ -155,7 +130,7 @@ const AllocationTab = ({ companyId, can }) => {
     } finally {
       setConfLoading(false)
     }
-  }, [companyId, selectedSeverity, selectedType, selectedStatus])
+  }, [companyId])
 
   useEffect(() => { loadHeatmap() }, [loadHeatmap])
   useEffect(() => { loadConflicts() }, [loadConflicts])
@@ -207,11 +182,8 @@ const AllocationTab = ({ companyId, can }) => {
     return [
       scope,
       refVal,
-      selectedSeverity,
-      selectedType,
-      selectedStatus,
     ].filter(Boolean).length
-  }, [scope, refVal, selectedSeverity, selectedType, selectedStatus])
+  }, [scope, refVal])
 
   const appliedFilters = useMemo(() => {
     const arr = []
@@ -219,39 +191,18 @@ const AllocationTab = ({ companyId, can }) => {
       arr.push({
         key: 'scope',
         label: 'Scope',
-        value: SCOPE_OPTIONS.find((o) => o.value === scope)?.label || scope,
+        value: scopeOptions.find((o) => o.value === scope)?.label || scope,
       })
     }
     if (refVal) {
       arr.push({
         key: 'ref',
-        label: 'Ref',
+        label: refLabel,
         value: refOptions.find((o) => o.value === refVal)?.label || refVal,
       })
     }
-    if (selectedSeverity) {
-      arr.push({
-        key: 'severity',
-        label: 'Severity',
-        value: severityOptions.find((o) => o.value === selectedSeverity)?.label || selectedSeverity,
-      })
-    }
-    if (selectedType) {
-      arr.push({
-        key: 'conflict_type',
-        label: 'Conflict Type',
-        value: typeOptions.find((o) => o.value === selectedType)?.label || selectedType,
-      })
-    }
-    if (selectedStatus) {
-      arr.push({
-        key: 'status',
-        label: 'Status',
-        value: statusOptions.find((o) => o.value === selectedStatus)?.label || selectedStatus,
-      })
-    }
     return arr
-  }, [scope, refVal, selectedSeverity, selectedType, selectedStatus, refOptions, severityOptions, typeOptions, statusOptions, SCOPE_OPTIONS])
+  }, [scope, refVal, scopeOptions, refOptions, refLabel])
 
   const handleRemoveFilter = useCallback((key) => {
     if (key === 'scope') {
@@ -259,9 +210,6 @@ const AllocationTab = ({ companyId, can }) => {
       setRefVal('')
     }
     if (key === 'ref') setRefVal('')
-    if (key === 'severity') setSelectedSeverity('')
-    if (key === 'conflict_type') setSelectedType('')
-    if (key === 'status') setSelectedStatus('')
   }, [])
 
   const handleClearFilters = useCallback(() => {
@@ -269,9 +217,6 @@ const AllocationTab = ({ companyId, can }) => {
     setRefVal('')
     setFrom(isoOffset(0))
     setTo(isoOffset(13))
-    setSelectedSeverity('')
-    setSelectedType('')
-    setSelectedStatus('')
   }, [])
 
   if (!companyId) return <InfoAlert variant="info">Select a company to view allocation.</InfoAlert>
@@ -287,7 +232,7 @@ const AllocationTab = ({ companyId, can }) => {
           <Col xs={12} sm={6} md={4} lg className="d-flex">
             <UniversalSearchableDropdown
               className="h-100 w-100 d-flex flex-column"
-              options={SCOPE_OPTIONS}
+              options={scopeOptions}
               value={scope}
               label="Scope"
               onChange={(e) => setScope(e.target.value)}
@@ -295,20 +240,18 @@ const AllocationTab = ({ companyId, can }) => {
               showIcon={false}
             />
           </Col>
-          {scope && (
-            <Col xs={12} sm={6} md={4} lg className="d-flex">
-              <UniversalSearchableDropdown
-                className="h-100 w-100 d-flex flex-column"
-                options={refOptions}
-                value={refVal}
-                label={`${scope.charAt(0).toUpperCase() + scope.slice(1)} Ref`}
-                onChange={(e) => setRefVal(e.target.value)}
-                placeholder={refLoading ? 'Loading...' : 'Select'}
-                showIcon={false}
-                disabled={refLoading}
-              />
-            </Col>
-          )}
+          <Col xs={12} sm={6} md={4} lg className="d-flex">
+            <UniversalSearchableDropdown
+              className="h-100 w-100 d-flex flex-column"
+              options={refOptions}
+              value={refVal}
+              label={refLabel}
+              onChange={(e) => setRefVal(e.target.value)}
+              placeholder={utilsLoading ? 'Loading...' : 'Select'}
+              showIcon={false}
+              disabled={utilsLoading || !isRefEnabled}
+            />
+          </Col>
           <Col xs={12} sm={6} md={4} lg className="d-flex">
             <div className="w-100 d-flex flex-column h-100 justify-content-end">
               <Form.Label className="mb-2 small fw-semibold">From</Form.Label>
@@ -330,42 +273,6 @@ const AllocationTab = ({ companyId, can }) => {
                 style={{ height: 38 }}
               />
             </div>
-          </Col>
-          <Col xs={12} sm={6} md={4} lg className="d-flex">
-            <UniversalSearchableDropdown
-              className="h-100 w-100 d-flex flex-column"
-              options={severityOptions}
-              value={selectedSeverity}
-              label="Severity"
-              onChange={(e) => setSelectedSeverity(e.target.value)}
-              placeholder={utilsLoading ? 'Loading...' : 'All'}
-              showIcon={false}
-              disabled={utilsLoading}
-            />
-          </Col>
-          <Col xs={12} sm={6} md={4} lg className="d-flex">
-            <UniversalSearchableDropdown
-              className="h-100 w-100 d-flex flex-column"
-              options={typeOptions}
-              value={selectedType}
-              label="Conflict Type"
-              onChange={(e) => setSelectedType(e.target.value)}
-              placeholder={utilsLoading ? 'Loading...' : 'All'}
-              showIcon={false}
-              disabled={utilsLoading}
-            />
-          </Col>
-          <Col xs={12} sm={6} md={4} lg className="d-flex">
-            <UniversalSearchableDropdown
-              className="h-100 w-100 d-flex flex-column"
-              options={statusOptions}
-              value={selectedStatus}
-              label="Conflict Status"
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              placeholder={utilsLoading ? 'Loading...' : 'All'}
-              showIcon={false}
-              disabled={utilsLoading}
-            />
           </Col>
           <Col xs={12} sm={6} md={4} lg="auto" className="d-flex align-items-end justify-content-end">
             <AppButton
