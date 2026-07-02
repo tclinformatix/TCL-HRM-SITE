@@ -13,7 +13,7 @@ import { MENU_ITEMS } from '@/assets/data/menu-items'
 const findMenuItemByUrl = (items, path) => {
   if (!items || !path) return null
   const cleanPath = path.replace(/\/$/, '')
-  
+
   // Try exact match first
   for (const item of items) {
     if (item.url && item.url.replace(/\/$/, '') === cleanPath) {
@@ -24,7 +24,7 @@ const findMenuItemByUrl = (items, path) => {
       if (found) return found
     }
   }
-  
+
   // Try prefix match (only if cleanPath starts with item.url and item.url is longer than just a single segment)
   for (const item of items) {
     if (item.url) {
@@ -38,7 +38,7 @@ const findMenuItemByUrl = (items, path) => {
       if (found) return found
     }
   }
-  
+
   return null
 }
 
@@ -52,10 +52,10 @@ const SmartTableSection = ({
   searchText = '',
   onSearchChange,
   pageSize = 20,
-  onPageSizeChange = () => {},
-  onPageChange = () => {},
+  onPageSizeChange = () => { },
+  onPageChange = () => { },
   company = '',
-  onRowClick = () => {},
+  onRowClick = () => { },
   emptyText = 'No records found.',
   selectCompanyText = 'Select a company to load records.',
   searchWidth = 320,

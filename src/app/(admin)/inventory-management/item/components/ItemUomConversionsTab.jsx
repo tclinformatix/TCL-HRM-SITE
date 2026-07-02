@@ -15,7 +15,7 @@ import useModuleFilters from '@/hooks/useModuleFilters'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import CreateUomConversionModal from '@/app/(admin)/inventory-management/uom-conversion/modals/CreateUomConversionModal'
-import UomConversionTableSection from '@/app/(admin)/inventory-management/uom-conversion/components/UomConversionTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -191,7 +191,7 @@ const ItemUomConversionsTab = ({ companyId }) => {
         </div>
       </CardHeader>
 
-      <UomConversionTableSection
+      <SmartTableSection
         data={conversions}
         columns={columns}
         actions={actions}
@@ -202,6 +202,8 @@ const ItemUomConversionsTab = ({ companyId }) => {
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         onRowClick={(row) => router.push(`/inventory-management/uom-conversion/${row.id}?company=${companyId}`)}
+        emptyText="No UOM Conversions Found."
+        selectCompanyText="No Company Selected."
       />
 
       <CreateUomConversionModal
