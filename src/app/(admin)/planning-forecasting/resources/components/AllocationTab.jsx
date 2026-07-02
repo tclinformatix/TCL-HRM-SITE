@@ -13,6 +13,9 @@ import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { planningCommonApi } from '../../_shared/planningApi'
 import { capacityApi, teamApi, resourceApi } from '../utils/resourceApi'
+import formatDate from '@/utils/formatDate'
+import formatDateText from '@/utils/formatDateText'
+import formatTime from '@/utils/formatTime'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
@@ -445,7 +448,10 @@ const AllocationTab = ({ companyId, can }) => {
                 <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
                   <th>Resource</th>
                   <th>Type</th>
+                  <th>Period</th>
                   <th>Severity</th>
+                  <th>Detail</th>
+                  <th className="text-center">Detected</th>
                   <th className="text-center">Status</th>
                   {can.update && <th className="text-end">Actions</th>}
                 </tr>
@@ -455,10 +461,23 @@ const AllocationTab = ({ companyId, can }) => {
                   const typeLabel = typeOptions.find((o) => o.value === c.conflict_type)?.label || (c.conflict_type || '').replace(/_/g, ' ') || '—'
                   const severityLabel = severityOptions.find((o) => o.value === c.severity)?.label || c.severity || '—'
                   const statusLabel = statusOptions.find((o) => o.value === c.status)?.label || c.status || '—'
+                  
+                  const periodText = c.period_start && c.period_end
+                    ? `${formatDate(c.period_start)} – ${formatDate(c.period_end)}`
+                    : c.period_start
+                    ? `From ${formatDate(c.period_start)}`
+                    : c.period_end
+                    ? `Until ${formatDate(c.period_end)}`
+                    : '—'
+
                   return (
                     <tr key={c.id}>
-                      <td>{c.resource_name || c.resource || '—'}</td>
+                      <td>
+                        <div className="fw-semibold text-dark">{c.resource_name || '—'}</div>
+                        <small className="text-muted font-monospace">{c.resource || ''}</small>
+                      </td>
                       <td>{typeLabel}</td>
+                      <td className="small text-nowrap">{periodText}</td>
                       <td>
                         <Badge
                           bg={c.severity === 'high' || c.severity === 'critical' ? 'danger' : c.severity === 'medium' ? 'warning' : 'secondary'}
@@ -467,7 +486,22 @@ const AllocationTab = ({ companyId, can }) => {
                           {severityLabel}
                         </Badge>
                       </td>
-                      <td className="text-capitalize text-center">{statusLabel}</td>
+                      <td style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+                        <div className="small text-muted">{c.detail || '—'}</div>
+                        {c.resolved_at && (
+                          <div className="xsmall text-success mt-1" style={{ fontSize: '0.72rem' }}>
+                            Resolved by {c.resolved_by || 'system'} on {formatDateText(c.resolved_at)} {formatTime(c.resolved_at)}
+                          </div>
+                        )}
+                      </td>
+                      <td className="text-center small text-nowrap">
+                        {c.detected_at ? `${formatDateText(c.detected_at)} ${formatTime(c.detected_at)}` : '—'}
+                      </td>
+                      <td className="text-capitalize text-center">
+                        <Badge bg={c.status === 'resolved' ? 'success' : c.status === 'open' ? 'danger' : 'warning'}>
+                          {statusLabel}
+                        </Badge>
+                      </td>
                       {can.update && (
                         <td className="text-end">
                           {c.status !== 'resolved' && (
