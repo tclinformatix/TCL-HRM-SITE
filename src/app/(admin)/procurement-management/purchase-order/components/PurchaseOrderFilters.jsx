@@ -34,8 +34,36 @@ const PurchaseOrderFilters = ({
     ).length
   }, [filters])
 
+  const creationTypeOptions = [
+    { value: 'direct', label: 'Direct' },
+    { value: 'from_raised_po', label: 'From Raised PO' },
+    { value: 'from_requisition', label: 'From Requisition' },
+  ]
+
+  const filterFieldMeta = [
+    { key: 'status', label: 'Status', options: statusOptions },
+    { key: 'supplier', label: 'Supplier', options: supplierOptions },
+    { key: 'rfq', label: 'RFQ', options: rfqOptions },
+    { key: 'raised_for_po', label: 'Raised For PO', options: raisedForPoOptions },
+    { key: 'po_creation_type', label: 'Creation Type', options: creationTypeOptions },
+    { key: 'date_from', label: 'Date From', options: null },
+    { key: 'date_to', label: 'Date To', options: null },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options ? (options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key]) : filters[key],
+      }))
+  }, [filters, statusOptions, supplierOptions, rfqOptions, raisedForPoOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company */}
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
@@ -112,11 +140,7 @@ const PurchaseOrderFilters = ({
         <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
-            options={[
-              { value: 'direct', label: 'Direct' },
-              { value: 'from_raised_po', label: 'From Raised PO' },
-              { value: 'from_requisition', label: 'From Requisition' }
-            ]}
+            options={creationTypeOptions}
             value={filters.po_creation_type || ''}
             label="Creation Type"
             onChange={(e) => onFilterChange('po_creation_type', e.target.value)}

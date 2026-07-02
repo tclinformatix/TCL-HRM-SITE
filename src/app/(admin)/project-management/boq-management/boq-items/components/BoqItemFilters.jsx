@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -27,8 +27,29 @@ const BoqItemFilters = ({
     onHistoryClick,
     utilsLoading = false,
 }) => {
+    const filterFieldMeta = [
+        { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
+        { key: 'boqHeader', label: 'BOQ Header', value: boqHeader, options: boqHeaderOptions, onChange: onBoqHeaderChange },
+        { key: 'workBreakdown', label: 'Work Breakdown', value: workBreakdown, options: workBreakdownOptions, onChange: onWorkBreakdownChange },
+    ];
+
+    const appliedFilters = useMemo(() => {
+        return filterFieldMeta
+            .filter(({ value }) => value !== '' && value !== null && value !== undefined)
+            .map(({ key, label, value, options }) => ({
+                key,
+                label,
+                value: options.find((o) => String(o.value) === String(value))?.label ?? value,
+            }));
+    }, [project, boqHeader, workBreakdown, projectOptions, boqHeaderOptions, workBreakdownOptions]);
+
+    const handleRemoveFilter = (key) => {
+        const field = filterFieldMeta.find((f) => f.key === key);
+        field?.onChange?.('');
+    };
+
     return (
-        <FilterContainer activeFilterCount={activeFilterCount}>
+        <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
             <Row className="align-items-stretch g-2">
                 <Col xs={12} sm={6} md={3}>
                     <UniversalSearchableDropdown

@@ -22,8 +22,23 @@ const AssetSubCategoryFilters = ({
     return [category].filter(Boolean).length
   }, [category])
 
+  const appliedFilters = useMemo(() => {
+    if (!category) return []
+    return [
+      {
+        key: 'category',
+        label: 'Category',
+        value: categoryOptions.find((o) => String(o.value) === String(category))?.label ?? category,
+      },
+    ]
+  }, [category, categoryOptions])
+
+  const handleRemoveFilter = (key) => {
+    if (key === 'category') onCategoryChange('')
+  }
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} md={4} className="d-flex">
           <UniversalSearchableDropdown

@@ -10,17 +10,17 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 const ItemFilters = ({
   filters = {},
-  onFilterChange = () => {},
-  onClearFilters = () => {},
+  onFilterChange = () => { },
+  onClearFilters = () => { },
   companyOptions = [],
   company = '',
-  onCompanyChange = () => {},
+  onCompanyChange = () => { },
   categoryOptions = [],
   subcategoryOptions = [],
   canCreate = false,
-  onCreateClick = () => {},
+  onCreateClick = () => { },
   canAuditViewModel = false,
-  onOpenHistory = () => {},
+  onOpenHistory = () => { },
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length

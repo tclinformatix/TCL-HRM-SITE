@@ -27,8 +27,31 @@ const AssetMaintenancePlanFilters = ({
     ).length
   }, [filters])
 
+  const activeStateOptions = [
+    { value: 'true', label: 'Active Only' },
+    { value: 'false', label: 'Inactive Only' },
+  ]
+
+  const filterFieldMeta = [
+    { key: 'asset_id', label: 'Asset', options: assetOptions },
+    { key: 'status', label: 'Status', options: statusOptions },
+    { key: 'active', label: 'Active State', options: activeStateOptions },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
+      }))
+  }, [filters, assetOptions, statusOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company dropdown */}
         <Col xs={12} sm={6} md={3} className="d-flex">

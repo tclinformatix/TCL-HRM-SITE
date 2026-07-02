@@ -28,8 +28,28 @@ const AssetWorkLogFilters = ({
     ).length
   }, [filters])
 
+  const filterFieldMeta = [
+    { key: 'asset_id', label: 'Asset', options: assetOptions },
+    { key: 'project_id', label: 'Project', options: projectOptions },
+    { key: 'operator_id', label: 'Operator', options: operatorOptions },
+    { key: 'date_from', label: 'Date From', options: null },
+    { key: 'date_to', label: 'Date To', options: null },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options ? (options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key]) : filters[key],
+      }))
+  }, [filters, assetOptions, projectOptions, operatorOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company dropdown */}
         <Col xs={12} sm={6} md={4} lg={2} className="d-flex">

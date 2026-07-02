@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -35,8 +35,29 @@ const ProjectWorksFilters = ({
     canAuditViewModel = false,
     onOpenHistory,
 }) => {
+    const filterFieldMeta = [
+        { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
+        { key: 'parentWork', label: 'Parent Work', value: parentWork, options: parentWorkOptions, onChange: onParentWorkChange },
+        { key: 'status', label: 'Status', value: status, options: statusOptions, onChange: onStatusChange },
+    ];
+
+    const appliedFilters = useMemo(() => {
+        return filterFieldMeta
+            .filter(({ value }) => value !== '' && value !== null && value !== undefined)
+            .map(({ key, label, value, options }) => ({
+                key,
+                label,
+                value: options.find((o) => String(o.value) === String(value))?.label ?? value,
+            }));
+    }, [project, parentWork, status, projectOptions, parentWorkOptions, statusOptions]);
+
+    const handleRemoveFilter = (key) => {
+        const field = filterFieldMeta.find((f) => f.key === key);
+        field?.onChange?.('');
+    };
+
     return (
-        <FilterContainer activeFilterCount={activeFilterCount}>
+        <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
             <Row className="g-2 align-items-end">
                 <Col xs={12} sm={6} md={3}>
                     <UniversalSearchableDropdown

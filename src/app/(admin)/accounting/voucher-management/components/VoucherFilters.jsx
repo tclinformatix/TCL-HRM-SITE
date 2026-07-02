@@ -25,8 +25,27 @@ const VoucherFilters = ({
     return Object.entries(filters).filter(([k, v]) => k !== 'search' && v).length
   }, [filters])
 
+  const filterFieldMeta = [
+    { key: 'journal_id', label: 'Voucher Type', options: journalOptions },
+    { key: 'start_date', label: 'Date From', options: null },
+    { key: 'end_date', label: 'Date To', options: null },
+    { key: 'status', label: 'Status', options: statusOptions },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options ? (options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key]) : filters[key],
+      }))
+  }, [filters, journalOptions, statusOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
           <UniversalSearchableDropdown

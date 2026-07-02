@@ -31,8 +31,27 @@ const BankFilters = ({
     return [status, bank].filter(Boolean).length
   }, [status, bank])
 
+  const appliedFilters = useMemo(() => {
+    const fields = [
+      { key: 'status', label: 'Status', value: status, options: statusOptions },
+      ...(bankOptions ? [{ key: 'bank', label: 'Bank', value: bank, options: bankOptions }] : []),
+    ]
+    return fields
+      .filter(({ value }) => value !== '' && value !== null && value !== undefined)
+      .map(({ key, label, value, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(value))?.label ?? value,
+      }))
+  }, [status, statusOptions, bank, bankOptions])
+
+  const handleRemoveFilter = (key) => {
+    if (key === 'status') onStatusChange('')
+    if (key === 'bank') onBankChange('')
+  }
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={bankOptions ? 4 : 6} md={bankOptions ? 4 : 4} lg={3} className="d-flex">
           <UniversalSearchableDropdown

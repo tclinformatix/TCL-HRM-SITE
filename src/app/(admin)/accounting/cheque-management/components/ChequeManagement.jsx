@@ -107,7 +107,21 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
     <div>
       {/* Shared scope bar */}
       <div className="px-3 pt-3">
-        <FilterContainer activeFilterCount={bankAccount ? 1 : 0}>
+        <FilterContainer
+          activeFilterCount={bankAccount ? 1 : 0}
+          appliedFilters={
+            bankAccount
+              ? [
+                  {
+                    key: 'bank',
+                    label: 'Bank Account',
+                    value: bankAccountOptions.find((o) => String(o.value) === String(bankAccount))?.label ?? bankAccount,
+                  },
+                ]
+              : []
+          }
+          onRemoveFilter={() => onBank('')}
+        >
           <Row className="g-2 align-items-end">
             <Col md={4}>
               <UniversalSearchableDropdown

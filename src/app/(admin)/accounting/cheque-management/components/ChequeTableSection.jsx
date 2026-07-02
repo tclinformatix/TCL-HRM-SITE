@@ -176,6 +176,27 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
   const activeFilterCount = Object.keys(activeFilters).filter((k) => k !== 'company' && k !== 'search').length
 
+  const filterFieldMeta = useMemo(() => {
+    return isPdc
+      ? [{ key: 'direction', label: 'Direction', options: DIRECTIONS }]
+      : [
+          { key: 'direction', label: 'Direction', options: DIRECTIONS },
+          { key: 'status', label: 'Status', options: CHEQUE_STATUSES },
+        ]
+  }, [isPdc])
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => activeFilters[key] !== '' && activeFilters[key] !== null && activeFilters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(activeFilters[key]))?.label ?? activeFilters[key],
+      }))
+  }, [activeFilters, filterFieldMeta])
+
+  const handleRemoveFilter = (key) => handleFilterChange(key, '')
+
   return (
     <ModuleStateGuard
       apiError={apiError}
@@ -185,7 +206,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
       title={isPdc ? 'PDC Register' : 'Cheque Register'}
     >
       <div className="px-3 pt-3">
-        <FilterContainer activeFilterCount={activeFilterCount}>
+        <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
           <Row className="g-2 align-items-end">
             <Col md={3}>
               <UniversalSearchableDropdown

@@ -25,8 +25,32 @@ const AssetSubCategorySignatoryFilters = ({
     return [category, subCategory].filter(Boolean).length
   }, [category, subCategory])
 
+  const appliedFilters = useMemo(() => {
+    const result = []
+    if (category) {
+      result.push({
+        key: 'category',
+        label: 'Category',
+        value: categoryOptions.find((o) => String(o.value) === String(category))?.label ?? category,
+      })
+    }
+    if (subCategory) {
+      result.push({
+        key: 'subCategory',
+        label: 'Sub Category',
+        value: subCategoryOptions.find((o) => String(o.value) === String(subCategory))?.label ?? subCategory,
+      })
+    }
+    return result
+  }, [category, subCategory, categoryOptions, subCategoryOptions])
+
+  const handleRemoveFilter = (key) => {
+    if (key === 'category') onCategoryChange('')
+    if (key === 'subCategory') onSubCategoryChange('')
+  }
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown

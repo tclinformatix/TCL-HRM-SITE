@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -24,8 +25,23 @@ const ReportFilters = ({
   exporting = false,
   canExport = false,
 }) => {
+  const filterFieldMeta = [
+    { key: 'start_date', label: 'Date From', value: startDate },
+    { key: 'end_date', label: 'Date To', value: endDate },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ value }) => value !== '' && value !== null && value !== undefined)
+      .map(({ key, label, value }) => ({ key, label, value }))
+  }, [startDate, endDate])
+
+  const activeFilterCount = appliedFilters.length
+
+  const handleRemoveFilter = (key) => onDateChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={0}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company */}
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { Col, Row } from "react-bootstrap";
 import AppButton from "@/components/ui/AppButton";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
@@ -21,8 +22,23 @@ const SignatoryEngineFilters = ({
 }) => {
     const activeFilterCount = contentFilter ? 1 : 0;
 
+    const appliedFilters = useMemo(() => {
+        if (!contentFilter) return [];
+        return [
+            {
+                key: "content",
+                label: "Task Type",
+                value: contents.find((o) => String(o.value) === String(contentFilter))?.label ?? contentFilter,
+            },
+        ];
+    }, [contentFilter, contents]);
+
+    const handleRemoveFilter = (key) => {
+        if (key === "content") onContentChange("");
+    };
+
     return (
-        <FilterContainer activeFilterCount={activeFilterCount}>
+        <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
             <Row className="g-2 align-items-stretch">
                 <Col xs={12} sm={6} md={3} className="d-flex">
                     <UniversalSearchableDropdown
