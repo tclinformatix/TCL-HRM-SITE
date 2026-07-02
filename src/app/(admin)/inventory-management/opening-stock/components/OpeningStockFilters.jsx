@@ -34,8 +34,27 @@ const OpeningStockFilters = ({
     { value: 'false', label: 'Active (Not Reversed)' },
   ]
 
+  const filterFieldMeta = [
+    { key: 'cost_center', label: 'Cost Center', options: costCenterOptions },
+    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
+    { key: 'status', label: 'Status', options: statusOptions },
+    { key: 'is_reversed', label: 'Reversed', options: reversedOptions },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
+      }))
+  }, [filters, costCenterOptions, warehouseOptions, statusOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-2 align-items-stretch">
         {/* Company */}
         <Col className="d-flex">

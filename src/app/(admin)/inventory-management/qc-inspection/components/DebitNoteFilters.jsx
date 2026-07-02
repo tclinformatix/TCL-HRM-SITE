@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -26,8 +26,27 @@ const DebitNoteFilters = ({
   canAuditViewModel = false,
   onOpenHistory = () => {},
 }) => {
+  const filterFieldMeta = [
+    { key: 'grn', label: 'GRN', value: grn, options: grnOptions },
+    { key: 'supplier', label: 'Supplier', value: supplier, options: supplierOptions },
+    { key: 'reason_type', label: 'Reason Type', value: reasonType, options: reasonOptions },
+    { key: 'status', label: 'Status', value: status, options: statusOptions },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ value }) => value !== '' && value !== null && value !== undefined)
+      .map(({ key, label, value, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(value))?.label ?? value,
+      }))
+  }, [grn, supplier, reasonType, status, grnOptions, supplierOptions, reasonOptions, statusOptions])
+
+  const handleRemoveFilter = (key) => handleFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company */}
         <Col xs={12} sm={6} md={3} className="d-flex">

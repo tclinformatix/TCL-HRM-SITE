@@ -24,8 +24,29 @@ const StockBalanceFilters = ({
     ).length + (filters.has_stock === 'true' ? 1 : 0)
   }, [filters])
 
+  const hasStockOptions = [{ value: 'true', label: 'In Stock Only' }]
+
+  const filterFieldMeta = [
+    { key: 'item', label: 'Item', options: itemOptions },
+    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
+    { key: 'stock_status', label: 'Stock Status', options: statusOptions },
+    { key: 'has_stock', label: 'In Stock Only', options: hasStockOptions },
+  ]
+
+  const appliedFilters = useMemo(() => {
+    return filterFieldMeta
+      .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
+      .map(({ key, label, options }) => ({
+        key,
+        label,
+        value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
+      }))
+  }, [filters, itemOptions, warehouseOptions, statusOptions])
+
+  const handleRemoveFilter = (key) => onFilterChange(key, '')
+
   return (
-    <FilterContainer activeFilterCount={activeFilterCount}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-end">
         {/* Company */}
         <Col xs={12} sm={6} md={3}>

@@ -27,6 +27,7 @@ const FilterBadge = ({ filter, onRemoveFilter }) => (
  * @param {boolean} props.defaultCollapsed - Initial collapsed state (default false)
  * @param {Array<{key: string, label: string, value: string}>} props.appliedFilters - Optional list of active filters shown as badges when collapsed
  * @param {(key: string) => void} props.onRemoveFilter - Called with the filter key when a badge's clear button is clicked
+ * @param {string} [props.stickyFillerBackground] - Override for the sticky gap-cover color; by default it's auto-detected from the nearest ancestor with an opaque background
  */
 const FilterContainer = ({
   children,
@@ -35,16 +36,45 @@ const FilterContainer = ({
   defaultCollapsed = false,
   appliedFilters = [],
   onRemoveFilter,
+  stickyFillerBackground,
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const isCollapsed = collapsible && collapsed
   const showBadges = isCollapsed && appliedFilters.length > 0
 
+  const wrapperRef = useRef(null)
   const headerRowRef = useRef(null)
   const titleRef = useRef(null)
   const actionsRef = useRef(null)
   const measureRef = useRef(null)
   const [badgesInline, setBadgesInline] = useState(false)
+  const [detectedBg, setDetectedBg] = useState(null)
+
+  const detectAncestorBackground = useCallback(() => {
+    let el = wrapperRef.current?.parentElement
+    while (el && el !== document.body) {
+      const { backgroundColor } = getComputedStyle(el)
+      const isTransparent = !backgroundColor || backgroundColor === 'transparent' || /rgba?\(0,\s*0,\s*0,\s*0\)/.test(backgroundColor)
+      if (!isTransparent) {
+        setDetectedBg(backgroundColor)
+        return
+      }
+      el = el.parentElement
+    }
+    setDetectedBg(null)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (stickyFillerBackground) return
+    detectAncestorBackground()
+  }, [stickyFillerBackground, detectAncestorBackground])
+
+  useLayoutEffect(() => {
+    if (stickyFillerBackground || typeof MutationObserver === 'undefined') return
+    const observer = new MutationObserver(detectAncestorBackground)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] })
+    return () => observer.disconnect()
+  }, [stickyFillerBackground, detectAncestorBackground])
 
   const recalcBadgePlacement = useCallback(() => {
     const headerEl = headerRowRef.current
@@ -71,99 +101,103 @@ const FilterContainer = ({
   }, [recalcBadgePlacement])
 
   return (
-    <Card
-      className="mb-3 border"
+    <div
+      ref={wrapperRef}
       style={{
         position: 'sticky',
-        top: 'calc(var(--bs-topbar-height, 90px) + 1.25rem)',
+        top: 'var(--bs-topbar-height, 90px)',
         zIndex: 990,
       }}
     >
-      <CardHeader className="py-2 border-bottom">
-        <div ref={headerRowRef} className="d-flex align-items-center justify-content-between gap-2">
-          <span ref={titleRef} className="fw-medium d-flex align-items-center gap-2 flex-shrink-0">
-            <IconifyIcon icon="solar:filter-broken" className="fs-16" />
-            Filters
-            {activeFilterCount > 0 && (
-              <Badge bg="primary" pill>
-                {activeFilterCount}
-              </Badge>
-            )}
-          </span>
+      {/* Opaque cover for the gap between the topbar and the card so scrolling content underneath doesn't show through */}
+      <div style={{ height: '1.25rem', background: stickyFillerBackground || detectedBg || 'var(--bs-body-bg)' }} />
+      <Card className="mb-3 border">
+        <CardHeader className="py-2 border-bottom">
+          <div ref={headerRowRef} className="d-flex align-items-center justify-content-between gap-2">
+            <span ref={titleRef} className="fw-medium d-flex align-items-center gap-2 flex-shrink-0">
+              <IconifyIcon icon="solar:filter-broken" className="fs-16" />
+              Filters
+              {activeFilterCount > 0 && (
+                <Badge bg="primary" pill>
+                  {activeFilterCount}
+                </Badge>
+              )}
+            </span>
 
-          {showBadges && badgesInline && (
-            <div className="d-flex align-items-center gap-1 flex-grow-1 overflow-hidden" style={{ minWidth: 0, whiteSpace: 'nowrap' }}>
+            {showBadges && badgesInline && (
+              <div className="d-flex align-items-center gap-1 flex-grow-1 overflow-hidden" style={{ minWidth: 0, whiteSpace: 'nowrap' }}>
+                {appliedFilters.map((filter) => (
+                  <FilterBadge key={filter.key} filter={filter} onRemoveFilter={onRemoveFilter} />
+                ))}
+              </div>
+            )}
+
+            {collapsible && (
+              <button
+                ref={actionsRef}
+                type="button"
+                onClick={() => setCollapsed((prev) => !prev)}
+                className="btn btn-sm btn-link p-0 text-muted shadow-none flex-shrink-0"
+                aria-label={isCollapsed ? 'Expand filters' : 'Collapse filters'}
+                aria-expanded={!isCollapsed}
+              >
+                <IconifyIcon
+                  icon="solar:alt-arrow-down-broken"
+                  className="fs-18"
+                  style={{
+                    display: 'inline-block',
+                    transition: 'transform 0.2s ease',
+                    transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
+                  }}
+                />
+              </button>
+            )}
+          </div>
+
+          {/* Hidden clone used only to measure the badges' natural (nowrap) width */}
+          {showBadges && (
+            <div
+              ref={measureRef}
+              aria-hidden="true"
+              className="d-flex align-items-center gap-1"
+              style={{ position: 'fixed', top: -9999, left: -9999, whiteSpace: 'nowrap', visibility: 'hidden', pointerEvents: 'none' }}
+            >
               {appliedFilters.map((filter) => (
                 <FilterBadge key={filter.key} filter={filter} onRemoveFilter={onRemoveFilter} />
               ))}
             </div>
           )}
 
-          {collapsible && (
-            <button
-              ref={actionsRef}
-              type="button"
-              onClick={() => setCollapsed((prev) => !prev)}
-              className="btn btn-sm btn-link p-0 text-muted shadow-none flex-shrink-0"
-              aria-label={isCollapsed ? 'Expand filters' : 'Collapse filters'}
-              aria-expanded={!isCollapsed}
-            >
-              <IconifyIcon
-                icon="solar:alt-arrow-down-broken"
-                className="fs-18"
-                style={{
-                  display: 'inline-block',
-                  transition: 'transform 0.2s ease',
-                  transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
-                }}
-              />
-            </button>
-          )}
-        </div>
-
-        {/* Hidden clone used only to measure the badges' natural (nowrap) width */}
-        {showBadges && (
           <div
-            ref={measureRef}
-            aria-hidden="true"
-            className="d-flex align-items-center gap-1"
-            style={{ position: 'fixed', top: -9999, left: -9999, whiteSpace: 'nowrap', visibility: 'hidden', pointerEvents: 'none' }}
+            style={{
+              display: 'grid',
+              gridTemplateRows: showBadges && !badgesInline ? '1fr' : '0fr',
+              transition: 'grid-template-rows 0.2s ease',
+            }}
           >
-            {appliedFilters.map((filter) => (
-              <FilterBadge key={filter.key} filter={filter} onRemoveFilter={onRemoveFilter} />
-            ))}
+            <div style={{ overflow: 'hidden', minHeight: 0 }}>
+              <div className="d-flex flex-wrap gap-1 pt-2">
+                {appliedFilters.map((filter) => (
+                  <FilterBadge key={filter.key} filter={filter} onRemoveFilter={onRemoveFilter} />
+                ))}
+              </div>
+            </div>
           </div>
-        )}
+        </CardHeader>
 
         <div
           style={{
             display: 'grid',
-            gridTemplateRows: showBadges && !badgesInline ? '1fr' : '0fr',
-            transition: 'grid-template-rows 0.2s ease',
+            gridTemplateRows: isCollapsed ? '0fr' : '1fr',
+            transition: 'grid-template-rows 0.25s ease',
           }}
         >
           <div style={{ overflow: 'hidden', minHeight: 0 }}>
-            <div className="d-flex flex-wrap gap-1 pt-2">
-              {appliedFilters.map((filter) => (
-                <FilterBadge key={filter.key} filter={filter} onRemoveFilter={onRemoveFilter} />
-              ))}
-            </div>
+            <CardBody className="py-2">{children}</CardBody>
           </div>
         </div>
-      </CardHeader>
-
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateRows: isCollapsed ? '0fr' : '1fr',
-          transition: 'grid-template-rows 0.25s ease',
-        }}
-      >
-        <div style={{ overflow: 'hidden', minHeight: 0 }}>
-          <CardBody className="py-2">{children}</CardBody>
-        </div>
-      </div>
-    </Card>
+      </Card>
+    </div>
   )
 }
 
