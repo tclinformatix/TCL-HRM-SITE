@@ -11,6 +11,7 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import TableView from '@/components/table/TableView'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
@@ -59,6 +60,19 @@ const OptimiserTab = ({ companyId, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+
+  const [confirmConfig, setConfirmConfig] = useState({
+    show: false,
+    actionName: '',
+    message: '',
+    variant: 'success',
+    icon: 'solar:question-broken',
+    onConfirm: () => {},
+  })
+
+  const closeConfirm = () => setConfirmConfig((prev) => ({ ...prev, show: false }))
+  const triggerConfirm = (cfg) => setConfirmConfig({ ...cfg, show: true })
 
   // 3. Load function
   const load = useCallback(async () => {
@@ -82,37 +96,72 @@ const OptimiserTab = ({ companyId, can }) => {
     load()
   }, [load])
 
-  const generate = async () => {
-    setGenerating(true)
-    try {
-      await recommendationApi.generate(companyId, { company_id: companyId })
-      showToast('Recommendations generated.', 'success')
-      load()
-    } catch (err) {
-      showToast(err.message || 'Failed to generate.', 'danger')
-    } finally {
-      setGenerating(false)
-    }
+  const generate = () => {
+    triggerConfirm({
+      actionName: 'Generate',
+      variant: 'primary',
+      icon: 'solar:refresh-broken',
+      message: 'Are you sure you want to generate new resource recommendations for this company?',
+      onConfirm: async () => {
+        setSubmitting(true)
+        setGenerating(true)
+        try {
+          await recommendationApi.generate(companyId, { company_id: companyId })
+          showToast('Recommendations generated.', 'success')
+          load()
+        } catch (err) {
+          showToast(err.message || 'Failed to generate.', 'danger')
+        } finally {
+          setSubmitting(false)
+          setGenerating(false)
+          closeConfirm()
+        }
+      }
+    })
   }
 
-  const accept = useCallback(async (r) => {
-    try {
-      await recommendationApi.accept(r.id)
-      showToast('Accepted.', 'success')
-      load()
-    } catch (err) {
-      showToast(err.message, 'danger')
-    }
+  const accept = useCallback((r) => {
+    triggerConfirm({
+      actionName: 'Accept',
+      variant: 'success',
+      icon: 'solar:check-circle-broken',
+      message: `Are you sure you want to accept the recommendation for "${r.recommended_resource_name || 'this resource'}"?`,
+      onConfirm: async () => {
+        setSubmitting(true)
+        try {
+          await recommendationApi.accept(r.id)
+          showToast('Accepted.', 'success')
+          load()
+        } catch (err) {
+          showToast(err.message, 'danger')
+        } finally {
+          setSubmitting(false)
+          closeConfirm()
+        }
+      }
+    })
   }, [load])
 
-  const dismiss = useCallback(async (r) => {
-    try {
-      await recommendationApi.dismiss(r.id)
-      showToast('Dismissed.', 'success')
-      load()
-    } catch (err) {
-      showToast(err.message, 'danger')
-    }
+  const dismiss = useCallback((r) => {
+    triggerConfirm({
+      actionName: 'Dismiss',
+      variant: 'danger',
+      icon: 'solar:close-circle-broken',
+      message: `Are you sure you want to dismiss the recommendation for "${r.recommended_resource_name || 'this resource'}"?`,
+      onConfirm: async () => {
+        setSubmitting(true)
+        try {
+          await recommendationApi.dismiss(r.id)
+          showToast('Dismissed.', 'success')
+          load()
+        } catch (err) {
+          showToast(err.message, 'danger')
+        } finally {
+          setSubmitting(false)
+          closeConfirm()
+        }
+      }
+    })
   }, [load])
 
   // 4. Memoized table configuration hook
@@ -220,6 +269,17 @@ const OptimiserTab = ({ companyId, can }) => {
         loading={loading}
         showSerial={false}
         emptyText="No recommendations yet. Click Generate to produce skill-matched suggestions."
+      />
+
+      <ActionConfirmModal
+        show={confirmConfig.show}
+        onHide={closeConfirm}
+        onConfirm={confirmConfig.onConfirm}
+        actionName={confirmConfig.actionName}
+        variant={confirmConfig.variant}
+        icon={confirmConfig.icon}
+        message={confirmConfig.message}
+        submitting={submitting}
       />
     </>
   )
