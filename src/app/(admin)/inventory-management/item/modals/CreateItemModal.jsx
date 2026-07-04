@@ -199,6 +199,7 @@ const CreateItemModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 label="Category"
+                required
                 options={categoryOptions}
                 value={formData.category}
                 onChange={(e) => {
