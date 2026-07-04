@@ -912,6 +912,27 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/resource-optimization',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
+      },
+      {
+        key: 'project-overview',
+        label: 'Project Overview',
+        url: '/planning-forecasting/projects/:code/overview',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'project-planning-profile',
+        label: 'Project Planning Profile',
+        url: '/planning-forecasting/projects/:code/planning-profile',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'project-strategic-alignment',
+        label: 'Project Strategic Alignment',
+        url: '/planning-forecasting/projects/:code/strategic-alignment',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
       }
     ],
   },

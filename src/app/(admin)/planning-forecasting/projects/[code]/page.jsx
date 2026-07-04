@@ -3,14 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import { useParams, useSearchParams } from 'next/navigation'
-// import PageAccessGuard from '@/components/guards/PageAccessGuard' // TEMP: permission gating disabled for design review
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import InfoAlert from '@/components/ui/InfoAlert'
-import AppButton from '@/components/ui/AppButton'
 import CardTabs from '@/components/ui/CardTabs'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-// import { usePagePermissions } from '@/hooks/usePermissions' // TEMP: permission gating disabled for design review
+import useModulePermissions from '@/hooks/useModulePermissions'
 import useTabState from '@/hooks/useTabState'
 import { showToast } from '@/utils/toast'
 
@@ -51,10 +50,8 @@ const ProjectWorkspacePage = () => {
   const projectCode = decodeURIComponent(params.code)
   const companyId = searchParams.get('company_id') || ''
 
-  // TEMP (design review): permission gating bypassed.
-  // const { loading: permissionsLoading, hasPermission } = usePagePermissions('planning-schedule', ['view', 'update'])
-  const permissionsLoading = false
-  const canUpdate = true
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-program')
+  const canUpdate = can.update
 
   const [activeTab, setActiveTab] = useTabState('tab', 'overview')
   const [profile, setProfile] = useState(null)
@@ -86,8 +83,8 @@ const ProjectWorkspacePage = () => {
     catch (err) { showToast(err.message || 'Failed.', 'danger') }
   }, [loadInsights])
 
-  const loadProfile = useCallback(async () => {
-    setLoading(true)
+  const loadProfile = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     try {
       const data = await planningProfileApi.getProfile(projectCode)
       setProfile(data?.data || data)
@@ -100,7 +97,7 @@ const ProjectWorkspacePage = () => {
         showToast(err.message || 'Failed to load project.', 'danger')
       }
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [projectCode])
 
@@ -116,8 +113,7 @@ const ProjectWorkspacePage = () => {
   const activeTabCfg = tabs.find((t) => t.eventKey === activeTab) || tabs[0]
 
   return (
-    /* TEMP: <PageAccessGuard featureName="planning-schedule" requiredAction="view"> disabled for design review */
-    <>
+    <PageAccessGuard featureName="planning-program" requiredAction="view">
       <>
         <PageTitle title="Project Workspace" />
 
@@ -202,7 +198,7 @@ const ProjectWorkspacePage = () => {
           </CardBody>
         </Card>
       </>
-    </>
+    </PageAccessGuard>
   )
 }
 
