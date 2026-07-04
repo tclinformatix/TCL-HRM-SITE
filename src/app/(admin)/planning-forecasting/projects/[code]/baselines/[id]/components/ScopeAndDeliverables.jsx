@@ -6,6 +6,7 @@ import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { scopeApi } from '@/app/(admin)/planning-forecasting/projects/utils/scopeApi'
@@ -31,6 +32,33 @@ export default function ScopeAndDeliverables({ detail, can, loadDetail, delivera
   const [scopeItemModelHistoryOpen, setScopeItemModelHistoryOpen] = useState(false)
 
   const [acting, setActing] = useState(false)
+
+  // Delete confirmation state
+  const [deleteConfirm, setDeleteConfirm] = useState({
+    show: false,
+    type: null, // 'deliverable' | 'scopeItem'
+    record: null,
+  })
+
+  const triggerDelete = (type, record) => {
+    setDeleteConfirm({
+      show: true,
+      type,
+      record,
+    })
+  }
+
+  const handleDeleteConfirm = async () => {
+    const { type, record } = deleteConfirm
+    setDeleteConfirm((prev) => ({ ...prev, show: false }))
+    if (!record) return
+
+    if (type === 'deliverable') {
+      await actOnItem(() => scopeApi.removeDeliverable(record.id), 'Deliverable removed successfully.')
+    } else if (type === 'scopeItem') {
+      await actOnItem(() => scopeApi.removeScopeItem(record.id), 'Scope item removed successfully.')
+    }
+  }
 
   const actOnItem = async (fn, successMsg) => {
     setActing(true)
@@ -63,7 +91,7 @@ export default function ScopeAndDeliverables({ detail, can, loadDetail, delivera
           setEditingDeliverable(d)
           deliverableModal.show()
         }}
-        onDelete={(d) => actOnItem(() => scopeApi.removeDeliverable(d.id), 'Deliverable removed successfully.')}
+        onDelete={(d) => triggerDelete('deliverable', d)}
         onAuditHistoryClick={() => setDeliverableModelHistoryOpen(true)}
         onAddClick={() => {
           setEditingDeliverable(null)
@@ -84,7 +112,7 @@ export default function ScopeAndDeliverables({ detail, can, loadDetail, delivera
           setEditingItem(s)
           scopeItemModal.show()
         }}
-        onDelete={(s) => actOnItem(() => scopeApi.removeScopeItem(s.id), 'Scope item removed successfully.')}
+        onDelete={(s) => triggerDelete('scopeItem', s)}
         onAuditHistoryClick={() => setScopeItemModelHistoryOpen(true)}
         onAddClick={() => {
           setEditingItem(null)
@@ -155,6 +183,19 @@ export default function ScopeAndDeliverables({ detail, can, loadDetail, delivera
           fetchData={scopeApi.scopeItemModelHistory}
         />
       )}
+
+      {/* Delete Confirmation Modal */}
+      <ActionConfirmModal
+        show={deleteConfirm.show}
+        onHide={() => setDeleteConfirm({ show: false, type: null, record: null })}
+        onConfirm={handleDeleteConfirm}
+        actionName="Delete"
+        variant="danger"
+        icon="solar:trash-bin-trash-broken"
+        message={`Are you sure you want to delete this ${deleteConfirm.type === 'deliverable' ? 'deliverable' : 'scope item'}?`}
+        itemName={deleteConfirm.record?.name || deleteConfirm.record?.code}
+        submitting={acting}
+      />
     </>
   )
 }
