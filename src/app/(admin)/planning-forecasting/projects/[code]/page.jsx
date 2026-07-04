@@ -93,7 +93,7 @@ const ProjectWorkspacePage = () => {
       setProfile(data?.data || data)
       setNoProfile(false)
     } catch (err) {
-      if (/not found|does not exist|404/i.test(err.message || '')) {
+      if (err.status === 404 || /not found|does not exist|404/i.test(err.message || '')) {
         setNoProfile(true)
         setProfile(null)
       } else {

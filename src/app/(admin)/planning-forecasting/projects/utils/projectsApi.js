@@ -18,10 +18,19 @@ export const planningProfileApi = {
   /** Body: strategic_goal, contribution_weight, notes */
   alignGoal: (projectCode, data) => POST(`${PROJECTS}/${projectCode}/align-goal/`, data),
   unalignGoal: (projectCode, goalId) => POST(`${PROJECTS}/${projectCode}/unalign-goal/${goalId}/`, {}),
+  getAlignedGoals: (projectCode) => GET(`${PROJECTS}/${projectCode}/get-aligned-goals/`),
+  getPlanningHistory: (planningPk) => GET(`${PROJECTS}/${planningPk}/get-planning-history/`),
+  getPlanningModelHistory: () => GET(`${PROJECTS}/get-planning-model-history/`),
+  getGoalHistory: (pk) => GET(`${PROJECTS}/${pk}/get-goal-history/`),
+  getGoalModelHistory: () => GET(`${PROJECTS}/get-goal-model-history/`),
 }
 
 export const projectsApi = {
-  getUtils: () => GET(`${PROJECTS}/utils/`),
+  getUtils: (companyId) => {
+    const p = new URLSearchParams()
+    if (companyId) p.set('company_id', companyId)
+    return GET(`${PROJECTS}/utils/?${p.toString()}`)
+  },
   list: (companyId, { page, page_size, search } = {}) => {
     const p = new URLSearchParams()
     if (companyId) p.set('company_id', companyId)
