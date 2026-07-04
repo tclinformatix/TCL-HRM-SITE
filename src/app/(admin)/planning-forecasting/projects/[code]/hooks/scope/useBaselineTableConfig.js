@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
 
-export const useBaselineTableConfig = ({ onView }) => {
+export const useBaselineTableConfig = ({ onView, onHistory, can = {} }) => {
   const columns = useMemo(() => [
     {
       key: 'version_no',
@@ -56,7 +56,15 @@ export const useBaselineTableConfig = ({ onView }) => {
       variant: 'soft-primary',
       onClick: onView,
     },
-  ], [onView])
+    {
+      key: 'history',
+      title: 'Audit History',
+      icon: 'solar:history-broken',
+      variant: 'soft-secondary',
+      onClick: onHistory,
+      hidden: !can.auditView,
+    },
+  ], [onView, onHistory, can.auditView])
 
   return { columns, actions }
 }
